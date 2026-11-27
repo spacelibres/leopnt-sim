@@ -190,15 +190,49 @@ cargo run --release --bin starlink-unpack -- capture250 \
 cargo test --release --test capture250 -- --ignored --nocapture
 ```
 
-测试会核对 10 个候选、9 个完整帧、10/10 H1、10/10 H2、38/38 零差异码字、10 条记录，以及帧 250 的固定前缀和 fleet/GPS/计数器。
+测试会核对 10 个候选、9 个完整帧、10/10 H1、10/10 H2、38/38 零差异码字、10 条记录，以及帧 250 的固定前缀、fleet/GPS/计数器、卫星高度和 H3 cell。
 
-## 10. 完整 JSON 与逐字段含义
+## 10. 精简 JSON（五项核心数据）
+
+文件：[`docs/250msps_code5_summary.json`](250msps_code5_summary.json)。
+
+这份文件只保留你列的五项，结构非常直接：
+
+| 路径 | 内容 |
+|---|---|
+| `satellite.message_id` | `STARLINK-31848`，由 fleet 字段 31848 直接得到 |
+| `satellite.fleet_number` | 31848 |
+| `satellite.height` | 首/末帧 WGS84 椭球高、变化量、地心高度、H3 波束中心高度 0 |
+| `frames[].gps_time` | GPS 秒 + 纳秒 + UTC 字符串 |
+| `frames[].ecef_position_m` | 卫星 x/y/z，单位 m |
+| `frames[].ecef_velocity_m_s` | 卫星 Vx/Vy/Vz，单位 m/s |
+| `frames[].heights` | WGS84 椭球高、地心距、地心高度、相对 WGS84 长半轴高度、H3 波束中心高度 |
+| `frames[].h3_beam_center` | Uber H3 cell、分辨率、r=6–15 cell 列表、ECEF、WGS84、椭球残差 |
+
+“两个高度”在这份文件里明确给出两个定义：
+
+1. `heights.wgs84_ellipsoid_m`：WGS84 椭球高（geodetic height），本录波 **445702.235828–445702.550049 m**。
+2. `heights.geocentric_altitude_above_mean_earth_radius_m`：`|r| − 6371000 m` 的球面高度，本录波 **446936.427527–446936.199500 m**。
+
+没有使用 geoid/MSL 模型；如果需要正高（海拔），需要额外的 geoid 数据，本文不引入。
+
+H3 波束中心：`cell = 86489e227ffffff`（r=6，最粗匹配），`matching_resolutions = [6..15]`；所有匹配 cell 都列在 `matching_cells`。
+
+重新生成：
+
+```text
+cargo run --release --bin starlink-unpack -- capture250 \
+  --iq data/Starlink_Downlink_IQ_250MSps.bin \
+  --summary-json docs/250msps_code5_summary.json
+```
+
+## 11. 完整 JSON 与逐字段含义
 
 完整文件：[`docs/250msps_code5_full.json`](250msps_code5_full.json)。
 
 结构：
 
-- `field_guide`：83 个字段路径的中文含义、单位、与卫星的关系。
+- `field_guide`：91 个字段路径的中文含义、单位、与卫星的关系。
 - `frames[]`：10 个候选帧；每帧含 `h1`、`h2`、`system_bytes_hex`、`code5[]`、`record`、`satellite_state`、`h3_ground_vector`、`positioning_checks`。
 - `code5[]`：38 个码字，每个含完整 `codeword_hex`（2048 bit，512 hex 字符）、解扰后的 `systematic_hex`（1024 bit，256 hex 字符）、校验计数。
 - `positioning_summary`：10 条记录的高度、惯性速度、半长轴、偏心率、周期、H3 cell、H3 斜距/仰角范围。

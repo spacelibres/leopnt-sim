@@ -1,0 +1,110 @@
+{
+  "schema": "starlink-code5-250msps-summary/v1",
+  "source": "data/Starlink_Downlink_IQ_250MSps.bin",
+  "source_sha256": "c69e82022d45173cdcaf1a5fdc8a2b864e2d61e85ae819af54b16002044adae3",
+  "no_external_data": "Only decoded Code 5 bytes and standard constants (WGS84, GPS epoch/leap seconds, official H3 algorithm); no TLE or external catalogue.",
+  "satellite": {"message_id": "STARLINK-31848", "fleet_number": 31848, "height": {"first_frame_wgs84_ellipsoid_m": 445702.235828, "last_frame_wgs84_ellipsoid_m": 445702.550049, "change_m": 0.314221, "min_wgs84_ellipsoid_m": 445702.235828, "max_wgs84_ellipsoid_m": 445702.550049, "first_frame_geocentric_altitude_above_6371km_m": 446936.427527, "last_frame_geocentric_altitude_above_6371km_m": 446936.199500, "h3_beam_center_ellipsoid_m": 0.0, "definition": "wgs84_ellipsoid_m is the geodetic height above WGS84; geocentric_altitude is |r| - 6371000 m. No geoid/MSL model is used."}},
+  "field_guide": {"satellite.message_id": "STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。", "gps_time": "GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。", "ecef_position_m": "卫星 WGS84 地固系 x/y/z，单位 m。", "ecef_velocity_m_s": "卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。", "heights.wgs84_ellipsoid_m": "WGS84 椭球高（geodetic height）。", "heights.geocentric_altitude_above_mean_earth_radius_m": "|r| - 6371000 m 的球面高度；不使用 geoid/MSL。", "heights.h3_beam_center_ellipsoid_m": "H3 波束中心椭球高，本录波为 0。", "h3_beam_center": "Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。"},
+  "frames": [
+    {
+      "frame": 0,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 258466222, "utc": "2025-01-22T02:09:21.258466222Z"},
+      "ecef_position_m": {"x": -484515.443774, "y": -5784560.493807, "z": 3576081.907344},
+      "ecef_velocity_m_s": {"vx": 6297.977539, "vy": 1537.315674, "vz": 3331.332275},
+      "heights": {"wgs84_ellipsoid_m": 445702.235828, "geocentric_radius_m": 6817936.427527, "geocentric_altitude_above_mean_earth_radius_m": 446936.427527, "height_above_wgs84_semimajor_m": 439799.427527, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 1,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 265132799, "utc": "2025-01-22T02:09:21.265132799Z"},
+      "ecef_position_m": {"x": -484473.457803, "y": -5784550.245034, "z": 3576104.115827},
+      "ecef_velocity_m_s": {"vx": 6297.982910, "vy": 1537.357788, "vz": 3331.302246},
+      "heights": {"wgs84_ellipsoid_m": 445702.278748, "geocentric_radius_m": 6817936.397171, "geocentric_altitude_above_mean_earth_radius_m": 446936.397171, "height_above_wgs84_semimajor_m": 439799.397171, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 2,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 270466040, "utc": "2025-01-22T02:09:21.270466040Z"},
+      "ecef_position_m": {"x": -484439.869129, "y": -5784542.045844, "z": 3576121.882400},
+      "ecef_velocity_m_s": {"vx": 6297.987793, "vy": 1537.391479, "vz": 3331.278320},
+      "heights": {"wgs84_ellipsoid_m": 445702.313083, "geocentric_radius_m": 6817936.372886, "geocentric_altitude_above_mean_earth_radius_m": 446936.372886, "height_above_wgs84_semimajor_m": 439799.372886, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 3,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 275799277, "utc": "2025-01-22T02:09:21.275799277Z"},
+      "ecef_position_m": {"x": -484406.280457, "y": -5784533.846481, "z": 3576139.648833},
+      "ecef_velocity_m_s": {"vx": 6297.992188, "vy": 1537.425171, "vz": 3331.254150},
+      "heights": {"wgs84_ellipsoid_m": 445702.347419, "geocentric_radius_m": 6817936.348602, "geocentric_altitude_above_mean_earth_radius_m": 446936.348602, "height_above_wgs84_semimajor_m": 439799.348602, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 4,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 281132522, "utc": "2025-01-22T02:09:21.281132522Z"},
+      "ecef_position_m": {"x": -484372.691711, "y": -5784525.646926, "z": 3576157.415163},
+      "ecef_velocity_m_s": {"vx": 6297.996582, "vy": 1537.458984, "vz": 3331.230225},
+      "heights": {"wgs84_ellipsoid_m": 445702.381755, "geocentric_radius_m": 6817936.324317, "geocentric_altitude_above_mean_earth_radius_m": 446936.324317, "height_above_wgs84_semimajor_m": 439799.324317, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 5,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 286465766, "utc": "2025-01-22T02:09:21.286465766Z"},
+      "ecef_position_m": {"x": -484339.102947, "y": -5784517.447192, "z": 3576175.181362},
+      "ecef_velocity_m_s": {"vx": 6298.000977, "vy": 1537.492676, "vz": 3331.206055},
+      "heights": {"wgs84_ellipsoid_m": 445702.416090, "geocentric_radius_m": 6817936.300033, "geocentric_altitude_above_mean_earth_radius_m": 446936.300033, "height_above_wgs84_semimajor_m": 439799.300033, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 6,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 291799107, "utc": "2025-01-22T02:09:21.291799107Z"},
+      "ecef_position_m": {"x": -484305.513549, "y": -5784509.247130, "z": 3576192.947756},
+      "ecef_velocity_m_s": {"vx": 6298.005371, "vy": 1537.526367, "vz": 3331.182129},
+      "heights": {"wgs84_ellipsoid_m": 445702.450427, "geocentric_radius_m": 6817936.275748, "geocentric_altitude_above_mean_earth_radius_m": 446936.275748, "height_above_wgs84_semimajor_m": 439799.275748, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 7,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 297132251, "utc": "2025-01-22T02:09:21.297132251Z"},
+      "ecef_position_m": {"x": -484271.925368, "y": -5784501.047190, "z": 3576210.713365},
+      "ecef_velocity_m_s": {"vx": 6298.009766, "vy": 1537.560059, "vz": 3331.157959},
+      "heights": {"wgs84_ellipsoid_m": 445702.484762, "geocentric_radius_m": 6817936.251465, "geocentric_altitude_above_mean_earth_radius_m": 446936.251465, "height_above_wgs84_semimajor_m": 439799.251465, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 8,
+      "complete_frame": true,
+      "last_observed_slot": 301,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 302465585, "utc": "2025-01-22T02:09:21.302465585Z"},
+      "ecef_position_m": {"x": -484238.333432, "y": -5784492.841951, "z": 3576228.481158},
+      "ecef_velocity_m_s": {"vx": 6298.014160, "vy": 1537.593750, "vz": 3331.134033},
+      "heights": {"wgs84_ellipsoid_m": 445702.515713, "geocentric_radius_m": 6817936.223784, "geocentric_altitude_above_mean_earth_radius_m": 446936.223784, "height_above_wgs84_semimajor_m": 439799.223784, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    },
+    {
+      "frame": 9,
+      "complete_frame": false,
+      "last_observed_slot": 36,
+      "gps_time": {"seconds": 1421546979, "nanoseconds": 307798837, "utc": "2025-01-22T02:09:21.307798837Z"},
+      "ecef_position_m": {"x": -484204.744524, "y": -5784484.641486, "z": 3576246.246870},
+      "ecef_velocity_m_s": {"vx": 6298.018555, "vy": 1537.627563, "vz": 3331.109863},
+      "heights": {"wgs84_ellipsoid_m": 445702.550049, "geocentric_radius_m": 6817936.199500, "geocentric_altitude_above_mean_earth_radius_m": 446936.199500, "height_above_wgs84_semimajor_m": 439799.199500, "h3_beam_center_ellipsoid_m": 0.000000},
+      "h3_beam_center": {"system": "Uber H3", "cell": "86489e227ffffff", "resolution": 6, "matching_resolutions": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "matching_cells": [{"resolution": 6, "cell": "86489e227ffffff"}, {"resolution": 7, "cell": "87489e220ffffff"}, {"resolution": 8, "cell": "88489e2201fffff"}, {"resolution": 9, "cell": "89489e22003ffff"}, {"resolution": 10, "cell": "8a489e220007fff"}, {"resolution": 11, "cell": "8b489e220000fff"}, {"resolution": 12, "cell": "8c489e2200001ff"}, {"resolution": 13, "cell": "8d489e22000003f"}, {"resolution": 14, "cell": "8e489e220000007"}, {"resolution": 15, "cell": "8f489e220000000"}], "ecef_m": {"x": -731363.086574, "y": -5463857.085783, "z": 3197359.344472}, "wgs84": {"latitude_deg": 30.281491, "longitude_deg": -97.623993, "ellipsoid_height_m": 0.000000}, "ellipsoid_residual": 0.000000}
+    }
+  ]
+}

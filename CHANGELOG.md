@@ -5,6 +5,53 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.9] - 2026-11-27
+
+### Purpose
+
+Provide a compact JSON with exactly the five requested real-data items:
+satellite identity, ECEF position/velocity, GPS time to nanoseconds, two
+height definitions, and the Uber H3 beam centre.
+
+### Changes
+
+* Add `gps` with the GPS epoch, the 18 s leap-second offset, and an ISO-8601
+  UTC formatter (Howard Hinnant civil-date conversion).
+* Add `CaptureReport::to_summary_json` and the `capture250 --summary-json FILE`
+  option.
+* Add `docs/250msps_code5_summary.json`, with `satellite.message_id`,
+  `frames[].gps_time`, `ecef_position_m`, `ecef_velocity_m_s`, `heights`, and
+  `h3_beam_center`.
+* Document the two height definitions and the focused reading order.
+
+### Scientific record
+
+* `satellite.message_id = STARLINK-31848`, from the directly decoded fleet
+  number 31848.  No NORAD number or external catalogue is added.
+* GPS first frame: `1421546979 s + 258466222 ns` = `2025-01-22T02:09:21.258466222Z`.
+  Last frame: `1421546979 s + 307798837 ns` = `2025-01-22T02:09:21.307798837Z`.
+* Two heights: WGS84 ellipsoid **445702.235828–445702.550049 m**, and
+  geocentric altitude above 6371 km **446936.427527–446936.199500 m**.
+  No geoid/MSL model is used.
+* H3 beam centre: r=6 `86489e227ffffff`, with the r=6–15 centre-sharing list.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 113 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* `docs/250msps_code5_summary.json` parses as valid JSON and contains 10 frames.
+
+### Limitations
+
+* The second height is a spherical geocentric altitude, not orthometric/MSL
+  height.  A geoid model is deliberately not used.
+* H3 resolutions 6–15 share the decoded centre; the vector alone cannot choose
+  a unique operational resolution.
+
 ## [0.0.8] - 2026-11-27
 
 ### Purpose
