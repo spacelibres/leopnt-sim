@@ -1,8 +1,9 @@
 # Code 5 解析说明
 
-本文把 `docs/CHANGELOG.md` 中与 Code 5 有关的实验结论、论文 Figure 12(a) 的
-QC 基矩阵，以及本仓库 Rust 实现对应起来。目标不是重复 470 条实验日志，而是给出
-一条可执行的 Code 5 解析链，并明确每一层的证据强度。
+本文把 `docs/CHANGELOG.md`、论文 Figure 12(a)，以及参考实现
+[`spacelibres/StarlinkDownlinkAnalysis`](https://github.com/spacelibres/StarlinkDownlinkAnalysis)
+中的 Code 5 位级参数整理成一条可执行解析链。Rust 实现已经覆盖到“系统字节 →
+目录 → 记录 → 字段”，不再只做码字分割。
 
 ## 1. 已实现的解析链
 
@@ -12,45 +13,45 @@ QC 基矩阵，以及本仓库 Rust 实现对应起来。目标不是重复 470 
 2048-bit Code 5 码字
       ↓ H 校验 / 归一化 min-sum 译码
 前 1024 bit 系统位 + 后 1024 bit 校验位
-      ↓ 去扰（本仓库未实现，见 §7）
-1024-bit 系统块（128 字节）
-      ↓ 字段解析
-ECEF 位置/速度、GPS 时间、记录目录与可选 ID
+      ↓ PN15 去扰（E029/E073）
+128 字节系统块
+      ↓ 目录与 CRC24（E091/E100）
+目录 + 首记录 + 第二记录 + 后续记录 + 填充
+      ↓ 字段解析（E094/E095/E096/E101/E137）
+ECEF 状态、GPS 时间、帧计数、fleet number、可选 ID、倒计时
 ```
 
-本仓库当前实现：
-
-| 层 | 状态 | 位置 |
+| 层 | 状态 | Rust 位置 |
 | --- | --- | --- |
-| QC-LDPC H 重建 | 已实现并结构验证 | `src/code5/fec.rs` |
-| 系统生成矩阵 P 推导 | 已实现，全部基向量通过 `G Hᵀ = 0` | `src/code5/fec.rs` |
-| 系统位 → 码字编码 | 已实现 | `Code5Code::encode_systematic` |
-| Syndrome 校验 | 已实现 | `Code5Code::syndrome_weight` |
-| 归一化 min-sum 译码 | 已实现，`η = 0.8`，默认 45 次 | `Code5Code::decode_llr` |
-| 系统位字段解析 | 已实现状态与 GPS 位段 | `src/code5/fields.rs` |
-| 反射 CRC24 原语 | 已实现；初值/终值仍需外部确定 | `crc24_reflected` |
-| 去扰、完整目录、记录链、可选 ID 偏移 | 未实现，见 §7 | — |
+| QC-LDPC H/P | 已实现并结构验证 | `src/code5/fec.rs` |
+| 编码 / syndrome / min-sum | 已实现 | `src/code5/fec.rs` |
+| PN15 去扰 | 已实现 | `src/code5/record.rs` |
+| 目录与 CRC24 | 已实现 | `src/code5/record.rs` |
+| 首记录结构 | 已实现 | `src/code5/record.rs` |
+| 第二/后续记录 | 已实现 | `src/code5/record.rs` |
+| ECEF 状态、GPS、计数器、fleet | 已实现 | `src/code5/record.rs` |
+| 尾部倒计时/可选 ID/tail slots | 已实现 | `src/code5/record.rs` |
+| 未来时隙 bitmap / preview 变换 | 未实现 | 见 §8 |
 
-## 2. 码参数
+## 2. 码参数与 QC 矩阵
 
-| 参数 | 值 | 来源 |
-| --- | --- | --- |
-| `N`（码字比特） | 2048 | 论文第 VI-A 节；changelog v0.0.11–v0.0.12 |
-| `K`（系统比特） | 1024 | 同上 |
-| `N − K`（校验比特） | 1024 | 同上 |
-| 码率 | 1/2 | 同上 |
-| 提升因子 `Z` | 128 | 论文 Figure 12(a)；changelog v0.0.11 |
-| QC 基矩阵 | 8 行 × 16 个 Z-bit 块列 | 论文 Figure 12(a) |
-| 系统/校验分界 | 块列 0–7 系统，8–15 校验 | 论文 Figure 12(a) |
-| 基行重量 | 6 个非零块 | 论文第 VI-A 节 |
-| 列重量 | 2、3、4 | changelog v0.0.11；本实现复核 |
-| H 秩 | 1024 | changelog v0.0.11；本实现复核 |
-| Hp 秩 | 1024（可逆） | changelog v0.0.11；本实现复核 |
+| 参数 | 值 |
+| --- | --- |
+| `N` | 2048 |
+| `K` | 1024 |
+| `N − K` | 1024 |
+| 码率 | 1/2 |
+| 提升因子 `Z` | 128 |
+| QC 基矩阵 | 8 行 × 16 个 Z-bit 块列 |
+| 系统/校验分界 | 块列 0–7 系统，8–15 校验 |
+| 基行重量 | 6 个非零块 |
+| 列重量 | 2、3、4 |
+| `rank(H)` | 1024 |
+| `rank(Hp)` | 1024（可逆） |
 
-### 2.1 Figure 12(a) 的 8×16 基矩阵
+### 2.1 基矩阵
 
-`—` 表示零块，`0` 表示单位循环，其他数字表示单位循环的移位量。表中数字是
-changelog/论文给出的冻结值；本实现按行展开为 1024×2048 的 H。
+`—` 为零块，`0` 为单位循环，其他数字为移位量。
 
 | 行 | c0 | c1 | c2 | c3 | c4 | c5 | c6 | c7 | c8 | c9 | c10 | c11 | c12 | c13 | c14 | c15 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -63,153 +64,253 @@ changelog/论文给出的冻结值；本实现按行展开为 1024×2048 的 H�
 | 6 | — | — | 0 | — | — | — | 0 | — | — | — | 0 | — | 89 | — | 8 | 119 |
 | 7 | — | — | — | 0 | — | — | — | 0 | — | — | — | 0 | 97 | 112 | — | 35 |
 
-### 2.2 循环方向
-
-Figure 12(a) 给出移位量，但没有在正文中打印循环方向。本实现采用
+循环约定与参考实现 `experiments/E018/figure12_shifts.json` 完全一致：
 
 ```text
-H 的第 (r·Z + j) 行、块列 c、移位 s：
-    列号 = c·Z + ((j + s) mod Z)
+行 r、块列 b、移位 d：列号 = b·Z + (r + d) mod Z
 ```
 
-正向与反向两种约定都能得到相同的 H 秩、Hp 秩和列重量分布，因此结构测试不能
-区分两者。真实捕获必须用已知码字确认方向；本仓库没有公开的 Code 5 硬比特，
-所以不对方向作超出结构验证的声明。
-
-## 3. 编码与译码
-
-### 3.1 生成矩阵
+### 2.2 生成矩阵
 
 ```text
 H = [Hu | Hp]
 Hp pᵀ = Hu uᵀ
 pᵀ = M uᵀ,  M = Hp⁻¹ Hu
-P = Mᵀ
-G = [I_K | P]
-c = u G
+P = Mᵀ,  G = [I | P]
 ```
 
 Rust 实现对 `[Hu | Hp]` 做 GF(2) Gauss–Jordan，把 `Hp` 化为单位阵，再转置得到
-`P`。`Code5Code::new` 会用全部 1024 个系统基向量验证 `G Hᵀ = 0`，任何一行失败就
-拒绝构建。
+`P`；全部 1024 个系统基向量都验证 `G Hᵀ = 0`。
 
-### 3.2 归一化 min-sum
+## 3. PN15 去扰
 
-- 检查节点：6 条边；变量节点度数 2–4。
-- 检查消息：`η · sign_product · min_abs`，`η = 0.8`。
-- 变量更新：后验 = 内禀 LLR + 所有检查消息；外发消息 = 后验 − 当前检查消息。
-- 默认 45 次迭代，可在 CLI 用 `--iterations` 与 `--eta` 覆盖。
-- LLR 符号约定：正数倾向 bit 0，负数倾向 bit 1。
-- 支持 `0.0` LLR 作为擦除输入。
+参考实现 E029/E073 的冻结模型为：相位 `21465`、正向递推、字节内反序、无极性翻转。
+对 1024 个系统位 `r`：
 
-### 3.3 与 changelog 的对应
-
-| 证据 | changelog | 说明 |
-| --- | --- | --- |
-| 14 个训练字、QC 扩展 1792 方程、输入秩 1024 | v0.0.10–v0.0.11 | 恢复 P/H 的原始拟合 |
-| 93/93 字通过，78,848 个校验位零差异 | v0.0.11 | 包含 77 个保留首段字 |
-| 新捕获 38 个 Code 5 字、38,912 个校验位零差异 | v0.0.12 | 250 MS/s 数据的独立检查 |
-| 114 个移位/无 PN 控制字全部不一致 | v0.0.12 | 负对照 |
-| 448 次完整字尝试 0 收敛 | v0.0.44 | 冻结关系对某些窗口的极限 |
-| 1,573 个三重组合中 1,316 个擦除重建通过，去重为 5 个内容 | v0.0.74 | 重复观测合并 |
-| 1,009 个首字、991/992 主网格一致 | v0.0.78 | 大规模首字读数 |
-| 746 个长记录共享 13-bit ID | v0.0.158 | 可选记录结构 |
-| 10 个 CRC24 目录、38 个精确 Code 5 字 | v0.0.146 | 与 250 MS/s 捕获直接相关 |
-
-## 4. 系统块与字段
-
-### 4.1 1024-bit 系统块
-
-每个 Code 5 码字的前 1024 bit 是系统位，即 128 字节。字段是“去扰后”的线格式；
-本仓库的 `SystemBlock` 从这一步开始，不包含解扰器。
-
-### 4.2 已确认的位段
-
-| 位段 | 内容 | 证据 |
-| --- | --- | --- |
-| 60–347 | 3 × binary64 ECEF 位置 + 3 × binary32 ECEF 速度 | v0.0.92、v0.0.177 |
-| 348–409 | 62-bit GPS 秒/纳秒 | v0.0.93 |
-
-- 位置/速度均为 IEEE 754 打包值；Rust 默认大端，可用 `ByteOrder::Little` 切换。
-- 62-bit GPS 字段的源码只给出“秒 + 纳秒”，没有打印位宽。本实现采用工作拆分
-  `32 s + 30 ns`，并在 `GpsLayout` 中保留可配置性。
-- 状态在 22 个保留组上更符合 Earth-fixed J2 模型（RMS 0.00216 m/s²，对比
-  0.97560 m/s²）；GPS 时间在 381 个保留帧上 RMS 46.89 ns（v0.0.92–v0.0.93）。
-
-### 4.3 已由 changelog 描述、但未在 Rust 中硬编码的结构
-
-| 结构 | 结论 | 证据 |
-| --- | --- | --- |
-| 首记录长度 | 163 或 135 字节（718 / 291 个） | v0.0.89 |
-| 第二记录 | 480 MS/s 为 13 字节；Qin/250 MS/s 为 21 字节 | v0.0.98 |
-| 第二记录条目 | 1–2 个 8 字节条目 | v0.0.99 |
-| H2 Code 5 单元 | 8 字节空目录 + 120 个零字节 | v0.0.393 |
-| 目录/记录 CRC | 反射 CRC24，多项式 `0x11F21C5` | v0.0.89、v0.0.382 |
-| 记录类型 | type-01 与首记录计数一致；Qin 有 type-03 | v0.0.99 |
-| 帧计数 | 750 Hz 递增 | v0.0.77 |
-| 省字节变体 | 145 个字支持省略 28 字节 | v0.0.76 |
-| 首记录尾部 | 69 字节，6-bit 倒数 + 3-bit 组计数 | v0.0.135 |
-| 可选 ID | 13-bit，固定 tag 顺序与低位规则 | v0.0.158 |
-| 可选记录 | 82 个预览目标全部省略 | v0.0.440 |
-| 第三记录坐标 | 与 H2 资源有关；零 timing 可能是空闲周期 | v0.0.427 |
-| 位置/时间过渡 | 与 750 Hz/频率比/广播时钟的关系仍在检验 | v0.0.468 |
-
-这些结构说明 Code 5 不是“无内容的控制码”：它携带 ECEF 状态、GPS 时间、帧计数、
-目录和可选 ID。但 changelog 没有给出足以逐位复现的完整偏移表，因此本仓库没有
-把它们硬编码成解析器。
-
-## 5. Rust 用法
-
-```sh
-# 结构自检：H/Hp 秩、行/列重量
-cargo run -- code5 structure
-
-# 1024-bit 系统位 -> 2048-bit 码字
-cargo run -- code5 encode --hex 1234...0078
-
-# 校验一个 2048-bit 码字
-cargo run -- code5 syndrome --hex 1234...b
-
-# 硬判决/擦除译码（0、1、?），或读取 2048 个 LLR
-cargo run -- code5 decode --bits "0101...?"
-cargo run -- code5 decode --llr llr.txt --iterations 45 --eta 0.8
-
-# 解析系统块中的 ECEF 状态与 GPS 时间
-cargo run -- code5 fields --hex 0000... --order big
-
-# 反射 CRC24 原语
-cargo run -- code5 crc --hex 001122334455 --init 0xABCDEF
+```text
+pn[r] = P[(21465 + (r XOR 7)) mod 32767]
+byte[r/8] bit (r mod 8) = hard_bit[r] XOR pn[r]
 ```
 
-`code5 encode` 的 `--hex` 必须是 128 字节（256 个十六进制字符）；`code5 syndrome`
-的 `--hex` 必须是 256 字节（512 个十六进制字符）。
+也就是先按字节内倒序取 PN15，再按 LSB-first 打包成 128 字节。Rust 的
+`descramble_hard_bits` / `descramble_codeword` 实现这一步。
 
-## 6. 验证
+## 4. 目录与 CRC24
 
-`cargo test` 当前包含：
+### 4.1 目录
 
-- **H 结构**：秩 1024、Hp 秩 1024、行重量 6、列重量 `2×512, 3×1024, 4×512`。
-- **生成矩阵**：全部 1024 个基向量满足 `G Hᵀ = 0`。
-- **编码**：随机系统位编码后 syndrome 为 0。
-- **译码**：无噪声、单比特翻转、单擦除均可恢复原码字。
-- **字段**：大端/小端状态、GPS 32+30 拆分、零块。
-- **CRC24**：反射实现与独立的正向逐位实现满足反射恒等式。
+系统字节布局：
 
-这些测试验证的是**实现与矩阵结构**，不是新的空口解码结果。仓库没有提供 250 MS/s
-捕获的 Code 5 硬比特，因此没有把 38 个字重新译码后与 changelog 对比。
+```text
+[0]           目录长度 L（18..128）
+[1]           0
+[2..L-3)      以交替标签编码的记录长度
+[L-3..L)      3 字节 CRC
+[L..]         首记录、第二记录、后续记录、填充
+```
 
-## 7. 仍缺少的输入
+交替标签：
 
-要做到“把 Code 5 全部解析出来”，以下材料在仓库中不可用：
+```text
+TAG_A = 01 f0 0f    后随 2 字节小端值，低半字节必须为 6，值右移 4
+TAG_B = 10 00 ff 60 后随 2 字节小端值，不右移
+```
 
-1. **去扰器**：changelog 只说明字段在 Code 5 descrambling 之后，未给出种子/算法。
-2. **完整目录/记录位图**：首记录 163/135 字节、第二记录 13/21 字节、69 字节尾部、
-   13-bit 可选 ID 的精确偏移没有在 changelog 中逐位列出。
-3. **CRC24 仿射参数**：多项式 `0x11F21C5` 已知，但初值和终值 XOR 仍有两个自由度。
-4. **真实 Code 5 硬比特**：用于确认循环方向、去扰和字段偏移；当前只能做结构验证。
-5. **原始 E013/E091/E100/E151/E170/E174 产物**：即 P/H 矩阵、目录字节、掩码和
-   per-frame JSON。若提供这些文件，可以把 §4.3 的结构直接实现成逐位解析器。
+条目数必须至少 2。奇/偶条目分别使用三字节/两字节填充描述，填充描述之后的字节
+必须是 `ff` 直到目录 CRC。每个记录起点：
 
-在这些输入缺失时，本实现只声称：**码结构、编码关系、syndrome、min-sum 译码、
-状态/GPS 位段和 CRC24 原语是可复现的**；不声称已经解出 250 MS/s 捕获的 38 个
-Code 5 字，也不声称完整还原目录或应用语义。
+```text
+start[0] = L
+start[i+1] = start[i] + length[i]
+total = L + sum(lengths) + padding
+```
+
+### 4.2 CRC24
+
+参考实现 E091/E100 给出：
+
+```text
+poly      = 0x11F21C5  （含最高项）
+seed      = 0xF4CAD4
+residue   = 0x530AC1
+bit order = 每字节 LSB-first
+trailer   = 3 字节，big-endian 后逐字节反射
+```
+
+预测公式：
+
+```text
+view(prefix) = 每字节反射后按 big-endian 组成的整数
+coded_zero   = view(prefix) << 24
+value        = remainder(coded_zero XOR (seed << 8·(L)), poly) XOR residue
+trailer      = value.to_bytes(3, "big") 后再逐字节反射
+```
+
+其中 `L = len(prefix)+3`。Rust 用显式 GF(2) 多项式长除法实现
+`record::directory_crc24`，测试向量：
+
+```text
+prefix  = 18 00 01 f0 0f 36 0a 10 00 ff 60 15 00 01 f0 0f 26 0f 80 3e f0
+trailer = 3d 69 c6
+```
+
+## 5. 记录字段
+
+### 5.1 首记录
+
+首记录从目录长度 `L` 开始。以下偏移均相对**记录起点**（不是系统块起点）。
+
+| 位/字节 | 内容 | 说明 |
+| --- | --- | --- |
+| 0..6 | `00 46 ?? ?? 00 30 70` | 首记录 anchor |
+| 11..25 | fleet number（15 bit） | 与 anchor 部分重叠 |
+| 60..347 | 3 × binary64 位置 + 3 × binary32 速度 | 小端 IEEE 754 |
+| 348..379 | GPS 秒（32 bit） | |
+| 380..409 | GPS 纳秒（30 bit） | 必须 < 1e9 |
+| 421..452 | 帧计数器（32 bit） | 低 14 bit 为 E137 读数 |
+| byte 65 | selector | |
+| bit 963 | 布局相关位 | `record[120] >> 3 & 1` |
+| 66..span-69 | 7 字节可选记录 | 每项 `id = entry[2:4] LE` |
+| 末 69 字节 | 尾部 | 见 §5.2 |
+
+状态偏移：
+
+```text
+position: 60, 124, 188   (binary64, little)
+velocity: 252, 284, 316  (binary32, little)
+```
+
+首记录的 7 字节子结构：
+
+```text
+base = L + 66
+4 条记录，每条 7 字节：
+  tag[0:2] ∈ {403f, 40bf} 交替
+  id       = bytes[2:4] LE
+  ordinal  = byte[4]
+标准布局：tags = [403f, 40bf, 403f, 40bf]，
+          id[0]=id[1], id[2]=id[3], id[0] XOR id[2] = 1，
+          ordinals = [0, 32, 64, 96]
+可选布局：tags 反序，id[0]=id[3], id[1]=id[2]；
+          下一记录从 base 开始，而非 base+28。
+```
+
+可选布局的 header 为：
+
+```text
+OPTIONAL_HEADER = 00 01 f0 0f 76 08 10 00 ff 60
+AFTER_RECORDS    = 01 4a d6 9e 59 00 00 0a 80 5d
+```
+
+### 5.2 尾部
+
+```text
+tail = record[span-69 : span]
+tail[34..36] = 16-bit timing word, little
+  countdown = (word >> 1) & 0x3f
+  groups    = (word >> 9) & 7
+  other     = word & ~0x0e7e
+tail[36..44] = 8 个 future-slot 字节
+tail[44..]   = 应全零
+```
+
+### 5.3 第二记录
+
+```text
+marker = 08 5d
+[2:4]  = 小端内长 size（8 或 16）
+[4:4+size] = size/8 个 8 字节条目
+最后 1 字节 = 0
+```
+
+### 5.4 后续记录
+
+从目录 `start[2]` 开始。常见类型：
+
+```text
+type 01 / 03: counter = u32_le(payload[1:5]) >> 11
+type 02:      field   = u32_le(payload[1:5])
+```
+
+### 5.5 倒计时
+
+参考 E137：
+
+```text
+countdown(counter, period, phase, reload) =
+  如果 counter mod period == reload: period
+  否则: (phase - counter - 1) mod period + 1
+```
+
+## 6. Rust 用法
+
+```sh
+# 结构自检
+cargo run -- code5 structure
+
+# 1024 系统位 -> 2048 码字
+cargo run -- code5 encode --hex <256 hex>
+
+# 校验码字
+cargo run -- code5 syndrome --hex <512 hex>
+
+# 硬判决/擦除译码
+cargo run -- code5 decode --bits '0101...?' --iterations 45 --eta 0.8
+
+# 解析完整 Code 5 分配（N 个 2048-bit 码字，每个 512 hex）
+cargo run -- code5 record --hex <N×512 hex>
+
+# 已去扰的系统字节（128 字节的倍数）
+cargo run -- code5 record --systematic-hex <N×256 hex>
+
+# 只做去扰
+cargo run -- code5 descramble --hex <512 hex>
+
+# 目录 CRC24
+cargo run -- code5 crc --hex <directory prefix>
+
+# 裸记录 payload 的状态/GPS（偏移相对记录起点）
+cargo run -- code5 fields --hex <256 hex> [--order big|little]
+```
+
+`code5 record` 输出目录、CRC、容量、首记录结构、ECEF 状态、GPS、计数器、
+fleet number、第二/后续记录、倒计时、可选 ID、selector 和 tail slots。
+
+## 7. 验证
+
+当前 `cargo test`：
+
+- H 结构：秩 1024、Hp 秩 1024、行重量 6、列重量 `2×512, 3×1024, 4×512`。
+- 生成矩阵：全部 1024 个基向量满足 `G Hᵀ = 0`。
+- 编码/译码：无噪声、单 bit 翻转、单擦除均可恢复。
+- 去扰：全零硬判 → 参考 PN15 字节 `03f60834...`。
+- CRC24：参考向量 → `3d69c6`。
+- 目录：两种终止形式、长度/起点/填充、损坏控制。
+- 首记录结构：标准布局、可选布局、anchor/ordinal/id 规则。
+- 第二/后续记录：`08 5d` 包装、8 字节条目、type 01/03 计数器。
+- 倒计时与 tail resource 映射。
+- 完整 256 字节合成分配：目录、CRC、状态、GPS、计数器、fleet、第二记录、
+  timing、selector、bit 963、padding 全部解析。
+
+这些测试验证的是实现与参考位级规范，不是对新的空口捕获重新解码。仓库仍没有
+250 MS/s 捕获的 Code 5 硬比特，因此没有重新跑 38 个 UT 码字。
+
+## 8. 仍未实现的上层实验
+
+参考实现还有更上层的 E138–E142：未来时隙 bitmap、preview 记录的 lane 变换、
+记录内部长度/终止标记的盲搜索、窄带投影等。这些依赖更多实验产物和拟合参数；
+本仓库实现了它们的输入字段（倒计时、tail slots、record_bit_963、可选 ID），
+但没有把 lane 变换和盲搜索硬编码。
+
+## 9. 参考位置
+
+- 论文 Figure 12(a)：Code 5 的 8×16 QC 基矩阵。
+- `spacelibres/StarlinkDownlinkAnalysis/experiments/E018/figure12_shifts.json`：循环约定。
+- `E029`/`E073`：PN15 相位 21465、字节内反序。
+- `E091`：目录 CRC24 参数 `0x11F21C5 / 0xF4CAD4 / 0x530AC1`。
+- `E094`/`E095`：状态位段与 GPS 32+30 拆分。
+- `E100`：目录标签、记录长度、填充。
+- `E101`：第二记录与 type 01/03/02。
+- `E137`：倒计时、selector、可选 ID、tail slots。
+- `E078`：首记录 anchor/4×7 子结构与可选布局。
+- `E096`：fleet number 位段。

@@ -17,13 +17,14 @@ Implemented and tested against the repository's validated tables:
 | BPSK | `bpsk` | hard decisions after reference removal |
 | Convolutional code | `conv` | rate-1/3, K=7, `(155,123,137)₈`, Viterbi, zero tail |
 | Code 5 QC-LDPC | `code5` | frozen 8×16 base support, H/P, encoder, syndrome, min-sum |
+| Code 5 records | `code5::record` | descrambling, directory/CRC24, state/GPS/counter/fleet, records, tail |
 | CRC | `crc` | polynomial mask `0x4D`, init `0xFF`, MSB-first |
 | PDU header | `header` | 16-bit prefix, `D × 20`-bit pairs, padding, CRC |
 | Allocation | `allocation` | `ceil(Nc/bc)`, code-5 unit, F250 working map |
 | Frame orchestration | `frame` | PN → BPSK → Viterbi → CRC → header → map; unique output-polarity search |
 | Dataset | `dataset` | quote-aware readers for the two CSV tables |
 | Validation | `validation` | dataset-wide consistency report |
-| CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `version` |
+| CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `code5`, `version` |
 
 ## What is deliberately not claimed
 
@@ -36,15 +37,18 @@ Implemented and tested against the repository's validated tables:
   of the paper: eight base rows × sixteen 128-bit blocks. Its rank, `Hp`
   invertibility, row weight six, and column weights 2/3/4 are validated in
   Rust. The crate derives `P`, encodes, checks syndromes, and runs normalized
-  min-sum decoding. The printed figure does not state the circulant
-  orientation, and the repository contains no Code 5 hard bits, so the
-  orientation and real-capture decoding remain to be confirmed. See
-  [`CODE5.md`](CODE5.md).
-* **Code-5 system fields.** The ECEF state (bits 60–347), GPS field (bits
-  348–409), and the reflected CRC24 primitive (`0x11F21C5`) are implemented.
-  Descrambling, the full directory/record bit map, the optional 13-bit ID
-  offset, and the CRC affine initialization are not published in enough detail
-  to implement without guessing.
+  min-sum decoding. The circulant convention matches the reference
+  implementation's `figure12_shifts.json`:
+  `column = b·Z + (r + shift) mod Z`.
+* **Code-5 records.** The crate implements the reference bit-level layout:
+  PN15 descrambling (phase 21465, byte reversal), directory tags and padding,
+  affine CRC24 (`0x11F21C5`, seed `0xF4CAD4`, residue `0x530AC1`), the 7-byte
+  first-record structure and optional variant, second and later records, ECEF
+  state, GPS 32 s + 30 ns, frame counter, fleet number, selector, optional IDs,
+  and the 69-byte tail. See [`CODE5.md`](CODE5.md).
+* **Code-5 upper experiments.** The future-slot bitmap, preview-record lane
+  transform, and blind extent search from E138–E142 are not ported; their input
+  fields are parsed.
 * **Later MCS encoders.** Units for indices 57, 66, 70, 71, and 85 reproduce the
   F250 working map, but the project explicitly labels them conditional. MCS 92,
   88, and 78 appear in F251–F253 and are intentionally unsupported.
@@ -72,8 +76,11 @@ cargo run -- code5 structure
 cargo run -- code5 encode --hex <256 hex chars>
 cargo run -- code5 syndrome --hex <512 hex chars>
 cargo run -- code5 decode --bits '0101...'
-cargo run -- code5 fields --hex <256 hex chars> [--order big|little]
-cargo run -- code5 crc --hex <bytes> [--init 0x...]
+cargo run -- code5 record --hex <N×512 hex>
+cargo run -- code5 record --systematic-hex <N×256 hex>
+cargo run -- code5 descramble --hex <512 hex>
+cargo run -- code5 fields --hex <record payload, 256 hex> [--order big|little]
+cargo run -- code5 crc --hex <directory prefix>
 ```
 
 ## Validation summary
@@ -96,7 +103,8 @@ published working map, including the 1,912-symbol binary suffix.
 
 ## Version
 
-The package version is `0.0.2` (`Cargo.toml` and
+The package version is `0.0.3` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
-added the validated unpacking layers and `0.0.2` added Code 5. Full records are
-in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).
+added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, and
+`0.0.3` added the full Code 5 byte-record parser. Full records are in the
+repository-level [`CHANGELOG.md`](../CHANGELOG.md).
