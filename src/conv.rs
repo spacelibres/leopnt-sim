@@ -160,13 +160,13 @@ pub fn decode(coded: &[u8]) -> Result<DecodedBlock> {
     for step in 0..steps {
         let received = &coded[3 * step..3 * step + 3];
         let mut next_metrics = vec![INFINITE_METRIC; STATES];
-        for state in 0..STATES {
-            if metrics[state] == INFINITE_METRIC {
+        for (state, &state_metric) in metrics.iter().enumerate() {
+            if state_metric == INFINITE_METRIC {
                 continue;
             }
             for input in 0..=1u8 {
                 let (outputs, next_state) = transition(state as u8, input);
-                let metric = metrics[state] + hamming3(&outputs, received);
+                let metric = state_metric + hamming3(&outputs, received);
                 if metric < next_metrics[next_state as usize] {
                     next_metrics[next_state as usize] = metric;
                     predecessors[step][next_state as usize] = state as u8;

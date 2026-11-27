@@ -213,7 +213,7 @@ pub fn load_frames(path: impl AsRef<Path>) -> Result<Vec<FrameRecord>> {
     Ok(records)
 }
 
-fn split_header<'a>(rows: &'a [csv::CsvRow]) -> Result<(&'a csv::CsvRow, &'a [csv::CsvRow])> {
+fn split_header(rows: &[csv::CsvRow]) -> Result<(&csv::CsvRow, &[csv::CsvRow])> {
     rows.split_first().ok_or_else(|| Error::InvalidCsv {
         line: 1,
         reason: "empty CSV".to_string(),
