@@ -126,10 +126,18 @@ pub const FIELD_GUIDE: &str = r#"{
   "time_calibration": {"meaning":"NAIF LSK 校准说明","unit":"object","relation":"stkcraft-time 版本、naif0012.tls 快照、覆盖范围和 TAI-GPS=19 s。"},
   "naif_summary": {"meaning":"全录波 NAIF 几何交叉验证摘要","unit":"object","relation":"10 帧的最大绝对差值；本录波均在 1e-9 m 量级。"},
   "localization": {"meaning":"录播机位置可推算性分析","unit":"object","relation":"给出 H3 波束中心、各分辨率单元面积/边界半径，并说明波束中心不是接收机；录波不含接收机坐标、绝对到达时间、接收机时钟、波束足迹或第二颗卫星，因此只能给出波束中心和 H3 单元尺度；exact_receiver_position_recoverable=false。"},
-  "doppler_geometry": {"meaning":"Doppler+空间几何的可辨识性分析","unit":"object","relation":"以 H3 中心为初值，用卫星 ECEF 状态和导频测量频率建立 f=offset+scale·range_rate 模型；报告可观测秩、方位、1σ 位置不确定度和一维修正，不伪造二维定点。"},
-  "doppler_geometry.observable_rank": {"meaning":"位置平面中可观测的方向数","unit":"0..2","relation":"本录波自由尺度为 0；固定 Ku 载波后为 1，说明单星 50 ms 只能约束一个方向。"},
+  "doppler_geometry": {"meaning":"Doppler+空间几何的可辨识性分析","unit":"object","relation":"以 H3 中心为初值，用卫星 ECEF 状态和导频测量频率建立 f=fitted_offset+fitted_scale·range_rate 模型；报告 status/rank/uncertainty/missing_inputs，不伪造二维定点。"},
+  "doppler_geometry.status": {"meaning":"定位状态","unit":"available|underdetermined|diagnostic","relation":"本录波自由尺度为 underdetermined；用户提供载波时为 diagnostic；只有 rank=2 且可信时才为 available。"},
+  "doppler_geometry.rank": {"meaning":"位置平面中可观测的方向数","unit":"0..2","relation":"本录波自由尺度为 0；固定 Ku 载波后为 1，说明单星 50 ms 只能约束一个方向。"},
   "doppler_geometry.identifiable_2d": {"meaning":"是否能由 Doppler 单独给出二维位置","unit":"bool","relation":"本录波为 false；另一个方向必须由 H3/波束、第二颗卫星或更长弧段提供。"},
+  "doppler_geometry.uncertainty.axes": {"meaning":"两个特征方向的 eigenvalue、1σ 米、方位","unit":"object[]","relation":"第一轴通常可观测，第二轴几乎不可观测；自由尺度时 sigma_m 为 null。"},
+  "doppler_geometry.missing_inputs": {"meaning":"缺失的定位输入","unit":"list","relation":"接收机坐标、RF 载波、接收机时钟/绝对 TOA、第二颗卫星/波束、更长弧段。"},
+  "doppler_geometry.provenance": {"meaning":"位置结论的 provenance","unit":"text","relation":"rank<2 时为 unavailable；只有二维定点可信时才为 derived。"},
+  "doppler_geometry.diagnostic": {"meaning":"是否使用了用户提供的诊断载波","unit":"bool","relation":"默认 false；使用 --carrier-hz 时为 true。"},
+  "doppler_geometry.carrier_source": {"meaning":"载波来源","unit":"text","relation":"unavailable 或 user_supplied；没有使用外部 RF 规划。"},
+  "doppler_geometry.fitted_offset_hz": {"meaning":"拟合的常数频率偏移","unit":"Hz","relation":"fitted_nuisance；含本振和载波常数差，不是物理多普勒。"},
+  "doppler_geometry.fitted_scale_hz_per_mps": {"meaning":"拟合的距离率尺度","unit":"Hz/(m/s)","relation":"自由尺度时是 fitted_nuisance，不能称为 RF 载波；用户提供载波时来自该输入。"},
   "doppler_geometry.refinement_trusted": {"meaning":"一维 Doppler 修正是否可信","unit":"bool","relation":"只有可观测方向 1σ 小于 1000 m 时才为 true；本录波为 false。"},
-  "doppler_geometry.axes": {"meaning":"两个特征方向的 eigenvalue、1σ 米、方位","unit":"object[]","relation":"第一轴通常可观测，第二轴几乎不可观测；方位为从正北顺时针的角度。"},
-  "doppler_geometry.note": {"meaning":"Doppler/几何结论","unit":"text","relation":"说明自由尺度退化或单星短弧只能一维定位。"}
+  "doppler_geometry.reason": {"meaning":"Doppler/几何结论","unit":"text","relation":"说明自由尺度退化或单星短弧只能一维定位。"},
+  "data_status": {"meaning":"全 JSON 的数据分类清单","unit":"object","relation":"decoded/measured/derived/fitted_nuisance/unavailable；no_fabrication=true。"}
 }"#;

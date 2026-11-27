@@ -1,6 +1,6 @@
 [package]
 name = "starlink-downlink"
-version = "0.0.16"
+version = "0.0.17"
 edition = "2021"
 rust-version = "1.75"
 description = "Unpacking and validation of Starlink Ku-band downlink PDU headers"

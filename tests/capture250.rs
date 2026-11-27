@@ -123,9 +123,13 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"beam_center_is_receiver\": false"));
     assert!(summary.contains("\"area_km2\": 41.21434151004942"));
     assert!(summary.contains("\"doppler_geometry\""));
-    assert!(summary.contains("\"observable_rank\": 0"));
+    assert!(summary.contains("\"status\": \"underdetermined\""));
+    assert!(summary.contains("\"rank\": 0"));
     assert!(summary.contains("\"identifiable_2d\": false"));
     assert!(summary.contains("\"fix_dimension\": 0"));
+    assert!(summary.contains("\"scale_provenance\": \"fitted_nuisance\""));
+    assert!(summary.contains("\"data_status\""));
+    assert!(summary.contains("\"no_fabrication\": true"));
 
     let full = report.to_json();
     assert!(full.contains("\"per_slot_phase_rad\""));

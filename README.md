@@ -2,6 +2,8 @@
 
 > **Dataset notice:** At the data provider’s request, the original approximately24 ms recording is temporarily unavailable. The explanation below now uses [raw IQ from UT Austin](https://rnl-data.ae.utexas.edu/datastore/supplementaryMaterial/qin-starlink-pilots/raw-iq-data/) (`exemplar250-257.zip`), supplied with the [Qin et al. study](https://doi.org/10.1038/s44459-026-00075-6). The unmodified50 ms recording contains nine complete validated frames, plus other candidates and a truncated frame.
 
+> **Scientific integrity rules:** This project never fills a missing measurement with a plausible value. Every output separates decoded, measured, derived, fitted-nuisance, and unavailable fields; an underdetermined position or Doppler result reports rank, uncertainty, and missing inputs instead of a point fix. `null` means the capture does not support a value; `0` is a real measurement. The mandatory rules are in [AGENTS.md](AGENTS.md).
+
 > **Please cite our paper** if you use this dataset, analysis, or research results: [Protocol Data Unit Header Decoding and Payload Coding Recovery in the Starlink Ku-Band Downlink](https://arxiv.org/abs/2610.29387v2). See [Citation](#citation) for BibTeX.
 
 [Research paper (PDF)](paper/Starlink_Downlink_Analysis.pdf) · [Download raw IQ (50 MB)](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/download/v2.0.0/Starlink_Downlink_IQ_250MSps.bin) · [Release v2.0.0](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/tag/v2.0.0) · [Rust implementation](docs/RUST.md) · [250 MS/s full-capture decode](docs/250MSPS.md)

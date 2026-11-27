@@ -2,6 +2,8 @@
 
 > **数据说明：**应数据提供者要求，原约24 ms数据暂时下架。下文改用[UT Austin公开的原始IQ](https://rnl-data.ae.utexas.edu/datastore/supplementaryMaterial/qin-starlink-pilots/raw-iq-data/)（`exemplar250-257.zip`）进行解析说明，数据出处为[Qin等人的配套研究材料](https://doi.org/10.1038/s44459-026-00075-6)。原始记录长50 ms，其中有9个完整已验证帧，另含其他候选信号及截断帧。
 
+> **科学诚信规则：**本项目绝不用“看起来合理”的数值填补缺失测量。所有输出明确区分 decoded、measured、derived、fitted_nuisance、unavailable 五类；定位/多普勒欠定时只报告秩、不确定度和缺失输入，不给伪造的定点。`null` 表示录波不支持该值，`0` 是真实测量。强制规则见 [AGENTS.md](AGENTS.md)。
+
 > **请引用我们的论文**：如果您在研究中使用本数据集、分析内容或研究结果，请引用 [Protocol Data Unit Header Decoding and Payload Coding Recovery in the Starlink Ku-Band Downlink](https://arxiv.org/abs/2610.29387v2)。BibTeX 格式见[引用](#引用)。
 
 [英文论文 PDF](paper/Starlink_Downlink_Analysis.pdf) · [下载原始IQ（50 MB）](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/download/v2.0.0/Starlink_Downlink_IQ_250MSps.bin) · [Release v2.0.0](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/tag/v2.0.0) · [Rust 解包实现](docs/RUST.md) · [250 MS/s 全录波解码结果](docs/250MSPS.md)

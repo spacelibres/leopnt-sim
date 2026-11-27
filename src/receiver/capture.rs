@@ -658,6 +658,7 @@ impl CaptureReport {
         let mut output = String::new();
         output.push_str("{\n");
         output.push_str("  \"capture\": \"Starlink_Downlink_IQ_250MSps.bin\",\n");
+        output.push_str(&format!("  \"data_status\": {},\n", data_status_json()));
         output.push_str(&format!(
             "  \"source_rate_hz\": {},\n  \"grid_rate_hz\": {},\n",
             SOURCE_RATE_HZ as u64, GRID_RATE_HZ as u64
@@ -746,6 +747,7 @@ impl CaptureReport {
             output,
             "  \"no_external_data\": \"Only decoded Code 5 bytes, WGS84 constants, the NAIF LSK bundled with stkcraft-time, the in-memory WGS84 PCK, and the official H3 algorithm; no TLE, external kernel, or satellite catalogue.\","
         );
+        let _ = writeln!(output, "  \"data_status\": {},", data_status_json());
 
         let fleet = self
             .candidates
@@ -1448,6 +1450,10 @@ fn naif_checks_json(frame: &FrameReport) -> String {
     )
 }
 
+fn data_status_json() -> &'static str {
+    "{\"decoded\": [\"fleet_number\", \"counter\", \"ecef_position_m\", \"ecef_velocity_m_s\", \"gps_seconds\", \"gps_nanoseconds\", \"h3_ground_vector\", \"code5_words\", \"directory\"], \"measured\": [\"pilot_phase.frequency_hz\", \"pilot_phase.measured_frequency_hz\", \"pilot_phase.phase_residual_rms_rad\", \"pilot_phase.coherence\"], \"derived\": [\"naif_time\", \"naif_geometry\", \"h3_grid\", \"heights\", \"positioning_summary\", \"doppler_geometry.range_rates_m_s\", \"localization.matching_cells\"], \"fitted_nuisance\": [\"doppler_geometry.fitted_offset_hz\", \"doppler_geometry.fitted_scale_hz_per_mps\"], \"unavailable\": [\"receiver_coordinates\", \"rf_carrier_hz\", \"absolute_time_of_arrival\", \"receiver_clock_state\", \"beam_footprint\", \"h3_resolution\", \"second_satellite_or_beam\"], \"no_fabrication\": true, \"note\": \"0 is a real measurement; null means the capture does not support a value.\"}"
+}
+
 fn time_calibration_json() -> String {
     match crate::gps::calibration() {
         Ok(calibration) => format!(
@@ -1503,7 +1509,8 @@ fn localization_json(frames: &[FrameReport]) -> String {
         })
         .collect();
     format!(
-        "{{\"method\": \"decoded H3 beam centre; the capture has no receiver coordinates, no absolute time of arrival, no receiver clock state, no beam footprint, and no second satellite\", \"beam_center\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"beam_center_is_receiver\": false, \"coarsest_cell\": {{\"resolution\": {}, \"cell\": {}, \"area_km2\": {}, \"boundary_radius_m\": {}, \"boundary_vertices\": {}}}, \"matching_cells\": [{}], \"satellite_slant_range_m\": {}, \"elevation_deg\": {}, \"horizontal_distance_from_subsatellite_m\": {}, \"exact_receiver_position_recoverable\": false, \"localization_limit\": \"beam centre and its H3 cell scale; the receiver point inside the beam is not encoded\", \"reason\": \"The Code 5 record gives the satellite state, GPS time, and the beam centre. It does not give the receiver coordinates, an absolute time of arrival, the receiver clock state, the beam footprint, or a second satellite. The beam centre is not the receiver. Resolutions 6..15 share the same H3 centre, so the beam resolution is not encoded either. The best supported statement is the beam centre and, if the system uses the H3 cell as the footprint, its cell scale; the exact recorder position inside the beam cannot be recovered from this capture alone.\"}}",
+        "{{\"status\": \"unavailable\", \"rank\": 0, \"identifiable_2d\": false, \"uncertainty\": {{\"axes\": []}}, \"missing_inputs\": {}, \"provenance\": \"unavailable\", \"method\": \"decoded H3 beam centre; the capture has no receiver coordinates, no absolute time of arrival, no receiver clock state, no beam footprint, and no second satellite\", \"beam_center\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"beam_center_is_receiver\": false, \"resolution_is_encoded\": false, \"coarsest_cell_is_actual\": false, \"coarsest_cell\": {{\"resolution\": {}, \"cell\": {}, \"area_km2\": {}, \"boundary_radius_m\": {}, \"boundary_vertices\": {}}}, \"matching_cells\": [{}], \"satellite_slant_range_m\": {}, \"elevation_deg\": {}, \"horizontal_distance_from_subsatellite_m\": {}, \"exact_receiver_position_recoverable\": false, \"localization_limit\": \"beam centre and its H3 cell scale; the receiver point inside the beam is not encoded\", \"reason\": \"The Code 5 record gives the satellite state, GPS time, and the beam centre. It does not give the receiver coordinates, an absolute time of arrival, the receiver clock state, the beam footprint, or a second satellite. The beam centre is not the receiver. Resolutions 6..15 share the same H3 centre, so the beam resolution is not encoded either. The best supported statement is the beam centre and, if the system uses the H3 cell as the footprint, its cell scale; the exact recorder position inside the beam cannot be recovered from this capture alone.\"}}",
+        "[\"receiver_coordinates\", \"absolute_time_of_arrival\", \"receiver_clock_state\", \"beam_footprint\", \"second_satellite_or_beam\", \"h3_resolution\"]",
         json_number(ground.latitude_deg),
         json_number(ground.longitude_deg),
         json_number(ground.height_m),
@@ -1570,8 +1577,37 @@ fn doppler_geometry_json(frames: &[FrameReport], carrier_hz: Option<f64>) -> Str
         })
         .collect();
 
+    let status = if geometry.identifiable_2d {
+        "available"
+    } else if carrier_hz.is_some() {
+        "diagnostic"
+    } else {
+        "underdetermined"
+    };
+    let provenance = if geometry.identifiable_2d {
+        "derived"
+    } else {
+        "unavailable"
+    };
+    let carrier_source = if carrier_hz.is_some() {
+        "user_supplied"
+    } else {
+        "unavailable"
+    };
+    let scale_provenance = if carrier_hz.is_some() {
+        "user_supplied_carrier"
+    } else {
+        "fitted_nuisance"
+    };
+
     format!(
-        "{{\"measurements\": {}, \"initial_latitude_deg\": {}, \"initial_longitude_deg\": {}, \"range_rates_m_s\": {}, \"offset_hz\": {}, \"scale_hz_per_mps\": {}, \"residual_rms_hz\": {}, \"carrier_hz\": {}, \"observable_rank\": {}, \"fix_dimension\": {}, \"identifiable_2d\": {}, \"refinement_trusted\": {}, \"axes\": [{}], \"refined_latitude_deg\": {}, \"refined_longitude_deg\": {}, \"correction_m\": {}, \"note\": {}}}",
+        "{{\"status\": \"{status}\", \"rank\": {}, \"identifiable_2d\": {}, \"uncertainty\": {{\"axes\": [{}]}}, \"missing_inputs\": [\"receiver_coordinates\", \"rf_carrier_hz\", \"receiver_clock_state_or_absolute_toa\", \"second_satellite_or_beam\", \"longer_arc\"], \"reason\": {}, \"provenance\": \"{provenance}\", \"diagnostic\": {}, \"carrier_source\": \"{carrier_source}\", \"carrier_hz\": {}, \"measurements\": {}, \"initial_latitude_deg\": {}, \"initial_longitude_deg\": {}, \"range_rates_m_s\": {}, \"fitted_offset_hz\": {}, \"fitted_scale_hz_per_mps\": {}, \"offset_provenance\": \"fitted_nuisance\", \"scale_provenance\": \"{scale_provenance}\", \"residual_rms_hz\": {}, \"fix_dimension\": {}, \"refinement_trusted\": {}, \"refined_latitude_deg\": {}, \"refined_longitude_deg\": {}, \"correction_m\": {}}}",
+        geometry.observable_rank,
+        geometry.identifiable_2d,
+        axes.join(", "),
+        json_string(geometry.note),
+        carrier_hz.is_some(),
+        json_optional_number(geometry.carrier_hz),
         geometry.measurements,
         json_number(geometry.initial_latitude_deg),
         json_number(geometry.initial_longitude_deg),
@@ -1579,16 +1615,11 @@ fn doppler_geometry_json(frames: &[FrameReport], carrier_hz: Option<f64>) -> Str
         json_number(geometry.offset_hz),
         json_number(geometry.scale_hz_per_mps),
         json_number(geometry.residual_rms_hz),
-        json_optional_number(geometry.carrier_hz),
-        geometry.observable_rank,
         geometry.fix_dimension,
-        geometry.identifiable_2d,
         geometry.refinement_trusted,
-        axes.join(", "),
         json_optional_number(geometry.refined_latitude_deg),
         json_optional_number(geometry.refined_longitude_deg),
-        json_optional_number(geometry.correction_m),
-        json_string(geometry.note)
+        json_optional_number(geometry.correction_m)
     )
 }
 
