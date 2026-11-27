@@ -5,6 +5,63 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.8] - 2026-11-27
+
+### Purpose
+
+Resolve the decoded 192-bit ground vector as an **Uber H3** cell centre and
+report the H3 cell indexes at every matching resolution.
+
+### Changes
+
+* Add the pure-Rust `h3o` implementation of the official H3 algorithm.
+* Add `h3grid` with `matches`, `matching_resolutions`, and `coarsest_match`.
+* Emit `h3_grid` per frame in the capture JSON: system, coarsest resolution and
+  cell, all matching resolutions, centre coordinates/ECEF, and centre distance.
+* Add H3 cell and resolution to `positioning_summary` and the field guide.
+* Update `docs/250MSPS.md` and `docs/CODE5.md` to state that H3 is the Uber H3
+  hexagonal grid, not a third PDU header.
+
+### Scientific record
+
+* The decoded ground vector is exactly the H3 cell centre for resolutions
+  **6 through 15**:
+  r6 `86489e227ffffff`,
+  r7 `87489e220ffffff`,
+  r8 `88489e2201fffff`,
+  r9 `89489e22003ffff`,
+  r10 `8a489e220007fff`,
+  r11 `8b489e220000fff`,
+  r12 `8c489e2200001ff`,
+  r13 `8d489e22000003f`,
+  r14 `8e489e220000007`,
+  r15 `8f489e220000000`.
+* All 10 frames decode the same cell centre and the same cell indexes;
+  the centre distance is zero within the JSON's six-decimal display.
+* Resolutions 6–15 share the same centre, so the 192-bit vector alone cannot
+  distinguish the resolution.  The report lists the coarsest match (r=6)
+  first.
+* No other decode result changes: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 111 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* The end-to-end test asserts r=6 `86489e227ffffff`, ten matching resolutions,
+  and a sub-millimetre centre distance.
+* `docs/250msps_code5_full.json` contains the H3 grid for all 10 frames.
+
+### Limitations
+
+* The vector alone cannot choose between H3 resolutions 6–15 because they
+  share the same centre.  A specific operational resolution would need
+  context that is not in this capture.
+* H3 indexing uses the official H3 algorithm; no TLE, satellite catalogue, or
+  external measurement data is used.
+
 ## [0.0.7] - 2026-11-27
 
 ### Purpose
