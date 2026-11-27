@@ -19,7 +19,7 @@ Implemented and tested against the repository's validated tables:
 | CRC | `crc` | polynomial mask `0x4D`, init `0xFF`, MSB-first |
 | PDU header | `header` | 16-bit prefix, `D × 20`-bit pairs, padding, CRC |
 | Allocation | `allocation` | `ceil(Nc/bc)`, code-5 unit, F250 working map |
-| Frame orchestration | `frame` | PN → BPSK → Viterbi → CRC → header → map |
+| Frame orchestration | `frame` | PN → BPSK → Viterbi → CRC → header → map; unique output-polarity search |
 | Dataset | `dataset` | quote-aware readers for the two CSV tables |
 | Validation | `validation` | dataset-wide consistency report |
 | CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `version` |

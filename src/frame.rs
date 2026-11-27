@@ -14,7 +14,7 @@
 use crate::allocation::{build_working_map, AllocationMap, MapInputs, CODE5};
 use crate::bpsk;
 use crate::complex::Complex32;
-use crate::conv::{self, CODED_BITS_PER_BLOCK};
+use crate::conv::{self, OutputPolarity, CODED_BITS_PER_BLOCK};
 use crate::grid::{Resource, ResourceRange};
 use crate::header::PduHeader;
 use crate::pn::Pn15;
@@ -60,6 +60,58 @@ pub fn decode_header(coded: &[u8], blocks: usize) -> Result<(PduHeader, Vec<conv
 
     let header = PduHeader::from_retained(&retained)?;
     Ok((header, decoded_blocks))
+}
+
+/// Decode one header while testing all eight output-polarity masks.
+///
+/// The paper fixes bit polarity as part of the receiver convention, but the
+/// polarity mask is not exposed as a separate field in the published tables.
+/// This routine accepts a mask only when every block has a zero tail, every
+/// re-encoded bit matches, and the reconstructed header passes its CRC.  A
+/// unique candidate is required; zero or multiple candidates are reported as
+/// errors rather than guessed.
+pub fn decode_header_auto(
+    coded: &[u8],
+    blocks: usize,
+) -> Result<(PduHeader, OutputPolarity, Vec<conv::DecodedBlock>)> {
+    let expected = blocks * CODED_BITS_PER_BLOCK;
+    if coded.len() != expected {
+        return Err(Error::InvalidHeaderLength {
+            blocks,
+            bits: coded.len(),
+        });
+    }
+
+    let mut accepted = Vec::new();
+    for mask in 0..8u8 {
+        let polarity = OutputPolarity::from_mask(mask);
+        let mut retained = Vec::with_capacity(blocks * conv::RETAINED_BITS_PER_BLOCK);
+        let mut decoded_blocks = Vec::with_capacity(blocks);
+        let mut consistent = true;
+        for (index, chunk) in coded.chunks_exact(CODED_BITS_PER_BLOCK).enumerate() {
+            let decoded = conv::decode_block_with_polarity(chunk, polarity)?;
+            if decoded.validate_strict_at(index).is_err() {
+                consistent = false;
+                break;
+            }
+            retained.extend_from_slice(&decoded.retained);
+            decoded_blocks.push(decoded);
+        }
+        if !consistent {
+            continue;
+        }
+        if let Ok(header) = PduHeader::from_retained(&retained) {
+            accepted.push((header, polarity, decoded_blocks));
+        }
+    }
+
+    match accepted.len() {
+        0 => Err(Error::NoViterbiPath),
+        1 => Ok(accepted.pop().expect("one accepted candidate")),
+        _ => Err(Error::InvalidHeader {
+            reason: "multiple output-polarity candidates passed the CRC".to_string(),
+        }),
+    }
 }
 
 /// Decode both headers and rebuild the conditional allocation map.
@@ -229,6 +281,17 @@ mod tests {
             split_code5_words(&coded, 3),
             Err(Error::InvalidBitLength { .. })
         ));
+    }
+
+    #[test]
+    fn auto_polarity_recovers_a_masked_header() {
+        let coded = encode_header(&[0x3048_A020, 0x0000_00AD]);
+        let polarity = OutputPolarity([true, false, true]);
+        let received = polarity.apply(&coded);
+        let (header, found, blocks) = decode_header_auto(&received, 2).unwrap();
+        assert_eq!(found, polarity);
+        assert_eq!(header.crc_observed, 0xAD);
+        assert_eq!(blocks.len(), 2);
     }
 
     #[test]
