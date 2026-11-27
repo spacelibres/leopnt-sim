@@ -49,6 +49,8 @@ pub enum Error {
     UnknownFrame { frame: String },
     /// No working allocation unit is defined for an MCS index.
     UnsupportedAllocation { mcs: u16 },
+    /// A command-line argument is missing or malformed.
+    InvalidArgument { message: String },
 }
 
 impl fmt::Display for Error {
@@ -105,6 +107,7 @@ impl fmt::Display for Error {
             Self::UnsupportedAllocation { mcs } => {
                 write!(f, "no working allocation unit for MCS index {mcs}")
             }
+            Self::InvalidArgument { message } => write!(f, "{message}"),
         }
     }
 }
