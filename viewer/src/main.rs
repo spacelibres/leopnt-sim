@@ -22,7 +22,10 @@
 
 use std::fmt::Write as _;
 
+use bevy::asset::RenderAssetUsages;
 use bevy::core_pipeline::tonemapping::Tonemapping;
+use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
+use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
 use bevy::render::view::DebandDither;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
@@ -36,6 +39,12 @@ use starlink_downlink::scenario::{OcmInput, Receiver, ScenarioOptions, ScenarioR
 const METERS_PER_SCENE_UNIT: f64 = 1_000_000.0;
 /// Display camera vertical field of view, radians.
 const DISPLAY_FOV: f64 = 45.0 * std::f64::consts::PI / 180.0;
+/// Half-diameter of the octahedron drawn per TLE satellite, scene units
+/// (0.018 x 1000 km = 18 km).  This is a display glyph, not a physical size.
+const TLE_POINT_RADIUS: f32 = 0.018;
+/// Half-width of the drawn OCM arc, in OCM samples (60 s each).  45 samples on
+/// each side is one ~90 min revolution of the selected satellite.
+const TRACK_HALF_SAMPLES: usize = 45;
 
 fn main() {
     let config = source_config();
@@ -123,6 +132,9 @@ struct ViewerData {
     tle: Option<TleCatalog>,
     tle_source: String,
     tle_status: String,
+    /// Bumped whenever the TLE catalog changes, so the point mesh is rebuilt
+    /// even if the display epoch happens to be unchanged.
+    tle_revision: u64,
 }
 
 #[derive(Resource, Default)]
@@ -132,11 +144,19 @@ struct TleDisplay {
     propagated: usize,
     failures: usize,
     last_update_s: f32,
+    last_revision: u64,
 }
 
 #[derive(Clone, Debug)]
 struct TleScenePoint {
     scene: Vec3,
+}
+
+/// A single merged triangle-list mesh holding every TLE satellite as a small
+/// octahedron.  One draw call instead of thousands of gizmo primitives.
+#[derive(Resource)]
+struct TlePointsMesh {
+    mesh: Handle<Mesh>,
 }
 
 #[derive(Resource)]
@@ -209,6 +229,18 @@ fn setup_scene(
         MeshMaterial3d(material),
         Transform::from_scale(Vec3::new(radius_a, radius_b, radius_a)),
     ));
+
+    // TLE satellites: one merged mesh of tiny octahedra, unlit so the points
+    // stay readable on the night side.  Starts as a single degenerate glyph at
+    // the origin (inside the opaque Earth) until the first propagation.
+    let tle_mesh = meshes.add(build_point_mesh(&[Vec3::ZERO], 0.0));
+    let tle_material = materials.add(StandardMaterial {
+        base_color: Color::srgb(0.62, 0.82, 1.0),
+        unlit: true,
+        ..default()
+    });
+    commands.spawn((Mesh3d(tle_mesh.clone()), MeshMaterial3d(tle_material)));
+    commands.insert_resource(TlePointsMesh { mesh: tle_mesh });
 
     commands.spawn((
         Text::new("loading"),
@@ -379,6 +411,7 @@ fn apply_tle(data: &mut ViewerData, source: &str, text: &str) {
             data.tle_status = format!("unavailable: {error}");
         }
     }
+    data.tle_revision = data.tle_revision.wrapping_add(1);
 }
 
 fn update_epoch(keys: Res<ButtonInput<KeyCode>>, mut data: ResMut<ViewerData>) {
@@ -395,11 +428,28 @@ fn update_epoch(keys: Res<ButtonInput<KeyCode>>, mut data: ResMut<ViewerData>) {
 
 fn update_camera(
     keys: Res<ButtonInput<KeyCode>>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    motion: Res<AccumulatedMouseMotion>,
+    scroll: Res<AccumulatedMouseScroll>,
     time: Res<Time>,
     mut orbit: ResMut<OrbitCamera>,
     mut camera: Single<&mut Transform, With<Camera3d>>,
 ) {
     let dt = time.delta_secs();
+    // Mouse: left/right/middle drag rotates the orbit.
+    if buttons.any_pressed([MouseButton::Left, MouseButton::Right, MouseButton::Middle]) {
+        orbit.yaw -= motion.delta.x * 0.006;
+        orbit.pitch = (orbit.pitch - motion.delta.y * 0.006).clamp(-1.45, 1.45);
+    }
+    // Mouse wheel: zoom.  One notch is `Line`; high-resolution wheels report
+    // `Pixel` deltas of roughly 50 per notch.
+    let notches = match scroll.unit {
+        MouseScrollUnit::Line => scroll.delta.y,
+        MouseScrollUnit::Pixel => scroll.delta.y / 50.0,
+    };
+    if notches != 0.0 {
+        orbit.distance = (orbit.distance * (1.0 - notches * 0.1)).clamp(7.0, 60.0);
+    }
     if keys.pressed(KeyCode::KeyA) {
         orbit.yaw -= dt * 0.8;
     }
@@ -416,7 +466,7 @@ fn update_camera(
         orbit.distance = (orbit.distance * (1.0 - dt)).max(7.0);
     }
     if keys.pressed(KeyCode::Minus) {
-        orbit.distance = (orbit.distance * (1.0 + dt)).min(30.0);
+        orbit.distance = (orbit.distance * (1.0 + dt)).min(60.0);
     }
     let horizontal = orbit.distance * orbit.pitch.cos();
     camera.translation = Vec3::new(
@@ -495,7 +545,13 @@ fn update_h3(
     }
 }
 
-fn update_tle(time: Res<Time>, data: Res<ViewerData>, mut display: ResMut<TleDisplay>) {
+fn update_tle(
+    time: Res<Time>,
+    data: Res<ViewerData>,
+    mut display: ResMut<TleDisplay>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    points: Res<TlePointsMesh>,
+) {
     display.last_update_s += time.delta_secs();
     if display.last_update_s < 1.0 {
         return;
@@ -506,15 +562,21 @@ fn update_tle(time: Res<Time>, data: Res<ViewerData>, mut display: ResMut<TleDis
         display.epoch_raw = None;
         display.propagated = 0;
         display.failures = 0;
+        display.last_revision = data.tle_revision;
+        write_point_mesh(&mut meshes, &points.mesh, &[]);
         return;
     };
     let Some(epoch) = selected_display_datetime(&data) else {
-        display.points.clear();
-        display.epoch_raw = None;
-        display.propagated = 0;
-        display.failures = 0;
         return;
     };
+    let label = epoch.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
+    // Propagation over ~10k TLEs costs tens of milliseconds.  Only redo it when
+    // the display epoch or the catalog actually changed.
+    if display.last_revision == data.tle_revision
+        && display.epoch_raw.as_deref() == Some(label.as_str())
+    {
+        return;
+    }
     let propagation = catalog.propagate_ecef_km(epoch);
     let selected = data.satellite.as_deref();
     let propagated = propagation.positions.len();
@@ -534,7 +596,62 @@ fn update_tle(time: Res<Time>, data: Res<ViewerData>, mut display: ResMut<TleDis
         })
         .collect();
     display.propagated = propagated;
-    display.epoch_raw = Some(epoch.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string());
+    display.last_revision = data.tle_revision;
+    write_point_mesh(&mut meshes, &points.mesh, &display.points);
+    display.epoch_raw = Some(label);
+}
+
+fn write_point_mesh(meshes: &mut Assets<Mesh>, handle: &Handle<Mesh>, points: &[TleScenePoint]) {
+    if let Some(mut mesh) = meshes.get_mut(handle) {
+        let centers: Vec<Vec3> = points.iter().map(|point| point.scene).collect();
+        *mesh = build_point_mesh(&centers, TLE_POINT_RADIUS);
+    }
+}
+
+/// Builds one triangle-list mesh with a small octahedron per centre.
+///
+/// A single 8-face glyph per satellite keeps ~10k satellites in one draw call
+/// and one vertex buffer, instead of thousands of gizmo primitives.
+fn build_point_mesh(centers: &[Vec3], radius: f32) -> Mesh {
+    const FACES: [[usize; 3]; 8] = [
+        [0, 2, 4],
+        [0, 4, 3],
+        [0, 3, 5],
+        [0, 5, 2],
+        [1, 4, 2],
+        [1, 3, 4],
+        [1, 5, 3],
+        [1, 2, 5],
+    ];
+    let mut positions: Vec<[f32; 3]> = Vec::with_capacity(centers.len() * 24);
+    let mut normals: Vec<[f32; 3]> = Vec::with_capacity(centers.len() * 24);
+    for &center in centers {
+        let axes = [
+            center + Vec3::X * radius,
+            center - Vec3::X * radius,
+            center + Vec3::Y * radius,
+            center - Vec3::Y * radius,
+            center + Vec3::Z * radius,
+            center - Vec3::Z * radius,
+        ];
+        for face in FACES {
+            let a = axes[face[0]];
+            let b = axes[face[1]];
+            let c = axes[face[2]];
+            let normal = (b - a).cross(c - a).normalize_or_zero();
+            for vertex in [a, b, c] {
+                positions.push(vertex.to_array());
+                normals.push(normal.to_array());
+            }
+        }
+    }
+    let mut mesh = Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    );
+    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals);
+    mesh
 }
 
 fn selected_display_datetime(data: &ViewerData) -> Option<chrono::NaiveDateTime> {
@@ -672,47 +789,33 @@ fn update_status(
     writeln!(out, "keys: N/P epoch, A/D yaw, W/S pitch, +/- zoom").ok();
     writeln!(
         out,
+        "mouse: drag (left/right/middle) to orbit, wheel to zoom"
+    )
+    .ok();
+    writeln!(
+        out,
         "note: display light is not the Sun; no EOP/UT1/polar motion is applied"
     )
     .ok();
     text.0 = out;
 }
 
-fn draw_scene(
-    mut gizmos: Gizmos,
-    data: Res<ViewerData>,
-    overlay: Res<H3Overlay>,
-    tle: Res<TleDisplay>,
-) {
+fn draw_scene(mut gizmos: Gizmos, data: Res<ViewerData>, overlay: Res<H3Overlay>) {
     for cell in &overlay.cells {
         gizmos.linestrip(cell.iter().copied(), Color::srgba(0.2, 1.0, 0.4, 0.55));
     }
-    for point in &tle.points {
-        let direction = point.scene.normalize_or_zero();
-        gizmos.line(
-            point.scene - direction * 0.015,
-            point.scene + direction * 0.015,
-            Color::srgba(0.6, 0.8, 1.0, 0.55),
-        );
-    }
+    // TLE satellites are drawn by the merged point mesh, not here: only the
+    // selected OCM satellite gets a track.
     if data.samples.len() > 1 {
-        // Full 7-day ECEF track, dimmed: one OCM file covers a week, so drawing
-        // every sample at full strength hides the Earth.
-        let points: Vec<Vec3> = data
-            .samples
-            .iter()
-            .step_by(8)
-            .map(|sample| sample.scene)
-            .collect();
-        gizmos.linestrip(points, Color::srgba(1.0, 0.55, 0.1, 0.22));
-        // Emphasise the selected epoch's +-30 min window (OCM step is 60 s).
-        let low = data.current.saturating_sub(30);
-        let high = (data.current + 30).min(data.samples.len() - 1);
-        let window: Vec<Vec3> = data.samples[low..=high]
+        let low = data.current.saturating_sub(TRACK_HALF_SAMPLES);
+        let high = (data.current + TRACK_HALF_SAMPLES).min(data.samples.len() - 1);
+        let orbit: Vec<Vec3> = data.samples[low..=high]
             .iter()
             .map(|sample| sample.scene)
             .collect();
-        gizmos.linestrip(window, Color::srgb(1.0, 0.78, 0.3));
+        if orbit.len() > 1 {
+            gizmos.linestrip(orbit, Color::srgb(1.0, 0.62, 0.2));
+        }
     }
     if let Some(sample) = data.samples.get(data.current) {
         gizmos.sphere(sample.scene, 0.05, Color::srgb(1.0, 1.0, 0.2));

@@ -102,17 +102,34 @@ different provider, edit the style URL in `web/index.html`.
 * TLE/SGP4 uses TEME with the AFSPC sidereal-time rotation; it is not an OCM
   replacement and does not receive EOP/UT1 or polar-motion corrections.
 
-## Keys
+## Keys and mouse
 
+* Drag with the left, right, or middle mouse button: orbit the camera
+* Mouse wheel: zoom (7-60 scene units, i.e. ~630 km to ~54,000 km altitude)
 * `N` / `P`: next / previous OCM epoch
 * `A` / `D`: yaw
 * `W` / `S`: pitch
 * `+` / `-`: zoom
+
+## What is drawn
+
+* TLE satellites: one small octahedron each, merged into a single
+  triangle-list mesh, so the ~10,000 display-only satellites cost one draw
+  call.  The glyph radius is 0.018 scene units (18 km) and is a display size,
+  not a physical claim.
+* OCM: only the selected satellite, and only its current orbit (45 samples =
+  45 min on each side of the selected epoch, i.e. one ~90 min revolution).
+  The full week is not drawn; it reads as hundreds of orbits.
+* H3: cells within the horizon radius (capped at 2500 km) around the receiver
+  if one is supplied, otherwise around the camera sub-point.
 * TLE/SGP4 uses TEME with the AFSPC sidereal-time rotation; it is not an OCM
   replacement and does not receive EOP/UT1 or polar-motion corrections.
 * The H3 overlay picks a resolution from the camera ground sample distance,
   then coarsens it until the ring fits the 4000-cell display budget.  The
   status line reports the resolution actually drawn, not the requested one.
+* TLE propagation is skipped when the display epoch and the catalog are
+  unchanged, so the ~10k-satellite SGP4 pass does not cost a frame every
+  second.
 
 ## Status
 
@@ -122,8 +139,11 @@ The native build is verified on the 3.2 GiB development machine:
   in 13m52s for the dependency graph and 2-5 min for later `starlink-viewer`
   edits; peak swap stayed under 2.8 GiB used, no OOM.
 * `--shot` produced `screenshot.png` with the Vulkan backend on a GeForce
-  MX110; the Earth, the H3 r=2 overlay, and the `STARLINK-38122` ECEF track
-  render.
+  MX110: the Earth, the H3 r=2 overlay, the 10,582 TLE points, and the
+  `STARLINK-38122` 90-minute orbit arc render.
+* One `starlink-viewer` relink took 9m42s while a 8-job OCM download was
+  saturating the same disk; without the download the same relink is 2-5 min.
+  The 3.2 GiB machine swaps heavily during the link.
 * Remaining warning: Bevy's `Camera` on-add hook fires before the required
   `CameraRenderGraph` is inserted, so a spurious "no render graph" warning is
   logged once at startup.  Rendering is unaffected.
