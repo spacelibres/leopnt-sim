@@ -5,6 +5,76 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.2] - 2026-11-27
+
+### Purpose
+
+Implement the Code 5 QC-LDPC relation and the documented system fields by
+combining the paper's Figure 12(a) base support with the Code 5 findings in
+`docs/CHANGELOG.md`.
+
+### Changes
+
+* Add `code5::fec`: reconstruct the 1024×2048 `H` from the eight Figure 12(a)
+  seed rows at `Z = 128`, derive `P = (Hp⁻¹ Hu)ᵀ`, encode systematic bits,
+  check syndromes, and run normalized min-sum with `η = 0.8` and 45 sweeps.
+* Add `code5::fields`: parse the 1024-bit system block's ECEF position/velocity
+  at bits 60–347, the 62-bit GPS field at bits 348–409, and provide a reflected
+  CRC24 primitive for polynomial `0x11F21C5`.
+* Add `code5::gf2`: fixed-width 2048-bit rows, rank, extraction, and GF(2)
+  Gauss–Jordan support.
+* Add CLI commands `code5 structure`, `encode`, `syndrome`, `decode`, `fields`,
+  and `crc`.
+* Add `docs/CODE5.md` with the full Code 5 extraction from the changelog,
+  including the FEC parameters, record/field findings, and missing inputs.
+
+### Scientific record
+
+* The reconstructed matrix has the documented structure: `rank(H) = 1024`,
+  `rank(Hp) = 1024`, row weight six, and column weights
+  `2×512, 3×1024, 4×512`.
+* The derived generator satisfies `G Hᵀ = 0` for all 1,024 systematic basis
+  vectors; encoding a systematic block produces a zero syndrome.
+* Min-sum recovers the transmitted codeword for noiseless inputs, single-bit
+  flips, and single erasures in the tested positions.
+* The changelog's Code 5 evidence is recorded, not re-decoded: 14 training
+  words → 1,792 equations and rank 1,024 (v0.0.10–0.0.11); 93/93 words with
+  78,848 parity bits and zero disagreement (v0.0.11); 38 new-capture words
+  with 38,912 parity bits and zero disagreement (v0.0.12); 10 CRC24
+  directories in the 250 MS/s capture (v0.0.146).
+* The system fields follow the changelog's exact ranges: ECEF state bits
+  60–347 (v0.0.92, v0.0.177) and GPS bits 348–409 (v0.0.93). The 32 s + 30 ns
+  split is an explicit working assumption, because the changelog names the two
+  components but does not print their widths.
+* No new on-air Code 5 word, directory, optional ID, or application field is
+  claimed. The repository does not contain the Code 5 hard bits required to
+  re-run the 38-word check.
+
+### Validation
+
+* `cargo test`: 68 library tests and 5 integration tests pass.
+* `cargo fmt --all -- --check` and
+  `cargo clippy --all-targets -- -D warnings` pass.
+* `cargo run -- code5 structure` reports rank 1024, Hp rank 1024, and the
+  documented column-weight histogram.
+* CLI smoke tests encode a 128-byte system block, validate the 256-byte
+  codeword, decode it noiselessly and after one flip, parse a synthetic
+  state/GPS block in both byte orders, and evaluate CRC24.
+
+### Limitations
+
+* Figure 12(a) prints shift magnitudes but not the circulant orientation.
+  Both orientations satisfy the structural checks, so the current
+  `(j + shift) mod Z` convention is not confirmed against a real Code 5 word.
+* Code 5 descrambling is not published in enough detail; `SystemBlock` starts
+  after descrambling.
+* The full directory/record bit map, the optional 13-bit ID offset, the CRC24
+  initialization/xor-out, and the H2 empty-directory layout remain outside the
+  implementation.
+* The 62-bit GPS split and the field business semantics remain working models.
+* No part of this release is a new capture result; it is an implementation and
+  structural validation of the frozen Code 5 relation.
+
 ## [0.0.1] - 2026-11-27
 
 ### Purpose

@@ -1,5 +1,9 @@
 //! Decoded Code 5 system fields and the reflected CRC24 primitive.
 //!
+//! The input is the 1024-bit system block **after Code 5 descrambling**.  The
+//! repository does not publish the descrambler, so callers must supply the
+//! already-descrambled bits.
+//!
 //! The changelog establishes two exact bit ranges inside the 1024-bit system
 //! block:
 //!

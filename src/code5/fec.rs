@@ -16,6 +16,11 @@
 //! ```
 //!
 //! Decoding uses normalized min-sum with `eta = 0.8`, matching the paper.
+//!
+//! Figure 12(a) prints the shift magnitudes but not the circulant orientation.
+//! This implementation uses `column = c*Z + (j + shift) mod Z`.  The reverse
+//! orientation produces the same rank and weight structure, so a real Code 5
+//! codeword is required to confirm the choice.
 
 use crate::bits;
 use crate::code5::gf2::{self, BitRow};
