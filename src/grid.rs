@@ -138,6 +138,11 @@ impl Resource {
         (self.slot as usize - ANALYSED_SLOT_START as usize) * NON_PILOT_PER_SLOT + self.q as usize
     }
 
+    /// The next resource in frame-scan order.
+    pub fn next(self) -> Result<Self> {
+        resource_from_linear(self.linear_index() + 1)
+    }
+
     /// PN sequence index `d(s,k) = 1020 (s - 17) + a(k)`.
     pub fn pn_index(self) -> i64 {
         pn_index(self.slot, self.carrier).unwrap()
