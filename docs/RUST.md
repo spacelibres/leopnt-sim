@@ -103,8 +103,9 @@ published working map, including the 1,912-symbol binary suffix.
 
 ## Version
 
-The package version is `0.0.3` (`Cargo.toml` and
+The package version is `0.0.4` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
-added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, and
-`0.0.3` added the full Code 5 byte-record parser. Full records are in the
-repository-level [`CHANGELOG.md`](../CHANGELOG.md).
+added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
+added the full Code 5 byte-record parser, and `0.0.4` aligned the reverse-tag
+variant naming. Full records are in the repository-level
+[`CHANGELOG.md`](../CHANGELOG.md).

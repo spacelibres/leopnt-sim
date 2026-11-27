@@ -191,11 +191,10 @@ base = L + 66
 标准布局：tags = [403f, 40bf, 403f, 40bf]，
           id[0]=id[1], id[2]=id[3], id[0] XOR id[2] = 1，
           ordinals = [0, 32, 64, 96]
-可选布局：tags 反序，id[0]=id[3], id[1]=id[2]；
-          下一记录从 base 开始，而非 base+28。
-```
+reverse-tag 变体：tags 反序，id[0]=id[3], id[1]=id[2]；
+          下一记录从 base+28 开始。
 
-可选布局的 header 为：
+可选 header：下一记录从 base 开始。
 
 ```text
 OPTIONAL_HEADER = 00 01 f0 0f 76 08 10 00 ff 60
@@ -286,7 +285,7 @@ fleet number、第二/后续记录、倒计时、可选 ID、selector 和 tail s
 - 去扰：全零硬判 → 参考 PN15 字节 `03f60834...`。
 - CRC24：参考向量 → `3d69c6`。
 - 目录：两种终止形式、长度/起点/填充、损坏控制。
-- 首记录结构：标准布局、可选布局、anchor/ordinal/id 规则。
+- 首记录结构：标准布局、reverse-tag 变体、可选 header、anchor/ordinal/id 规则。
 - 第二/后续记录：`08 5d` 包装、8 字节条目、type 01/03 计数器。
 - 倒计时与 tail resource 映射。
 - 完整 256 字节合成分配：目录、CRC、状态、GPS、计数器、fleet、第二记录、
@@ -312,5 +311,5 @@ fleet number、第二/后续记录、倒计时、可选 ID、selector 和 tail s
 - `E100`：目录标签、记录长度、填充。
 - `E101`：第二记录与 type 01/03/02。
 - `E137`：倒计时、selector、可选 ID、tail slots。
-- `E078`：首记录 anchor/4×7 子结构与可选布局。
+- `E078`：首记录 anchor/4×7 子结构、reverse-tag 变体与可选 header。
 - `E096`：fleet number 位段。

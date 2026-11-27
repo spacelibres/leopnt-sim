@@ -420,11 +420,11 @@ fn print_record(parsed: &record::Code5Record) {
         parsed.capacity, parsed.padding_zero, parsed.span
     );
     println!(
-        "first structure: prefix={} anchor={} full={} optional={} next_record={} offset={}",
+        "first structure: prefix={} anchor={} full={} reverse_tag={} next_record={} offset={}",
         parsed.first.prefix,
         parsed.first.anchor,
         parsed.first.full_match,
-        parsed.first.optional_variant,
+        parsed.first.reverse_tag_variant,
         parsed.first.next_record_match,
         parsed.first.record_offset
     );

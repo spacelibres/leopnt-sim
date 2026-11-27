@@ -5,6 +5,37 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.4] - 2026-11-27
+
+### Purpose
+
+Align the first-record variant naming and matching rule with the reference
+implementation (`E078`).
+
+### Changes
+
+* Rename `FirstStructure::optional_variant` to `reverse_tag_variant`.
+* Match the reference rule exactly: the reverse-tag variant requires the
+  standard `HEADER`, anchor, alternate tags, paired IDs, XOR-one low bit, and
+  ordinals; the optional `76 08` header is handled separately by
+  `predicted_next_record`.
+* Update the CLI label and `docs/CODE5.md` wording.
+
+### Scientific record
+
+* No field offsets or decoded values change. Standard and optional first-record
+  vectors still produce the same directory, CRC, state, GPS, counter, and tail
+  results.
+
+### Validation
+
+* `cargo test`: 78 library tests and 5 integration tests pass.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+
+### Limitations
+
+* This is a naming/semantics alignment; no new capture evidence is added.
+
 ## [0.0.3] - 2026-11-27
 
 ### Purpose

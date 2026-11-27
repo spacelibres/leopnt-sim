@@ -87,7 +87,7 @@ pub struct FirstStructure {
     pub low_bit: bool,
     pub ordinals_match: bool,
     pub full_match: bool,
-    pub optional_variant: bool,
+    pub reverse_tag_variant: bool,
     pub predicted_next_record: Option<usize>,
     pub next_record_match: bool,
 }
@@ -425,8 +425,7 @@ pub fn parse_first_structure(data: &[u8]) -> FirstStructure {
         && rows[3].tag == [0x40, 0x3F]
         && low_bit
         && ordinals_match;
-    let optional_variant =
-        (prefix || data.get(1..11) == Some(&OPTIONAL_HEADER[..])) && anchor && alternate_order;
+    let reverse_tag_variant = prefix && anchor && alternate_order;
 
     let predicted_next_record = if prefix {
         Some(record_offset + 28)
@@ -450,7 +449,7 @@ pub fn parse_first_structure(data: &[u8]) -> FirstStructure {
         low_bit,
         ordinals_match,
         full_match,
-        optional_variant,
+        reverse_tag_variant,
         predicted_next_record,
         next_record_match,
     }
@@ -701,7 +700,7 @@ mod tests {
     }
 
     #[test]
-    fn optional_variant_predicts_the_earlier_marker() {
+    fn optional_header_predicts_the_earlier_marker() {
         let mut data = vec![0u8; 128];
         data[0] = 24;
         data[1..11].copy_from_slice(&OPTIONAL_HEADER);
