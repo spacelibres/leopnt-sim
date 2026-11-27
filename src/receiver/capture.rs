@@ -697,6 +697,10 @@ impl CaptureReport {
             "  \"naif_summary\": {},\n",
             naif_summary_json(&self.candidates)
         ));
+        output.push_str(&format!(
+            "  \"localization\": {},\n",
+            localization_json(&self.candidates)
+        ));
         output.push_str("  \"frames\": [\n");
         for (frame_index, frame) in self.candidates.iter().enumerate() {
             if frame_index > 0 {
@@ -829,7 +833,7 @@ impl CaptureReport {
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\", \"naif_time\": \"stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET。\", \"naif_geometry\": \"stkcraft-geocalc 的 BODY399 行星学坐标与解析速率。\", \"naif_checks\": \"Geocalc 与项目 WGS84 解算的逐帧差值。\", \"time_calibration\": \"NAIF LSK 快照、覆盖范围和 TAI-GPS=19 s。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\", \"naif_time\": \"stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET。\", \"naif_geometry\": \"stkcraft-geocalc 的 BODY399 行星学坐标与解析速率。\", \"naif_checks\": \"Geocalc 与项目 WGS84 解算的逐帧差值。\", \"time_calibration\": \"NAIF LSK 快照、覆盖范围和 TAI-GPS=19 s。\", \"localization\": \"录播机位置可推算性：H3 波束中心、单元面积/半径，以及为何不能给出精确接收机坐标。\"}},"
         );
         let histogram = delta_histogram
             .iter()
@@ -860,6 +864,11 @@ impl CaptureReport {
             output,
             "  \"naif_summary\": {},",
             naif_summary_json(&self.candidates)
+        );
+        let _ = writeln!(
+            output,
+            "  \"localization\": {},",
+            localization_json(&self.candidates)
         );
         let _ = writeln!(output, "  \"frames\": [");
 
@@ -993,9 +1002,11 @@ impl CaptureReport {
                         .iter()
                         .map(|entry| {
                             format!(
-                                "{{\"resolution\": {}, \"cell\": {}}}",
+                                "{{\"resolution\": {}, \"cell\": {}, \"area_km2\": {}, \"boundary_radius_m\": {}}}",
                                 entry.resolution,
-                                json_string(&entry.cell)
+                                json_string(&entry.cell),
+                                json_number(entry.area_km2),
+                                json_number(entry.boundary_radius_m)
                             )
                         })
                         .collect();
@@ -1436,6 +1447,63 @@ fn time_calibration_json() -> String {
     }
 }
 
+fn localization_json(frames: &[FrameReport]) -> String {
+    let Some(frame) = frames.iter().find(|frame| {
+        frame
+            .record
+            .as_ref()
+            .is_some_and(|record| record.ground_vector.is_some())
+    }) else {
+        return "null".to_string();
+    };
+    let record = frame.record.as_ref().expect("record checked above");
+    let vector = record.ground_vector.expect("ground vector checked above");
+    let Some(ground) = record.ground_geodetic() else {
+        return "null".to_string();
+    };
+    let matches = crate::h3grid::matching_resolutions(vector);
+    let Some(coarsest) = matches.first() else {
+        return "null".to_string();
+    };
+    let satellite = record.orbital_state.position;
+    let enu = geodesy::local_enu(vector, satellite);
+    let satellite_geodetic = record.satellite_geodetic();
+    let sub_surface = geodesy::geodetic_to_ecef(geodesy::Geodetic {
+        latitude_deg: satellite_geodetic.latitude_deg,
+        longitude_deg: satellite_geodetic.longitude_deg,
+        height_m: 0.0,
+    });
+    let ground_enu = geodesy::local_enu(sub_surface, vector);
+    let cells: Vec<String> = matches
+        .iter()
+        .map(|entry| {
+            format!(
+                "{{\"resolution\": {}, \"cell\": {}, \"area_km2\": {}, \"boundary_radius_m\": {}, \"boundary_vertices\": {}}}",
+                entry.resolution,
+                json_string(&entry.cell),
+                json_number(entry.area_km2),
+                json_number(entry.boundary_radius_m),
+                entry.boundary_vertices
+            )
+        })
+        .collect();
+    format!(
+        "{{\"method\": \"decoded H3 beam centre; the capture has no receiver coordinates, no absolute time of arrival, no receiver clock state, no beam footprint, and no second satellite\", \"beam_center\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"beam_center_is_receiver\": false, \"coarsest_cell\": {{\"resolution\": {}, \"cell\": {}, \"area_km2\": {}, \"boundary_radius_m\": {}, \"boundary_vertices\": {}}}, \"matching_cells\": [{}], \"satellite_slant_range_m\": {}, \"elevation_deg\": {}, \"horizontal_distance_from_subsatellite_m\": {}, \"exact_receiver_position_recoverable\": false, \"localization_limit\": \"beam centre and its H3 cell scale; the receiver point inside the beam is not encoded\", \"reason\": \"The Code 5 record gives the satellite state, GPS time, and the beam centre. It does not give the receiver coordinates, an absolute time of arrival, the receiver clock state, the beam footprint, or a second satellite. The beam centre is not the receiver. Resolutions 6..15 share the same H3 centre, so the beam resolution is not encoded either. The best supported statement is the beam centre and, if the system uses the H3 cell as the footprint, its cell scale; the exact recorder position inside the beam cannot be recovered from this capture alone.\"}}",
+        json_number(ground.latitude_deg),
+        json_number(ground.longitude_deg),
+        json_number(ground.height_m),
+        coarsest.resolution,
+        json_string(&coarsest.cell),
+        json_number(coarsest.area_km2),
+        json_number(coarsest.boundary_radius_m),
+        coarsest.boundary_vertices,
+        cells.join(", "),
+        json_number(enu.range_m),
+        json_number(enu.elevation_deg),
+        json_number(ground_enu.horizontal_m)
+    )
+}
+
 fn naif_summary_json(frames: &[FrameReport]) -> String {
     let mut count = 0usize;
     let mut max_latitude = 0.0f64;
@@ -1688,13 +1756,16 @@ fn h3_grid_json(record: Option<&Code5Record>) -> String {
             entries.push_str(", ");
         }
         entries.push_str(&format!(
-            "{{\"resolution\": {}, \"cell\": {}, \"center_latitude_deg\": {}, \"center_longitude_deg\": {}, \"center_ecef_m\": {}, \"distance_m\": {}}}",
+            "{{\"resolution\": {}, \"cell\": {}, \"center_latitude_deg\": {}, \"center_longitude_deg\": {}, \"center_ecef_m\": {}, \"distance_m\": {}, \"area_km2\": {}, \"boundary_radius_m\": {}, \"boundary_vertices\": {}}}",
             entry.resolution,
             json_string(&entry.cell),
             json_number(entry.center_latitude_deg),
             json_number(entry.center_longitude_deg),
             json_array3(entry.center_ecef_m),
-            json_number(entry.distance_m)
+            json_number(entry.distance_m),
+            json_number(entry.area_km2),
+            json_number(entry.boundary_radius_m),
+            entry.boundary_vertices
         ));
     }
     entries.push(']');

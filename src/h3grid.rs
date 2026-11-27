@@ -18,6 +18,12 @@ pub struct H3Match {
     pub center_longitude_deg: f64,
     pub center_ecef_m: [f64; 3],
     pub distance_m: f64,
+    /// H3 cell area in square kilometres at this resolution.
+    pub area_km2: f64,
+    /// Largest centre-to-boundary distance in metres.
+    pub boundary_radius_m: f64,
+    /// Number of boundary vertices (5 or 6, more for pentagon crossings).
+    pub boundary_vertices: usize,
 }
 
 /// Evaluate every H3 resolution for a decoded ground vector.
@@ -43,6 +49,17 @@ pub fn matches(vector: [f64; 3]) -> Vec<H3Match> {
             + (center_ecef[1] - vector[1]).powi(2)
             + (center_ecef[2] - vector[2]).powi(2))
         .sqrt();
+        let boundary = cell.boundary();
+        let mut boundary_radius_m = 0.0f64;
+        for vertex in boundary.iter() {
+            let vertex_ecef = geodesy::geodetic_to_ecef(Geodetic {
+                latitude_deg: vertex.lat(),
+                longitude_deg: vertex.lng(),
+                height_m: 0.0,
+            });
+            let range = geodesy::local_enu(center_ecef, vertex_ecef).range_m;
+            boundary_radius_m = boundary_radius_m.max(range);
+        }
         result.push(H3Match {
             resolution: value,
             cell: cell.to_string(),
@@ -50,6 +67,9 @@ pub fn matches(vector: [f64; 3]) -> Vec<H3Match> {
             center_longitude_deg: center.lng(),
             center_ecef_m: center_ecef,
             distance_m: distance,
+            area_km2: cell.area_km2(),
+            boundary_radius_m,
+            boundary_vertices: boundary.len(),
         });
     }
     result
@@ -85,6 +105,9 @@ mod tests {
         assert_eq!(resolutions, vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
         for entry in &matches {
             assert!(entry.distance_m < 1.0e-3, "{entry:?}");
+            assert!(entry.area_km2 > 0.0, "{entry:?}");
+            assert!(entry.boundary_radius_m > 0.0, "{entry:?}");
+            assert!((5..=10).contains(&entry.boundary_vertices), "{entry:?}");
         }
         assert_eq!(matches[0].cell, "86489e227ffffff");
         assert_eq!(matches.last().unwrap().cell, "8f489e220000000");

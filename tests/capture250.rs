@@ -118,6 +118,10 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"et_tdb_seconds_past_j2000\": 790783830.4429954"));
     assert!(summary.contains("\"naif_checks\""));
     assert!(summary.contains("\"max_abs_ground_altitude_delta_m\": 0"));
+    assert!(summary.contains("\"localization\""));
+    assert!(summary.contains("\"exact_receiver_position_recoverable\": false"));
+    assert!(summary.contains("\"beam_center_is_receiver\": false"));
+    assert!(summary.contains("\"area_km2\": 41.21434151004942"));
 
     let full = report.to_json();
     assert!(full.contains("\"per_slot_phase_rad\""));
@@ -129,4 +133,6 @@ fn decodes_the_complete_250ms_capture() {
     assert!(full.contains("\"naif_ground_geometry\""));
     assert!(full.contains("\"time_calibration\""));
     assert!(full.contains("\"naif_summary\""));
+    assert!(full.contains("\"localization\""));
+    assert!(full.contains("\"boundary_radius_m\""));
 }

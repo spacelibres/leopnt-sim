@@ -124,5 +124,6 @@ pub const FIELD_GUIDE: &str = r#"{
   "naif_geometry.longitude_rate_deg_s": {"meaning":"经度解析变化率","unit":"deg/s","relation":"由 Geocalc 的坐标雅可比得到，不是差分近似。"},
   "naif_checks": {"meaning":"Geocalc 与项目 WGS84 解算的差值","unit":"object","relation":"纬度/经度/高度/地心距/速度/星下点/H3 地面点的逐帧差值；用于发现实现分歧。"},
   "time_calibration": {"meaning":"NAIF LSK 校准说明","unit":"object","relation":"stkcraft-time 版本、naif0012.tls 快照、覆盖范围和 TAI-GPS=19 s。"},
-  "naif_summary": {"meaning":"全录波 NAIF 几何交叉验证摘要","unit":"object","relation":"10 帧的最大绝对差值；本录波均在 1e-9 m 量级。"}
+  "naif_summary": {"meaning":"全录波 NAIF 几何交叉验证摘要","unit":"object","relation":"10 帧的最大绝对差值；本录波均在 1e-9 m 量级。"},
+  "localization": {"meaning":"录播机位置可推算性分析","unit":"object","relation":"给出 H3 波束中心、各分辨率单元面积/边界半径，并说明波束中心不是接收机；录波不含接收机坐标、绝对到达时间、接收机时钟、波束足迹或第二颗卫星，因此只能给出波束中心和 H3 单元尺度；exact_receiver_position_recoverable=false。"}
 }"#;
