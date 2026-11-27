@@ -110,10 +110,23 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"frequency_uncertainty_hz\": 1.17"));
     assert!(summary.contains("\"doppler_rate_hz_per_s\": -2568.64"));
     assert!(summary.contains("\"chi_square_per_dof\": 16.55"));
+    assert!(summary.contains("\"time_calibration\""));
+    assert!(summary.contains("stkcraft-time 0.2.1"));
+    assert!(summary.contains("stkcraft-geocalc 0.2.2"));
+    assert!(summary.contains("\"tai_minus_utc_seconds\": 37"));
+    assert!(summary.contains("\"gps_minus_utc_seconds\": 18"));
+    assert!(summary.contains("\"et_tdb_seconds_past_j2000\": 790783830.4429954"));
+    assert!(summary.contains("\"naif_checks\""));
+    assert!(summary.contains("\"max_abs_ground_altitude_delta_m\": 0"));
 
     let full = report.to_json();
     assert!(full.contains("\"per_slot_phase_rad\""));
     assert!(full.contains("\"per_slot_residual_rad\""));
     assert!(full.contains("\"per_pilot_phase_rad\""));
     assert!(full.contains("\"pilot_doppler\""));
+    assert!(full.contains("\"naif_time\""));
+    assert!(full.contains("\"naif_geometry\""));
+    assert!(full.contains("\"naif_ground_geometry\""));
+    assert!(full.contains("\"time_calibration\""));
+    assert!(full.contains("\"naif_summary\""));
 }

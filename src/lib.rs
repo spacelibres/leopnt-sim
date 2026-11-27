@@ -22,6 +22,7 @@ pub mod grid;
 pub mod h3grid;
 pub mod header;
 pub mod iq;
+pub mod naif;
 pub mod pn;
 pub mod receiver;
 pub mod validation;

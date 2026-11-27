@@ -111,5 +111,18 @@ pub const FIELD_GUIDE: &str = r#"{
   "pilot_phase.per_slot_residual_rad": {"meaning":"去掉线性拟合后的逐槽相位残差","unit":"rad","relation":"用于直观看导频相位有多干净。"},
   "pilot_doppler": {"meaning":"跨帧的导频相位多普勒序列","unit":"object","relation":"把每帧测得的频率与其 GPS 时间对齐，拟合并给出跨帧多普勒率。"},
   "pilot_doppler.frames": {"meaning":"每帧的导频相位测量","unit":"object[]","relation":"含测量频率、残余频率、不确定度、相干度和帧内多普勒率。"},
-  "pilot_doppler.frame_series_fit": {"meaning":"测量频率对 GPS 时间的加权直线拟合","unit":"object","relation":"每帧按 1/σ² 加权；斜率即跨 50 ms 的多普勒率，不确定性用约化卡方缩放。"}
+  "pilot_doppler.frame_series_fit": {"meaning":"测量频率对 GPS 时间的加权直线拟合","unit":"object","relation":"每帧按 1/σ² 加权；斜率即跨 50 ms 的多普勒率，不确定性用约化卡方缩放。"},
+  "naif_time": {"meaning":"NAIF/SPICE 时间链","unit":"object","relation":"由 stkcraft-time 从解出的 GPS 秒+纳秒得到 UTC/TAI/TT/ET；不使用外部历表。"},
+  "naif_time.utc": {"meaning":"NAIF LSK 校准后的 UTC 字符串","unit":"ISO-8601","relation":"支持闰秒 23:59:60.x；本录波为 2025-01-22。"},
+  "naif_time.tai_seconds_since_2000": {"meaning":"自 2000-01-01T00:00:00 TAI 的整 TAI 秒","unit":"s","relation":"与纳秒字段一起构成精确 TAI 历元。"},
+  "naif_time.tt_seconds_past_j2000": {"meaning":"J2000 TT 起算的 TT 秒","unit":"s","relation":"TAI + 32.184 s，由 LSK 常数给出。"},
+  "naif_time.et_tdb_seconds_past_j2000": {"meaning":"J2000 起算的 TDB 秒（SPICE ET）","unit":"s","relation":"NAIF/SPICE 几何解算使用的历元标度。"},
+  "naif_time.tai_minus_utc_seconds": {"meaning":"LSK 给出的 TAI-UTC 整秒","unit":"s","relation":"本录波为 37 s；最后一条 LSK 闰秒为 2017-01-01。"},
+  "naif_time.gps_minus_utc_seconds": {"meaning":"GPS-UTC 整秒","unit":"s","relation":"等于 TAI-UTC - 19；本录波为 18 s。"},
+  "naif_geometry": {"meaning":"stkcraft-geocalc 的 Earth 行星学坐标","unit":"object","relation":"用内存 WGS84 PCK（BODY399）和 NAIF PLANETODETIC 解算；含解析坐标速率。"},
+  "naif_geometry.altitude_m": {"meaning":"Geocalc 行星学高度","unit":"m","relation":"与项目 WGS84 椭球高独立交叉验证。"},
+  "naif_geometry.longitude_rate_deg_s": {"meaning":"经度解析变化率","unit":"deg/s","relation":"由 Geocalc 的坐标雅可比得到，不是差分近似。"},
+  "naif_checks": {"meaning":"Geocalc 与项目 WGS84 解算的差值","unit":"object","relation":"纬度/经度/高度/地心距/速度/星下点/H3 地面点的逐帧差值；用于发现实现分歧。"},
+  "time_calibration": {"meaning":"NAIF LSK 校准说明","unit":"object","relation":"stkcraft-time 版本、naif0012.tls 快照、覆盖范围和 TAI-GPS=19 s。"},
+  "naif_summary": {"meaning":"全录波 NAIF 几何交叉验证摘要","unit":"object","relation":"10 帧的最大绝对差值；本录波均在 1e-9 m 量级。"}
 }"#;

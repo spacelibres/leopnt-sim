@@ -49,7 +49,7 @@ pub const CODE5: AllocationUnit = AllocationUnit::new(2048, 1);
 /// Ceiling division for the symbol-per-codeword rule.
 pub fn codeword_symbols(code_bits: usize, bits_per_symbol: usize) -> usize {
     assert!(bits_per_symbol > 0, "bits per symbol must be positive");
-    (code_bits + bits_per_symbol - 1) / bits_per_symbol
+    code_bits.div_ceil(bits_per_symbol)
 }
 
 /// Conditional working units for the later MCS indices seen in F250.

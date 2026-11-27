@@ -85,6 +85,10 @@ pub struct FrameReport {
     pub last_observed_slot: u16,
     pub reserved_pilot_evm: Option<f64>,
     pub pilot_phase: Option<PilotPhase>,
+    pub naif_time: Option<crate::gps::NaifTime>,
+    pub naif_geometry: Option<crate::naif::Planetodetic>,
+    pub naif_ground_geometry: Option<crate::naif::Planetodetic>,
+    pub naif_error: Option<String>,
     pub status: String,
     pub h1: Option<HeaderReport>,
     pub h2: Option<HeaderReport>,
@@ -108,6 +112,10 @@ impl FrameReport {
             last_observed_slot: 0,
             reserved_pilot_evm: None,
             pilot_phase: None,
+            naif_time: None,
+            naif_geometry: None,
+            naif_ground_geometry: None,
+            naif_error: None,
             status: "not_processed".to_string(),
             h1: None,
             h2: None,
@@ -488,6 +496,33 @@ fn process_candidate(
             Err(error) => report.record_error = Some(error.to_string()),
         }
     }
+    if let Some(record) = &report.record {
+        match crate::gps::calibrate(record.gps.seconds, record.gps.nanoseconds) {
+            Ok(time) => {
+                let et = time.et_tdb_seconds_past_j2000;
+                match crate::naif::earth_planetodetic(
+                    record.orbital_state.position,
+                    record.orbital_state.velocity.map(f64::from),
+                    et,
+                ) {
+                    Ok(geometry) => report.naif_geometry = Some(geometry),
+                    Err(error) => report.naif_error = Some(error),
+                }
+                if let Some(vector) = record.ground_vector {
+                    match crate::naif::ground_planetodetic(vector, et) {
+                        Ok(geometry) => report.naif_ground_geometry = Some(geometry),
+                        Err(error) => {
+                            if report.naif_error.is_none() {
+                                report.naif_error = Some(error);
+                            }
+                        }
+                    }
+                }
+                report.naif_time = Some(time);
+            }
+            Err(error) => report.naif_error = Some(error),
+        }
+    }
     report.status = "h1_and_first_body_processed".to_string();
     report
 }
@@ -654,6 +689,14 @@ impl CaptureReport {
             "  \"pilot_doppler\": {},\n",
             pilot_doppler_json(&self.candidates)
         ));
+        output.push_str(&format!(
+            "  \"time_calibration\": {},\n",
+            time_calibration_json()
+        ));
+        output.push_str(&format!(
+            "  \"naif_summary\": {},\n",
+            naif_summary_json(&self.candidates)
+        ));
         output.push_str("  \"frames\": [\n");
         for (frame_index, frame) in self.candidates.iter().enumerate() {
             if frame_index > 0 {
@@ -687,7 +730,7 @@ impl CaptureReport {
         );
         let _ = writeln!(
             output,
-            "  \"no_external_data\": \"Only decoded Code 5 bytes and standard constants (WGS84, GPS epoch/leap seconds, official H3 algorithm); no TLE or external catalogue.\","
+            "  \"no_external_data\": \"Only decoded Code 5 bytes, WGS84 constants, the NAIF LSK bundled with stkcraft-time, the in-memory WGS84 PCK, and the official H3 algorithm; no TLE, external kernel, or satellite catalogue.\","
         );
 
         let fleet = self
@@ -786,7 +829,7 @@ impl CaptureReport {
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\", \"naif_time\": \"stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET。\", \"naif_geometry\": \"stkcraft-geocalc 的 BODY399 行星学坐标与解析速率。\", \"naif_checks\": \"Geocalc 与项目 WGS84 解算的逐帧差值。\", \"time_calibration\": \"NAIF LSK 快照、覆盖范围和 TAI-GPS=19 s。\"}},"
         );
         let histogram = delta_histogram
             .iter()
@@ -807,6 +850,16 @@ impl CaptureReport {
             output,
             "  \"pilot_doppler\": {},",
             pilot_doppler_json(&self.candidates)
+        );
+        let _ = writeln!(
+            output,
+            "  \"time_calibration\": {},",
+            time_calibration_json()
+        );
+        let _ = writeln!(
+            output,
+            "  \"naif_summary\": {},",
+            naif_summary_json(&self.candidates)
         );
         let _ = writeln!(output, "  \"frames\": [");
 
@@ -875,10 +928,30 @@ impl CaptureReport {
                 "      \"gps_time\": {{\"seconds\": {}, \"nanoseconds\": {}, \"utc\": {}}},",
                 record.gps.seconds,
                 record.gps.nanoseconds,
-                json_string(&crate::gps::utc_string(
-                    record.gps.seconds,
-                    record.gps.nanoseconds
-                ))
+                match frame.naif_time.as_ref() {
+                    Some(time) => json_string(&time.utc_string),
+                    None => "null".to_string(),
+                }
+            );
+            let _ = writeln!(
+                output,
+                "      \"naif_time\": {},",
+                naif_time_json(frame.naif_time.as_ref())
+            );
+            let _ = writeln!(
+                output,
+                "      \"naif_geometry\": {},",
+                naif_geometry_json(frame.naif_geometry.as_ref())
+            );
+            let _ = writeln!(
+                output,
+                "      \"naif_ground_geometry\": {},",
+                naif_geometry_json(frame.naif_ground_geometry.as_ref())
+            );
+            let _ = writeln!(
+                output,
+                "      \"naif_checks\": {},",
+                naif_checks_json(frame)
             );
             let _ = writeln!(
                 output,
@@ -1263,6 +1336,171 @@ fn json_number_array(values: &[f64]) -> String {
 /// `include_series` controls the per-slot arrays: the full JSON carries them,
 /// the focused summary keeps only the scalar metrics and the 16 per-pilot
 /// phases.
+fn naif_time_json(time: Option<&crate::gps::NaifTime>) -> String {
+    let Some(time) = time else {
+        return "null".to_string();
+    };
+    format!(
+        "{{\"utc\": {}, \"tai_seconds_since_2000\": {}, \"tai_nanoseconds\": {}, \"tt_seconds_past_j2000\": {}, \"et_tdb_seconds_past_j2000\": {}, \"tai_minus_utc_seconds\": {}, \"gps_minus_utc_seconds\": {}, \"tdb_minus_tt_seconds\": {}}}",
+        json_string(&time.utc_string),
+        time.tai_seconds_since_2000,
+        time.tai_nanoseconds,
+        json_number(time.tt_seconds_past_j2000),
+        json_number(time.et_tdb_seconds_past_j2000),
+        time.tai_minus_utc_seconds,
+        time.gps_minus_utc_seconds,
+        json_number(time.tdb_minus_tt_seconds)
+    )
+}
+
+fn naif_geometry_json(geometry: Option<&crate::naif::Planetodetic>) -> String {
+    let Some(geometry) = geometry else {
+        return "null".to_string();
+    };
+    format!(
+        "{{\"longitude_deg\": {}, \"latitude_deg\": {}, \"altitude_m\": {}, \"longitude_rate_deg_s\": {}, \"latitude_rate_deg_s\": {}, \"altitude_rate_m_s\": {}, \"geocentric_radius_m\": {}, \"speed_m_s\": {}}}",
+        json_number(geometry.longitude_deg),
+        json_number(geometry.latitude_deg),
+        json_number(geometry.altitude_m),
+        json_number(geometry.longitude_rate_deg_s),
+        json_number(geometry.latitude_rate_deg_s),
+        json_number(geometry.altitude_rate_m_s),
+        json_number(geometry.geocentric_radius_m),
+        json_number(geometry.speed_m_s)
+    )
+}
+
+fn naif_checks_json(frame: &FrameReport) -> String {
+    let (Some(record), Some(geometry)) = (&frame.record, &frame.naif_geometry) else {
+        return "null".to_string();
+    };
+    let ours = record.satellite_geodetic();
+    let speed_ours = {
+        let velocity = record.orbital_state.velocity.map(f64::from);
+        velocity[0].hypot(velocity[1]).hypot(velocity[2])
+    };
+    let sub_ours = geodesy::geodetic_to_ecef(geodesy::Geodetic {
+        latitude_deg: ours.latitude_deg,
+        longitude_deg: ours.longitude_deg,
+        height_m: 0.0,
+    });
+    let subsatellite_delta_m = match crate::naif::earth_ellipsoid_point(
+        geometry.latitude_deg,
+        geometry.longitude_deg,
+        0.0,
+    ) {
+        Ok(sub_naif) => {
+            let [dx, dy, dz] = [
+                sub_naif[0] - sub_ours[0],
+                sub_naif[1] - sub_ours[1],
+                sub_naif[2] - sub_ours[2],
+            ];
+            dx.hypot(dy).hypot(dz)
+        }
+        Err(_) => f64::NAN,
+    };
+    let (ground_latitude_delta_deg, ground_longitude_delta_deg, ground_altitude_delta_m) =
+        match (&frame.naif_ground_geometry, record.ground_geodetic()) {
+            (Some(ground_naif), Some(ground_ours)) => (
+                ground_naif.latitude_deg - ground_ours.latitude_deg,
+                ground_naif.longitude_deg - ground_ours.longitude_deg,
+                ground_naif.altitude_m - ground_ours.height_m,
+            ),
+            _ => (f64::NAN, f64::NAN, f64::NAN),
+        };
+    format!(
+        "{{\"latitude_delta_deg\": {}, \"longitude_delta_deg\": {}, \"altitude_delta_m\": {}, \"geocentric_radius_delta_m\": {}, \"speed_delta_m_s\": {}, \"subsatellite_point_delta_m\": {}, \"ground_latitude_delta_deg\": {}, \"ground_longitude_delta_deg\": {}, \"ground_altitude_delta_m\": {}}}",
+        json_number(geometry.latitude_deg - ours.latitude_deg),
+        json_number(geometry.longitude_deg - ours.longitude_deg),
+        json_number(geometry.altitude_m - ours.height_m),
+        json_number(geometry.geocentric_radius_m - record.satellite_geocentric_radius_m()),
+        json_number(geometry.speed_m_s - speed_ours),
+        json_number(subsatellite_delta_m),
+        json_number(ground_latitude_delta_deg),
+        json_number(ground_longitude_delta_deg),
+        json_number(ground_altitude_delta_m)
+    )
+}
+
+fn time_calibration_json() -> String {
+    match crate::gps::calibration() {
+        Ok(calibration) => format!(
+            "{{\"library\": {}, \"kernel\": {}, \"coverage_first_utc\": {}, \"coverage_last_utc\": {}, \"tai_minus_gps_seconds\": {}}}",
+            json_string(calibration.library),
+            json_string(calibration.kernel),
+            json_string(&calibration.coverage_first_utc),
+            json_string(&calibration.coverage_last_utc),
+            calibration.tai_minus_gps_seconds
+        ),
+        Err(error) => format!("{{\"error\": {}}}", json_string(&error)),
+    }
+}
+
+fn naif_summary_json(frames: &[FrameReport]) -> String {
+    let mut count = 0usize;
+    let mut max_latitude = 0.0f64;
+    let mut max_longitude = 0.0f64;
+    let mut max_altitude = 0.0f64;
+    let mut max_radius = 0.0f64;
+    let mut max_speed = 0.0f64;
+    let mut max_subsatellite = 0.0f64;
+    let mut max_ground_latitude = 0.0f64;
+    let mut max_ground_longitude = 0.0f64;
+    let mut max_ground_altitude = 0.0f64;
+    for frame in frames {
+        let (Some(record), Some(geometry)) = (&frame.record, &frame.naif_geometry) else {
+            continue;
+        };
+        count += 1;
+        let ours = record.satellite_geodetic();
+        max_latitude = max_latitude.max((geometry.latitude_deg - ours.latitude_deg).abs());
+        max_longitude = max_longitude.max((geometry.longitude_deg - ours.longitude_deg).abs());
+        max_altitude = max_altitude.max((geometry.altitude_m - ours.height_m).abs());
+        max_radius = max_radius
+            .max((geometry.geocentric_radius_m - record.satellite_geocentric_radius_m()).abs());
+        let velocity = record.orbital_state.velocity.map(f64::from);
+        let speed = velocity[0].hypot(velocity[1]).hypot(velocity[2]);
+        max_speed = max_speed.max((geometry.speed_m_s - speed).abs());
+        let sub_ours = geodesy::geodetic_to_ecef(geodesy::Geodetic {
+            latitude_deg: ours.latitude_deg,
+            longitude_deg: ours.longitude_deg,
+            height_m: 0.0,
+        });
+        if let Ok(sub_naif) =
+            crate::naif::earth_ellipsoid_point(geometry.latitude_deg, geometry.longitude_deg, 0.0)
+        {
+            let [dx, dy, dz] = [
+                sub_naif[0] - sub_ours[0],
+                sub_naif[1] - sub_ours[1],
+                sub_naif[2] - sub_ours[2],
+            ];
+            max_subsatellite = max_subsatellite.max(dx.hypot(dy).hypot(dz));
+        }
+        if let (Some(ground_naif), Some(ground_ours)) =
+            (&frame.naif_ground_geometry, record.ground_geodetic())
+        {
+            max_ground_latitude = max_ground_latitude
+                .max((ground_naif.latitude_deg - ground_ours.latitude_deg).abs());
+            max_ground_longitude = max_ground_longitude
+                .max((ground_naif.longitude_deg - ground_ours.longitude_deg).abs());
+            max_ground_altitude =
+                max_ground_altitude.max((ground_naif.altitude_m - ground_ours.height_m).abs());
+        }
+    }
+    format!(
+        "{{\"library\": \"stkcraft-geocalc 0.2.2 (NAIF/SPICE-aligned)\", \"body\": 399, \"frames_compared\": {count}, \"max_abs_latitude_delta_deg\": {}, \"max_abs_longitude_delta_deg\": {}, \"max_abs_altitude_delta_m\": {}, \"max_abs_geocentric_radius_delta_m\": {}, \"max_abs_speed_delta_m_s\": {}, \"max_subsatellite_point_delta_m\": {}, \"max_abs_ground_latitude_delta_deg\": {}, \"max_abs_ground_longitude_delta_deg\": {}, \"max_abs_ground_altitude_delta_m\": {}}}",
+        json_number(max_latitude),
+        json_number(max_longitude),
+        json_number(max_altitude),
+        json_number(max_radius),
+        json_number(max_speed),
+        json_number(max_subsatellite),
+        json_number(max_ground_latitude),
+        json_number(max_ground_longitude),
+        json_number(max_ground_altitude)
+    )
+}
+
 fn pilot_phase_json(
     phase: Option<&PilotPhase>,
     capture_frequency_hz: f64,
@@ -1613,6 +1851,34 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
         output,
         "      \"pilot_phase\": {},",
         pilot_phase_json(frame.pilot_phase.as_ref(), frame.cfo_hz, true)
+    );
+    let _ = writeln!(
+        output,
+        "      \"naif_time\": {},",
+        naif_time_json(frame.naif_time.as_ref())
+    );
+    let _ = writeln!(
+        output,
+        "      \"naif_geometry\": {},",
+        naif_geometry_json(frame.naif_geometry.as_ref())
+    );
+    let _ = writeln!(
+        output,
+        "      \"naif_ground_geometry\": {},",
+        naif_geometry_json(frame.naif_ground_geometry.as_ref())
+    );
+    let _ = writeln!(
+        output,
+        "      \"naif_checks\": {},",
+        naif_checks_json(frame)
+    );
+    let _ = writeln!(
+        output,
+        "      \"naif_error\": {},",
+        match &frame.naif_error {
+            Some(error) => json_string(error),
+            None => "null".to_string(),
+        }
     );
     let _ = writeln!(output, "      \"h1\": {},", header_json(frame.h1.as_ref()));
     let _ = writeln!(output, "      \"h2\": {},", header_json(frame.h2.as_ref()));

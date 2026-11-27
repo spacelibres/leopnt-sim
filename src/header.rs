@@ -150,8 +150,7 @@ impl PduHeader {
         } else {
             PREFIX_BITS + entries.len() * ENTRY_BITS
         };
-        let required_blocks =
-            (width + CRC_BITS + RETAINED_BITS_PER_BLOCK - 1) / RETAINED_BITS_PER_BLOCK;
+        let required_blocks = (width + CRC_BITS).div_ceil(RETAINED_BITS_PER_BLOCK);
         if required_blocks != blocks {
             return Err(Error::InvalidHeader {
                 reason: format!(

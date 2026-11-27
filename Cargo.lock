@@ -212,9 +212,29 @@ dependencies = [
 
 [[package]]
 name = "starlink-downlink"
-version = "0.0.13"
+version = "0.0.14"
 dependencies = [
  "h3o",
+ "stkcraft-geocalc",
+ "stkcraft-time",
+]
+
+[[package]]
+name = "stkcraft-geocalc"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "910587decc7442cd25abf3db225dca2762466249702ed28d29137c7d796d5426"
+dependencies = [
+ "stkcraft-time",
+]
+
+[[package]]
+name = "stkcraft-time"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "593a180a084025a34f9fb30f87547517c1a122ea54ac083f74c90708bba8427e"
+dependencies = [
+ "libm",
 ]
 
 [[package]]
