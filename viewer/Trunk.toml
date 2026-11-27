@@ -1,0 +1,5 @@
+[build]
+# Trunk builds the viewer crate.  Run from this `viewer/` directory:
+#   trunk serve
+target = "web/index.html"
+dist = "web/dist"

@@ -57,6 +57,14 @@ pub enum Error {
     Code5Structure { reason: String },
     /// The IQ receiver could not complete an acquisition or demodulation step.
     Receiver { reason: String },
+    /// A Starlink ephemeris manifest line is malformed.
+    Manifest { line: usize, reason: String },
+    /// A CCSDS OCM line or section is malformed.
+    Ocm { line: usize, reason: String },
+    /// An ephemeris download failed.
+    EphemerisFetch { url: String, reason: String },
+    /// A receiver/scenario input is invalid or a scenario cannot be evaluated.
+    Scenario { reason: String },
 }
 
 impl fmt::Display for Error {
@@ -119,6 +127,16 @@ impl fmt::Display for Error {
                 write!(f, "invalid Code 5 structure: {reason}")
             }
             Self::Receiver { reason } => write!(f, "receiver: {reason}"),
+            Self::Manifest { line, reason } => {
+                write!(f, "ephemeris manifest line {line}: {reason}")
+            }
+            Self::Ocm { line, reason } => {
+                write!(f, "OCM line {line}: {reason}")
+            }
+            Self::EphemerisFetch { url, reason } => {
+                write!(f, "ephemeris download {url}: {reason}")
+            }
+            Self::Scenario { reason } => write!(f, "scenario: {reason}"),
         }
     }
 }

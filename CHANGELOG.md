@@ -5,6 +5,173 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.20] - 2026-11-27
+
+### Purpose
+
+Separate the full-constellation display from the scientific OCM path.  TLE/SGP4
+is now an explicitly `display_only` layer; the selected satellite remains on
+OCM at its printed epochs.
+
+### Changes
+
+* Add `src/display/tle.rs` with 2LE/3LE parsing, SGP4 constants, propagation,
+  and a TEME-to-Earth-fixed display rotation.
+* Add `sgp4 = 2.4.0` for the display layer only.
+* Add `--tle PATH_OR_URL` / `?tle=URL` to the viewer; TLE points are drawn as
+  radial ticks and the selected OCM object is removed from the TLE layer.
+* Document that OCM full-constellation display would require interpolation or
+  a very large common-time cache, and is therefore not the default.
+* Add `tests/tle_display.rs`.
+
+### Scientific record
+
+* Every TLE position carries `provenance = display_only`.
+* TLE/SGP4 is not called by `scenario`, `simulation`, `doppler`, rank, GDOP,
+  or any localization code.
+* The selected OCM satellite is drawn only from OCM printed epochs; TLE is
+  skipped for that object name.
+* TLE TEME is rotated to Earth-fixed with the AFSPC sidereal-time expression in
+  `sgp4`; no EOP/UT1, polar motion, or precession/nutation correction is
+  applied.
+* No TLE catalogue is bundled; the source is supplied at runtime.
+
+### Validation
+
+* `cargo test -j 1 --test tle_display`: 4 tests pass, including 3LE parsing,
+  propagation at epoch and +10 min, and the `display_only` label.
+* `cargo fmt --check` and `cargo clippy -j 1 --all-targets -- -D warnings` pass
+  for the main crate.
+
+### Limitations
+
+* TLE is not an OCM replacement and is not used for any scientific result.
+* SGP4 uses TEME and the AFSPC sidereal-time approximation; it is not a precise
+  orbit product.
+* The Bevy viewer still needs its first compile/link on a machine with enough
+  memory; the TLE integration is source-level only until then.
+
+## [0.0.19] - 2026-11-27
+
+### Purpose
+
+Add the receiver/scenario geometry, the structural 250 MS/s signal plan, the
+H3 level-of-detail helper, MapLibre tile arithmetic, and the Bevy 0.20 viewer
+source without embedding any mission data in a binary.
+
+### Changes
+
+* Add `src/scenario/`: WGS84 receiver, exact-epoch OCM geometry, matched
+  covariance diagonal, theoretical pseudorange rank/GDOP, and the
+  `unavailable` centimetre assessment.
+* Add `src/simulation/`: published 250 MS/s capture structure and a labelled
+  first-order per-frame range plan from one OCM anchor.
+* Add `src/h3lod.rs`: official `h3o` LOD selection from the camera ground
+  sample distance and H3 average edge length, plus bounded `grid_disk` covers.
+* Add `src/maplibre.rs`: XYZ/TMS tile URL validation, subdomains, required
+  attribution, and Web Mercator tile arithmetic.
+* Add `starlink-scenario` and `starlink-simulate` binaries.
+* Add the separate `viewer/` Bevy 0.20 crate, web MapLibre overlay, and
+  low-memory Cargo configuration.
+* `starlink-ephemeris fetch` now fetches one satellite by default; the full
+  manifest requires an explicit `--all`.
+* Load OCM and map data only at runtime; no `include_str!`/`include_bytes!`
+  embeds mission data.
+
+### Scientific record
+
+* The 250 MS/s capture is from `2025-01-22T02:09:21.258466222Z`; the live
+  `STARLINK-31848` OCM covers 2026-11-27 to 2026-12-04.  The current OCM is not
+  used to reconstruct the 2025 capture.
+* The simulated range sequence is `simulation_model` extrapolation over 50 ms
+  from one printed OCM epoch; no OCM state is interpolated.
+* No raw IQ, modulator, payload encoder, channel model, or RF front end is
+  added.  Receiver feasibility remains `unavailable`.
+* Centimetre localization remains `unavailable` with `min_satellites = null`.
+  The theoretical four-satellite pseudorange condition is not an accuracy
+  claim.
+* Earth is WGS84; the display frame is Earth-fixed OCM.  No EOP/UT1, polar
+  motion, precession/nutation, solar ephemeris, or inertial Earth rotation is
+  applied.
+
+### Validation
+
+* `cargo test -j 1`: 131 library tests + 14 ephemeris + 9 geospatial + 7
+  scenario + 6 simulation + 5 validation tests pass; the ignored full-capture
+  test was not run.
+* `cargo fmt --check` and `cargo clippy -j 1 --all-targets -- -D warnings` pass
+  for the main crate.
+* Parsed live `STARLINK-31848` and `STARLINK-38122` OCM files; the
+  `STARLINK-38122` file has 10,081 states and 10,081 LTM covariance records.
+* `starlink-simulate` produced a 37-frame structural plan at the diagnostic
+  sub-satellite point; the first range equals the WGS84 ellipsoid height at
+  the zenith.
+
+### Limitations
+
+* The Bevy viewer and WASM/Trunk packaging were **not** built on the 3.2 GiB
+  development machine after it froze during a parallel Bevy compile.  The
+  source is present, but its first compile is unverified; use `cargo check
+  -j 1` on a machine with sufficient memory (16 GiB recommended).
+* The MapLibre web overlay is the only implemented tile display.  Native tile
+  texturing and vector-tile (MVT) rendering are not implemented.
+* No RF link budget, antenna pattern, channel plan, or demodulation of
+  simulated IQ is available.
+
+## [0.0.18] - 2026-11-27
+
+### Purpose
+
+Add a separate path for the public Starlink orbit ephemerides without mixing
+orbit messages into the downlink decoder.  The new code parses CCSDS OCM v3.0
+text and can retrieve the files named by the public manifest.
+
+### Changes
+
+* Add `src/ephemeris/` with `manifest`, `fetch`, and `ocm` modules.
+* Add the `starlink-ephemeris` binary with `fetch-manifest`, `manifest`,
+  `fetch`, and `parse` commands.
+* Extract the `STARLINK-NNNNN` token from each manifest line; do not interpret
+  the other filename fields.
+* Download concurrently, write through `*.txt.part`, verify the
+  `CCSDS_OCM_VERS` header, and rename atomically.
+* Parse header, `META`, `TRAJ`, `COV`, `MAN`, and `USER` sections; reject
+  malformed syntax, non-UTC time systems, and wrong `CARTPV` component counts.
+* Document the limits in `docs/EPHEMERIS.md`.
+
+### Scientific record
+
+* OCM numeric fields are `decoded` verbatim.  POSIX nanoseconds, ET seconds,
+  and the 6x6 covariance matrix are `derived` and documented as such.
+* No interpolation, propagation, frame rotation, or clock correction is
+  performed.  Missing sections remain `null`/empty.
+* Only `CARTPV` records receive a typed position/velocity or covariance
+  matrix.  Other trajectory types retain raw values and report the typed
+  fields as `unavailable`.
+* The ephemeris module does not change any decode, Doppler, or localization
+  default, and no fetched value is used by the existing report pipeline.
+
+### Validation
+
+* `cargo test --test ephemeris`: 14 tests pass.
+* Parsed the live `STARLINK-38122` OCM: version 3.0, `ITRF2000`/`CARTPV`,
+  10,081 states and 10,081 LTM covariance records, 3 manoeuvre sections,
+  no missing `META`/`TRAJ`/`COV`/`MAN`.
+* The summary and full JSON outputs parse with Python's `json` module; the
+  first position and first covariance element match the message text.
+* Exercised the fetcher on the live manifest (11,188 unique entries) and on
+  five OCM files; header verification and resume/skip paths behaved as
+  documented.
+
+### Limitations
+
+* Only UTC epochs are converted.  TAI/TDB/GPS messages are rejected.
+* Only `CARTPV` state and covariance records are typed.  Other types are kept
+  as raw numbers with `unavailable` typed fields.
+* No orbit quality, covariance validity, or physical plausibility is claimed.
+* Fetching all 11,188 entries is about 56 GB of plaintext; the cache is
+  git-ignored.  Tests do not access the network.
+
 ## [0.0.17] - 2026-11-27
 
 ### Purpose

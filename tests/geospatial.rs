@@ -1,0 +1,144 @@
+//! H3 LOD and MapLibre tile arithmetic.
+
+use starlink_downlink::h3lod::{cells_around, horizon_radius_m, select_resolution, MAX_RESOLUTION};
+use starlink_downlink::maplibre::{
+    lonlat_to_tile_f64, tile_to_lonlat, TileScheme, TileSource, WEB_MERCATOR_MAX_LAT_DEG,
+};
+
+#[test]
+fn lod_resolution_is_monotonic_in_camera_height() {
+    let near = select_resolution(10_000.0, 60_f64.to_radians(), 1080, 8.0).unwrap();
+    let far = select_resolution(2_000_000.0, 60_f64.to_radians(), 1080, 8.0).unwrap();
+    assert!(near.resolution <= MAX_RESOLUTION);
+    assert!(far.resolution <= near.resolution);
+    assert!(near.average_edge_m > 0.0);
+    assert!(far.target_ground_sample_m > near.target_ground_sample_m);
+}
+
+#[test]
+fn lod_rejects_invalid_camera_inputs() {
+    assert!(select_resolution(-1.0, 1.0, 1080, 8.0).is_err());
+    assert!(select_resolution(1000.0, 0.0, 1080, 8.0).is_err());
+    assert!(select_resolution(1000.0, 1.0, 0, 8.0).is_err());
+    assert!(select_resolution(1000.0, 1.0, 1080, 0.0).is_err());
+}
+
+#[test]
+fn horizon_radius_is_finite_and_positive() {
+    let zero = horizon_radius_m(0.0).unwrap();
+    let high = horizon_radius_m(400_000.0).unwrap();
+    assert_eq!(zero, 0.0);
+    assert!(high > 0.0);
+    assert!(high < std::f64::consts::FRAC_PI_2 * 6_371_008.8 + 1.0);
+}
+
+#[test]
+fn h3_cells_are_real_h3_boundaries_on_the_wgs84_surface() {
+    let cells = cells_around(0.0, 0.0, 100_000.0, 6, 20_000).unwrap();
+    assert!(!cells.is_empty());
+    for cell in &cells {
+        assert_eq!(cell.cell.len(), 15);
+        assert_eq!(cell.resolution, 6);
+        assert!(cell.boundary_ecef_m.len() >= 5);
+        let radius = (cell.center_ecef_m[0].powi(2)
+            + cell.center_ecef_m[1].powi(2)
+            + cell.center_ecef_m[2].powi(2))
+        .sqrt();
+        assert!((6_356_752.0..=6_378_137.0).contains(&radius));
+    }
+}
+
+#[test]
+fn h3_cell_limit_is_enforced_not_truncated() {
+    let error = cells_around(0.0, 0.0, 1_000_000.0, 12, 100).unwrap_err();
+    assert!(format!("{error}").contains("max_cells"));
+}
+
+#[test]
+fn h3_resolution_range_is_validated() {
+    assert!(cells_around(0.0, 0.0, 1.0, 16, 100).is_err());
+    assert!(cells_around(91.0, 0.0, 1.0, 6, 100).is_err());
+}
+
+#[test]
+fn maplibre_xyz_and_tms_urls() {
+    let xyz = TileSource::new(
+        "https://tiles.example/{z}/{x}/{y}.png",
+        "Example",
+        vec![],
+        0,
+        19,
+        TileScheme::Xyz,
+    )
+    .unwrap();
+    assert_eq!(
+        xyz.tile_url(2, 1, 3).unwrap(),
+        "https://tiles.example/2/1/3.png"
+    );
+
+    let tms = TileSource::new(
+        "https://tiles.example/{z}/{x}/{y}.png",
+        "Example",
+        vec![],
+        0,
+        19,
+        TileScheme::Tms,
+    )
+    .unwrap();
+    assert_eq!(
+        tms.tile_url(2, 1, 3).unwrap(),
+        "https://tiles.example/2/1/0.png"
+    );
+}
+
+#[test]
+fn maplibre_subdomains_and_attribution_are_required() {
+    let source = TileSource::new(
+        "https://{s}.example/{z}/{x}/{y}.png",
+        "Example",
+        vec!["a".to_string(), "b".to_string()],
+        0,
+        19,
+        TileScheme::Xyz,
+    )
+    .unwrap();
+    let url = source.tile_url(1, 1, 0).unwrap();
+    assert!(url.starts_with("https://a.example/") || url.starts_with("https://b.example/"));
+
+    assert!(TileSource::new(
+        "https://tiles.example/{z}/{x}/{y}.png",
+        "",
+        vec![],
+        0,
+        19,
+        TileScheme::Xyz,
+    )
+    .is_err());
+    assert!(TileSource::new(
+        "https://tiles.example/{z}/{x}.png",
+        "Example",
+        vec![],
+        0,
+        19,
+        TileScheme::Xyz,
+    )
+    .is_err());
+}
+
+#[test]
+fn web_mercator_tile_round_trip() {
+    let (x, y) = lonlat_to_tile_f64(0.0, 0.0, 1).unwrap();
+    assert!((x - 1.0).abs() < 1.0e-12);
+    assert!((y - 1.0).abs() < 1.0e-12);
+    let (lon, lat) = tile_to_lonlat(0, 0, 0).unwrap();
+    assert!(lon.abs() < 1.0e-9);
+    assert!(lat.abs() < 1.0e-9);
+    let (lon, lat) = tile_to_lonlat(1, 1, 1).unwrap();
+    assert!((lon - 90.0).abs() < 1.0e-9);
+    assert!((lat + 66.513_260_443_111_86).abs() < 1.0e-9);
+
+    let (x, y) = lonlat_to_tile_f64(-180.0, WEB_MERCATOR_MAX_LAT_DEG, 0).unwrap();
+    assert!(x.abs() < 1.0e-9);
+    assert!(y.abs() < 1.0e-9);
+    assert!(lonlat_to_tile_f64(181.0, 0.0, 0).is_err());
+}

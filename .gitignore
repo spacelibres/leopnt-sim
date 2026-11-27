@@ -5,5 +5,12 @@ Starlink_Downlink_IQ.csv
 /data/*.bin
 /data/*.zip
 
+# Public OCM ephemerides fetched from starlink.com (about 5 MB each)
+/data/ephemerides/
+
+# Bevy viewer build artifacts
+/viewer/target/
+/viewer/web/dist/
+
 # Rust build artifacts
 /target/

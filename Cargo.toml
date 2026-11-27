@@ -1,6 +1,6 @@
 [package]
 name = "starlink-downlink"
-version = "0.0.17"
+version = "0.0.20"
 edition = "2021"
 rust-version = "1.75"
 description = "Unpacking and validation of Starlink Ku-band downlink PDU headers"
@@ -15,10 +15,24 @@ path = "src/lib.rs"
 name = "starlink-unpack"
 path = "src/bin/starlink-unpack.rs"
 
+[[bin]]
+name = "starlink-ephemeris"
+path = "src/bin/starlink-ephemeris.rs"
+
+[[bin]]
+name = "starlink-scenario"
+path = "src/bin/starlink-scenario.rs"
+
+[[bin]]
+name = "starlink-simulate"
+path = "src/bin/starlink-simulate.rs"
+
 [dependencies]
 h3o = "0.11"
 stkcraft-time = "=0.2.1"
 stkcraft-geocalc = "=0.2.2"
+sgp4 = { version = "=2.4.0", default-features = false, features = ["std", "alloc"] }
+ureq = { version = "=2.12.1", features = ["gzip"] }
 
 [profile.release]
 overflow-checks = true
