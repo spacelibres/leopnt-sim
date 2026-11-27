@@ -5,6 +5,66 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.3] - 2026-11-27
+
+### Purpose
+
+Complete Code 5 parsing from the reference implementation at
+[`spacelibres/StarlinkDownlinkAnalysis`](https://github.com/spacelibres/StarlinkDownlinkAnalysis):
+convert decoded system bits into descrambled bytes, directories, records, and
+fields instead of stopping at the codeword boundary.
+
+### Changes
+
+* Add `code5::record` with PN15 descrambling (phase 21465, byte reversal),
+  directory tag parsing, padding descriptors, affine CRC24, first-record
+  structure and optional variant, second and later records, ECEF state, GPS,
+  frame counter, fleet number, selector, optional IDs, and the 69-byte tail.
+* Add `Code5Record::from_system_bytes` and `from_codewords`.
+* Add CLI commands `code5 record`, `code5 descramble`, and an exact `code5 crc`.
+* Update `docs/CODE5.md` with the reference bit map and cite E018/E029/E078/
+  E091/E094/E095/E096/E100/E101/E137.
+
+### Scientific record
+
+* The circulant convention is confirmed against the reference
+  `figure12_shifts.json`: `b·Z + (r + shift) mod Z`.
+* PN15 descrambling uses `pn[r] = P[(21465 + (r XOR 7)) mod 32767]` and
+  LSB-first packing.
+* The directory CRC24 uses polynomial `0x11F21C5`, seed `0xF4CAD4`, residue
+  `0x530AC1`; the Rust implementation reproduces `3d69c6` for the reference
+  prefix.
+* Directory parsing reproduces the reference vectors: `(135, 21)` with
+  starts `(20, 155)`, padding 80, total 256; and `(135, 21, 146)` with
+  padding 58, total 384.
+* State offsets are confirmed as record-relative bits 60, 124, 188 (binary64
+  position) and 252, 284, 316 (binary32 velocity); GPS is 32 s at bit 348 and
+  30 ns at bit 380.
+* A complete 256-byte synthetic allocation parses its directory, CRC, state,
+  GPS, counter, fleet, second record, timing word, selector, optional IDs, bit
+  963, and padding.
+* No new on-air Code 5 word is decoded: the repository still lacks the 250 MS/s
+  Code 5 hard bits.
+
+### Validation
+
+* `cargo test`: 78 library tests and 5 integration tests pass.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* `code5 crc --hex 180001f00f360a1000ff60150001f00f260f803ef0` prints
+  `3d69c6`.
+* `code5 record` was exercised from both `--systematic-hex` and descrambled
+  `--hex` paths on the same synthetic allocation and produced identical fields.
+
+### Limitations
+
+* The reference capture's 38 Code 5 words are not re-decoded because only the
+  250 MS/s IQ and the derived tables are present, not the equalized hard bits.
+* E138–E142 future-slot bitmap, preview-record lane transform, and blind extent
+  search are not ported; their input fields are parsed.
+* Fleet number overlaps fixed anchor bits, and the business meaning of the
+  optional ID, selector, record types, and tail slots remains unresolved.
+* No claim is made that the parser reconstructs application payload semantics.
+
 ## [0.0.2] - 2026-11-27
 
 ### Purpose
