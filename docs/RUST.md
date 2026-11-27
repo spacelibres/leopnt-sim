@@ -75,5 +75,7 @@ published working map, including the 1,912-symbol binary suffix.
 
 ## Version
 
-The package version is fixed at `0.0.0` (`Cargo.toml` and
-`starlink_downlink::VERSION`).
+The package version is `0.0.1` (`Cargo.toml` and
+`starlink_downlink::VERSION`). The initial implementation was `0.0.0`; the
+first patch increment and its full record are in the repository-level
+[`CHANGELOG.md`](../CHANGELOG.md).
