@@ -141,12 +141,18 @@ ellipsoid at `30.281491407582 deg, -97.623993083531 deg, 0.000000000 m`.  These
 are conversions of decoded Code 5 bytes using only WGS84 constants; no TLE or
 external catalogue is read.
 
+The complete per-word JSON is [`250msps_code5_full.json`](250msps_code5_full.json):
+10 frames, 38 Code 5 words, full 2048-bit codewords, 1024-bit systematic blocks,
+per-frame satellite/H3 geometry, positioning checks, and an 83-entry Chinese
+`field_guide`.
+
 ## Version
 
-The package version is `0.0.6` (`Cargo.toml` and
+The package version is `0.0.7` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
 variant naming, `0.0.5` added the 250 MS/s RF receiver and full-capture decode,
-and `0.0.6` added WGS84 satellite height and the H3 ground vector. Full records
-are in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).
+`0.0.6` added WGS84 satellite height and the H3 ground vector, and `0.0.7`
+added the complete explained JSON. Full records are in the repository-level
+[`CHANGELOG.md`](../CHANGELOG.md).

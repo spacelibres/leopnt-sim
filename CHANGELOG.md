@@ -5,6 +5,63 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.7] - 2026-11-27
+
+### Purpose
+
+Emit one complete, self-describing JSON for all 38 decoded Code 5 words, with
+every field path explained in Chinese and with derived positioning checks, so
+the real-data positioning can be inspected directly.
+
+### Changes
+
+* Add `codeword_hex` (2048 bits) and `systematic_hex` (1024 bits) to every
+  Code 5 word report, plus `system_bytes_hex` for each frame's concatenated
+  128-byte system blocks.
+* Add a top-level `field_guide` with 83 paths: meaning, unit, and relation to
+  the satellite.
+* Add per-frame `satellite_state` (ECEF position/velocity, WGS84 geodetic,
+  geocentric radius, sub-satellite point, two-body derived orbit),
+  `h3_ground_vector` (ECEF, WGS84, ellipsoid residual, slant range, elevation,
+  horizontal distance from the sub-satellite point), and
+  `positioning_checks`.
+* Add a top-level `positioning_summary` with the altitude, inertial speed,
+  semi-major axis, eccentricity, period, H3 slant-range and elevation ranges.
+* Add `docs/250msps_code5_full.json` (96 KB) and document its reading order.
+* Add WGS84/ENU/two-body helpers and tests.
+
+### Scientific record
+
+* The JSON contains 10 frames, 38 Code 5 words, 512-hex-character codewords,
+  256-hex-character system blocks, and 1024-hex-character concatenated system
+  bytes per frame.
+* Positioning summary from the decoded states only: altitude
+  **445702.235828–445702.550049 m**, inertial speed 7649.141468–7649.141909 m/s,
+  semi-major axis 6823288.923–6823289.780 m, eccentricity 0.000985, period
+  5609.209–5609.210 s (93.487 min).
+* H3 ground vector is identical in all 10 frames and on the WGS84 ellipsoid
+  (residual 0). Slant range 554269.983–554476.835 m, elevation
+  52.039583–52.069967°.
+* The decode itself is unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 109 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* `docs/250msps_code5_full.json` parses as valid JSON; it has 10 frames, 38
+  words, 83 guide entries, and per-frame positioning checks all true.
+
+### Limitations
+
+* The field guide explains the protocol fields documented in this project;
+  unpublished business semantics remain marked as such.
+* H3 cell index/resolution is still not derived; the 192-bit vector itself is
+  fully decoded.
+* No TLE, external catalogue, 480 MS/s data, or Qin archive is used.
+
 ## [0.0.6] - 2026-11-27
 
 ### Purpose

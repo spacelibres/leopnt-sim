@@ -176,3 +176,29 @@ cargo test --release --test capture250 -- --ignored --nocapture
 ```
 
 测试会核对 10 个候选、9 个完整帧、10/10 H1、10/10 H2、38/38 零差异码字、10 条记录，以及帧 250 的固定前缀和 fleet/GPS/计数器。
+
+## 10. 完整 JSON 与逐字段含义
+
+完整文件：[`docs/250msps_code5_full.json`](250msps_code5_full.json)。
+
+结构：
+
+- `field_guide`：83 个字段路径的中文含义、单位、与卫星的关系。
+- `frames[]`：10 个候选帧；每帧含 `h1`、`h2`、`system_bytes_hex`、`code5[]`、`record`、`satellite_state`、`h3_ground_vector`、`positioning_checks`。
+- `code5[]`：38 个码字，每个含完整 `codeword_hex`（2048 bit，512 hex 字符）、解扰后的 `systematic_hex`（1024 bit，256 hex 字符）、校验计数。
+- `positioning_summary`：10 条记录的高度、惯性速度、半长轴、偏心率、周期、H3 斜距/仰角范围。
+
+建议阅读顺序：
+
+1. 先看 `positioning_summary`：高度 445702.236–445702.550 m、半长轴 6823.289 km、偏心率 0.000985、周期 93.487 min、H3 椭球残差 0，判断整体定位是否自洽。
+2. 再看每帧 `satellite_state.wgs84_geodetic`：这就是卫星的 WGS84 纬度/经度/椭球高。
+3. 看 `h3_ground_vector`：这是地面/波束中心，不是卫星位置；含斜距、仰角和与星下点的水平距离。
+4. 最后看 `record`：目录、记录长度、GPS、计数器、fleet、第二/后续记录、计时字、尾部时隙。
+
+重新生成：
+
+```text
+cargo run --release --bin starlink-unpack -- capture250 \
+  --iq data/Starlink_Downlink_IQ_250MSps.bin \
+  --json docs/250msps_code5_full.json
+```
