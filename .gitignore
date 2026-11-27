@@ -8,6 +8,9 @@ Starlink_Downlink_IQ.csv
 # Public OCM ephemerides fetched from starlink.com (about 5 MB each)
 /data/ephemerides/
 
+# Runtime-only TLE snapshots (display-only layer; never used for a fix)
+/data/tle/
+
 # Bevy viewer build artifacts
 /viewer/target/
 /viewer/web/dist/
