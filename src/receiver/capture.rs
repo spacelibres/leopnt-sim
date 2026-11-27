@@ -16,6 +16,7 @@ use crate::receiver::equalize::{equalize_grid, pilot_ratios, pilot_residual, ref
 use crate::receiver::explain::FIELD_GUIDE;
 use crate::receiver::header::{decode_variable_pdu, Descriptor, HeaderKind, PduDecode};
 use crate::receiver::ofdm::capture_grid;
+use crate::receiver::pilot::{self, PilotPhase};
 use crate::receiver::{resample, COMPLETE_SLOT, FFT_SIZE, GRID_RATE_HZ, SOURCE_RATE_HZ};
 
 /// Options for one capture run.
@@ -83,6 +84,7 @@ pub struct FrameReport {
     pub complete_frame: bool,
     pub last_observed_slot: u16,
     pub reserved_pilot_evm: Option<f64>,
+    pub pilot_phase: Option<PilotPhase>,
     pub status: String,
     pub h1: Option<HeaderReport>,
     pub h2: Option<HeaderReport>,
@@ -105,6 +107,7 @@ impl FrameReport {
             complete_frame: false,
             last_observed_slot: 0,
             reserved_pilot_evm: None,
+            pilot_phase: None,
             status: "not_processed".to_string(),
             h1: None,
             h2: None,
@@ -351,6 +354,22 @@ fn process_candidate(
     report.sampling_scale = scale;
     report.last_observed_slot = grid.slots.last().copied().unwrap_or(0);
     report.complete_frame = report.last_observed_slot == COMPLETE_SLOT;
+
+    match pilot_ratios(&grid) {
+        Ok(ratios) => match pilot::analyze(&ratios, grid.data_slots()) {
+            Ok(analysis) => report.pilot_phase = Some(analysis),
+            Err(error) => {
+                if options.verbose {
+                    eprintln!("  candidate {index}: pilot phase unavailable ({error})");
+                }
+            }
+        },
+        Err(error) => {
+            if options.verbose {
+                eprintln!("  candidate {index}: pilot ratios unavailable ({error})");
+            }
+        }
+    }
 
     let equalized = match equalize_grid(&grid) {
         Ok(equalized) => equalized,
@@ -631,6 +650,10 @@ impl CaptureReport {
             "  \"positioning_summary\": {},\n",
             self.positioning_summary_json()
         ));
+        output.push_str(&format!(
+            "  \"pilot_doppler\": {},\n",
+            pilot_doppler_json(&self.candidates)
+        ));
         output.push_str("  \"frames\": [\n");
         for (frame_index, frame) in self.candidates.iter().enumerate() {
             if frame_index > 0 {
@@ -763,7 +786,7 @@ impl CaptureReport {
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\"}},"
         );
         let histogram = delta_histogram
             .iter()
@@ -779,6 +802,11 @@ impl CaptureReport {
             join_optional_numbers(&pss_deltas),
             join_optional_numbers(&frame_periods),
             json_number(mean_rate_hz)
+        );
+        let _ = writeln!(
+            output,
+            "  \"pilot_doppler\": {},",
+            pilot_doppler_json(&self.candidates)
         );
         let _ = writeln!(output, "  \"frames\": [");
 
@@ -836,6 +864,11 @@ impl CaptureReport {
                 json_optional_integer(gps_delta),
                 json_optional_number(count_rate),
                 json_optional_number(frame_periods)
+            );
+            let _ = writeln!(
+                output,
+                "      \"pilot_phase\": {},",
+                pilot_phase_json(frame.pilot_phase.as_ref(), frame.cfo_hz, false)
             );
             let _ = writeln!(
                 output,
@@ -1194,7 +1227,7 @@ impl CaptureReport {
         let _ = writeln!(output);
         let _ = writeln!(
             output,
-            "- 能给出：本录波中实际出现的 Code 5 码字的全部 2048 位、目录 CRC24、记录长度与起点、ECEF 位置/速度、WGS84 卫星高度与经纬度、H3 地面向量及其 WGS84 经纬度/椭球高、GPS 秒与纳秒、计数器、fleet、第二条记录、后续记录类型、计时字、selector、尾部时隙和零填充。"
+            "- 能给出：本录波中实际出现的 Code 5 码字的全部 2048 位、目录 CRC24、记录长度与起点、ECEF 位置/速度、WGS84 卫星高度与经纬度、H3 地面向量及其 WGS84 经纬度/椭球高、GPS 秒与纳秒、计数器、fleet、第二条记录、后续记录类型、计时字、selector、尾部时隙和零填充，以及 16 个边带导频的公共相位、测量载波频率和跨帧多普勒率。"
         );
         let _ = writeln!(
             output,
@@ -1210,6 +1243,130 @@ fn json_array3(values: [f64; 3]) -> String {
         json_number(values[0]),
         json_number(values[1]),
         json_number(values[2])
+    )
+}
+
+fn json_number_array(values: &[f64]) -> String {
+    let mut output = String::from("[");
+    for (index, value) in values.iter().enumerate() {
+        if index > 0 {
+            output.push_str(", ");
+        }
+        output.push_str(&json_number(*value));
+    }
+    output.push(']');
+    output
+}
+
+/// Serialise the pilot-phase analysis.
+///
+/// `include_series` controls the per-slot arrays: the full JSON carries them,
+/// the focused summary keeps only the scalar metrics and the 16 per-pilot
+/// phases.
+fn pilot_phase_json(
+    phase: Option<&PilotPhase>,
+    capture_frequency_hz: f64,
+    include_series: bool,
+) -> String {
+    let Some(phase) = phase else {
+        return "null".to_string();
+    };
+    let mut output = format!(
+        "{{\"first_slot\": {}, \"slots\": {}, \"pilots\": {}, \"phase_intercept_rad\": {}, \"frequency_hz\": {}, \"measured_frequency_hz\": {}, \"frequency_uncertainty_hz\": {}, \"phase_residual_rms_rad\": {}, \"coherence\": {}, \"phase_noise_rad\": {}, \"group_coherence\": {}, \"per_pilot_phase_rad\": {}",
+        phase.first_slot,
+        phase.slots,
+        phase.pilots,
+        json_number(phase.phase_intercept_rad),
+        json_number(phase.frequency_hz),
+        json_number(phase.measured_frequency_hz(capture_frequency_hz)),
+        json_number(phase.frequency_uncertainty_hz),
+        json_number(phase.phase_residual_rms_rad),
+        json_number(phase.coherence),
+        json_number(phase.phase_noise_rad),
+        json_number(phase.group_coherence),
+        json_number_array(&phase.per_pilot_phase_rad)
+    );
+    if include_series {
+        output.push_str(&format!(
+            ", \"per_slot_phase_rad\": {}, \"per_slot_residual_rad\": {}",
+            json_number_array(&phase.per_slot_phase_rad),
+            json_number_array(&phase.per_slot_residual_rad)
+        ));
+    }
+    output.push('}');
+    output
+}
+
+fn pilot_doppler_json(frames: &[FrameReport]) -> String {
+    let pilots: Vec<String> = crate::receiver::pilots()
+        .iter()
+        .map(|pilot| pilot.to_string())
+        .collect();
+    let mut entries = Vec::new();
+    let mut times_s = Vec::new();
+    let mut frequencies = Vec::new();
+    let mut uncertainties = Vec::new();
+    let mut first_gps: Option<i64> = None;
+    for frame in frames {
+        let Some(phase) = &frame.pilot_phase else {
+            continue;
+        };
+        let gps_ns = frame.record.as_ref().map(|record| {
+            i64::from(record.gps.seconds) * 1_000_000_000 + i64::from(record.gps.nanoseconds)
+        });
+        let measured = phase.measured_frequency_hz(frame.cfo_hz);
+        if let Some(gps_ns) = gps_ns {
+            let start = *first_gps.get_or_insert(gps_ns);
+            times_s.push((gps_ns - start) as f64 / 1.0e9);
+            frequencies.push(measured);
+            uncertainties.push(phase.frequency_uncertainty_hz);
+        }
+        entries.push(format!(
+            "{{\"frame\": {}, \"gps_time_ns\": {}, \"first_slot\": {}, \"slots\": {}, \"measured_frequency_hz\": {}, \"residual_frequency_hz\": {}, \"frequency_uncertainty_hz\": {}, \"phase_residual_rms_rad\": {}, \"coherence\": {}, \"phase_noise_rad\": {}, \"group_coherence\": {}}}",
+            frame.candidate_index,
+            match gps_ns {
+                Some(value) => value.to_string(),
+                None => "null".to_string(),
+            },
+            phase.first_slot,
+            phase.slots,
+            json_number(measured),
+            json_number(phase.frequency_hz),
+            json_number(phase.frequency_uncertainty_hz),
+            json_number(phase.phase_residual_rms_rad),
+            json_number(phase.coherence),
+            json_number(phase.phase_noise_rad),
+            json_number(phase.group_coherence)
+        ));
+    }
+
+    let fit = pilot::fit_frequency_series(&times_s, &frequencies, &uncertainties).ok();
+    let fit_json = match fit {
+        Some(fit) => format!(
+            "{{\"frequency_hz_at_first_frame\": {}, \"doppler_rate_hz_per_s\": {}, \"doppler_rate_uncertainty_hz_per_s\": {}, \"residual_rms_hz\": {}, \"chi_square_per_dof\": {}, \"points\": {}}}",
+            json_number(fit.frequency_hz_at_first),
+            json_number(fit.slope_hz_per_s),
+            json_number(fit.slope_uncertainty_hz_per_s),
+            json_number(fit.residual_rms_hz),
+            json_number(fit.chi_square_per_dof),
+            fit.points
+        ),
+        None => "null".to_string(),
+    };
+
+    format!(
+        "{{\"method\": \"16 known edge pilots; per-slot common phase after removing the clock-induced phase slope; unwrap; least-squares slope. The cross-frame rate is a weighted fit of the measured frequency against GPS time.\", \"note\": \"This is the cleanest measured baseband carrier offset and its rate in the capture. Absolute RF Doppler cannot be separated from the receiver local-oscillator offset without external tuning data; no external data is used.\", \"pilots\": [{}], \"slot_seconds\": {}, \"frames\": [{}], \"frequency_series_hz\": {}, \"frequency_uncertainty_series_hz\": {}, \"gps_time_series_ns\": {}, \"frame_series_fit\": {fit_json}}}",
+        pilots.join(", "),
+        json_number(crate::receiver::SLOT_SECONDS),
+        entries.join(", "),
+        json_number_array(&frequencies),
+        json_number_array(&uncertainties),
+        json_number_array(
+            &times_s
+                .iter()
+                .map(|time| time * 1.0e9)
+                .collect::<Vec<_>>()
+        )
     )
 }
 
@@ -1451,6 +1608,11 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
             Some(evm) => json_number(evm),
             None => "null".to_string(),
         }
+    );
+    let _ = writeln!(
+        output,
+        "      \"pilot_phase\": {},",
+        pilot_phase_json(frame.pilot_phase.as_ref(), frame.cfo_hz, true)
     );
     let _ = writeln!(output, "      \"h1\": {},", header_json(frame.h1.as_ref()));
     let _ = writeln!(output, "      \"h2\": {},", header_json(frame.h2.as_ref()));

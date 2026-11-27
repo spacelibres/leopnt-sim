@@ -16,6 +16,7 @@ pub mod equalize;
 pub mod explain;
 pub mod header;
 pub mod ofdm;
+pub mod pilot;
 pub mod pss;
 pub mod resample;
 pub mod sss;

@@ -97,5 +97,19 @@ pub const FIELD_GUIDE: &str = r#"{
   "h3_grid.matches": {"meaning":"每个分辨率的 H3 cell index、中心坐标和中心距离","unit":"object[]","relation":"distance_m 为 0 表示该 H3 cell center 与解出向量重合。"},
   "h3_grid.note": {"meaning":"H3 分辨率歧义说明","unit":"text","relation":"r=6..15 共用中心；报告把最粗的 r=6 放在第一位。"},
   "positioning_summary.h3_cell": {"meaning":"全录波共用的最粗 H3 cell","unit":"hex","relation":"所有 10 帧解出同一个 H3 cell center。"},
-  "positioning_checks": {"meaning":"定位自检布尔值","unit":"bools","relation":"CRC/奇偶/目录、H3 椭球、LEO 高度、近圆轨道、周期、仰角是否合理。"}
+  "positioning_checks": {"meaning":"定位自检布尔值","unit":"bools","relation":"CRC/奇偶/目录、H3 椭球、LEO 高度、近圆轨道、周期、仰角是否合理。"},
+  "pilot_phase": {"meaning":"16 个边带导频的公共相位分析","unit":"object","relation":"导频携带已知 PN15 四相参考，没有数据调制；这是本录波最干净的多普勒观测。"},
+  "pilot_phase.frequency_hz": {"meaning":"最终网格上的残余载波频率","unit":"Hz","relation":"由公共相位对时间的最小二乘斜率得到；是去掉 PSS/跟踪修正后剩下的频率。"},
+  "pilot_phase.measured_frequency_hz": {"meaning":"最终测得的基带载波偏移","unit":"Hz","relation":"等于 frame.cfo_hz + pilot_phase.frequency_hz；这是用于定位的导频相位多普勒读数。"},
+  "pilot_phase.frequency_uncertainty_hz": {"meaning":"频率的 1σ 不确定度","unit":"Hz","relation":"由线性拟合残差和槽数给出；数值越小说明导频相位越干净。"},
+  "pilot_phase.phase_residual_rms_rad": {"meaning":"去线性趋势后的相位残差 RMS","unit":"rad","relation":"越小说明相位越接近理想直线。"},
+  "pilot_phase.coherence": {"meaning":"去趋势相位的圆相干度","unit":"0..1","relation":"越接近 1 说明相位噪声越小；本录波用于判断导频相位是否干净。"},
+  "pilot_phase.phase_noise_rad": {"meaning":"由圆相干度反推的相位噪声","unit":"rad","relation":"等于 sqrt(-2 ln coherence)；与相位残差 RMS 互为校验。"},
+  "pilot_phase.group_coherence": {"meaning":"两段边带导频矢量和与总幅度之比","unit":"0..1","relation":"接近 1 表示低频组和高频组同相叠加，公共相位可靠。"},
+  "pilot_phase.per_pilot_phase_rad": {"meaning":"每个导频相对公共相位的平均残余相位","unit":"rad","relation":"主要反映残余时钟斜率；本录波应接近零。"},
+  "pilot_phase.per_slot_phase_rad": {"meaning":"每个数据槽的展开公共相位","unit":"rad","relation":"完整时间序列；直线斜率即频率。"},
+  "pilot_phase.per_slot_residual_rad": {"meaning":"去掉线性拟合后的逐槽相位残差","unit":"rad","relation":"用于直观看导频相位有多干净。"},
+  "pilot_doppler": {"meaning":"跨帧的导频相位多普勒序列","unit":"object","relation":"把每帧测得的频率与其 GPS 时间对齐，拟合并给出跨帧多普勒率。"},
+  "pilot_doppler.frames": {"meaning":"每帧的导频相位测量","unit":"object[]","relation":"含测量频率、残余频率、不确定度、相干度和帧内多普勒率。"},
+  "pilot_doppler.frame_series_fit": {"meaning":"测量频率对 GPS 时间的加权直线拟合","unit":"object","relation":"每帧按 1/σ² 加权；斜率即跨 50 ms 的多普勒率，不确定性用约化卡方缩放。"}
 }"#;
