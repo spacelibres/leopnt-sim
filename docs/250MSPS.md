@@ -384,7 +384,7 @@ JSON 字段：
 
 结构：
 
-- `field_guide`：119 个字段路径的中文含义、单位、与卫星的关系。
+- `field_guide`：125 个字段路径的中文含义、单位、与卫星的关系。
 - `frames[]`：10 个候选帧；每帧含 `h1`、`h2`、`system_bytes_hex`、`code5[]`、`record`、`satellite_state`、`h3_ground_vector`、`positioning_checks`。
 - `code5[]`：38 个码字，每个含完整 `codeword_hex`（2048 bit，512 hex 字符）、解扰后的 `systematic_hex`（1024 bit，256 hex 字符）、校验计数。
 - `positioning_summary`：10 条记录的高度、惯性速度、半长轴、偏心率、周期、H3 cell、H3 斜距/仰角范围。
@@ -443,3 +443,59 @@ H3 单元尺度（`localization.matching_cells`）：
 要得到精确坐标，需要其中之一：接收机自身定位、与 GPS 同步的绝对 TOA/测距、多星/多波束观测、或系统公开的波束足迹与 H3 分辨率。这些都不在本录波中；本项目不伪造。
 
 JSON 的 `localization` 块给出上述波束中心、H3 单元尺度和 `exact_receiver_position_recoverable = false`。
+
+## 13. Doppler+几何定位：H3 只作初值
+
+`src/doppler.rs` 实现了 H3 初值 + 卫星几何 + 导频多普勒的可辨识性解算。模型是：
+
+```text
+f_i = offset + scale * range_rate_i(receiver)
+scale = -carrier / c
+range_rate_i = (r_sat_i - r_rx) · v_sat_i / |r_sat_i - r_rx|
+```
+
+- `r_sat_i`、`v_sat_i` 来自每帧 Code 5 的 ECEF 状态；
+- 接收机固定在地固系，`r_rx` 由 WGS84 椭球上的纬度/经度给出，高度 0；
+- 地球自转项与视线正交，在 ECEF 距离率中自动消去；
+- `offset` 是接收机本振与卫星载波的常数差；`scale = -f_c/c`；
+- 默认没有 RF 中心频率，所以 `scale` 也是未知量，与位置发生退化。
+
+解算方法：
+
+1. 在 H3 波束中心线性化每帧距离率，得到对纬度/经度的数值梯度。
+2. 去掉未知 `offset`；当 `scale` 未知时也去掉 `scale` 对应的距离率列。
+3. 对剩下的 10×2 梯度矩阵做加权 Gram 特征分解。
+4. 特征值给出可观测方向数；1σ 位置不确定度由残差和特征值给出；不伪造二维定点。
+
+真实 10 帧、默认自由尺度的结果：
+
+```text
+scale                  = -44.4748965140802 Hz/(m/s)
+offset                 = 14659.275486713314 Hz
+residual RMS           = 4.710255815772326 Hz
+observable_rank        = 0
+fix_dimension          = 0
+identifiable_2d        = false
+```
+
+原因是 `scale` 与位置只以乘积形式出现；50 ms 内距离率曲线几乎是直线，曲率远低于 4.7 Hz 残差，无法把两者分开。
+
+如果额外提供载波频率（例如 11.325 GHz，仅作演示，不写入默认结果）：
+
+```text
+observable_rank        = 1
+fix_dimension          = 1
+axis 1                 = 28952.814964964135 m 1σ, bearing 47.88351353972815°
+axis 2                 = 703978645.2613446 m 1σ, bearing 145.65365957269512°
+refinement_trusted     = false
+```
+
+即使固定载波，单星 50 ms 也只观测到一个地面方向；另一个方向的特征值几乎为零。此时 Doppler+几何能给出一个方向上的约束，但**另一个方向仍必须由 H3/波束、第二颗卫星或更长弧段提供**。
+
+因此，H3 在本录波中不能只当初始化：Doppler+几何单独无法完成二维定点。要实现“H3 仅初始化、Doppler+几何完成定位”，需要：
+
+- 第二颗卫星/第二个波束（不同几何），或
+- 更长的观测弧段（让距离率曲线出现可测曲率），或
+- 接收机与 GPS 同步的绝对 TOA/测距与时钟状态。
+
+这些都不在本 50 ms 单星录波中。JSON 的 `doppler_geometry` 块给出上述全部数值和 `note`；CLI 可用 `--carrier-hz` 固定尺度做诊断，默认不假定任何 RF 频率。

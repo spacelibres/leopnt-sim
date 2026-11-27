@@ -33,6 +33,7 @@ Implemented and tested against the repository's validated tables:
 | SSS | `receiver::sss` | frozen 1024-symbol QPSK table with provenance |
 | Equalization | `receiver::equalize` | SSS channel, pilot phase/gain, PN15 removal |
 | Pilot phase | `receiver::pilot` | 16-pilot coherent common phase, clock-slope removal, frequency/rate, coherence |
+| Doppler geometry | `doppler` | H3-initialised range-rate fit, nuisance elimination, observable rank and 1σ axes |
 | Soft headers | `receiver::header` | soft Viterbi, prefix/descriptors, admission |
 | Capture pipeline | `receiver::capture` | IQ → frames → Code 5 → records → JSON/Markdown |
 | Geodesy | `geodesy` | WGS84 ECEF → geodetic, ellipsoid residual, radius |
@@ -82,6 +83,12 @@ Implemented and tested against the repository's validated tables:
   which contains both satellite Doppler and receiver local-oscillator offset.
   Without external RF tuning data the two cannot be separated; the project
   reports the measured frequency and rate, not an absolute RF Doppler.
+* **Doppler geometry.** `doppler` starts at the decoded H3 beam centre,
+  models `f = offset + scale * range_rate`, eliminates the unknown offset and
+  (when the carrier is not supplied) the scale, and reports the observable
+  ground directions with their 1σ.  For this 50 ms single-satellite capture the
+  free-scale rank is 0; with a fixed carrier it is 1.  A two-dimensional
+  Doppler fix is not claimed because the data do not observe it.
 * **Receiver localization.** The capture gives the satellite state and the beam
   centre, not the receiver.  Without receiver coordinates, absolute TOA, a
   receiver clock, the beam footprint, or a second satellite, an exact receiver
@@ -189,7 +196,7 @@ H3 beam centre.
 
 ## Version
 
-The package version is `0.0.15` (`Cargo.toml` and
+The package version is `0.0.16` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
@@ -202,6 +209,7 @@ WGS84 mean radius `(2a + b)/3`, and `0.0.12` removed all fixed-precision
 formatting so every emitted float is the exact round-trip `f64`; `0.0.13` added
 the clean 16-pilot common-phase frequency and cross-frame Doppler rate, and
 `0.0.14` moved time calibration to `stkcraft-time` (NAIF LSK) and geometry to
-`stkcraft-geocalc` (NAIF PCK/PLANETODETIC), and `0.0.15` quantified the
-localization limit from the beam centre and H3 cell scales. Full records
+`stkcraft-geocalc` (NAIF PCK/PLANETODETIC), `0.0.15` quantified the
+localization limit from the beam centre and H3 cell scales, and `0.0.16` added
+the Doppler/geometry observability solve with H3 as the initial point. Full records
 are in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).

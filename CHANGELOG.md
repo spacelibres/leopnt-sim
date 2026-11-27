@@ -5,6 +5,66 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.16] - 2026-11-27
+
+### Purpose
+
+Add the Doppler/geometry solve requested after the H3 analysis, using the H3
+beam centre only as the initial point.  The question is not just a point fix;
+it is whether this capture observes enough ground directions to determine one.
+
+### Changes
+
+* Add `src/doppler.rs`: ECEF range-rate model, weighted offset/scale fit,
+  nuisance projection, 2x2 Gram eigen-decomposition, 1σ axes, and an optional
+  fixed carrier scale.
+* Add a top-level `doppler_geometry` block to both JSON files.
+* Add `capture250 --carrier-hz` for a diagnostic fixed-scale solve; the default
+  leaves the carrier unknown and does not assume any RF frequency.
+* Document the method and rank result in `docs/250MSPS.md` section 13 and
+  extend the `field_guide` to 125 entries.
+
+### Scientific record
+
+* Model: `f_i = offset + scale * range_rate_i(receiver)`, with
+  `scale = -carrier/c` and the receiver fixed on the WGS84 ellipsoid at height
+  0.  The Earth-rotation term is orthogonal to the line of sight and cancels in
+  the ECEF range rate.
+* Ten range rates from the real states span **4191.5840683345-
+  4194.433037777125 m/s**.
+* Default free scale: `scale = -44.4748965140802 Hz/(m/s)`,
+  `offset = 14659.275486713314 Hz`, weighted residual RMS
+  **4.710255815772326 Hz**, `observable_rank = 0`, `fix_dimension = 0`,
+  `identifiable_2d = false`.  The scale and position are degenerate; the
+  range-rate curve over 50 ms is too linear to separate them.
+* Diagnostic fixed carrier 11.325 GHz: `observable_rank = 1`,
+  `fix_dimension = 1`; axis 1 is **28952.814964964135 m 1σ at bearing
+  47.88351353972815 deg**, axis 2 is **703978645.2613446 m 1σ at bearing
+  145.65365957269512 deg**; `refinement_trusted = false`.  One ground direction
+  is observed, the orthogonal one is not.
+* Synthetic unit tests: a long-arc fixed-carrier case reaches rank 2; the free
+  scale remains rank 0; a short noisy arc stays at rank 1 or 0.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 131 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* Both regenerated JSON files parse; the default `doppler_geometry` reports
+  rank 0, and the real-data integration test also checks the fixed-carrier
+  rank-1 case directly.
+
+### Limitations
+
+* H3 is the initial point, but it is not enough to replace the missing
+  orthogonal observation.  A 2-D Doppler fix needs a second satellite/beam, a
+  longer arc, or receiver-side absolute TOA/clock data.  None is present in
+  this 50 ms single-satellite capture, so the project reports the rank and
+  uncertainty instead of inventing a point.
+
 ## [0.0.15] - 2026-11-27
 
 ### Purpose
