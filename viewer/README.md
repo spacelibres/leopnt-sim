@@ -33,29 +33,38 @@ the Earth/H3 frame.  It never falls back to a built-in orbit.
 
 ```bash
 cd viewer
-cargo run --release -- \
-  --ocm ../data/ephemerides/STARLINK-31848.txt \
-  --lat -28.5486212158 --lon -176.6156663566 --alt 0
+# 3.2 GiB machine: one codegen job, lld, no debuginfo.  All three are required.
+export PATH="$HOME/.cargo/bin:$HOME/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
+CARGO_BUILD_JOBS=1 RUSTFLAGS=-Clink-arg=-fuse-ld=lld cargo build
+./target/debug/starlink-viewer --ocm ../data/ephemerides/STARLINK-38122.txt
+```
+
+The receiver is optional.  Without `--lat/--lon/--alt` the viewer draws the
+printed OCM epochs and reports elevation, range, and visibility as
+`unavailable (no receiver coordinate supplied)`; it never substitutes a
+position.  With all three the viewer runs `evaluate()` and reports the
+geometric visibility, observable rank, and the `unavailable` centimetre
+verdict.
+
+```bash
+./target/debug/starlink-viewer \
+  --ocm ../data/ephemerides/STARLINK-38122.txt \
+  --lat <receiver_lat> --lon <receiver_lon> --alt <ellipsoid_height_m>
 ```
 
 For a full constellation display, add a user-supplied TLE file:
 
 ```bash
-cargo run --release -- \
+./target/debug/starlink-viewer \
   --ocm ../data/ephemerides/STARLINK-31848.txt \
   --tle /path/to/starlink.tle \
-  --lat -28.5486212158 --lon -176.6156663566 --alt 0
+  --lat <receiver_lat> --lon <receiver_lon> --alt 0
 ```
 
-TLE is display-only.  The selected `STARLINK-31848` point is skipped in the
-TLE layer and drawn from OCM.  The UI labels the TLE layer `display_only` and
-shows its propagation epoch and failure count.
-
-On this 3.2 GiB machine, a full Bevy native link is not safe with default
-parallelism.  `viewer/.cargo/config.toml` forces one Cargo job, and
-`Cargo.toml` disables incremental builds and debuginfo.  Prefer
-`cargo check -j 1`; run a full build only when the machine has enough memory
-(16 GiB recommended).
+`--shot PATH` is a native-only self-check: it writes the primary window to
+`PATH` after 120 frames and exits after 240.  `screenshot.png` in this
+directory was produced with it from `STARLINK-38122` (2026-11-27, no receiver).
+The flag does not alter any computed value.
 
 ## Web / WASM
 
@@ -99,11 +108,23 @@ different provider, edit the style URL in `web/index.html`.
 * `A` / `D`: yaw
 * `W` / `S`: pitch
 * `+` / `-`: zoom
+* TLE/SGP4 uses TEME with the AFSPC sidereal-time rotation; it is not an OCM
+  replacement and does not receive EOP/UT1 or polar-motion corrections.
+* The H3 overlay picks a resolution from the camera ground sample distance,
+  then coarsens it until the ring fits the 4000-cell display budget.  The
+  status line reports the resolution actually drawn, not the requested one.
 
 ## Status
 
-The viewer source is complete enough to compile-check, but the Bevy build and
-WASM packaging were **not** run on the 3.2 GiB development machine after it
-froze during an earlier parallel Bevy compile.  Treat the first build as
-unverified until `cargo check -j 1` (native) and `trunk build` (WASM) pass on a
-machine with sufficient memory.
+The native build is verified on the 3.2 GiB development machine:
+
+* `CARGO_BUILD_JOBS=1 RUSTFLAGS=-Clink-arg=-fuse-ld=lld cargo build` finished
+  in 13m52s for the dependency graph and 2-5 min for later `starlink-viewer`
+  edits; peak swap stayed under 2.8 GiB used, no OOM.
+* `--shot` produced `screenshot.png` with the Vulkan backend on a GeForce
+  MX110; the Earth, the H3 r=2 overlay, and the `STARLINK-38122` ECEF track
+  render.
+* Remaining warning: Bevy's `Camera` on-add hook fires before the required
+  `CameraRenderGraph` is inserted, so a spurious "no render graph" warning is
+  logged once at startup.  Rendering is unaffected.
+* WASM packaging (`trunk build`) is still **unverified** on this machine.

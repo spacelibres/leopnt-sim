@@ -7,6 +7,10 @@
 //! * MapLibre tiles are supplied by the MapLibre GL JS overlay in
 //!   `web/index.html` or by a provider URL chosen by the user.
 //!
+//! `--shot PATH` is a native-only verification aid: it captures the primary
+//! window to `PATH` after 120 frames and then exits, so the rendered scene can
+//! be inspected without a human at the keyboard.
+//!
 //! TLE/SGP4 positions are **display-only** and never enter the OCM scenario,
 //! visibility, Doppler, rank, or localization calculations.  A selected OCM
 //! satellite is skipped in the TLE point layer and drawn from OCM instead.
@@ -18,7 +22,10 @@
 
 use std::fmt::Write as _;
 
+use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::prelude::*;
+use bevy::render::view::DebandDither;
+use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use starlink_downlink::display::tle::{TleCatalog, chrono};
 use starlink_downlink::ephemeris::ocm::{Ocm, parse_ocm};
 use starlink_downlink::geodesy::{self, WGS84_A, WGS84_B, WGS84_MEAN_RADIUS_M};
@@ -32,8 +39,8 @@ const DISPLAY_FOV: f64 = 45.0 * std::f64::consts::PI / 180.0;
 
 fn main() {
     let config = source_config();
-    App::new()
-        .add_plugins(DefaultPlugins)
+    let mut app = App::new();
+    app.add_plugins(DefaultPlugins)
         .insert_resource(config)
         .init_resource::<ViewerData>()
         .init_resource::<OrbitCamera>()
@@ -51,8 +58,34 @@ fn main() {
                 update_status,
                 draw_scene,
             ),
-        )
-        .run();
+        );
+    #[cfg(not(target_arch = "wasm32"))]
+    app.add_systems(Update, capture_shot);
+    app.run();
+}
+
+/// Native-only verification aid: `--shot PATH` writes the primary window to
+/// `PATH` after 120 frames and exits after 240 frames.  It exists so the
+/// rendered scene can be checked without a human at the keyboard; it does not
+/// alter any computed value.
+#[cfg(not(target_arch = "wasm32"))]
+fn capture_shot(
+    mut commands: Commands,
+    config: Res<SourceConfig>,
+    mut frame: Local<u32>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    let Some(path) = config.shot.clone() else {
+        return;
+    };
+    *frame += 1;
+    if *frame == 120 {
+        commands
+            .spawn(Screenshot::primary_window())
+            .observe(save_to_disk(path));
+    } else if *frame == 240 {
+        exit.write(AppExit::Success);
+    }
 }
 
 #[derive(Resource, Clone, Debug, Default)]
@@ -63,15 +96,19 @@ struct SourceConfig {
     longitude_deg: Option<f64>,
     ellipsoid_height_m: Option<f64>,
     elevation_mask_deg: f64,
+    shot: Option<String>,
 }
 
 #[derive(Clone, Debug)]
 struct TrackSample {
     epoch_raw: String,
     scene: Vec3,
-    visible: bool,
-    elevation_deg: f64,
-    range_m: f64,
+    /// `None` when no receiver coordinate is known; visibility is then unknown.
+    visible: Option<bool>,
+    /// `None` when no receiver coordinate is known; never a fabricated zero.
+    elevation_deg: Option<f64>,
+    /// `None` when no receiver coordinate is known; never a fabricated zero.
+    range_m: Option<f64>,
 }
 
 #[derive(Resource, Default)]
@@ -139,6 +176,10 @@ fn setup_scene(
 ) {
     commands.spawn((
         Camera3d::default(),
+        // The LUT-based tonemappers need the `tonemapping_luts` feature; the
+        // viewer shows measured geometry, not a photographic image.
+        Tonemapping::None,
+        DebandDither::Disabled,
         Transform::from_xyz(13.0, 5.0, 6.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
     commands.spawn((
@@ -422,8 +463,18 @@ fn update_h3(
         (geodetic.latitude_deg, geodetic.longitude_deg)
     };
     let radius_m = horizon_radius_m(altitude_m).unwrap_or(0.0).min(2_500_000.0);
-    match cells_around(latitude, longitude, radius_m, lod.resolution, 4000) {
-        Ok(cells) => {
+    // The GSD-derived resolution can produce more cells than the display budget
+    // at globe scale, so coarsen until the ring fits.  The reported `r` is the
+    // resolution actually drawn.
+    let mut drawn = None;
+    for candidate in (starlink_downlink::h3lod::MIN_RESOLUTION..=lod.resolution).rev() {
+        if let Ok(cells) = cells_around(latitude, longitude, radius_m, candidate, 4000) {
+            drawn = Some((candidate, cells));
+            break;
+        }
+    }
+    match drawn {
+        Some((resolution, cells)) => {
             overlay.cells = cells
                 .into_iter()
                 .map(|cell| {
@@ -433,12 +484,12 @@ fn update_h3(
                         .collect()
                 })
                 .collect();
-            overlay.resolution = lod.resolution;
+            overlay.resolution = resolution;
             overlay.center_latitude_deg = latitude;
             overlay.center_longitude_deg = longitude;
             overlay.radius_m = radius_m;
         }
-        Err(_) => {
+        None => {
             overlay.cells.clear();
         }
     }
@@ -550,14 +601,23 @@ fn update_status(
     }
     if let Some(sample) = data.samples.get(data.current) {
         writeln!(out, "OCM epoch: {}", sample.epoch_raw).ok();
-        writeln!(
-            out,
-            "elevation: {:.3} deg, range: {:.1} km, visible: {}",
-            sample.elevation_deg,
-            sample.range_m / 1000.0,
-            sample.visible
-        )
-        .ok();
+        match (sample.elevation_deg, sample.range_m, sample.visible) {
+            (Some(elevation), Some(range), Some(visible)) => {
+                writeln!(
+                    out,
+                    "elevation: {elevation:.3} deg, range: {:.1} km, visible: {visible}",
+                    range / 1000.0
+                )
+                .ok();
+            }
+            _ => {
+                writeln!(
+                    out,
+                    "elevation/range/visible: unavailable (no receiver coordinate supplied)"
+                )
+                .ok();
+            }
+        }
     }
     if let Some(scenario) = &data.scenario {
         writeln!(
@@ -636,13 +696,23 @@ fn draw_scene(
         );
     }
     if data.samples.len() > 1 {
+        // Full 7-day ECEF track, dimmed: one OCM file covers a week, so drawing
+        // every sample at full strength hides the Earth.
         let points: Vec<Vec3> = data
             .samples
             .iter()
             .step_by(8)
             .map(|sample| sample.scene)
             .collect();
-        gizmos.linestrip(points, Color::srgb(1.0, 0.55, 0.1));
+        gizmos.linestrip(points, Color::srgba(1.0, 0.55, 0.1, 0.22));
+        // Emphasise the selected epoch's +-30 min window (OCM step is 60 s).
+        let low = data.current.saturating_sub(30);
+        let high = (data.current + 30).min(data.samples.len() - 1);
+        let window: Vec<Vec3> = data.samples[low..=high]
+            .iter()
+            .map(|sample| sample.scene)
+            .collect();
+        gizmos.linestrip(window, Color::srgb(1.0, 0.78, 0.3));
     }
     if let Some(sample) = data.samples.get(data.current) {
         gizmos.sphere(sample.scene, 0.05, Color::srgb(1.0, 1.0, 0.2));
@@ -680,6 +750,7 @@ fn source_config() -> SourceConfig {
         elevation_mask_deg: optional(&args, "--mask")
             .and_then(|text| text.parse().ok())
             .unwrap_or(0.0),
+        shot: optional(&args, "--shot").map(str::to_string),
     }
 }
 
@@ -742,9 +813,9 @@ fn parse_into(
                 samples.push(TrackSample {
                     epoch_raw: epoch.epoch_raw.clone(),
                     scene: ecef_to_scene(epoch.position_ecef_m),
-                    visible: epoch.visible,
-                    elevation_deg: epoch.elevation_deg,
-                    range_m: epoch.range_m,
+                    visible: Some(epoch.visible),
+                    elevation_deg: Some(epoch.elevation_deg),
+                    range_m: Some(epoch.range_m),
                 });
             }
         }
@@ -762,9 +833,9 @@ fn parse_into(
             samples.push(TrackSample {
                 epoch_raw: state.epoch.raw.clone(),
                 scene: ecef_to_scene(ecef_m),
-                visible: false,
-                elevation_deg: f64::NAN,
-                range_m: f64::NAN,
+                visible: None,
+                elevation_deg: None,
+                range_m: None,
             });
         }
     }
