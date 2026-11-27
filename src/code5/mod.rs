@@ -8,6 +8,7 @@
 pub mod fec;
 pub mod fields;
 pub mod gf2;
+pub mod record;
 
 pub use fec::{
     bits_to_bytes_msb, default_code, llr_from_hard_bits, Code5Code, DecodeConfig, DecodeResult,
@@ -17,4 +18,12 @@ pub use fec::{
 pub use fields::{
     crc24_reflected, reflect24, ByteOrder, GpsLayout, GpsTime, OrbitalState, SystemBlock,
     CRC24_MASK, CRC24_POLY, GPS_BITS, GPS_START, STATE_BITS, STATE_START, SYSTEM_BYTES,
+};
+pub use record::{
+    descramble_codeword, descramble_hard_bits, directory_crc24, parse_directory,
+    parse_first_structure, parse_later_record, parse_second_record, Code5Record, Directory,
+    FirstStructure, LaterRecord, RecordHeader, TimingWord, AFTER_RECORDS, COUNTER_BIT,
+    CRC24_RESIDUE, CRC24_SEED, FLEET_BIT, FLEET_WIDTH, GPS_NANOS_BIT, GPS_NANOS_WIDTH,
+    GPS_SECONDS_BIT, GPS_SECONDS_WIDTH, HEADER, OPTIONAL_HEADER, PN_PHASE, RECORD_OFFSET,
+    RECORD_STEP, SECOND_MARKER, TAG_A, TAG_B, TAIL_BYTES, TIMING_BYTE, WORD_BYTES,
 };

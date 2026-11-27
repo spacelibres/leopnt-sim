@@ -11,9 +11,8 @@
 //!   three binary32 velocity components;
 //! * bits 348–409: a 62-bit GPS time field.
 //!
-//! The 62-bit time field is decoded with the working split `32 s + 30 ns`.
-//! The source material names the two components but does not print their
-//! widths, so the split is explicit and configurable.
+//! The 62-bit time field is confirmed by the reference E095 implementation as
+//! `32 s + 30 ns`; `GpsLayout` keeps the split explicit for completeness.
 //!
 //! The recovered directory polynomial is `0x11F21C5`, reflected.  Two affine
 //! degrees of freedom remain in its initialization, so this module provides
@@ -217,8 +216,8 @@ pub fn reflect24(value: u32) -> u32 {
 
 /// Reflected CRC24 over bytes, LSB-first within each byte.
 ///
-/// The changelog leaves the affine initialization underdetermined, so `init`
-/// is an explicit parameter rather than a hard-coded secret.
+/// This is a generic primitive.  The exact Code 5 directory CRC, including the
+/// recovered seed and residue, is [`crate::code5::record::directory_crc24`].
 pub fn crc24_reflected(data: &[u8], init: u32) -> u32 {
     let polynomial = reflect24(CRC24_POLY & CRC24_MASK);
     let mut register = init & CRC24_MASK;
