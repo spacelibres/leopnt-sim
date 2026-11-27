@@ -18,6 +18,7 @@ pub mod grid;
 pub mod header;
 pub mod iq;
 pub mod pn;
+pub mod validation;
 
 pub use error::{Error, Result};
 

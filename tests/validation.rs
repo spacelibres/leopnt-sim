@@ -8,6 +8,7 @@ use starlink_downlink::frame::FrameRanges;
 use starlink_downlink::grid::{Resource, NON_PILOT_TOTAL};
 use starlink_downlink::header::PduHeader;
 use starlink_downlink::pn::Pn15;
+use starlink_downlink::validation::validate_dataset_dir;
 use starlink_downlink::Error;
 
 fn data_dir() -> PathBuf {
@@ -144,6 +145,18 @@ fn fully_modelled_frames_rebuild_a_complete_map() {
     }
 
     assert_eq!(modelled, 6, "six frames use only modelled MCS units");
+}
+
+#[test]
+fn dataset_report_matches_the_published_totals() {
+    let report = validate_dataset_dir(data_dir()).unwrap();
+    assert_eq!(report.headers, 18);
+    assert_eq!(report.frames, 9);
+    assert_eq!(report.mcs_pairs, 52);
+    assert_eq!(report.coding_blocks, 55);
+    assert_eq!(report.code5_words, 35);
+    assert_eq!(report.modelled_maps, 6);
+    assert_eq!(report.conditional_only_frames.len(), 3);
 }
 
 #[test]
