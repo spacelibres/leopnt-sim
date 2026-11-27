@@ -6,6 +6,7 @@
 //! layer so that each documented step can be tested independently.
 
 pub mod bits;
+pub mod bpsk;
 pub mod complex;
 pub mod error;
 pub mod grid;
