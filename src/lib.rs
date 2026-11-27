@@ -9,6 +9,7 @@ pub mod bits;
 pub mod bpsk;
 pub mod complex;
 pub mod conv;
+pub mod crc;
 pub mod error;
 pub mod grid;
 pub mod iq;
