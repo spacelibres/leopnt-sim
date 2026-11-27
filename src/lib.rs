@@ -10,6 +10,7 @@ pub mod complex;
 pub mod error;
 pub mod grid;
 pub mod iq;
+pub mod pn;
 
 pub use error::{Error, Result};
 

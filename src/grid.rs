@@ -140,8 +140,16 @@ impl Resource {
 
     /// PN sequence index `d(s,k) = 1020 (s - 17) + a(k)`.
     pub fn pn_index(self) -> i64 {
-        1020 * (i64::from(self.slot) - 17) + i64::from(carrier_ordinal(self.carrier).unwrap())
+        pn_index(self.slot, self.carrier).unwrap()
     }
+}
+
+/// PN sequence index for any loaded carrier, including pilots.
+pub fn pn_index(slot: u16, carrier: i16) -> Result<i64> {
+    if slot >= SLOT_COUNT as u16 {
+        return Err(Error::InvalidSlot { slot });
+    }
+    Ok(1020 * (i64::from(slot) - 17) + i64::from(carrier_ordinal(carrier)?))
 }
 
 /// Build a resource from a frame-scan linear index.
