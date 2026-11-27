@@ -13,6 +13,7 @@ pub mod complex;
 pub mod conv;
 pub mod crc;
 pub mod dataset;
+pub mod doppler;
 pub mod error;
 pub mod fft;
 pub mod frame;

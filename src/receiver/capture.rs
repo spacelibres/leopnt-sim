@@ -30,6 +30,9 @@ pub struct CaptureOptions {
     pub verbose: bool,
     /// Skip the pilot-residual tracking loop and use the PSS estimate only.
     pub no_tracking: bool,
+    /// Optional RF carrier frequency for the Doppler scale.  When absent, the
+    /// carrier scale is treated as an unknown nuisance parameter.
+    pub carrier_hz: Option<f64>,
 }
 
 impl Default for CaptureOptions {
@@ -39,6 +42,7 @@ impl Default for CaptureOptions {
             pss_threshold: 0.3,
             verbose: false,
             no_tracking: false,
+            carrier_hz: None,
         }
     }
 }
@@ -146,6 +150,7 @@ pub struct CaptureReport {
     pub code5_converged: usize,
     pub code5_changed_bits: usize,
     pub parsed_records: usize,
+    pub carrier_hz: Option<f64>,
 }
 
 impl CaptureReport {
@@ -248,6 +253,7 @@ impl CaptureReport {
             code5_converged,
             code5_changed_bits,
             parsed_records,
+            carrier_hz: options.carrier_hz,
         }
     }
 
@@ -701,6 +707,10 @@ impl CaptureReport {
             "  \"localization\": {},\n",
             localization_json(&self.candidates)
         ));
+        output.push_str(&format!(
+            "  \"doppler_geometry\": {},\n",
+            doppler_geometry_json(&self.candidates, self.carrier_hz)
+        ));
         output.push_str("  \"frames\": [\n");
         for (frame_index, frame) in self.candidates.iter().enumerate() {
             if frame_index > 0 {
@@ -833,7 +843,7 @@ impl CaptureReport {
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\", \"naif_time\": \"stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET。\", \"naif_geometry\": \"stkcraft-geocalc 的 BODY399 行星学坐标与解析速率。\", \"naif_checks\": \"Geocalc 与项目 WGS84 解算的逐帧差值。\", \"time_calibration\": \"NAIF LSK 快照、覆盖范围和 TAI-GPS=19 s。\", \"localization\": \"录播机位置可推算性：H3 波束中心、单元面积/半径，以及为何不能给出精确接收机坐标。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\", \"naif_time\": \"stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET。\", \"naif_geometry\": \"stkcraft-geocalc 的 BODY399 行星学坐标与解析速率。\", \"naif_checks\": \"Geocalc 与项目 WGS84 解算的逐帧差值。\", \"time_calibration\": \"NAIF LSK 快照、覆盖范围和 TAI-GPS=19 s。\", \"localization\": \"录播机位置可推算性：H3 波束中心、单元面积/半径，以及为何不能给出精确接收机坐标。\", \"doppler_geometry\": \"Doppler+几何可辨识性：可观测秩、方位、1σ 与是否可信；不伪造二维定点。\"}},"
         );
         let histogram = delta_histogram
             .iter()
@@ -869,6 +879,11 @@ impl CaptureReport {
             output,
             "  \"localization\": {},",
             localization_json(&self.candidates)
+        );
+        let _ = writeln!(
+            output,
+            "  \"doppler_geometry\": {},",
+            doppler_geometry_json(&self.candidates, self.carrier_hz)
         );
         let _ = writeln!(output, "  \"frames\": [");
 
@@ -1501,6 +1516,79 @@ fn localization_json(frames: &[FrameReport]) -> String {
         json_number(enu.range_m),
         json_number(enu.elevation_deg),
         json_number(ground_enu.horizontal_m)
+    )
+}
+
+fn doppler_geometry_json(frames: &[FrameReport], carrier_hz: Option<f64>) -> String {
+    let Some(initial_frame) = frames.iter().find(|frame| {
+        frame
+            .record
+            .as_ref()
+            .is_some_and(|record| record.ground_vector.is_some() && frame.pilot_phase.is_some())
+    }) else {
+        return "null".to_string();
+    };
+    let initial_record = initial_frame.record.as_ref().expect("record checked above");
+    let Some(initial) = initial_record.ground_geodetic() else {
+        return "null".to_string();
+    };
+
+    let mut measurements = Vec::new();
+    for frame in frames {
+        let (Some(record), Some(phase)) = (&frame.record, &frame.pilot_phase) else {
+            continue;
+        };
+        measurements.push(crate::doppler::DopplerMeasurement {
+            satellite_position_ecef_m: record.orbital_state.position,
+            satellite_velocity_ecef_m_s: record.orbital_state.velocity.map(f64::from),
+            measured_frequency_hz: phase.measured_frequency_hz(frame.cfo_hz),
+            uncertainty_hz: phase.frequency_uncertainty_hz,
+        });
+    }
+
+    let Some(geometry) = crate::doppler::analyze(
+        &measurements,
+        initial.latitude_deg,
+        initial.longitude_deg,
+        carrier_hz,
+    ) else {
+        return "null".to_string();
+    };
+
+    let axes: Vec<String> = geometry
+        .axes
+        .iter()
+        .map(|axis| {
+            format!(
+                "{{\"eigenvalue\": {}, \"sigma_m\": {}, \"bearing_deg\": {}, \"dlat\": {}, \"dlon\": {}}}",
+                json_number(axis.eigenvalue),
+                json_number(axis.sigma_m),
+                json_number(axis.bearing_deg),
+                json_number(axis.dlat),
+                json_number(axis.dlon)
+            )
+        })
+        .collect();
+
+    format!(
+        "{{\"measurements\": {}, \"initial_latitude_deg\": {}, \"initial_longitude_deg\": {}, \"range_rates_m_s\": {}, \"offset_hz\": {}, \"scale_hz_per_mps\": {}, \"residual_rms_hz\": {}, \"carrier_hz\": {}, \"observable_rank\": {}, \"fix_dimension\": {}, \"identifiable_2d\": {}, \"refinement_trusted\": {}, \"axes\": [{}], \"refined_latitude_deg\": {}, \"refined_longitude_deg\": {}, \"correction_m\": {}, \"note\": {}}}",
+        geometry.measurements,
+        json_number(geometry.initial_latitude_deg),
+        json_number(geometry.initial_longitude_deg),
+        json_number_array(&geometry.range_rates_m_s),
+        json_number(geometry.offset_hz),
+        json_number(geometry.scale_hz_per_mps),
+        json_number(geometry.residual_rms_hz),
+        json_optional_number(geometry.carrier_hz),
+        geometry.observable_rank,
+        geometry.fix_dimension,
+        geometry.identifiable_2d,
+        geometry.refinement_trusted,
+        axes.join(", "),
+        json_optional_number(geometry.refined_latitude_deg),
+        json_optional_number(geometry.refined_longitude_deg),
+        json_optional_number(geometry.correction_m),
+        json_string(geometry.note)
     )
 }
 

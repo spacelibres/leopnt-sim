@@ -125,5 +125,11 @@ pub const FIELD_GUIDE: &str = r#"{
   "naif_checks": {"meaning":"Geocalc 与项目 WGS84 解算的差值","unit":"object","relation":"纬度/经度/高度/地心距/速度/星下点/H3 地面点的逐帧差值；用于发现实现分歧。"},
   "time_calibration": {"meaning":"NAIF LSK 校准说明","unit":"object","relation":"stkcraft-time 版本、naif0012.tls 快照、覆盖范围和 TAI-GPS=19 s。"},
   "naif_summary": {"meaning":"全录波 NAIF 几何交叉验证摘要","unit":"object","relation":"10 帧的最大绝对差值；本录波均在 1e-9 m 量级。"},
-  "localization": {"meaning":"录播机位置可推算性分析","unit":"object","relation":"给出 H3 波束中心、各分辨率单元面积/边界半径，并说明波束中心不是接收机；录波不含接收机坐标、绝对到达时间、接收机时钟、波束足迹或第二颗卫星，因此只能给出波束中心和 H3 单元尺度；exact_receiver_position_recoverable=false。"}
+  "localization": {"meaning":"录播机位置可推算性分析","unit":"object","relation":"给出 H3 波束中心、各分辨率单元面积/边界半径，并说明波束中心不是接收机；录波不含接收机坐标、绝对到达时间、接收机时钟、波束足迹或第二颗卫星，因此只能给出波束中心和 H3 单元尺度；exact_receiver_position_recoverable=false。"},
+  "doppler_geometry": {"meaning":"Doppler+空间几何的可辨识性分析","unit":"object","relation":"以 H3 中心为初值，用卫星 ECEF 状态和导频测量频率建立 f=offset+scale·range_rate 模型；报告可观测秩、方位、1σ 位置不确定度和一维修正，不伪造二维定点。"},
+  "doppler_geometry.observable_rank": {"meaning":"位置平面中可观测的方向数","unit":"0..2","relation":"本录波自由尺度为 0；固定 Ku 载波后为 1，说明单星 50 ms 只能约束一个方向。"},
+  "doppler_geometry.identifiable_2d": {"meaning":"是否能由 Doppler 单独给出二维位置","unit":"bool","relation":"本录波为 false；另一个方向必须由 H3/波束、第二颗卫星或更长弧段提供。"},
+  "doppler_geometry.refinement_trusted": {"meaning":"一维 Doppler 修正是否可信","unit":"bool","relation":"只有可观测方向 1σ 小于 1000 m 时才为 true；本录波为 false。"},
+  "doppler_geometry.axes": {"meaning":"两个特征方向的 eigenvalue、1σ 米、方位","unit":"object[]","relation":"第一轴通常可观测，第二轴几乎不可观测；方位为从正北顺时针的角度。"},
+  "doppler_geometry.note": {"meaning":"Doppler/几何结论","unit":"text","relation":"说明自由尺度退化或单星短弧只能一维定位。"}
 }"#;

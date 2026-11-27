@@ -212,7 +212,7 @@ dependencies = [
 
 [[package]]
 name = "starlink-downlink"
-version = "0.0.15"
+version = "0.0.16"
 dependencies = [
  "h3o",
  "stkcraft-geocalc",

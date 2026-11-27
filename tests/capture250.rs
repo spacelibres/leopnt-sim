@@ -122,6 +122,10 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"exact_receiver_position_recoverable\": false"));
     assert!(summary.contains("\"beam_center_is_receiver\": false"));
     assert!(summary.contains("\"area_km2\": 41.21434151004942"));
+    assert!(summary.contains("\"doppler_geometry\""));
+    assert!(summary.contains("\"observable_rank\": 0"));
+    assert!(summary.contains("\"identifiable_2d\": false"));
+    assert!(summary.contains("\"fix_dimension\": 0"));
 
     let full = report.to_json();
     assert!(full.contains("\"per_slot_phase_rad\""));
@@ -135,4 +139,36 @@ fn decodes_the_complete_250ms_capture() {
     assert!(full.contains("\"naif_summary\""));
     assert!(full.contains("\"localization\""));
     assert!(full.contains("\"boundary_radius_m\""));
+    assert!(full.contains("\"doppler_geometry\""));
+
+    let measurements: Vec<starlink_downlink::doppler::DopplerMeasurement> = report
+        .candidates
+        .iter()
+        .filter_map(|frame| {
+            let record = frame.record.as_ref()?;
+            let phase = frame.pilot_phase.as_ref()?;
+            Some(starlink_downlink::doppler::DopplerMeasurement {
+                satellite_position_ecef_m: record.orbital_state.position,
+                satellite_velocity_ecef_m_s: record.orbital_state.velocity.map(f64::from),
+                measured_frequency_hz: phase.measured_frequency_hz(frame.cfo_hz),
+                uncertainty_hz: phase.frequency_uncertainty_hz,
+            })
+        })
+        .collect();
+    let initial = report.candidates[0]
+        .record
+        .as_ref()
+        .unwrap()
+        .ground_geodetic()
+        .unwrap();
+    let geometry = starlink_downlink::doppler::analyze(
+        &measurements,
+        initial.latitude_deg,
+        initial.longitude_deg,
+        Some(11.325e9),
+    )
+    .unwrap();
+    assert_eq!(geometry.observable_rank, 1);
+    assert!(!geometry.identifiable_2d);
+    assert!(!geometry.refinement_trusted);
 }

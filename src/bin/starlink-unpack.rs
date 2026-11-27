@@ -636,6 +636,9 @@ fn command_capture250(args: &[String]) -> Result<()> {
     }
     options.verbose = !args.iter().any(|argument| argument == "--quiet");
     options.no_tracking = args.iter().any(|argument| argument == "--no-tracking");
+    if let Some(value) = optional(args, "--carrier-hz") {
+        options.carrier_hz = Some(parse_f64(value, "--carrier-hz")?);
+    }
 
     let report = CaptureReport::run(&samples, &options);
     println!("{}", report.summary());
