@@ -5,6 +5,57 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.11] - 2026-11-27
+
+### Purpose
+
+Correct the second height definition.  The previous release reported
+`|r| - 6371000 m`, which used an ad hoc, rounded spherical radius.  The project
+must use only WGS84 defining constants; the sphere radius is not a free choice.
+
+### Changes
+
+* Add `WGS84_B = a (1 - f)` and `WGS84_MEAN_RADIUS_M = (2a + b) / 3` to
+  `src/geodesy.rs`, plus `height_above_mean_radius()`.
+* Replace every use of the `6_371_000.0` literal with the derived WGS84 mean
+  radius.
+* Rename the JSON fields to
+  `geocentric_altitude_above_wgs84_mean_radius_m` and publish
+  `wgs84_mean_radius_m = 6371008.771415` (6 decimal places) in both JSON files,
+  so the constant is auditable from `a` and `f`.
+* Update `docs/250MSPS.md` and `docs/CODE5.md` with the derivation.
+
+### Scientific record
+
+* WGS84 defining constants: `a = 6378137.0 m`, `f = 1/298.257223563`.
+* Derived: `b = 6356752.314245179 m`, `R_mean = (2a + b)/3 =
+  6371008.771415059 m` (IUGG mean radius).
+* Corrected satellite heights above the mean radius:
+  **446927.656112–446927.428085 m** (first to last frame).  The old values
+  **446936.427527–446936.199500 m** were exactly 8.771415 m too high, which is
+  the difference between 6371000 m and the derived mean radius.
+* WGS84 ellipsoid heights are unchanged:
+  **445702.235828–445702.550049 m**.
+* Geocentric radii are unchanged:
+  **6817936.427527–6817936.199500 m**.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 115 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* New unit tests assert `b`, `R_mean`, the geocentric radius, and the corrected
+  mean-radius height; the end-to-end test asserts the new JSON keys and the
+  published constant.
+
+### Limitations
+
+* The mean-radius height is a spherical reference height, not orthometric/MSL
+  height.  A geoid model is deliberately not used.
+
 ## [0.0.10] - 2026-11-27
 
 ### Purpose
@@ -80,8 +131,11 @@ height definitions, and the Uber H3 beam centre.
 * GPS first frame: `1421546979 s + 258466222 ns` = `2025-01-22T02:09:21.258466222Z`.
   Last frame: `1421546979 s + 307798837 ns` = `2025-01-22T02:09:21.307798837Z`.
 * Two heights: WGS84 ellipsoid **445702.235828–445702.550049 m**, and
-  geocentric altitude above 6371 km **446936.427527–446936.199500 m**.
-  No geoid/MSL model is used.
+  geocentric altitude above an ad hoc 6371 km sphere
+  **446936.427527–446936.199500 m**.  No geoid/MSL model is used.
+  *Superseded by 0.0.11:* the 6371 km sphere was not a WGS84 constant; the
+  standard mean radius is 6371008.771415 m, giving
+  **446927.656112–446927.428085 m**.
 * H3 beam centre: r=6 `86489e227ffffff`, with the r=6–15 centre-sharing list.
 * Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
   zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory

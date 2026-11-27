@@ -202,11 +202,11 @@ cargo test --release --test capture250 -- --ignored --nocapture
 |---|---|
 | `satellite.message_id` | `STARLINK-31848`，由 fleet 字段 31848 直接得到 |
 | `satellite.fleet_number` | 31848 |
-| `satellite.height` | 首/末帧 WGS84 椭球高、变化量、地心高度、H3 波束中心高度 0 |
+| `satellite.height` | 首/末帧 WGS84 椭球高、变化量、相对 WGS84 平均半径高度、平均半径常数、H3 波束中心高度 0 |
 | `frames[].gps_time` | GPS 秒 + 纳秒 + UTC 字符串 |
 | `frames[].ecef_position_m` | 卫星 x/y/z，单位 m |
 | `frames[].ecef_velocity_m_s` | 卫星 Vx/Vy/Vz，单位 m/s |
-| `frames[].heights` | WGS84 椭球高、地心距、地心高度、相对 WGS84 长半轴高度、H3 波束中心高度 |
+| `frames[].heights` | WGS84 椭球高、地心距、相对 WGS84 平均半径高度、相对 WGS84 长半轴高度、平均半径常数、H3 波束中心高度 |
 | `frames[].h3_beam_center` | Uber H3 cell、分辨率、r=6–15 cell 列表、ECEF、WGS84、椭球残差 |
 | `frames[].counter` | 32 位/14 位计数器、与上一条的增量、GPS 时间增量、计数率、对应帧周期数 |
 | `counter_analysis` | 全录波计数器序列、增量、直方图、750 Hz 平均计数率 |
@@ -214,7 +214,18 @@ cargo test --release --test capture250 -- --ignored --nocapture
 “两个高度”在这份文件里明确给出两个定义：
 
 1. `heights.wgs84_ellipsoid_m`：WGS84 椭球高（geodetic height），本录波 **445702.235828–445702.550049 m**。
-2. `heights.geocentric_altitude_above_mean_earth_radius_m`：`|r| − 6371000 m` 的球面高度，本录波 **446936.427527–446936.199500 m**。
+2. `heights.geocentric_altitude_above_wgs84_mean_radius_m`：`|r| − (2a+b)/3`，本录波 **446927.656112–446927.428085 m**。
+
+第 2 个高度使用的平均半径**不是任意取的 6371 km**，而是严格由 WGS84 定义常数导出：
+
+```text
+a = 6378137.0 m
+f = 1/298.257223563
+b = a (1 − f)                 = 6356752.314245179 m
+R_mean = (2a + b) / 3         = 6371008.771415059 m   (IUGG 平均半径)
+```
+
+因此 JSON 里同时输出 `wgs84_mean_radius_m = 6371008.771415`（6 位小数），任何人都能用 `a`、`f` 复算。旧版本使用的 `6371000 m` 是我自行取整的近似值，已废弃；两个高度的差值正好是 8.771415 m。
 
 没有使用 geoid/MSL 模型；如果需要正高（海拔），需要额外的 geoid 数据，本文不引入。
 
