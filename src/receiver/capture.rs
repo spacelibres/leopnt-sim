@@ -685,17 +685,13 @@ impl CaptureReport {
         let last_height = heights.last().copied().unwrap_or(f64::NAN);
         let minimum_height = heights.iter().copied().fold(f64::INFINITY, f64::min);
         let maximum_height = heights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let first_geocentric = records
+        let first_mean_radius_height = records
             .first()
-            .map(|record| {
-                crate::geodesy::geocentric_radius(record.orbital_state.position) - 6_371_000.0
-            })
+            .map(|record| crate::geodesy::height_above_mean_radius(record.orbital_state.position))
             .unwrap_or(f64::NAN);
-        let last_geocentric = records
+        let last_mean_radius_height = records
             .last()
-            .map(|record| {
-                crate::geodesy::geocentric_radius(record.orbital_state.position) - 6_371_000.0
-            })
+            .map(|record| crate::geodesy::height_above_mean_radius(record.orbital_state.position))
             .unwrap_or(f64::NAN);
 
         let mut counters = Vec::new();
@@ -752,7 +748,7 @@ impl CaptureReport {
         };
         let _ = writeln!(
             output,
-            "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_6371km_m\": {}, \"last_frame_geocentric_altitude_above_6371km_m\": {}, \"h3_beam_center_ellipsoid_m\": 0.0, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above WGS84; geocentric_altitude is |r| - 6371000 m. No geoid/MSL model is used.\"}}}},",
+            "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"last_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"wgs84_mean_radius_m\": {}, \"h3_beam_center_ellipsoid_m\": 0.0, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above the WGS84 ellipsoid. geocentric_altitude is |r| - (2a + b) / 3, where a = 6378137.0 m and b = a (1 - f) with f = 1/298.257223563, i.e. the IUGG mean radius 6371008.771415 m derived only from WGS84 defining constants. No geoid/MSL model is used.\"}}}},",
             json_string(&format!("STARLINK-{fleet}")),
             fleet,
             json_number(first_height),
@@ -760,12 +756,13 @@ impl CaptureReport {
             json_number(last_height - first_height),
             json_number(minimum_height),
             json_number(maximum_height),
-            json_number(first_geocentric),
-            json_number(last_geocentric)
+            json_number(first_mean_radius_height),
+            json_number(last_mean_radius_height),
+            json_number(crate::geodesy::WGS84_MEAN_RADIUS_M)
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_mean_earth_radius_m\": \"|r| - 6371000 m 的球面高度；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径 6371008.771415 m 完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\"}},"
         );
         let histogram = delta_histogram
             .iter()
@@ -865,11 +862,12 @@ impl CaptureReport {
             );
             let _ = writeln!(
                 output,
-                "      \"heights\": {{\"wgs84_ellipsoid_m\": {}, \"geocentric_radius_m\": {}, \"geocentric_altitude_above_mean_earth_radius_m\": {}, \"height_above_wgs84_semimajor_m\": {}, \"h3_beam_center_ellipsoid_m\": {}}},",
+                "      \"heights\": {{\"wgs84_ellipsoid_m\": {}, \"geocentric_radius_m\": {}, \"geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"height_above_wgs84_semimajor_m\": {}, \"wgs84_mean_radius_m\": {}, \"h3_beam_center_ellipsoid_m\": {}}},",
                 json_number(geodetic.height_m),
                 json_number(radius),
-                json_number(radius - 6_371_000.0),
+                json_number(crate::geodesy::height_above_mean_radius(record.orbital_state.position)),
                 json_number(radius - crate::geodesy::WGS84_A),
+                json_number(crate::geodesy::WGS84_MEAN_RADIUS_M),
                 match record.ground_geodetic() {
                     Some(ground) => json_number(ground.height_m),
                     None => "null".to_string(),
@@ -1264,9 +1262,11 @@ fn satellite_state_json(record: Option<&Code5Record>) -> String {
         json_number(geodetic.height_m)
     );
     format!(
-        "{{\"ecef_position_m\": {p}, \"ecef_velocity_m_s\": {v}, \"speed_ecef_m_s\": {}, \"wgs84_geodetic\": {geo}, \"geocentric_radius_m\": {}, \"subsatellite_point\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ecef_m\": {sub_array}}}, \"derived_orbit\": {{\"inertial_velocity_m_s\": {iv}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}}}}}",
+        "{{\"ecef_position_m\": {p}, \"ecef_velocity_m_s\": {v}, \"speed_ecef_m_s\": {}, \"wgs84_geodetic\": {geo}, \"geocentric_radius_m\": {}, \"geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"wgs84_mean_radius_m\": {}, \"subsatellite_point\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ecef_m\": {sub_array}}}, \"derived_orbit\": {{\"inertial_velocity_m_s\": {iv}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}}}}}",
         json_number(velocity[0].hypot(velocity[1]).hypot(velocity[2])),
         json_number(record.satellite_geocentric_radius_m()),
+        json_number(crate::geodesy::height_above_mean_radius(position)),
+        json_number(crate::geodesy::WGS84_MEAN_RADIUS_M),
         json_number(geodetic.latitude_deg),
         json_number(geodetic.longitude_deg),
         json_number(orbit.semi_major_axis_m),

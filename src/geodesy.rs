@@ -10,6 +10,13 @@ pub const WGS84_A: f64 = 6_378_137.0;
 pub const WGS84_F: f64 = 1.0 / 298.257_223_563;
 /// WGS84 first eccentricity squared.
 pub const WGS84_E2: f64 = WGS84_F * (2.0 - WGS84_F);
+/// WGS84 semi-minor axis in metres, `b = a (1 - f)`.
+pub const WGS84_B: f64 = WGS84_A * (1.0 - WGS84_F);
+/// Mean Earth radius in metres, `(2a + b) / 3`.
+///
+/// This is the IUGG mean radius.  It is derived only from the WGS84 defining
+/// constants `a` and `f` and is therefore not an independently chosen sphere.
+pub const WGS84_MEAN_RADIUS_M: f64 = (2.0 * WGS84_A + WGS84_B) / 3.0;
 /// Earth gravitational parameter used for the two-body consistency check.
 pub const EARTH_MU_M3_S2: f64 = 3.986_004_418e14;
 /// Earth rotation rate used to convert ECEF velocity to inertial velocity.
@@ -77,6 +84,14 @@ pub fn ellipsoid_residual(position: [f64; 3]) -> f64 {
 pub fn geocentric_radius(position: [f64; 3]) -> f64 {
     let [x, y, z] = position;
     (x * x + y * y + z * z).sqrt()
+}
+
+/// Height above the WGS84 mean Earth radius, `|r| - (2a + b) / 3`.
+///
+/// Both `a` and `b` are WGS84 defining quantities, so this height does not
+/// depend on an ad hoc spherical Earth radius.
+pub fn height_above_mean_radius(position: [f64; 3]) -> f64 {
+    geocentric_radius(position) - WGS84_MEAN_RADIUS_M
 }
 
 /// Convert WGS84 geodetic coordinates to an Earth-fixed vector.
@@ -197,6 +212,18 @@ mod tests {
         -5_463_857.085_782_833,
         3_197_359.344_471_972,
     ];
+
+    #[test]
+    fn wgs84_mean_radius_is_derived_from_defining_constants() {
+        assert!((WGS84_B - 6_356_752.314_245_179).abs() < 1e-6);
+        assert!((WGS84_MEAN_RADIUS_M - 6_371_008.771_415_059).abs() < 1e-6);
+    }
+
+    #[test]
+    fn satellite_height_above_mean_radius_uses_wgs84_constants() {
+        assert!((geocentric_radius(SATELLITE) - 6_817_936.427_527_123).abs() < 1e-6);
+        assert!((height_above_mean_radius(SATELLITE) - 446_927.656_112_064).abs() < 1e-6);
+    }
 
     #[test]
     fn satellite_height_matches_the_decoded_state() {

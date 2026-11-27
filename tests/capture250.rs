@@ -92,7 +92,11 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"message_id\": \"STARLINK-31848\""));
     assert!(summary.contains("\"utc\": \"2025-01-22T02:09:21.258466222Z\""));
     assert!(summary.contains("\"cell\": \"86489e227ffffff\""));
-    assert!(summary.contains("\"geocentric_altitude_above_mean_earth_radius_m\""));
+    assert!(summary.contains("\"geocentric_altitude_above_wgs84_mean_radius_m\""));
+    assert!(summary.contains("\"wgs84_mean_radius_m\": 6371008.771415"));
+    assert!(summary
+        .contains("\"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": 446927.656112"));
+    assert!(!summary.contains("6371000 "));
     assert!(summary.contains("\"deltas\": [5, 4, 4, 4, 4, 4, 4, 4, 4]"));
     assert!(summary.contains("\"delta_histogram\": {\"4\": 8, \"5\": 1}"));
     assert!(summary.contains("\"mean_count_rate_hz\": 750.0"));
