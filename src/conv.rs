@@ -106,12 +106,17 @@ pub struct DecodedBlock {
 impl DecodedBlock {
     /// Require the zero tail and an exact re-encoding match, as in the paper.
     pub fn validate_strict(&self) -> Result<()> {
+        self.validate_strict_at(0)
+    }
+
+    /// Same check, reporting the offending block index.
+    pub fn validate_strict_at(&self, block: usize) -> Result<()> {
         if !self.tail_ok {
-            return Err(Error::NonZeroTail { block: 0 });
+            return Err(Error::NonZeroTail { block });
         }
         if self.mismatches != 0 {
             return Err(Error::ReencodingMismatch {
-                block: 0,
+                block,
                 mismatches: self.mismatches,
             });
         }

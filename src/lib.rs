@@ -12,6 +12,7 @@ pub mod complex;
 pub mod conv;
 pub mod crc;
 pub mod error;
+pub mod frame;
 pub mod grid;
 pub mod header;
 pub mod iq;
