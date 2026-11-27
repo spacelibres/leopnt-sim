@@ -5,6 +5,55 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.10] - 2026-11-27
+
+### Purpose
+
+Restore the frame/hop counter to the focused JSON and document its 4/5
+stepping, which is one of the most important real-data observations in the
+250 MS/s capture.
+
+### Changes
+
+* Add `frames[].counter` with the 32-bit value, the 14-bit value, the delta
+  from the previous record, the GPS time delta in nanoseconds, the count rate,
+  and the corresponding number of 1.33335275 ms frame periods.
+* Add top-level `counter_analysis`: full sequence, deltas, GPS time deltas, PSS
+  time deltas, frame-period counts, delta histogram, first/last/span, and mean
+  count rate.
+* Document the counter in `docs/250MSPS.md` and `docs/CODE5.md`.
+
+### Scientific record
+
+* Counter sequence: **6942, 6947, 6951, 6955, 6959, 6963, 6967, 6971, 6975,
+  6979**.
+* Deltas: **5, 4, 4, 4, 4, 4, 4, 4, 4**; histogram `{"4": 8, "5": 1}`.
+* A delta of 5 corresponds to 6,666,577 ns and a delta of 4 to about
+  5,333,2xx ns; the frame-period counts are 4.99986 and 3.9998x, and the mean
+  count rate is **750.010921 Hz**.
+* This capture's 32-bit counter is below 16384, so the 14-bit reading equals
+  the full reading.
+* If the counter selects a frequency hop, adjacent records differ by 4 or 5
+  hop indexes.  The report proves the stepping from the decoded counter and
+  GPS time; it does not introduce an external hopping table.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 113 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* The end-to-end test asserts the delta sequence `5,4,4,4,4,4,4,4,4`, the
+  histogram `{"4": 8, "5": 1}`, and the 750 Hz mean rate.
+
+### Limitations
+
+* No external frequency-hopping table is used, so the report does not map a
+  counter value to a specific RF frequency.  The counter, its step, and its
+  750 Hz timing are fully decoded.
+
 ## [0.0.9] - 2026-11-27
 
 ### Purpose

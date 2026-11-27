@@ -160,12 +160,13 @@ H3 beam centre.
 
 ## Version
 
-The package version is `0.0.9` (`Cargo.toml` and
+The package version is `0.0.10` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
 variant naming, `0.0.5` added the 250 MS/s RF receiver and full-capture decode,
 `0.0.6` added WGS84 satellite height and the H3 ground vector, `0.0.7` added
-the complete explained JSON, `0.0.8` added Uber H3 cell indexing, and `0.0.9`
-added the focused five-item summary JSON. Full records are in the
-repository-level [`CHANGELOG.md`](../CHANGELOG.md).
+the complete explained JSON, `0.0.8` added Uber H3 cell indexing, `0.0.9`
+added the focused five-item summary JSON, and `0.0.10` restored the counter and
+its 4/5 hop stepping. Full records are in the repository-level
+[`CHANGELOG.md`](../CHANGELOG.md).
