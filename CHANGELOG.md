@@ -5,6 +5,61 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.12] - 2026-11-27
+
+### Purpose
+
+Remove every fixed-precision formatting step from the output.  All floating
+point results must be printed as the exact `f64` value that round-trips to the
+same bits, not as a six-decimal approximation.
+
+### Changes
+
+* `json_number` now uses `format!("{value}")` (shortest round-trip form)
+  instead of `format!("{value:.6}")`; non-finite values remain `null`.
+* Remove all `{:.N}` float formatting from the CLI (`code5 fields`, `code5
+  record`, `pn`, `map`) and from the Markdown report.
+* Interpolate the actual `WGS84_MEAN_RADIUS_M` into the JSON `definition`
+  string instead of a rounded literal.
+* Regenerate both JSON files and update the documentation tables to the full
+  values.
+
+### Scientific record
+
+* WGS84 ellipsoid height: first **445702.2358280681 m**, last
+  **445702.5500489827 m**, change **0.3142209146171808 m**.
+* Height above the WGS84 mean radius: first **446927.65611192025 m**, last
+  **446927.4280851772 m**.
+* Geocentric radius: first **6817936.42752698 m**, last
+  **6817936.199500237 m**.
+* First-frame ECEF position: **(-484515.443773689, -5784560.493807004,
+  3576081.9073437643) m**; velocity: **(6297.9775390625, 1537.315673828125,
+  3331.332275390625) m/s**.
+* H3 ground vector: **(-731363.0865742076, -5463857.085782833,
+  3197359.344471972) m**, WGS84 **30.281491407582017 deg,
+  -97.62399308353095 deg, 0 m**.
+* Mean counter rate: **750.0109207671233 Hz**.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 115 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* Both regenerated JSON files parse, and the printed values match the `f64`
+  values stored in the decoded records.
+
+### Limitations
+
+* Full `f64` output carries the exact value of the implemented computation; it
+  is not additional measurement precision beyond what the decoded binary64
+  fields and the WGS84 conversion can represent.
+* Six-decimal numbers in earlier entries are historical display values from
+  those releases.  The authoritative values are the full `f64` output of
+  0.0.12 and later.
+
 ## [0.0.11] - 2026-11-27
 
 ### Purpose
@@ -22,7 +77,8 @@ must use only WGS84 defining constants; the sphere radius is not a free choice.
 * Rename the JSON fields to
   `geocentric_altitude_above_wgs84_mean_radius_m` and publish
   `wgs84_mean_radius_m = 6371008.771415` (6 decimal places) in both JSON files,
-  so the constant is auditable from `a` and `f`.
+  so the constant is auditable from `a` and `f`.  From 0.0.12 onward the full
+  `f64` value `6371008.771415059` is printed.
 * Update `docs/250MSPS.md` and `docs/CODE5.md` with the derivation.
 
 ### Scientific record
@@ -31,9 +87,9 @@ must use only WGS84 defining constants; the sphere radius is not a free choice.
 * Derived: `b = 6356752.314245179 m`, `R_mean = (2a + b)/3 =
   6371008.771415059 m` (IUGG mean radius).
 * Corrected satellite heights above the mean radius:
-  **446927.656112–446927.428085 m** (first to last frame).  The old values
-  **446936.427527–446936.199500 m** were exactly 8.771415 m too high, which is
-  the difference between 6371000 m and the derived mean radius.
+  **446927.65611192025–446927.4280851772 m** (first to last frame).  The old
+  values **446936.427527–446936.199500 m** were exactly 8.771415059 m too high,
+  which is the difference between 6371000 m and the derived mean radius.
 * WGS84 ellipsoid heights are unchanged:
   **445702.235828–445702.550049 m**.
 * Geocentric radii are unchanged:
