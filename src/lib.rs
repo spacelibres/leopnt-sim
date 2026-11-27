@@ -8,6 +8,7 @@
 pub mod allocation;
 pub mod bits;
 pub mod bpsk;
+pub mod code5;
 pub mod complex;
 pub mod conv;
 pub mod crc;

@@ -51,6 +51,10 @@ pub enum Error {
     UnsupportedAllocation { mcs: u16 },
     /// A command-line argument is missing or malformed.
     InvalidArgument { message: String },
+    /// A Code 5 input vector is malformed.
+    Code5Input { reason: String },
+    /// The frozen Code 5 matrix does not have the documented structure.
+    Code5Structure { reason: String },
 }
 
 impl fmt::Display for Error {
@@ -108,6 +112,10 @@ impl fmt::Display for Error {
                 write!(f, "no working allocation unit for MCS index {mcs}")
             }
             Self::InvalidArgument { message } => write!(f, "{message}"),
+            Self::Code5Input { reason } => write!(f, "invalid Code 5 input: {reason}"),
+            Self::Code5Structure { reason } => {
+                write!(f, "invalid Code 5 structure: {reason}")
+            }
         }
     }
 }

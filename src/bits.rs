@@ -93,7 +93,66 @@ pub fn bits_from_words(words: &[u32]) -> Vec<u8> {
     bits
 }
 
-/// Render words in the documentation's `0x........;...` form.
+/// Parse a hexadecimal byte string (optional `0x`, whitespace ignored).
+pub fn parse_hex_bytes(text: &str) -> Result<Vec<u8>> {
+    let cleaned: String = text
+        .trim()
+        .trim_start_matches("0x")
+        .trim_start_matches("0X")
+        .chars()
+        .filter(|ch| !ch.is_whitespace())
+        .collect();
+    if cleaned.len() % 2 != 0 {
+        return Err(Error::InvalidBitLength {
+            expected: cleaned.len() + 1,
+            actual: cleaned.len(),
+        });
+    }
+    let mut bytes = Vec::with_capacity(cleaned.len() / 2);
+    for pair in cleaned.as_bytes().chunks_exact(2) {
+        let pair = std::str::from_utf8(pair).map_err(|_| Error::InvalidNumber {
+            field: "hex byte",
+            value: text.to_string(),
+        })?;
+        let byte = u8::from_str_radix(pair, 16).map_err(|_| Error::InvalidNumber {
+            field: "hex byte",
+            value: pair.to_string(),
+        })?;
+        bytes.push(byte);
+    }
+    Ok(bytes)
+}
+
+/// Render bytes as lowercase hexadecimal without separators.
+pub fn format_hex_bytes(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Expand bytes into bits, most-significant bit first.
+pub fn bytes_to_bits_msb(bytes: &[u8]) -> Vec<u8> {
+    let mut bits = Vec::with_capacity(bytes.len() * 8);
+    for &byte in bytes {
+        for shift in (0..8).rev() {
+            bits.push((byte >> shift) & 1);
+        }
+    }
+    bits
+}
+
+/// Pack bits into bytes, most-significant bit first.
+pub fn bits_to_bytes_msb(bits: &[u8]) -> Result<Vec<u8>> {
+    validate(bits)?;
+    if bits.len() % 8 != 0 {
+        return Err(Error::InvalidBitLength {
+            expected: (bits.len() / 8 + 1) * 8,
+            actual: bits.len(),
+        });
+    }
+    Ok(bits
+        .chunks_exact(8)
+        .map(|chunk| chunk.iter().fold(0u8, |byte, &bit| (byte << 1) | bit))
+        .collect())
+}
 pub fn format_words(words: &[u32]) -> String {
     words
         .iter()
@@ -142,6 +201,24 @@ mod tests {
         let field = [1, 0, 1, 0, 0, 0, 0];
         assert_eq!(value_lsb(&field).unwrap(), 5);
         assert_eq!(value_msb(&field).unwrap(), 80);
+    }
+
+    #[test]
+    fn hex_bytes_and_bits_roundtrip() {
+        let bytes = parse_hex_bytes("0x30 48a0 20").unwrap();
+        assert_eq!(bytes, vec![0x30, 0x48, 0xA0, 0x20]);
+        assert_eq!(format_hex_bytes(&bytes), "3048a020");
+        let bits = bytes_to_bits_msb(&bytes);
+        assert_eq!(&bits[..8], &[0, 0, 1, 1, 0, 0, 0, 0]);
+        assert_eq!(bits_to_bytes_msb(&bits).unwrap(), bytes);
+    }
+
+    #[test]
+    fn rejects_odd_hex_byte_strings() {
+        assert!(matches!(
+            parse_hex_bytes("abc"),
+            Err(Error::InvalidBitLength { .. })
+        ));
     }
 
     #[test]
