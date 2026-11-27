@@ -87,4 +87,10 @@ fn decodes_the_complete_250ms_capture() {
     assert_eq!(h3_matches[0].resolution, 6);
     assert_eq!(h3_matches[0].cell, "86489e227ffffff");
     assert!(h3_matches.iter().all(|entry| entry.distance_m < 1e-3));
+
+    let summary = report.to_summary_json();
+    assert!(summary.contains("\"message_id\": \"STARLINK-31848\""));
+    assert!(summary.contains("\"utc\": \"2025-01-22T02:09:21.258466222Z\""));
+    assert!(summary.contains("\"cell\": \"86489e227ffffff\""));
+    assert!(summary.contains("\"geocentric_altitude_above_mean_earth_radius_m\""));
 }

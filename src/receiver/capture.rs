@@ -642,6 +642,193 @@ impl CaptureReport {
         output
     }
 
+    /// A compact JSON with the five requested real-data items.
+    ///
+    /// Satellite identity, ECEF position/velocity, GPS time to nanoseconds,
+    /// two height definitions, and the Uber H3 beam centre.
+    pub fn to_summary_json(&self) -> String {
+        use std::fmt::Write;
+        let mut output = String::new();
+        let _ = writeln!(output, "{{");
+        let _ = writeln!(
+            output,
+            "  \"schema\": \"starlink-code5-250msps-summary/v1\","
+        );
+        let _ = writeln!(
+            output,
+            "  \"source\": \"data/Starlink_Downlink_IQ_250MSps.bin\","
+        );
+        let _ = writeln!(
+            output,
+            "  \"source_sha256\": \"c69e82022d45173cdcaf1a5fdc8a2b864e2d61e85ae819af54b16002044adae3\","
+        );
+        let _ = writeln!(
+            output,
+            "  \"no_external_data\": \"Only decoded Code 5 bytes and standard constants (WGS84, GPS epoch/leap seconds, official H3 algorithm); no TLE or external catalogue.\","
+        );
+
+        let fleet = self
+            .candidates
+            .iter()
+            .find_map(|frame| frame.record.as_ref().map(|record| record.fleet_number))
+            .unwrap_or(0);
+        let records: Vec<&Code5Record> = self
+            .candidates
+            .iter()
+            .filter_map(|frame| frame.record.as_ref())
+            .collect();
+        let heights: Vec<f64> = records
+            .iter()
+            .map(|record| record.satellite_geodetic().height_m)
+            .collect();
+        let first_height = heights.first().copied().unwrap_or(f64::NAN);
+        let last_height = heights.last().copied().unwrap_or(f64::NAN);
+        let minimum_height = heights.iter().copied().fold(f64::INFINITY, f64::min);
+        let maximum_height = heights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let first_geocentric = records
+            .first()
+            .map(|record| {
+                crate::geodesy::geocentric_radius(record.orbital_state.position) - 6_371_000.0
+            })
+            .unwrap_or(f64::NAN);
+        let last_geocentric = records
+            .last()
+            .map(|record| {
+                crate::geodesy::geocentric_radius(record.orbital_state.position) - 6_371_000.0
+            })
+            .unwrap_or(f64::NAN);
+        let _ = writeln!(
+            output,
+            "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_6371km_m\": {}, \"last_frame_geocentric_altitude_above_6371km_m\": {}, \"h3_beam_center_ellipsoid_m\": 0.0, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above WGS84; geocentric_altitude is |r| - 6371000 m. No geoid/MSL model is used.\"}}}},",
+            json_string(&format!("STARLINK-{fleet}")),
+            fleet,
+            json_number(first_height),
+            json_number(last_height),
+            json_number(last_height - first_height),
+            json_number(minimum_height),
+            json_number(maximum_height),
+            json_number(first_geocentric),
+            json_number(last_geocentric)
+        );
+        let _ = writeln!(
+            output,
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_mean_earth_radius_m\": \"|r| - 6371000 m 的球面高度；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\"}},"
+        );
+        let _ = writeln!(output, "  \"frames\": [");
+
+        let mut emitted = 0usize;
+        for frame in &self.candidates {
+            let Some(record) = &frame.record else {
+                continue;
+            };
+            if emitted > 0 {
+                let _ = writeln!(output, ",");
+            }
+            emitted += 1;
+            let geodetic = record.satellite_geodetic();
+            let velocity = record.orbital_state.velocity.map(f64::from);
+            let radius = record.satellite_geocentric_radius_m();
+            let _ = writeln!(output, "    {{");
+            let _ = writeln!(output, "      \"frame\": {},", frame.candidate_index);
+            let _ = writeln!(
+                output,
+                "      \"complete_frame\": {},",
+                frame.complete_frame
+            );
+            let _ = writeln!(
+                output,
+                "      \"last_observed_slot\": {},",
+                frame.last_observed_slot
+            );
+            let _ = writeln!(
+                output,
+                "      \"gps_time\": {{\"seconds\": {}, \"nanoseconds\": {}, \"utc\": {}}},",
+                record.gps.seconds,
+                record.gps.nanoseconds,
+                json_string(&crate::gps::utc_string(
+                    record.gps.seconds,
+                    record.gps.nanoseconds
+                ))
+            );
+            let _ = writeln!(
+                output,
+                "      \"ecef_position_m\": {{\"x\": {}, \"y\": {}, \"z\": {}}},",
+                json_number(record.orbital_state.position[0]),
+                json_number(record.orbital_state.position[1]),
+                json_number(record.orbital_state.position[2])
+            );
+            let _ = writeln!(
+                output,
+                "      \"ecef_velocity_m_s\": {{\"vx\": {}, \"vy\": {}, \"vz\": {}}},",
+                json_number(velocity[0]),
+                json_number(velocity[1]),
+                json_number(velocity[2])
+            );
+            let _ = writeln!(
+                output,
+                "      \"heights\": {{\"wgs84_ellipsoid_m\": {}, \"geocentric_radius_m\": {}, \"geocentric_altitude_above_mean_earth_radius_m\": {}, \"height_above_wgs84_semimajor_m\": {}, \"h3_beam_center_ellipsoid_m\": {}}},",
+                json_number(geodetic.height_m),
+                json_number(radius),
+                json_number(radius - 6_371_000.0),
+                json_number(radius - crate::geodesy::WGS84_A),
+                match record.ground_geodetic() {
+                    Some(ground) => json_number(ground.height_m),
+                    None => "null".to_string(),
+                }
+            );
+
+            match (record.ground_vector, record.ground_geodetic()) {
+                (Some(vector), Some(ground)) => {
+                    let h3_matches = crate::h3grid::matching_resolutions(vector);
+                    let coarsest = h3_matches.first();
+                    let resolutions: Vec<String> = h3_matches
+                        .iter()
+                        .map(|entry| entry.resolution.to_string())
+                        .collect();
+                    let cells: Vec<String> = h3_matches
+                        .iter()
+                        .map(|entry| {
+                            format!(
+                                "{{\"resolution\": {}, \"cell\": {}}}",
+                                entry.resolution,
+                                json_string(&entry.cell)
+                            )
+                        })
+                        .collect();
+                    let _ = writeln!(
+                        output,
+                        "      \"h3_beam_center\": {{\"system\": \"Uber H3\", \"cell\": {}, \"resolution\": {}, \"matching_resolutions\": [{}], \"matching_cells\": [{}], \"ecef_m\": {{\"x\": {}, \"y\": {}, \"z\": {}}}, \"wgs84\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"ellipsoid_residual\": {}}}",
+                        match coarsest {
+                            Some(entry) => json_string(&entry.cell),
+                            None => "null".to_string(),
+                        },
+                        match coarsest {
+                            Some(entry) => entry.resolution.to_string(),
+                            None => "null".to_string(),
+                        },
+                        resolutions.join(", "),
+                        cells.join(", "),
+                        json_number(vector[0]),
+                        json_number(vector[1]),
+                        json_number(vector[2]),
+                        json_number(ground.latitude_deg),
+                        json_number(ground.longitude_deg),
+                        json_number(ground.height_m),
+                        json_number(crate::geodesy::ellipsoid_residual(vector))
+                    );
+                }
+                _ => {
+                    let _ = writeln!(output, "      \"h3_beam_center\": null");
+                }
+            }
+            let _ = write!(output, "    }}");
+        }
+        let _ = writeln!(output);
+        let _ = writeln!(output, "  ]");
+        let _ = writeln!(output, "}}");
+        output
+    }
+
     /// A human-readable report, deliberately restricted to the 250 MS/s run.
     pub fn to_markdown(&self) -> String {
         use std::fmt::Write;

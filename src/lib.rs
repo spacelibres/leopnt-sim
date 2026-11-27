@@ -17,6 +17,7 @@ pub mod error;
 pub mod fft;
 pub mod frame;
 pub mod geodesy;
+pub mod gps;
 pub mod grid;
 pub mod h3grid;
 pub mod header;

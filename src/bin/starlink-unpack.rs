@@ -73,7 +73,7 @@ fn print_usage() {
          \x20 starlink-unpack code5 record --hex CODEWORD_HEX|--systematic-hex SYSTEM_HEX\n\
          \x20 starlink-unpack code5 descramble --hex CODEWORD_HEX\n\
          \x20 starlink-unpack code5 crc --hex DIRECTORY_PREFIX_HEX\n\
-         \x20 starlink-unpack capture250 [--iq FILE] [--json FILE] [--report FILE] [--max-candidates N] [--pss-threshold F] [--quiet]\n\
+         \x20 starlink-unpack capture250 [--iq FILE] [--json FILE] [--report FILE] [--summary-json FILE] [--max-candidates N] [--pss-threshold F] [--quiet]\n\
          \x20 starlink-unpack version\n\
          \n\
          DATA_DIR defaults to `data`.\n\
@@ -642,6 +642,7 @@ fn command_capture250(args: &[String]) -> Result<()> {
 
     let json_path = optional(args, "--json");
     let report_path = optional(args, "--report");
+    let summary_path = optional(args, "--summary-json");
     if let Some(path) = json_path {
         fs::write(path, report.to_json())?;
         println!("json: {path}");
@@ -650,7 +651,11 @@ fn command_capture250(args: &[String]) -> Result<()> {
         fs::write(path, report.to_markdown())?;
         println!("report: {path}");
     }
-    if json_path.is_none() && report_path.is_none() {
+    if let Some(path) = summary_path {
+        fs::write(path, report.to_summary_json())?;
+        println!("summary json: {path}");
+    }
+    if json_path.is_none() && report_path.is_none() && summary_path.is_none() {
         print!("{}", report.to_markdown());
     }
     Ok(())
