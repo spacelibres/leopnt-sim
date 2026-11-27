@@ -158,7 +158,7 @@ fn command_pn(args: &[String]) -> Result<()> {
     println!("d(s,k):        {resource}");
     println!("h, l:          {h}, {l}");
     println!("rho:           {quarter}");
-    println!("reference:     {:.1}{:+.1}j", reference.re, reference.im);
+    println!("reference:     {}{:+}j", reference.re, reference.im);
     Ok(())
 }
 
@@ -193,7 +193,7 @@ fn command_map(args: &[String]) -> Result<()> {
     })?;
 
     println!(
-        "{} (record {}, TOA {:.3} ms), {} regions, {} symbols",
+        "{} (record {}, TOA {} ms), {} regions, {} symbols",
         frame.label,
         frame.source_record_id,
         frame.toa_ms,
@@ -358,11 +358,11 @@ fn code5_fields(args: &[String]) -> Result<()> {
     let state = block.orbital_state(order)?;
     let time = block.gps_time()?;
     println!(
-        "position: x={:.6} y={:.6} z={:.6} m",
+        "position: x={} y={} z={} m",
         state.position[0], state.position[1], state.position[2]
     );
     println!(
-        "velocity: x={:.6} y={:.6} z={:.6} m/s",
+        "velocity: x={} y={} z={} m/s",
         state.velocity[0], state.velocity[1], state.velocity[2]
     );
     println!(
@@ -448,7 +448,7 @@ fn print_record(parsed: &record::Code5Record) {
         println!("first rows: {}", ids.join(" "));
     }
     println!(
-        "state: pos=({:.6}, {:.6}, {:.6}) m vel=({:.6}, {:.6}, {:.6}) m/s",
+        "state: pos=({}, {}, {}) m vel=({}, {}, {}) m/s",
         parsed.orbital_state.position[0],
         parsed.orbital_state.position[1],
         parsed.orbital_state.position[2],
@@ -458,7 +458,7 @@ fn print_record(parsed: &record::Code5Record) {
     );
     let satellite = parsed.satellite_geodetic();
     println!(
-        "satellite WGS84: lat={:.9} deg lon={:.9} deg height={:.3} m radius={:.3} m",
+        "satellite WGS84: lat={} deg lon={} deg height={} m radius={} m",
         satellite.latitude_deg,
         satellite.longitude_deg,
         satellite.height_m,
@@ -466,7 +466,7 @@ fn print_record(parsed: &record::Code5Record) {
     );
     match parsed.ground_geodetic() {
         Some(ground) => println!(
-            "H3 ground vector: ECEF=({:.6}, {:.6}, {:.6}) m lat={:.9} deg lon={:.9} deg height={:.6} m residual={:.3e}",
+            "H3 ground vector: ECEF=({}, {}, {}) m lat={} deg lon={} deg height={} m residual={}",
             parsed.ground_vector.unwrap()[0],
             parsed.ground_vector.unwrap()[1],
             parsed.ground_vector.unwrap()[2],

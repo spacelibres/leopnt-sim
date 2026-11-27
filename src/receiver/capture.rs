@@ -315,10 +315,10 @@ fn process_candidate(
                 Ok(residual) => {
                     if options.verbose {
                         eprintln!(
-                        "  candidate {index} iteration {iteration}: cfo={:.3} Hz clock={:.3} ppm",
-                        residual.frequency_hz,
-                        residual.clock_fraction * 1.0e6
-                    );
+                            "  candidate {index} iteration {iteration}: cfo={} Hz clock={} ppm",
+                            residual.frequency_hz,
+                            residual.clock_fraction * 1.0e6
+                        );
                     }
                     frequency += residual.frequency_hz;
                     scale *= 1.0 + residual.clock_fraction;
@@ -748,7 +748,7 @@ impl CaptureReport {
         };
         let _ = writeln!(
             output,
-            "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"last_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"wgs84_mean_radius_m\": {}, \"h3_beam_center_ellipsoid_m\": 0.0, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above the WGS84 ellipsoid. geocentric_altitude is |r| - (2a + b) / 3, where a = 6378137.0 m and b = a (1 - f) with f = 1/298.257223563, i.e. the IUGG mean radius 6371008.771415 m derived only from WGS84 defining constants. No geoid/MSL model is used.\"}}}},",
+            "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"last_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"wgs84_mean_radius_m\": {}, \"h3_beam_center_ellipsoid_m\": 0.0, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above the WGS84 ellipsoid. geocentric_altitude is |r| - (2a + b) / 3, where a = 6378137.0 m and b = a (1 - f) with f = 1/298.257223563, i.e. the IUGG mean radius {} m derived only from WGS84 defining constants. No geoid/MSL model is used.\"}}}},",
             json_string(&format!("STARLINK-{fleet}")),
             fleet,
             json_number(first_height),
@@ -758,11 +758,12 @@ impl CaptureReport {
             json_number(maximum_height),
             json_number(first_mean_radius_height),
             json_number(last_mean_radius_height),
+            json_number(crate::geodesy::WGS84_MEAN_RADIUS_M),
             json_number(crate::geodesy::WGS84_MEAN_RADIUS_M)
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径 6371008.771415 m 完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\"}},"
         );
         let histogram = delta_histogram
             .iter()
@@ -771,7 +772,7 @@ impl CaptureReport {
             .join(", ");
         let _ = writeln!(
             output,
-            "  \"counter_analysis\": {{\"sequence\": [{}], \"deltas\": [{}], \"gps_time_deltas_ns\": [{}], \"pss_time_deltas_ms\": [{}], \"frame_periods_at_1.33335275ms\": [{}], \"delta_histogram\": {{{histogram}}}, \"first\": {first_counter}, \"last\": {last_counter}, \"span\": {counter_span}, \"gps_time_span_ns\": {gps_span}, \"mean_count_rate_hz\": {}, \"note\": \"The counter advances at 750 Hz. A delta of 5 corresponds to 6.667 ms and a delta of 4 to 5.333 ms, i.e. 5 or 4 frame periods of 1.33335275 ms. If this counter selects a frequency hop, adjacent records differ by 4 or 5 hop indexes; no external hop table is used.\"}},",
+            "  \"counter_analysis\": {{\"sequence\": [{}], \"deltas\": [{}], \"gps_time_deltas_ns\": [{}], \"pss_time_deltas_ms\": [{}], \"frame_periods_at_1.33335275ms\": [{}], \"delta_histogram\": {{{histogram}}}, \"first\": {first_counter}, \"last\": {last_counter}, \"span\": {counter_span}, \"gps_time_span_ns\": {gps_span}, \"mean_count_rate_hz\": {}, \"note\": \"The counter advances at 750 Hz. A delta of 5 corresponds to 6666577 ns and a delta of 4 to 5333237..5333341 ns, i.e. 5 or 4 frame periods of 1.33335275 ms (5 periods = 6.66676375 ms, 4 periods = 5.333411 ms). If this counter selects a frequency hop, adjacent records differ by 4 or 5 hop indexes; no external hop table is used.\"}},",
             counters.iter().map(u32::to_string).collect::<Vec<_>>().join(", "),
             counter_deltas.iter().map(i64::to_string).collect::<Vec<_>>().join(", "),
             gps_deltas.iter().map(i64::to_string).collect::<Vec<_>>().join(", "),
@@ -1007,20 +1008,20 @@ impl CaptureReport {
                 .unwrap_or_else(|| "-".to_string());
             let _ = writeln!(
                 output,
-                "| {} | {} | {} | {} | {} | {:.1} | {:.3} | {} | {} | {} | {} |",
+                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
                 frame.candidate_index,
                 frame.status,
                 if frame.complete_frame { "是" } else { "否" },
                 frame.last_observed_slot,
                 frame
                     .pss_score
-                    .map(|score| format!("{score:.3}"))
+                    .map(|score| format!("{score}"))
                     .unwrap_or_else(|| "-".to_string()),
                 frame.cfo_hz,
                 (frame.sampling_scale - 1.0) * 1.0e6,
                 frame
                     .reserved_pilot_evm
-                    .map(|evm| format!("{evm:.3}"))
+                    .map(|evm| format!("{evm}"))
                     .unwrap_or_else(|| "-".to_string()),
                 h1,
                 h2,
@@ -1088,7 +1089,7 @@ impl CaptureReport {
             }
             let _ = writeln!(
                 output,
-                "- ECEF 位置：({:.3}, {:.3}, {:.3}) m；速度：({:.3}, {:.3}, {:.3}) m/s。",
+                "- ECEF 位置：({}, {}, {}) m；速度：({}, {}, {}) m/s。",
                 record.orbital_state.position[0],
                 record.orbital_state.position[1],
                 record.orbital_state.position[2],
@@ -1099,7 +1100,7 @@ impl CaptureReport {
             let satellite = record.satellite_geodetic();
             let _ = writeln!(
                 output,
-                "- 卫星 WGS84：纬度 {:.9}°，经度 {:.9}°，椭球高 {:.3} m；地心距 {:.3} m。",
+                "- 卫星 WGS84：纬度 {}°，经度 {}°，椭球高 {} m；地心距 {} m。",
                 satellite.latitude_deg,
                 satellite.longitude_deg,
                 satellite.height_m,
@@ -1109,7 +1110,7 @@ impl CaptureReport {
                 (Some(vector), Some(ground)) => {
                     let _ = writeln!(
                         output,
-                        "- H3 地面向量：ECEF ({:.6}, {:.6}, {:.6}) m，纬度 {:.9}°，经度 {:.9}°，椭球高 {:.6} m，椭球残差 {:.3e}。",
+                        "- H3 地面向量：ECEF ({}, {}, {}) m，纬度 {}°，经度 {}°，椭球高 {} m，椭球残差 {}。",
                         vector[0],
                         vector[1],
                         vector[2],
@@ -1732,9 +1733,11 @@ fn json_string(value: &str) -> String {
     escaped
 }
 
+/// Format a finite `f64` with the shortest decimal that round-trips to the
+/// same bits.  No rounding, truncation, or fixed precision is applied.
 fn json_number(value: f64) -> String {
     if value.is_finite() {
-        format!("{value:.6}")
+        format!("{value}")
     } else {
         "null".to_string()
     }

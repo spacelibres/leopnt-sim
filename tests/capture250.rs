@@ -93,9 +93,12 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"utc\": \"2025-01-22T02:09:21.258466222Z\""));
     assert!(summary.contains("\"cell\": \"86489e227ffffff\""));
     assert!(summary.contains("\"geocentric_altitude_above_wgs84_mean_radius_m\""));
-    assert!(summary.contains("\"wgs84_mean_radius_m\": 6371008.771415"));
-    assert!(summary
-        .contains("\"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": 446927.656112"));
+    assert!(summary.contains("\"wgs84_mean_radius_m\": 6371008.771415059"));
+    assert!(summary.contains(
+        "\"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": 446927.65611192025"
+    ));
+    assert!(summary.contains("\"change_m\": 0.3142209146171808"));
+    assert!(summary.contains("\"x\": -484515.443773689"));
     assert!(!summary.contains("6371000 "));
     assert!(summary.contains("\"deltas\": [5, 4, 4, 4, 4, 4, 4, 4, 4]"));
     assert!(summary.contains("\"delta_histogram\": {\"4\": 8, \"5\": 1}"));
