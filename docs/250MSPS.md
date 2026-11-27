@@ -212,6 +212,11 @@ cargo test --release --test capture250 -- --ignored --nocapture
 | `frames[].pilot_phase` | 16 个导频的公共相位：残余频率、测量频率、不确定度、相位残差 RMS、相干度、逐导频相位 |
 | `counter_analysis` | 全录波计数器序列、增量、直方图、750 Hz 平均计数率 |
 | `pilot_doppler` | 跨帧的导频相位多普勒序列、测量频率、加权拟合的多普勒率与不确定性 |
+| `frames[].naif_time` | stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET、TAI-UTC、GPS-UTC |
+| `frames[].naif_geometry` | stkcraft-geocalc 的 BODY399 行星学坐标与解析速率 |
+| `frames[].naif_checks` | Geocalc 与项目 WGS84 解算的逐帧差值 |
+| `time_calibration` | NAIF LSK 快照、覆盖范围、TAI-GPS=19 s |
+| `naif_summary` | 全录波最大几何差值 |
 
 “两个高度”在这份文件里明确给出两个定义：
 
@@ -309,13 +314,77 @@ cargo run --release --bin starlink-unpack -- capture250 \
 
 必须说清楚：导频相位测到的是**基带载波偏移**，它包含卫星多普勒和接收机本振偏移。没有外部射频调谐数据就无法把两者分开；本项目不引入任何外部数据，所以报告的是“测量频率”和“测量多普勒率”，不是绝对 RF 多普勒。逐槽公共相位序列在完整 JSON 的 `frames[].pilot_phase.per_slot_phase_rad` 和 `per_slot_residual_rad` 中，共 300 点/帧（截断帧 35 点）。
 
+### 10.3 NAIF 时间校准与几何解算
+
+本项目现在直接使用 STKCraft 的两个 Rust 库，不再自己写时间/几何公式：
+
+| 用途 | 库 | 版本 |
+|---|---|---|
+| 时间尺度 | `stkcraft-time` | 0.2.1 |
+| 空间几何 | `stkcraft-geocalc` | 0.2.2 |
+
+时间链严格按 NAIF/SPICE：
+
+```text
+GPS 秒 + 纳秒
+  -> TAI（GPS = TAI - 19 s，整数秒和纳秒保持精确）
+  -> UTC（stkcraft-time 读取 LSK 的 DELTET/DELTA_AT，不硬编码闰秒）
+  -> TT  = TAI + 32.184 s
+  -> ET  = TDB 秒（J2000 起算，NAIF/SPICE 几何使用的标度）
+```
+
+2025-01-22T02:09:21.258466222Z 的首帧结果：
+
+```text
+TAI 自 2000-01-01 起 = 790826998 s + 258466222 ns
+TT  (J2000)          = 790783830.4424663 s
+ET  (J2000 TDB)      = 790783830.4429954 s
+TDB - TT             = 0.000529170036315918 s
+TAI - UTC            = 37 s
+GPS - UTC            = 18 s
+```
+
+LSK 来自 `stkcraft-time` 内置的 `naif0012.tls` 快照，覆盖 1972-01-01 到 2017-01-01 的最后一条闰秒。2025 年在该表之后，按 NAIF 的 TableDriven 规则保持最后一条 `TAI-UTC = 37 s`；这不是本项目推断的值。
+
+几何解算使用 `stkcraft-geocalc` 的 NAIF 行星学坐标：
+
+- 在内存中由 WGS84 常数构造 PCK：`BODY399_RADII = (a, a, b)`（km）。
+- 用 `PLANETODETIC` 状态表示，body 399，得到经度/纬度/高度及其**解析**变化率。
+- 同时计算 H3 地面点的行星学坐标。
+- 每帧把 Geocalc 结果与项目原有 WGS84 解算逐项相减，写入 `naif_checks`。
+
+10 帧的最大绝对差值（`naif_summary`）：
+
+```text
+纬度          7.105427357601002e-15 deg
+经度          0 deg
+高度          1.3387762010097504e-9 m
+地心距        9.313225746154785e-10 m
+速度          1.8189894035458565e-12 m/s
+星下点        1.870812694540736e-9 m
+H3 地面高度   0 m
+```
+
+这些差值只是 f64 舍入噪声，说明两套独立实现一致；没有发现需要向 STKCraft 仓库报告的计算分歧。
+
+JSON 字段：
+
+- `time_calibration`：库版本、LSK 快照、覆盖范围、`TAI-GPS = 19 s`。
+- `frames[].naif_time`：UTC、TAI、TT、ET、`TAI-UTC`、`GPS-UTC`、`TDB-TT`。
+- `frames[].naif_geometry`：Geocalc 的经度/纬度/高度、解析速率、地心距、速度。
+- `frames[].naif_ground_geometry`：H3 地面点的 Geocalc 行星学坐标。
+- `frames[].naif_checks`：与项目 WGS84 解算的逐帧差值。
+- `naif_summary`：全录波最大绝对差值。
+
+仍然没有引入 TLE、卫星目录、480 MS/s 录波或外部测量数据。LSK 是 `stkcraft-time` 自带的 NAIF 时间表；PCK 完全由本项目已有的 WGS84 常数在内存中生成。
+
 ## 11. 完整 JSON 与逐字段含义
 
 完整文件：[`docs/250msps_code5_full.json`](250msps_code5_full.json)。
 
 结构：
 
-- `field_guide`：105 个字段路径的中文含义、单位、与卫星的关系。
+- `field_guide`：118 个字段路径的中文含义、单位、与卫星的关系。
 - `frames[]`：10 个候选帧；每帧含 `h1`、`h2`、`system_bytes_hex`、`code5[]`、`record`、`satellite_state`、`h3_ground_vector`、`positioning_checks`。
 - `code5[]`：38 个码字，每个含完整 `codeword_hex`（2048 bit，512 hex 字符）、解扰后的 `systematic_hex`（1024 bit，256 hex 字符）、校验计数。
 - `positioning_summary`：10 条记录的高度、惯性速度、半长轴、偏心率、周期、H3 cell、H3 斜距/仰角范围。

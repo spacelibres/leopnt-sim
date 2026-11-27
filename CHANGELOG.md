@@ -5,6 +5,68 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.14] - 2026-11-27
+
+### Purpose
+
+Move time calibration and Earth geometry to the STKCraft libraries:
+`stkcraft-time` 0.2.1 for NAIF/SPICE time scales and `stkcraft-geocalc` 0.2.2
+for NAIF-aligned geometry.  The project no longer implements its own leap
+second table or geometry solver.
+
+### Changes
+
+* Add `stkcraft-time = "=0.2.1"` and `stkcraft-geocalc = "=0.2.2"`; raise the
+  minimum Rust version to 1.75 (both crates require it).
+* Rewrite `src/gps.rs`: GPS → TAI exactly, then UTC, TT and TDB/ET through the
+  NAIF LSK.  No leap-second value is hard-coded.
+* Add `src/naif.rs`: an in-memory `BODY399_RADII` PCK built from the project's
+  WGS84 `a` and `b`, and the Geocalc `PLANETODETIC` state representation with
+  analytic coordinate rates.
+* Add `frames[].naif_time`, `frames[].naif_geometry`,
+  `frames[].naif_ground_geometry`, `frames[].naif_checks`, top-level
+  `time_calibration` and `naif_summary`.
+* Extend `field_guide` and document the method in `docs/250MSPS.md` section
+  10.3 and `docs/RUST.md`.
+
+### Scientific record
+
+* Time library: **stkcraft-time 0.2.1**, LSK **naif0012.tls** snapshot,
+  coverage **1972-01-01 .. 2017-01-01**, `TAI - GPS = 19 s`.
+* First frame: UTC **2025-01-22T02:09:21.258466222Z**, TAI
+  **790826998 s + 258466222 ns**, TT **790783830.4424663 s**, ET
+  **790783830.4429954 s**, `TDB - TT = 0.000529170036315918 s`,
+  `TAI - UTC = 37 s`, `GPS - UTC = 18 s`.
+* Geometry library: **stkcraft-geocalc 0.2.2**, NAIF body 399, in-memory WGS84
+  PCK.  Maximum absolute difference against the project's own WGS84 conversion
+  over 10 frames: latitude **7.105427357601002e-15 deg**, longitude **0 deg**,
+  altitude **1.3387762010097504e-9 m**, geocentric radius
+  **9.313225746154785e-10 m**, speed **1.8189894035458565e-12 m/s**,
+  sub-satellite point **1.870812694540736e-9 m**, H3 ground altitude **0 m**.
+* No discrepancy requiring a report to either STKCraft repository was found;
+  the independent solvers agree to f64 rounding noise.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 127 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* New unit tests check the NAIF ET reference epoch, a leap-second epoch, the
+  LSK coverage, the WGS84 PCK radii, and the Geocalc/project geometry delta.
+* Both regenerated JSON files parse; `naif_checks` is populated for all 10
+  frames.
+
+### Limitations
+
+* The bundled LSK snapshot ends at the 2017-01-01 leap second.  The 2025 epoch
+  is after the last entry, so NAIF's TableDriven policy holds `TAI - UTC` at
+  37 s.  This is documented behaviour, not an inferred future leap second.
+* The PCK is built in memory from WGS84 constants; no external kernel file,
+  TLE, satellite catalogue, or 480 MS/s data is introduced.
+
 ## [0.0.13] - 2026-11-27
 
 ### Purpose

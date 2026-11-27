@@ -36,8 +36,9 @@ Implemented and tested against the repository's validated tables:
 | Soft headers | `receiver::header` | soft Viterbi, prefix/descriptors, admission |
 | Capture pipeline | `receiver::capture` | IQ → frames → Code 5 → records → JSON/Markdown |
 | Geodesy | `geodesy` | WGS84 ECEF → geodetic, ellipsoid residual, radius |
+| NAIF geometry | `naif` | in-memory WGS84 PCK, Geocalc PLANETODETIC, analytic rates, cross-check |
 | H3 grid | `h3grid` | Uber H3 cell matches, centre coordinates, resolutions |
-| GPS time | `gps` | GPS epoch, 18 s leap offset, ISO-8601 UTC |
+| GPS time | `gps` | GPS → TAI → UTC/TT/ET with `stkcraft-time` and the NAIF LSK |
 | CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `code5`, `capture250`, `version` |
 
 ## What is deliberately not claimed
@@ -69,6 +70,14 @@ Implemented and tested against the repository's validated tables:
   frequency and its uncertainty. The cross-frame Doppler rate is a `1/σ²`
   weighted fit of the measured frequency against GPS time. The pilot phase is
   not the third PDU header; it is the dedicated pilot subcarrier phase.
+* **Time calibration and geometry.** Time uses `stkcraft-time` 0.2.1:
+  GPS is converted to TAI exactly (`GPS = TAI - 19 s`), then to UTC, TT and
+  TDB/ET with the bundled NAIF `naif0012.tls` LSK.  Geometry uses
+  `stkcraft-geocalc` 0.2.2: an in-memory PCK built from the project's WGS84
+  `a` and `b`, NAIF body 399, and the `PLANETODETIC` state representation with
+  analytic coordinate rates.  No TLE, external PCK, or 480 MS/s data is read.
+  `naif_checks` publishes the difference between Geocalc and the project's own
+  WGS84 conversion.
 * **Absolute RF Doppler.** The pilot phase measures the baseband carrier offset,
   which contains both satellite Doppler and receiver local-oscillator offset.
   Without external RF tuning data the two cannot be separated; the project
@@ -174,7 +183,7 @@ H3 beam centre.
 
 ## Version
 
-The package version is `0.0.13` (`Cargo.toml` and
+The package version is `0.0.14` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
@@ -185,5 +194,7 @@ added the focused five-item summary JSON, `0.0.10` restored the counter and
 its 4/5 hop stepping, `0.0.11` replaced the ad hoc 6371 km sphere with the
 WGS84 mean radius `(2a + b)/3`, and `0.0.12` removed all fixed-precision
 formatting so every emitted float is the exact round-trip `f64`; `0.0.13` added
-the clean 16-pilot common-phase frequency and cross-frame Doppler rate. Full records
+the clean 16-pilot common-phase frequency and cross-frame Doppler rate, and
+`0.0.14` moved time calibration to `stkcraft-time` (NAIF LSK) and geometry to
+`stkcraft-geocalc` (NAIF PCK/PLANETODETIC). Full records
 are in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).
