@@ -88,5 +88,14 @@ pub const FIELD_GUIDE: &str = r#"{
   "header.crc_checked": {"meaning":"是否执行了 CRC 检查","unit":"bool","relation":"所有被接纳的头部都为 true。"},
   "header.coded_hard_disagreements": {"meaning":"重编码与硬判不一致的编码位数","unit":"count","relation":"本录波为 0。"},
   "record_error": {"meaning":"记录解析错误（如果有）","unit":"text/null","relation":"本录波全部为 null。"},
+  "h3_ground_vector.ecef_m": {"meaning":"H3 cell center 的 ECEF 坐标","unit":"m","relation":"首记录尾部偏移 9 的 3×binary64；这是 Uber H3 蜂窝网格的 cell center，不是卫星位置。"},
+  "h3_grid": {"meaning":"Uber H3 蜂窝网格索引","unit":"object","relation":"由解出的 cell center 反算 H3 cell；不引入 TLE 或外部测量数据。"},
+  "h3_grid.system": {"meaning":"网格系统","unit":"text","relation":"固定为 Uber H3。"},
+  "h3_grid.coarsest_matching_resolution": {"meaning":"与解出向量重合的最粗 H3 分辨率","unit":"0..15","relation":"本录波为 r=6。"},
+  "h3_grid.coarsest_cell": {"meaning":"最粗匹配分辨率下的 H3 cell index","unit":"hex","relation":"本录波为 86489e227ffffff；它是该地面蜂窝的粗粒度索引。"},
+  "h3_grid.matching_resolutions": {"meaning":"所有中心与解出向量重合的分辨率","unit":"list","relation":"本录波为 6..15；这些分辨率共用同一中心，单凭向量无法区分。"},
+  "h3_grid.matches": {"meaning":"每个分辨率的 H3 cell index、中心坐标和中心距离","unit":"object[]","relation":"distance_m 为 0 表示该 H3 cell center 与解出向量重合。"},
+  "h3_grid.note": {"meaning":"H3 分辨率歧义说明","unit":"text","relation":"r=6..15 共用中心；报告把最粗的 r=6 放在第一位。"},
+  "positioning_summary.h3_cell": {"meaning":"全录波共用的最粗 H3 cell","unit":"hex","relation":"所有 10 帧解出同一个 H3 cell center。"},
   "positioning_checks": {"meaning":"定位自检布尔值","unit":"bools","relation":"CRC/奇偶/目录、H3 椭球、LEO 高度、近圆轨道、周期、仰角是否合理。"}
 }"#;

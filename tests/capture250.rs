@@ -81,4 +81,10 @@ fn decodes_the_complete_250ms_capture() {
     assert!((ground.longitude_deg + 97.623_993_083_531).abs() < 1e-9);
     assert!(ground.height_m.abs() < 1e-6);
     assert!(starlink_downlink::geodesy::ellipsoid_residual(vector).abs() < 1e-12);
+
+    let h3_matches = starlink_downlink::h3grid::matching_resolutions(vector);
+    assert_eq!(h3_matches.len(), 10);
+    assert_eq!(h3_matches[0].resolution, 6);
+    assert_eq!(h3_matches[0].cell, "86489e227ffffff");
+    assert!(h3_matches.iter().all(|entry| entry.distance_m < 1e-3));
 }

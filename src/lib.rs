@@ -18,6 +18,7 @@ pub mod fft;
 pub mod frame;
 pub mod geodesy;
 pub mod grid;
+pub mod h3grid;
 pub mod header;
 pub mod iq;
 pub mod pn;

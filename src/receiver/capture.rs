@@ -561,8 +561,26 @@ impl CaptureReport {
             .first()
             .map(|vector| geodesy::ellipsoid_residual(*vector).abs())
             .unwrap_or(0.0);
+        let (h3_cell, h3_resolution, h3_resolutions) = match ground_vectors.first() {
+            Some(vector) => {
+                let h3_matches = crate::h3grid::matching_resolutions(*vector);
+                match h3_matches.first() {
+                    Some(first) => (
+                        json_string(&first.cell),
+                        first.resolution.to_string(),
+                        h3_matches
+                            .iter()
+                            .map(|entry| entry.resolution.to_string())
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    ),
+                    None => ("null".to_string(), "null".to_string(), String::new()),
+                }
+            }
+            None => ("null".to_string(), "null".to_string(), String::new()),
+        };
         format!(
-            "{{\"records\": {}, \"altitude_m\": {}, \"inertial_speed_m_s\": {}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}, \"h3_identical\": {h3_identical}, \"h3_ellipsoid_residual_max\": {}, \"slant_range_m\": {}, \"elevation_deg\": {}}}",
+            "{{\"records\": {}, \"altitude_m\": {}, \"inertial_speed_m_s\": {}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}, \"h3_cell\": {h3_cell}, \"h3_resolution\": {h3_resolution}, \"h3_matching_resolutions\": [{h3_resolutions}], \"h3_identical\": {h3_identical}, \"h3_ellipsoid_residual_max\": {}, \"slant_range_m\": {}, \"elevation_deg\": {}}}",
             altitudes.len(),
             range(&altitudes),
             range(&speeds),
@@ -946,6 +964,45 @@ fn satellite_state_json(record: Option<&Code5Record>) -> String {
     )
 }
 
+fn h3_grid_json(record: Option<&Code5Record>) -> String {
+    let Some(record) = record else {
+        return "null".to_string();
+    };
+    let Some(vector) = record.ground_vector else {
+        return "null".to_string();
+    };
+    let matches = crate::h3grid::matching_resolutions(vector);
+    let Some(coarsest) = matches.first() else {
+        return "null".to_string();
+    };
+    let mut entries = String::from("[");
+    for (index, entry) in matches.iter().enumerate() {
+        if index > 0 {
+            entries.push_str(", ");
+        }
+        entries.push_str(&format!(
+            "{{\"resolution\": {}, \"cell\": {}, \"center_latitude_deg\": {}, \"center_longitude_deg\": {}, \"center_ecef_m\": {}, \"distance_m\": {}}}",
+            entry.resolution,
+            json_string(&entry.cell),
+            json_number(entry.center_latitude_deg),
+            json_number(entry.center_longitude_deg),
+            json_array3(entry.center_ecef_m),
+            json_number(entry.distance_m)
+        ));
+    }
+    entries.push(']');
+    let resolutions: Vec<String> = matches
+        .iter()
+        .map(|entry| entry.resolution.to_string())
+        .collect();
+    format!(
+        "{{\"system\": \"Uber H3\", \"coarsest_matching_resolution\": {}, \"coarsest_cell\": {}, \"matching_resolutions\": [{}], \"matches\": {entries}, \"note\": \"The decoded 192-bit ground vector is an H3 cell centre. Resolutions 6..15 share the same centre in this capture, so the vector alone cannot distinguish the resolution; the coarsest match is reported first.\"}}",
+        coarsest.resolution,
+        json_string(&coarsest.cell),
+        resolutions.join(", ")
+    )
+}
+
 fn h3_ground_vector_json(record: Option<&Code5Record>) -> String {
     let Some(record) = record else {
         return "null".to_string();
@@ -1132,6 +1189,11 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
         output,
         "      \"h3_ground_vector\": {},",
         h3_ground_vector_json(frame.record.as_ref())
+    );
+    let _ = writeln!(
+        output,
+        "      \"h3_grid\": {},",
+        h3_grid_json(frame.record.as_ref())
     );
     let _ = writeln!(
         output,
