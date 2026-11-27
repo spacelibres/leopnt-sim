@@ -5,6 +5,68 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.13] - 2026-11-27
+
+### Purpose
+
+Add the cleanest carrier-phase observable in the capture: the common phase of
+the 16 known edge pilots.  These pilots carry no data modulation, so their
+phase is the least noisy place to measure the baseband carrier offset and its
+rate.
+
+### Changes
+
+* Add `receiver::pilot`: two edge-group sums, unwrapped group-slope removal,
+  coherent 16-pilot common phase per slot, phase unwrap, least-squares
+  frequency, residual RMS, circular coherence, and `sqrt(-2 ln C)` phase noise.
+* Add `frames[].pilot_phase` to both JSON files with the residual frequency,
+  measured frequency, 1-sigma uncertainty, phase residual RMS, coherence,
+  group coherence, per-pilot phases, and (full JSON only) the 300-point
+  per-slot phase and residual series.
+* Add top-level `pilot_doppler` with the cross-frame frequency series and a
+  `1/sigma^2` weighted fit; the slope is the measured Doppler rate.
+* Add the pilot fields to the 105-entry `field_guide` and document the method
+  in `docs/250MSPS.md` section 10.2 and `docs/RUST.md`.
+
+### Scientific record
+
+* Per-frame phase residual RMS is about **0.05 rad**, coherence about
+  **0.9988**, and the formal frequency uncertainty is about **1.2 Hz** for the
+  complete 300-slot frames.  The truncated 35-slot frame has about 26.6 Hz.
+* First complete frame: residual frequency **-7.871299851039082 Hz**, measured
+  frequency **-171762.71632389474 Hz**, uncertainty
+  **1.1790548871558595 Hz**, coherence **0.9988133748314854**.
+* Cross-frame weighted fit: first-frame frequency
+  **-171761.00364495415 Hz**, Doppler rate
+  **-2568.6404548560085 Hz/s**, rate uncertainty
+  **116.05686091473092 Hz/s**, weighted residual RMS
+  **4.710759723278477 Hz**, chi-square per degree of freedom
+  **16.551778943442887**, 10 points.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 120 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* Unit tests cover a synthetic phase ramp, a clock slope that grows across the
+  frame, noise-driven coherence loss, the weighted series fit, and outlier
+  down-weighting.
+* Both regenerated JSON files parse; the focused summary carries the scalar
+  metrics and the full JSON carries the 300-point phase series.
+
+### Limitations
+
+* The pilot phase measures the baseband carrier offset, which contains both
+  satellite Doppler and receiver local-oscillator offset.  Without external
+  RF tuning data the two cannot be separated.  The report gives the measured
+  frequency, its uncertainty, and the measured rate; it does not claim an
+  absolute RF Doppler.
+* No external frequency-hopping table, TLE, orbit catalogue, or 480 MS/s data
+  is used.
+
 ## [0.0.12] - 2026-11-27
 
 ### Purpose

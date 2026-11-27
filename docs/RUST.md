@@ -32,6 +32,7 @@ Implemented and tested against the repository's validated tables:
 | OFDM capture | `receiver::ofdm` | sinc interpolation, 2048-FFT, loaded carriers |
 | SSS | `receiver::sss` | frozen 1024-symbol QPSK table with provenance |
 | Equalization | `receiver::equalize` | SSS channel, pilot phase/gain, PN15 removal |
+| Pilot phase | `receiver::pilot` | 16-pilot coherent common phase, clock-slope removal, frequency/rate, coherence |
 | Soft headers | `receiver::header` | soft Viterbi, prefix/descriptors, admission |
 | Capture pipeline | `receiver::capture` | IQ → frames → Code 5 → records → JSON/Markdown |
 | Geodesy | `geodesy` | WGS84 ECEF → geodetic, ellipsoid residual, radius |
@@ -61,6 +62,17 @@ Implemented and tested against the repository's validated tables:
   first-record structure and optional variant, second and later records, ECEF
   state, GPS 32 s + 30 ns, frame counter, fleet number, selector, optional IDs,
   and the 69-byte tail. See [`CODE5.md`](CODE5.md).
+* **Pilot phase and Doppler.** `receiver::pilot` divides the 16 edge pilots by
+  the raw SSS channel and their PN15 reference, removes the clock-induced phase
+  slope across the two edge groups, coherently sums the pilots per slot, unwraps
+  the common phase, and fits a line. This gives the cleanest baseband carrier
+  frequency and its uncertainty. The cross-frame Doppler rate is a `1/σ²`
+  weighted fit of the measured frequency against GPS time. The pilot phase is
+  not the third PDU header; it is the dedicated pilot subcarrier phase.
+* **Absolute RF Doppler.** The pilot phase measures the baseband carrier offset,
+  which contains both satellite Doppler and receiver local-oscillator offset.
+  Without external RF tuning data the two cannot be separated; the project
+  reports the measured frequency and rate, not an absolute RF Doppler.
 * **Code-5 upper experiments.** The future-slot bitmap, preview-record lane
   transform, and blind extent search from E138–E142 are not ported; their input
   fields are parsed.
@@ -162,7 +174,7 @@ H3 beam centre.
 
 ## Version
 
-The package version is `0.0.12` (`Cargo.toml` and
+The package version is `0.0.13` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
@@ -172,5 +184,6 @@ the complete explained JSON, `0.0.8` added Uber H3 cell indexing, `0.0.9`
 added the focused five-item summary JSON, `0.0.10` restored the counter and
 its 4/5 hop stepping, `0.0.11` replaced the ad hoc 6371 km sphere with the
 WGS84 mean radius `(2a + b)/3`, and `0.0.12` removed all fixed-precision
-formatting so every emitted float is the exact round-trip `f64`. Full records
+formatting so every emitted float is the exact round-trip `f64`; `0.0.13` added
+the clean 16-pilot common-phase frequency and cross-frame Doppler rate. Full records
 are in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).
