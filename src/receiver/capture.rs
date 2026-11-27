@@ -711,6 +711,33 @@ impl CaptureReport {
                 record.orbital_state.velocity[1],
                 record.orbital_state.velocity[2]
             );
+            let satellite = record.satellite_geodetic();
+            let _ = writeln!(
+                output,
+                "- 卫星 WGS84：纬度 {:.9}°，经度 {:.9}°，椭球高 {:.3} m；地心距 {:.3} m。",
+                satellite.latitude_deg,
+                satellite.longitude_deg,
+                satellite.height_m,
+                record.satellite_geocentric_radius_m()
+            );
+            match (record.ground_vector, record.ground_geodetic()) {
+                (Some(vector), Some(ground)) => {
+                    let _ = writeln!(
+                        output,
+                        "- H3 地面向量：ECEF ({:.6}, {:.6}, {:.6}) m，纬度 {:.9}°，经度 {:.9}°，椭球高 {:.6} m，椭球残差 {:.3e}。",
+                        vector[0],
+                        vector[1],
+                        vector[2],
+                        ground.latitude_deg,
+                        ground.longitude_deg,
+                        ground.height_m,
+                        crate::geodesy::ellipsoid_residual(vector)
+                    );
+                }
+                _ => {
+                    let _ = writeln!(output, "- H3 地面向量：不可用。");
+                }
+            }
             let _ = writeln!(
                 output,
                 "- GPS：{} s + {} ns（valid={}）。",
@@ -781,7 +808,7 @@ impl CaptureReport {
         let _ = writeln!(output);
         let _ = writeln!(
             output,
-            "- 能给出：本录波中实际出现的 Code 5 码字的全部 2048 位、目录 CRC24、记录长度与起点、ECEF 位置/速度、GPS 秒与纳秒、计数器、fleet、第二条记录、后续记录类型、计时字、selector、尾部时隙和零填充。"
+            "- 能给出：本录波中实际出现的 Code 5 码字的全部 2048 位、目录 CRC24、记录长度与起点、ECEF 位置/速度、WGS84 卫星高度与经纬度、H3 地面向量及其 WGS84 经纬度/椭球高、GPS 秒与纳秒、计数器、fleet、第二条记录、后续记录类型、计时字、selector、尾部时隙和零填充。"
         );
         let _ = writeln!(
             output,
@@ -972,8 +999,37 @@ fn record_json(record: Option<&Code5Record>) -> String {
                     }
                 })
                 .collect();
+            let satellite = record.satellite_geodetic();
+            let satellite_json = format!(
+                "{{\"latitude_deg\": {}, \"longitude_deg\": {}, \"height_m\": {}}}",
+                json_number(satellite.latitude_deg),
+                json_number(satellite.longitude_deg),
+                json_number(satellite.height_m)
+            );
+            let (ground_vector_json, ground_geodetic_json, ground_residual_json) =
+                match record.ground_vector {
+                    Some(vector) => {
+                        let ground = crate::geodesy::ecef_to_geodetic(vector);
+                        (
+                            format!(
+                                "[{}, {}, {}]",
+                                json_number(vector[0]),
+                                json_number(vector[1]),
+                                json_number(vector[2])
+                            ),
+                            format!(
+                                "{{\"latitude_deg\": {}, \"longitude_deg\": {}, \"height_m\": {}}}",
+                                json_number(ground.latitude_deg),
+                                json_number(ground.longitude_deg),
+                                json_number(ground.height_m)
+                            ),
+                            json_number(crate::geodesy::ellipsoid_residual(vector)),
+                        )
+                    }
+                    None => ("null".to_string(), "null".to_string(), "null".to_string()),
+                };
             format!(
-                "{{\"directory\": {{\"length\": {}, \"record_lengths\": [{}], \"record_starts\": [{}], \"padding_bytes\": {}, \"total_bytes\": {}, \"crc_ok\": {}}}, \"span\": {}, \"capacity\": {}, \"padding_zero\": {}, \"first\": {{\"prefix\": {}, \"anchor\": {}, \"reverse_tag\": {}, \"next_record\": {}, \"rows\": [{}]}}, \"position\": [{}, {}, {}], \"velocity\": [{}, {}, {}], \"gps\": {{\"seconds\": {}, \"nanoseconds\": {}, \"valid\": {}}}, \"counter\": {}, \"counter_14bit\": {}, \"fleet\": {}, \"second\": [{}], \"later\": [{}], \"timing\": {}, \"selector65\": {}, \"optional_ids\": [{}], \"bit963\": {}, \"tail_slots\": {}, \"zero_tail\": {}}}",
+                "{{\"directory\": {{\"length\": {}, \"record_lengths\": [{}], \"record_starts\": [{}], \"padding_bytes\": {}, \"total_bytes\": {}, \"crc_ok\": {}}}, \"span\": {}, \"capacity\": {}, \"padding_zero\": {}, \"first\": {{\"prefix\": {}, \"anchor\": {}, \"reverse_tag\": {}, \"next_record\": {}, \"rows\": [{}]}}, \"position\": [{}, {}, {}], \"velocity\": [{}, {}, {}], \"satellite_geodetic\": {satellite_json}, \"satellite_geocentric_radius_m\": {}, \"ground_vector\": {ground_vector_json}, \"ground_geodetic\": {ground_geodetic_json}, \"ground_ellipsoid_residual\": {ground_residual_json}, \"gps\": {{\"seconds\": {}, \"nanoseconds\": {}, \"valid\": {}}}, \"counter\": {}, \"counter_14bit\": {}, \"fleet\": {}, \"second\": [{}], \"later\": [{}], \"timing\": {}, \"selector65\": {}, \"optional_ids\": [{}], \"bit963\": {}, \"tail_slots\": {}, \"zero_tail\": {}}}",
                 record.directory.length,
                 lengths.join(", "),
                 starts.join(", "),
@@ -997,6 +1053,7 @@ fn record_json(record: Option<&Code5Record>) -> String {
                 json_number(record.orbital_state.velocity[0] as f64),
                 json_number(record.orbital_state.velocity[1] as f64),
                 json_number(record.orbital_state.velocity[2] as f64),
+                json_number(record.satellite_geocentric_radius_m()),
                 record.gps.seconds,
                 record.gps.nanoseconds,
                 record.gps.is_valid(),

@@ -456,6 +456,27 @@ fn print_record(parsed: &record::Code5Record) {
         parsed.orbital_state.velocity[1],
         parsed.orbital_state.velocity[2]
     );
+    let satellite = parsed.satellite_geodetic();
+    println!(
+        "satellite WGS84: lat={:.9} deg lon={:.9} deg height={:.3} m radius={:.3} m",
+        satellite.latitude_deg,
+        satellite.longitude_deg,
+        satellite.height_m,
+        parsed.satellite_geocentric_radius_m()
+    );
+    match parsed.ground_geodetic() {
+        Some(ground) => println!(
+            "H3 ground vector: ECEF=({:.6}, {:.6}, {:.6}) m lat={:.9} deg lon={:.9} deg height={:.6} m residual={:.3e}",
+            parsed.ground_vector.unwrap()[0],
+            parsed.ground_vector.unwrap()[1],
+            parsed.ground_vector.unwrap()[2],
+            ground.latitude_deg,
+            ground.longitude_deg,
+            ground.height_m,
+            starlink_downlink::geodesy::ellipsoid_residual(parsed.ground_vector.unwrap())
+        ),
+        None => println!("H3 ground vector: unavailable"),
+    }
     println!(
         "GPS: seconds={} nanoseconds={} valid={}",
         parsed.gps.seconds,

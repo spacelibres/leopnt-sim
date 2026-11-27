@@ -52,6 +52,10 @@ pub const COUNTER_BIT: usize = 421;
 pub const COUNTER_WIDTH: usize = 32;
 pub const TAIL_BYTES: usize = 69;
 pub const TIMING_BYTE: usize = 34;
+/// Offset of the 192-bit H3 ground vector inside the 69-byte tail.
+pub const GROUND_VECTOR_TAIL_OFFSET: usize = 9;
+/// Length of the H3 ground vector: three little-endian binary64 components.
+pub const GROUND_VECTOR_BYTES: usize = 24;
 
 pub const CRC24_POLY: u32 = 0x011F_21C5;
 pub const CRC24_SEED: u32 = 0xF4C_AD4;
@@ -129,6 +133,8 @@ pub struct Code5Record {
     pub optional_ids: Vec<u16>,
     pub record_bit_963: Option<u8>,
     pub tail_slots: Option<[u8; 8]>,
+    /// Decoded H3 ground vector in WGS84 ECEF metres.
+    pub ground_vector: Option<[f64; 3]>,
     pub zero_tail: Option<bool>,
     pub padding_zero: Option<bool>,
     pub capacity: bool,
@@ -217,12 +223,16 @@ impl Code5Record {
         let selector_65 = record.get(65).copied();
         let optional_ids = parse_optional_ids(record, span);
         let record_bit_963 = record.get(120).map(|byte| (byte >> 3) & 1);
-        let (tail_slots, zero_tail) = if record.len() >= TAIL_BYTES {
+        let (tail_slots, zero_tail, ground_vector) = if record.len() >= TAIL_BYTES {
             let tail = &record[record.len() - TAIL_BYTES..];
             let slots = tail[36..44].try_into().ok();
-            (slots, Some(tail[44..].iter().all(|&byte| byte == 0)))
+            (
+                slots,
+                Some(tail[44..].iter().all(|&byte| byte == 0)),
+                read_ground_vector(tail),
+            )
         } else {
-            (None, None)
+            (None, None, None)
         };
 
         let padding_zero = if directory.padding_bytes == 0 {
@@ -260,6 +270,7 @@ impl Code5Record {
             optional_ids,
             record_bit_963,
             tail_slots,
+            ground_vector,
             zero_tail,
             padding_zero,
             capacity,
@@ -274,6 +285,21 @@ impl Code5Record {
             data.extend_from_slice(&descramble_codeword(codeword, &pn)?);
         }
         Self::from_system_bytes(&data, codewords.len())
+    }
+
+    /// WGS84 geodetic position of the decoded satellite state.
+    pub fn satellite_geodetic(&self) -> crate::geodesy::Geodetic {
+        crate::geodesy::ecef_to_geodetic(self.orbital_state.position)
+    }
+
+    /// WGS84 geodetic position of the decoded H3 ground vector.
+    pub fn ground_geodetic(&self) -> Option<crate::geodesy::Geodetic> {
+        self.ground_vector.map(crate::geodesy::ecef_to_geodetic)
+    }
+
+    /// Geocentric radius of the decoded satellite state, in metres.
+    pub fn satellite_geocentric_radius_m(&self) -> f64 {
+        crate::geodesy::geocentric_radius(self.orbital_state.position)
     }
 }
 
@@ -305,6 +331,36 @@ pub fn descramble_hard_bits(hard_bits: &[u8], pn: &Pn15) -> Result<[u8; WORD_BYT
         bytes[index / 8] |= (bit ^ scramble) << (index % 8);
     }
     Ok(bytes)
+}
+
+/// Extract the 192-bit H3 ground vector from the 69-byte tail.
+///
+/// The field is three little-endian binary64 WGS84 ECEF components at tail
+/// offset 9.  A real H3 centre lies on the ellipsoid, so the extraction also
+/// rejects non-finite values and points that fail the ellipsoid equation.
+fn read_ground_vector(tail: &[u8]) -> Option<[f64; 3]> {
+    let start = GROUND_VECTOR_TAIL_OFFSET;
+    let end = start + GROUND_VECTOR_BYTES;
+    if tail.len() < end {
+        return None;
+    }
+    let mut vector = [0.0f64; 3];
+    for (index, value) in vector.iter_mut().enumerate() {
+        let offset = start + 8 * index;
+        let bytes: [u8; 8] = tail[offset..offset + 8].try_into().ok()?;
+        *value = f64::from_le_bytes(bytes);
+        if !value.is_finite() {
+            return None;
+        }
+    }
+    let radius = crate::geodesy::geocentric_radius(vector);
+    if !(6_000_000.0..=6_500_000.0).contains(&radius) {
+        return None;
+    }
+    if crate::geodesy::ellipsoid_residual(vector).abs() > 1.0e-9 {
+        return None;
+    }
+    Some(vector)
 }
 
 /// Parse the directory.  See `experiments/E100` `parse_directory`.
@@ -641,6 +697,28 @@ mod tests {
                 0xAA, 0xF5
             ]
         );
+    }
+
+    #[test]
+    fn parses_the_h3_ground_vector_from_the_tail() {
+        let tail = hex_bytes(concat!(
+            "014ad69e5900000a805d74532cc65126",
+            "c148777d45ccd754c157a817acd76448",
+            "416b0202202020202020200400000000",
+            "00000000000000000000000000000000",
+            "0000000000",
+        ));
+        assert_eq!(tail.len(), TAIL_BYTES);
+        assert_eq!(&tail[..10], &AFTER_RECORDS);
+        let vector = read_ground_vector(&tail).expect("H3 ground vector");
+        assert!((vector[0] + 731_363.086_574_207_6).abs() < 1e-6);
+        assert!((vector[1] + 5_463_857.085_782_833).abs() < 1e-6);
+        assert!((vector[2] - 3_197_359.344_471_972).abs() < 1e-6);
+        assert!(crate::geodesy::ellipsoid_residual(vector).abs() < 1e-12);
+        let geodetic = crate::geodesy::ecef_to_geodetic(vector);
+        assert!((geodetic.latitude_deg - 30.281_491_407_582).abs() < 1e-9);
+        assert!((geodetic.longitude_deg + 97.623_993_083_531).abs() < 1e-9);
+        assert!(geodetic.height_m.abs() < 1e-6);
     }
 
     #[test]

@@ -63,4 +63,20 @@ fn decodes_the_complete_250ms_capture() {
     assert_eq!(record.gps.seconds, 1_421_546_979);
     assert_eq!(record.gps.nanoseconds, 258_466_222);
     assert!(record.gps.is_valid());
+
+    let satellite = record.satellite_geodetic();
+    assert!((satellite.latitude_deg - 31.796_160_154_832).abs() < 1e-9);
+    assert!((satellite.longitude_deg + 94.787_924_897_207).abs() < 1e-9);
+    assert!((satellite.height_m - 445_702.235_828_212).abs() < 1e-3);
+    assert!((record.satellite_geocentric_radius_m() - 6_817_936.428).abs() < 1e-3);
+
+    let vector = record.ground_vector.expect("H3 ground vector");
+    assert!((vector[0] + 731_363.086_574_207_6).abs() < 1e-6);
+    assert!((vector[1] + 5_463_857.085_782_833).abs() < 1e-6);
+    assert!((vector[2] - 3_197_359.344_471_972).abs() < 1e-6);
+    let ground = record.ground_geodetic().expect("ground geodetic");
+    assert!((ground.latitude_deg - 30.281_491_407_582).abs() < 1e-9);
+    assert!((ground.longitude_deg + 97.623_993_083_531).abs() < 1e-9);
+    assert!(ground.height_m.abs() < 1e-6);
+    assert!(starlink_downlink::geodesy::ellipsoid_residual(vector).abs() < 1e-12);
 }

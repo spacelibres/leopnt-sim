@@ -16,6 +16,7 @@ pub mod dataset;
 pub mod error;
 pub mod fft;
 pub mod frame;
+pub mod geodesy;
 pub mod grid;
 pub mod header;
 pub mod iq;
