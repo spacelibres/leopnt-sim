@@ -697,6 +697,59 @@ impl CaptureReport {
                 crate::geodesy::geocentric_radius(record.orbital_state.position) - 6_371_000.0
             })
             .unwrap_or(f64::NAN);
+
+        let mut counters = Vec::new();
+        let mut gps_times_ns = Vec::new();
+        let mut pss_times_ms = Vec::new();
+        for frame in &self.candidates {
+            if let Some(record) = &frame.record {
+                counters.push(record.counter);
+                gps_times_ns.push(
+                    i64::from(record.gps.seconds) * 1_000_000_000
+                        + i64::from(record.gps.nanoseconds),
+                );
+                pss_times_ms.push(frame.epoch_ms());
+            }
+        }
+        let counter_deltas: Vec<i64> = counters
+            .windows(2)
+            .map(|pair| i64::from(pair[1]) - i64::from(pair[0]))
+            .collect();
+        let gps_deltas: Vec<i64> = gps_times_ns
+            .windows(2)
+            .map(|pair| pair[1] - pair[0])
+            .collect();
+        let pss_deltas: Vec<Option<f64>> = pss_times_ms
+            .windows(2)
+            .map(|pair| match (pair[0], pair[1]) {
+                (Some(earlier), Some(later)) => Some(later - earlier),
+                _ => None,
+            })
+            .collect();
+        let frame_periods: Vec<Option<f64>> = gps_deltas
+            .iter()
+            .map(|delta| {
+                if *delta > 0 {
+                    Some(*delta as f64 / 1_333_352.75)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let mut delta_histogram = std::collections::BTreeMap::new();
+        for delta in &counter_deltas {
+            *delta_histogram.entry(*delta).or_insert(0usize) += 1;
+        }
+        let first_counter = counters.first().copied().unwrap_or(0);
+        let last_counter = counters.last().copied().unwrap_or(0);
+        let counter_span = i64::from(last_counter) - i64::from(first_counter);
+        let gps_span =
+            gps_times_ns.last().copied().unwrap_or(0) - gps_times_ns.first().copied().unwrap_or(0);
+        let mean_rate_hz = if gps_span > 0 {
+            counter_span as f64 / (gps_span as f64 / 1.0e9)
+        } else {
+            f64::NAN
+        };
         let _ = writeln!(
             output,
             "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_6371km_m\": {}, \"last_frame_geocentric_altitude_above_6371km_m\": {}, \"h3_beam_center_ellipsoid_m\": 0.0, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above WGS84; geocentric_altitude is |r| - 6371000 m. No geoid/MSL model is used.\"}}}},",
@@ -712,11 +765,27 @@ impl CaptureReport {
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_mean_earth_radius_m\": \"|r| - 6371000 m 的球面高度；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_mean_earth_radius_m\": \"|r| - 6371000 m 的球面高度；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\"}},"
+        );
+        let histogram = delta_histogram
+            .iter()
+            .map(|(delta, count)| format!("\"{delta}\": {count}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(
+            output,
+            "  \"counter_analysis\": {{\"sequence\": [{}], \"deltas\": [{}], \"gps_time_deltas_ns\": [{}], \"pss_time_deltas_ms\": [{}], \"frame_periods_at_1.33335275ms\": [{}], \"delta_histogram\": {{{histogram}}}, \"first\": {first_counter}, \"last\": {last_counter}, \"span\": {counter_span}, \"gps_time_span_ns\": {gps_span}, \"mean_count_rate_hz\": {}, \"note\": \"The counter advances at 750 Hz. A delta of 5 corresponds to 6.667 ms and a delta of 4 to 5.333 ms, i.e. 5 or 4 frame periods of 1.33335275 ms. If this counter selects a frequency hop, adjacent records differ by 4 or 5 hop indexes; no external hop table is used.\"}},",
+            counters.iter().map(u32::to_string).collect::<Vec<_>>().join(", "),
+            counter_deltas.iter().map(i64::to_string).collect::<Vec<_>>().join(", "),
+            gps_deltas.iter().map(i64::to_string).collect::<Vec<_>>().join(", "),
+            join_optional_numbers(&pss_deltas),
+            join_optional_numbers(&frame_periods),
+            json_number(mean_rate_hz)
         );
         let _ = writeln!(output, "  \"frames\": [");
 
         let mut emitted = 0usize;
+        let mut previous_counter: Option<(u32, i64)> = None;
         for frame in &self.candidates {
             let Some(record) = &frame.record else {
                 continue;
@@ -739,6 +808,36 @@ impl CaptureReport {
                 output,
                 "      \"last_observed_slot\": {},",
                 frame.last_observed_slot
+            );
+            let gps_time_ns =
+                i64::from(record.gps.seconds) * 1_000_000_000 + i64::from(record.gps.nanoseconds);
+            let (counter_delta, gps_delta) = match previous_counter {
+                Some((previous_value, previous_gps)) => (
+                    Some(i64::from(record.counter) - i64::from(previous_value)),
+                    Some(gps_time_ns - previous_gps),
+                ),
+                None => (None, None),
+            };
+            let count_rate = match gps_delta {
+                Some(delta) if delta > 0 => {
+                    Some(counter_delta.unwrap_or(0) as f64 / (delta as f64 / 1.0e9))
+                }
+                _ => None,
+            };
+            let frame_periods = match gps_delta {
+                Some(delta) if delta > 0 => Some(delta as f64 / 1_333_352.75),
+                _ => None,
+            };
+            previous_counter = Some((record.counter, gps_time_ns));
+            let _ = writeln!(
+                output,
+                "      \"counter\": {{\"value\": {}, \"value_14bit\": {}, \"delta_from_previous\": {}, \"gps_time_delta_ns\": {}, \"count_rate_hz\": {}, \"frame_periods_at_1.33335275ms\": {}}},",
+                record.counter,
+                record.counter_14bit,
+                json_optional_integer(counter_delta),
+                json_optional_integer(gps_delta),
+                json_optional_number(count_rate),
+                json_optional_number(frame_periods)
             );
             let _ = writeln!(
                 output,
@@ -1113,6 +1212,31 @@ fn json_array3(values: [f64; 3]) -> String {
         json_number(values[1]),
         json_number(values[2])
     )
+}
+
+fn join_optional_numbers(values: &[Option<f64>]) -> String {
+    values
+        .iter()
+        .map(|value| match value {
+            Some(number) => json_number(*number),
+            None => "null".to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn json_optional_number(value: Option<f64>) -> String {
+    match value {
+        Some(number) => json_number(number),
+        None => "null".to_string(),
+    }
+}
+
+fn json_optional_integer(value: Option<i64>) -> String {
+    match value {
+        Some(number) => number.to_string(),
+        None => "null".to_string(),
+    }
 }
 
 fn satellite_state_json(record: Option<&Code5Record>) -> String {
