@@ -1,0 +1,9 @@
+Starlink_Downlink_IQ.csv
+*.tmp
+
+# Downloaded datasets (large binaries)
+/data/*.bin
+/data/*.zip
+
+# Rust build artifacts
+/target/
