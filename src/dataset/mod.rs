@@ -20,20 +20,21 @@ pub const FRAMES_FILE: &str = "frames_9.csv";
 pub struct McsLabel {
     /// Low six bits of the index.
     pub low_six: u8,
-    /// Bit that distinguishes candidate 1 from candidate 2.
+    /// The CSV `flag2` bit, i.e. index bit 6 with weight 2^6.
     pub flag_bit: u8,
     pub quantity: u16,
 }
 
 impl McsLabel {
-    /// Seven-bit candidate index.
+    /// Seven-bit candidate index (low six bits plus bit 6).
     pub fn index_7bit(&self) -> u8 {
-        self.low_six & 0x3F
+        self.low_six + 64 * self.flag_bit
     }
 
-    /// Eight-bit candidate index.
-    pub fn index_8bit(&self) -> u16 {
-        u16::from(self.low_six) + 64 * u16::from(self.flag_bit)
+    /// Eight-bit candidate index.  Bit 7 is zero throughout this capture, so
+    /// it equals the seven-bit candidate.
+    pub fn index_8bit(&self) -> u8 {
+        self.index_7bit()
     }
 }
 
@@ -375,7 +376,7 @@ mod tests {
         assert_eq!(labels.len(), 2);
         assert_eq!(labels[0].index_8bit(), 57);
         assert_eq!(labels[0].quantity, 1);
-        assert_eq!(labels[1].index_7bit(), 2);
+        assert_eq!(labels[1].index_7bit(), 66);
         assert_eq!(labels[1].index_8bit(), 66);
         assert_eq!(labels[1].quantity, 39);
     }
