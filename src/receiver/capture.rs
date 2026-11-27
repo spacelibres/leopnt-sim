@@ -9,9 +9,11 @@ use crate::code5::record::{descramble_hard_bits, Code5Record};
 use crate::complex::{Complex32, Complex64};
 use crate::conv;
 use crate::fft::Fft;
+use crate::geodesy;
 use crate::pn::Pn15;
 use crate::receiver::acquisition::{refine_pss, repetition_candidates};
 use crate::receiver::equalize::{equalize_grid, pilot_ratios, pilot_residual, reference_gain};
+use crate::receiver::explain::FIELD_GUIDE;
 use crate::receiver::header::{decode_variable_pdu, Descriptor, HeaderKind, PduDecode};
 use crate::receiver::ofdm::capture_grid;
 use crate::receiver::{resample, COMPLETE_SLOT, FFT_SIZE, GRID_RATE_HZ, SOURCE_RATE_HZ};
@@ -64,6 +66,7 @@ pub struct Code5WordReport {
     pub changed_bits: usize,
     pub converged: bool,
     pub syndrome_weight: usize,
+    pub codeword_hex: String,
     pub systematic_hex: String,
 }
 
@@ -84,6 +87,7 @@ pub struct FrameReport {
     pub h1: Option<HeaderReport>,
     pub h2: Option<HeaderReport>,
     pub code5: Vec<Code5WordReport>,
+    pub system_bytes_hex: String,
     pub record: Option<Code5Record>,
     pub record_error: Option<String>,
 }
@@ -105,6 +109,7 @@ impl FrameReport {
             h1: None,
             h2: None,
             code5: Vec::new(),
+            system_bytes_hex: String::new(),
             record: None,
             record_error: None,
         }
@@ -442,6 +447,7 @@ fn process_candidate(
             .filter(|(left, right)| left != right)
             .count();
         let systematic = descramble_hard_bits(&decoded_bits[..K], pn).unwrap_or([0u8; 128]);
+        let codeword_bytes = crate::code5::fec::bits_to_bytes_msb(&decoded_bits);
         system_data.extend_from_slice(&systematic);
         report.code5.push(Code5WordReport {
             word,
@@ -451,9 +457,11 @@ fn process_candidate(
             changed_bits,
             converged,
             syndrome_weight,
+            codeword_hex: crate::bits::format_hex_bytes(&codeword_bytes),
             systematic_hex: crate::bits::format_hex_bytes(&systematic),
         });
     }
+    report.system_bytes_hex = crate::bits::format_hex_bytes(&system_data);
 
     if !report.code5.is_empty() {
         match Code5Record::from_system_bytes(&system_data, report.code5.len()) {
@@ -499,6 +507,74 @@ fn known_prefix_signs() -> Vec<f64> {
 // ---------------------------------------------------------------------------
 
 impl CaptureReport {
+    fn positioning_summary_json(&self) -> String {
+        let mut altitudes = Vec::new();
+        let mut speeds = Vec::new();
+        let mut semi_major = Vec::new();
+        let mut eccentricity = Vec::new();
+        let mut periods = Vec::new();
+        let mut slants = Vec::new();
+        let mut elevations = Vec::new();
+        let mut ground_vectors: Vec<[f64; 3]> = Vec::new();
+        for frame in &self.candidates {
+            let Some(record) = &frame.record else {
+                continue;
+            };
+            altitudes.push(record.satellite_geodetic().height_m);
+            let orbit = geodesy::two_body_from_ecef(
+                record.orbital_state.position,
+                record.orbital_state.velocity.map(f64::from),
+            );
+            let speed = orbit
+                .inertial_velocity_m_s
+                .iter()
+                .map(|value| value * value)
+                .sum::<f64>()
+                .sqrt();
+            speeds.push(speed);
+            semi_major.push(orbit.semi_major_axis_m);
+            eccentricity.push(orbit.eccentricity);
+            periods.push(orbit.period_s);
+            if let Some(vector) = record.ground_vector {
+                ground_vectors.push(vector);
+                let enu = geodesy::local_enu(vector, record.orbital_state.position);
+                slants.push(enu.range_m);
+                elevations.push(enu.elevation_deg);
+            }
+        }
+        let range = |values: &[f64]| {
+            if values.is_empty() {
+                "[null, null]".to_string()
+            } else {
+                let minimum = values.iter().copied().fold(f64::INFINITY, f64::min);
+                let maximum = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+                format!("[{}, {}]", json_number(minimum), json_number(maximum))
+            }
+        };
+        let h3_identical = ground_vectors.windows(2).all(|pair| {
+            pair[0]
+                .iter()
+                .zip(&pair[1])
+                .all(|(left, right)| (left - right).abs() < 1e-6)
+        });
+        let residual = ground_vectors
+            .first()
+            .map(|vector| geodesy::ellipsoid_residual(*vector).abs())
+            .unwrap_or(0.0);
+        format!(
+            "{{\"records\": {}, \"altitude_m\": {}, \"inertial_speed_m_s\": {}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}, \"h3_identical\": {h3_identical}, \"h3_ellipsoid_residual_max\": {}, \"slant_range_m\": {}, \"elevation_deg\": {}}}",
+            altitudes.len(),
+            range(&altitudes),
+            range(&speeds),
+            range(&semi_major),
+            range(&eccentricity),
+            range(&periods),
+            json_number(residual),
+            range(&slants),
+            range(&elevations)
+        )
+    }
+
     /// A self-contained JSON document for the 250 MS/s run.
     pub fn to_json(&self) -> String {
         let mut output = String::new();
@@ -518,6 +594,9 @@ impl CaptureReport {
             resample::DOWN,
             resample::TAPS
         ));
+        output.push_str("  \"field_guide\": ");
+        output.push_str(FIELD_GUIDE);
+        output.push_str(",\n");
         output.push_str(&format!(
             "  \"summary\": {{\"candidates\": {}, \"complete_frames\": {}, \"h1_crc\": {}, \"h2_crc\": {}, \"code5_words\": {}, \"code5_clean_words\": {}, \"code5_converged\": {}, \"code5_changed_bits\": {}, \"parsed_records\": {}}},\n",
             self.candidates.len(),
@@ -529,6 +608,10 @@ impl CaptureReport {
             self.code5_converged,
             self.code5_changed_bits,
             self.parsed_records
+        ));
+        output.push_str(&format!(
+            "  \"positioning_summary\": {},\n",
+            self.positioning_summary_json()
         ));
         output.push_str("  \"frames\": [\n");
         for (frame_index, frame) in self.candidates.iter().enumerate() {
@@ -818,6 +901,137 @@ impl CaptureReport {
     }
 }
 
+fn json_array3(values: [f64; 3]) -> String {
+    format!(
+        "[{}, {}, {}]",
+        json_number(values[0]),
+        json_number(values[1]),
+        json_number(values[2])
+    )
+}
+
+fn satellite_state_json(record: Option<&Code5Record>) -> String {
+    let Some(record) = record else {
+        return "null".to_string();
+    };
+    let position = record.orbital_state.position;
+    let velocity = record.orbital_state.velocity.map(f64::from);
+    let geodetic = record.satellite_geodetic();
+    let sub = geodesy::Geodetic {
+        latitude_deg: geodetic.latitude_deg,
+        longitude_deg: geodetic.longitude_deg,
+        height_m: 0.0,
+    };
+    let sub_ecef = geodesy::geodetic_to_ecef(sub);
+    let orbit = geodesy::two_body_from_ecef(position, velocity);
+    let p = json_array3(position);
+    let v = json_array3(velocity);
+    let iv = json_array3(orbit.inertial_velocity_m_s);
+    let sub_array = json_array3(sub_ecef);
+    let geo = format!(
+        "{{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}",
+        json_number(geodetic.latitude_deg),
+        json_number(geodetic.longitude_deg),
+        json_number(geodetic.height_m)
+    );
+    format!(
+        "{{\"ecef_position_m\": {p}, \"ecef_velocity_m_s\": {v}, \"speed_ecef_m_s\": {}, \"wgs84_geodetic\": {geo}, \"geocentric_radius_m\": {}, \"subsatellite_point\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ecef_m\": {sub_array}}}, \"derived_orbit\": {{\"inertial_velocity_m_s\": {iv}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}}}}}",
+        json_number(velocity[0].hypot(velocity[1]).hypot(velocity[2])),
+        json_number(record.satellite_geocentric_radius_m()),
+        json_number(geodetic.latitude_deg),
+        json_number(geodetic.longitude_deg),
+        json_number(orbit.semi_major_axis_m),
+        json_number(orbit.eccentricity),
+        json_number(orbit.period_s)
+    )
+}
+
+fn h3_ground_vector_json(record: Option<&Code5Record>) -> String {
+    let Some(record) = record else {
+        return "null".to_string();
+    };
+    let Some(vector) = record.ground_vector else {
+        return "null".to_string();
+    };
+    let Some(ground) = record.ground_geodetic() else {
+        return "null".to_string();
+    };
+    let satellite = record.orbital_state.position;
+    let enu = geodesy::local_enu(vector, satellite);
+    let satellite_geodetic = record.satellite_geodetic();
+    let sub_surface = geodesy::geodetic_to_ecef(geodesy::Geodetic {
+        latitude_deg: satellite_geodetic.latitude_deg,
+        longitude_deg: satellite_geodetic.longitude_deg,
+        height_m: 0.0,
+    });
+    let ground_enu = geodesy::local_enu(sub_surface, vector);
+    let geo = format!(
+        "{{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}",
+        json_number(ground.latitude_deg),
+        json_number(ground.longitude_deg),
+        json_number(ground.height_m)
+    );
+    format!(
+        "{{\"ecef_m\": {}, \"wgs84_geodetic\": {geo}, \"ellipsoid_residual\": {}, \"slant_range_from_satellite_m\": {}, \"elevation_from_ground_deg\": {}, \"horizontal_distance_from_subsatellite_m\": {}}}",
+        json_array3(vector),
+        json_number(geodesy::ellipsoid_residual(vector)),
+        json_number(enu.range_m),
+        json_number(enu.elevation_deg),
+        json_number(ground_enu.horizontal_m)
+    )
+}
+
+fn positioning_checks_json(frame: &FrameReport) -> String {
+    let h1_crc = frame
+        .h1
+        .as_ref()
+        .map(|header| header.crc_ok)
+        .unwrap_or(false);
+    let h2_crc = frame
+        .h2
+        .as_ref()
+        .map(|header| header.crc_ok)
+        .unwrap_or(false);
+    let parity_clean = !frame.code5.is_empty()
+        && frame
+            .code5
+            .iter()
+            .all(|word| word.initial_parity_disagreements == 0 && word.changed_bits == 0);
+    let (directory_crc, h3_on_ellipsoid, altitude_ok, circular_ok, period_ok, elevation_ok) =
+        match &frame.record {
+            Some(record) => {
+                let h3_on_ellipsoid = record
+                    .ground_vector
+                    .map(|vector| geodesy::ellipsoid_residual(vector).abs() < 1e-9)
+                    .unwrap_or(false);
+                let geodetic = record.satellite_geodetic();
+                let orbit = geodesy::two_body_from_ecef(
+                    record.orbital_state.position,
+                    record.orbital_state.velocity.map(f64::from),
+                );
+                let elevation_ok = record
+                    .ground_vector
+                    .map(|vector| {
+                        let enu = geodesy::local_enu(vector, record.orbital_state.position);
+                        (0.0..=90.0).contains(&enu.elevation_deg)
+                    })
+                    .unwrap_or(false);
+                (
+                    record.crc_ok,
+                    h3_on_ellipsoid,
+                    (300_000.0..=600_000.0).contains(&geodetic.height_m),
+                    orbit.eccentricity < 0.01,
+                    (85.0 * 60.0..=100.0 * 60.0).contains(&orbit.period_s),
+                    elevation_ok,
+                )
+            }
+            None => (false, false, false, false, false, false),
+        };
+    format!(
+        "{{\"h1_crc\": {h1_crc}, \"h2_crc\": {h2_crc}, \"code5_parity_clean\": {parity_clean}, \"directory_crc24\": {directory_crc}, \"h3_on_wgs84_ellipsoid\": {h3_on_ellipsoid}, \"altitude_in_leo_range\": {altitude_ok}, \"near_circular_orbit\": {circular_ok}, \"period_in_leo_range\": {period_ok}, \"h3_elevation_plausible\": {elevation_ok}}}"
+    )
+}
+
 fn write_frame_json(output: &mut String, frame: &FrameReport) {
     use std::fmt::Write;
     let _ = writeln!(output, "    {{");
@@ -871,6 +1085,11 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
     );
     let _ = writeln!(output, "      \"h1\": {},", header_json(frame.h1.as_ref()));
     let _ = writeln!(output, "      \"h2\": {},", header_json(frame.h2.as_ref()));
+    let _ = writeln!(
+        output,
+        "      \"system_bytes_hex\": {},",
+        json_string(&frame.system_bytes_hex)
+    );
     let _ = writeln!(output, "      \"code5\": [");
     for (index, word) in frame.code5.iter().enumerate() {
         if index > 0 {
@@ -878,7 +1097,7 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
         }
         let _ = write!(
             output,
-            "        {{\"word\": {}, \"start_resource\": {}, \"initial_failed_checks\": {}, \"initial_parity_disagreements\": {}, \"changed_bits\": {}, \"converged\": {}, \"syndrome_weight\": {}, \"systematic_hex\": {}}}",
+            "        {{\"word\": {}, \"start_resource\": {}, \"initial_failed_checks\": {}, \"initial_parity_disagreements\": {}, \"changed_bits\": {}, \"converged\": {}, \"syndrome_weight\": {}, \"codeword_hex\": {}, \"systematic_hex\": {}}}",
             word.word,
             word.start_resource,
             word.initial_failed_checks,
@@ -886,6 +1105,7 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
             word.changed_bits,
             word.converged,
             word.syndrome_weight,
+            json_string(&word.codeword_hex),
             json_string(&word.systematic_hex)
         );
     }
@@ -900,8 +1120,23 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
     );
     let _ = writeln!(
         output,
-        "      \"record\": {}",
+        "      \"record\": {},",
         record_json(frame.record.as_ref())
+    );
+    let _ = writeln!(
+        output,
+        "      \"satellite_state\": {},",
+        satellite_state_json(frame.record.as_ref())
+    );
+    let _ = writeln!(
+        output,
+        "      \"h3_ground_vector\": {},",
+        h3_ground_vector_json(frame.record.as_ref())
+    );
+    let _ = writeln!(
+        output,
+        "      \"positioning_checks\": {}",
+        positioning_checks_json(frame)
     );
     let _ = writeln!(output, "    }}");
 }

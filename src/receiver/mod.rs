@@ -13,6 +13,7 @@
 pub mod acquisition;
 pub mod capture;
 pub mod equalize;
+pub mod explain;
 pub mod header;
 pub mod ofdm;
 pub mod pss;

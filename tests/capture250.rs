@@ -53,6 +53,8 @@ fn decodes_the_complete_250ms_capture() {
         &first.code5[0].systematic_hex[..42],
         "180001f00f360a1000ff60150001f00f260f803ef0"
     );
+    assert_eq!(first.code5[0].codeword_hex.len(), 512);
+    assert_eq!(first.system_bytes_hex.len(), 1024);
 
     let record = first.record.as_ref().expect("parsed record");
     assert!(record.crc_ok);
