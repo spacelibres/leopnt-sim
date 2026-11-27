@@ -24,15 +24,25 @@ Implemented and tested against the repository's validated tables:
 | Frame orchestration | `frame` | PN → BPSK → Viterbi → CRC → header → map; unique output-polarity search |
 | Dataset | `dataset` | quote-aware readers for the two CSV tables |
 | Validation | `validation` | dataset-wide consistency report |
-| CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `code5`, `version` |
+| FFT | `fft` | reusable radix-2 forward/inverse transform |
+| Resampling | `receiver::resample` | 48/25 polyphase, 6145-tap Kaiser low-pass |
+| Sync | `receiver::{pss,acquisition}` | PSS template, repetition detection, five aliases |
+| OFDM capture | `receiver::ofdm` | sinc interpolation, 2048-FFT, loaded carriers |
+| SSS | `receiver::sss` | frozen 1024-symbol QPSK table with provenance |
+| Equalization | `receiver::equalize` | SSS channel, pilot phase/gain, PN15 removal |
+| Soft headers | `receiver::header` | soft Viterbi, prefix/descriptors, admission |
+| Capture pipeline | `receiver::capture` | IQ → frames → Code 5 → records → JSON/Markdown |
+| CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `code5`, `capture250`, `version` |
 
 ## What is deliberately not claimed
 
-* **RF front end.** PSS/SSS timing, 250 → 240 MHz resampling, channel
-  estimation, carrier/sampling-offset tracking, and pilot weighting are not
-  published with enough detail in this repository. The `frame` module therefore
-  accepts either hard coded bits or a closure returning an already equalized
-  observation for a `Resource`.
+* **Application semantics.** Code 5 words, directories, records, ECEF state,
+  GPS, counters, fleet number, selector, and tail slots are decoded bit for
+  bit. The business meaning of reserved/version bits, second-record entries,
+  and some later-record types is still unpublished and is not invented.
+* **Absent transmissions.** The 250 MS/s file covers 50 ms (9 complete frames
+  and 1 truncated candidate). Frames, optional record types, or payloads not
+  transmitted in that window cannot be recovered from this file.
 * **Code-5 FEC.** The 1024×2048 matrix `H` is reconstructed from Figure 12(a)
   of the paper: eight base rows × sixteen 128-bit blocks. Its rank, `Hp`
   invertibility, row weight six, and column weights 2/3/4 are validated in
@@ -63,6 +73,7 @@ cargo run -- validate data
 cargo run -- header --blocks 2 --words '0x3048A020;0x000000AD'
 cargo run -- pn --slot 17 --carrier -512
 cargo run -- map --data-dir data --frame F250
+cargo run --release -- capture250 --iq data/Starlink_Downlink_IQ_250MSps.bin
 cargo run -- version
 ```
 
@@ -83,6 +94,17 @@ cargo run -- code5 fields --hex <record payload, 256 hex> [--order big|little]
 cargo run -- code5 crc --hex <directory prefix>
 ```
 
+The 250 MS/s receiver has its own command:
+
+```sh
+cargo run --release -- capture250 \
+  --iq data/Starlink_Downlink_IQ_250MSps.bin \
+  --json out/250msps.json --report out/250msps.md
+```
+
+See [`250MSPS.md`](250MSPS.md) for the decoded 250 MS/s results and the
+explicit list of information that is not present in that file.
+
 ## Validation summary
 
 `cargo run -- validate data` reports:
@@ -101,11 +123,22 @@ validation: OK
 `map --frame F250` reproduces the nine rows and the 301,200-symbol total of the
 published working map, including the 1,912-symbol binary suffix.
 
+`capture250` on the published 250 MS/s file reports:
+
+```text
+candidates=10 complete=9 h1_crc=10 h2_crc=10 code5_words=38 \
+clean=38 converged=38 changed_bits=0 records=10
+```
+
+All 38 Code 5 words have zero initial parity disagreements and min-sum changes
+zero bits; all 10 directory CRC24 checks pass. See [`250MSPS.md`](250MSPS.md).
+
 ## Version
 
-The package version is `0.0.4` (`Cargo.toml` and
+The package version is `0.0.5` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
-added the full Code 5 byte-record parser, and `0.0.4` aligned the reverse-tag
-variant naming. Full records are in the repository-level
+added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
+variant naming, and `0.0.5` added the 250 MS/s RF receiver and full-capture
+decode. Full records are in the repository-level
 [`CHANGELOG.md`](../CHANGELOG.md).

@@ -5,6 +5,82 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.5] - 2026-11-27
+
+### Purpose
+
+Add the missing RF receiver and decode the complete published 250 MS/s
+capture, so that the Code 5 words already present in the recording are parsed
+from raw IQ rather than taken from derived hard bits.
+
+### Changes
+
+* Add `fft` with a precomputed radix-2 transform plan.
+* Add `receiver::resample`: direct polyphase 48/25 resampling with the frozen
+  6145-tap Kaiser low-pass (`beta = 8.6`).
+* Add `receiver::pss` and `receiver::acquisition`: the frozen PSS template,
+  256-sample repetition detection, peak selection, and five PSS frequency
+aliases.
+* Add `receiver::ofdm`: 16-tap windowed-sinc fractional-delay interpolation,
+  2048-point FFT, and loaded-carrier extraction on the 480 MS/s grid.
+* Add `receiver::sss`: the frozen 1024-symbol QPSK SSS table from the
+  published `sssVec.mat`, packed as 512 bytes with provenance hashes.
+* Add `receiver::equalize`: raw and smoothed SSS channel estimates, edge-pilot
+  phase/gain correction, PN15 removal, and held-out pilot diagnostics.
+* Add `receiver::header`: soft-metric Viterbi, prefix fields, 19/20-bit
+descriptor layouts, and the two-header admission rules.
+* Add `receiver::capture`: end-to-end acquisition, tracking, header, Code 5,
+  record parsing, JSON and Markdown reports.
+* Add the `capture250` CLI command with `--iq`, `--json`, `--report`,
+  `--max-candidates`, `--pss-threshold`, `--quiet`, and the diagnostic
+  `--no-tracking`.
+* Add `tests/capture250.rs`, an ignored end-to-end test on the real capture.
+* Add `docs/250MSPS.md` with the 250 MS/s-only results and limits.
+
+### Scientific record
+
+* The 250 MS/s capture yields 10 repetition/PSS candidates: 9 complete frames
+  (slots 2..301) and 1 truncated frame (last slot 36).
+* All 10 H1 headers pass CRC-8; all 10 H2 headers pass CRC-8.
+* 38 Code 5 words are extracted: 9 complete frames x 4 plus 3 from the
+  truncated frame. All 38 have zero initial parity disagreements, all 38
+  converge, and min-sum changes zero bits.
+* All 10 allocations parse a record whose directory CRC24 passes.
+* The 9 complete frames' H1/H2 words match `data/pdu_headers_9.csv` exactly,
+  including frame labels 250, 251, 252, 1013, 253, 254, 255, 1029, and 256.
+* Frame 250's first Code 5 system block starts with the frozen test vector
+  `18 00 01 f0 0f 36 0a 10 00 ff 60 15 00 01 f0 0f 26 0f 80 3e f0 3d 69 c6`.
+* Fleet number 31848, counters 6942..6979, GPS second 1421546979, the
+  directory lengths, first-record IDs, second-record entries, later type-01
+  counters, timing words, selector byte, bit 963, and tail slots are decoded
+  for all 10 records.
+* The clock estimate converges to about 14.2-14.9 ppm for the complete frames,
+  consistent with the reference frame-period offset; the truncated frame keeps
+  the PSS estimate because it does not reach the tracking window.
+* These results are for the 250 MS/s file only. No 480 MS/s number is merged.
+
+### Validation
+
+* `cargo test`: 104 library tests and 5 integration tests pass; the end-to-end
+  `capture250` test is present but ignored by default.
+* `cargo test --release --test capture250 -- --ignored --nocapture` passes and
+  asserts the 10/9/10/10/38/38/38/0/10 totals and the frame-250 fields.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* The generated report reproduces `validation_9frames.json` for the 9 complete
+  frames (35 words, zero parity disagreements, zero changed bits).
+
+### Limitations
+
+* Only the 50 ms in the file can be decoded. Frames and optional record types
+  not transmitted in this window cannot be recovered.
+* Some field semantics remain unpublished (directory version/reserved bits,
+  second-record meaning, some later-record types). The bits are decoded; the
+  business meaning is not invented.
+* The 480 MS/s recording, the Qin 1009-frame archive, and external TLE data are
+  not used and are not merged into these counts.
+* The receiver does not measure true channel BER; it establishes codeword
+  consistency, CRC validity, and zero min-sum corrections.
+
 ## [0.0.4] - 2026-11-27
 
 ### Purpose

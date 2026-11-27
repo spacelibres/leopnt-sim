@@ -4,7 +4,7 @@
 
 > **Please cite our paper** if you use this dataset, analysis, or research results: [Protocol Data Unit Header Decoding and Payload Coding Recovery in the Starlink Ku-Band Downlink](https://arxiv.org/abs/2610.29387v2). See [Citation](#citation) for BibTeX.
 
-[Research paper (PDF)](paper/Starlink_Downlink_Analysis.pdf) · [Download raw IQ (50 MB)](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/download/v2.0.0/Starlink_Downlink_IQ_250MSps.bin) · [Release v2.0.0](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/tag/v2.0.0)
+[Research paper (PDF)](paper/Starlink_Downlink_Analysis.pdf) · [Download raw IQ (50 MB)](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/download/v2.0.0/Starlink_Downlink_IQ_250MSps.bin) · [Release v2.0.0](https://github.com/misaka666/Starlink-Downlink-Analysis/releases/tag/v2.0.0) · [Rust implementation](docs/RUST.md) · [250 MS/s full-capture decode](docs/250MSPS.md)
 
 ---
 
