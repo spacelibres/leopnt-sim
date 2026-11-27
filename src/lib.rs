@@ -6,7 +6,9 @@
 //! layer so that each documented step can be tested independently.
 
 pub mod bits;
+pub mod complex;
 pub mod error;
+pub mod iq;
 
 pub use error::{Error, Result};
 
