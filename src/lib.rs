@@ -5,6 +5,7 @@
 //! paper shipped with the repository.  Modules are deliberately separated by
 //! layer so that each documented step can be tested independently.
 
+pub mod bits;
 pub mod error;
 
 pub use error::{Error, Result};
