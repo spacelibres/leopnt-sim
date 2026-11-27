@@ -5,6 +5,60 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.15] - 2026-11-27
+
+### Purpose
+
+Quantify what the capture can and cannot say about the recording machine's
+position.  The decoded ground vector is the beam centre, not the receiver, so
+the answer needs explicit cell scales and missing-observation limits.
+
+### Changes
+
+* Add `area_km2`, `boundary_radius_m`, and `boundary_vertices` to every H3
+  match.
+* Add a top-level `localization` block with the beam centre, the coarsest and
+  matching H3 cell scales, the satellite geometry, and
+  `exact_receiver_position_recoverable = false` with the reasons.
+* Document the localization limit in `docs/250MSPS.md` section 12 and extend
+  the `field_guide` to 119 entries.
+
+### Scientific record
+
+* Beam centre: **30.281491407582017 deg N, -97.62399308353095 deg W**, WGS84
+  ellipsoid height **0 m**.  It is the same for all 10 frames.
+* Beam centre to sub-satellite point: **318445.4440718675 m**; slant range
+  **554269.983223581-554476.8348001915 m**; elevation
+  **52.039583135513226-52.06996747308929 deg**.
+* H3 scales: r=6 **41.21434151004942 km2**, boundary radius
+  **4001.4485912450286 m**; r=9 **0.12015845713932684 km2**, radius
+  **216.50416084137538 m**; r=10 **0.017165493886948373 km2**, radius
+  **81.65677427470015 m**; r=15 **1.0213300341638282e-06 km2**, radius
+  **0.631207032178013 m**.  The resolution is not encoded; r=6..15 share the
+  same centre.
+* The beam centre is not the receiver.  The capture has no receiver
+  coordinates, absolute TOA, receiver clock state, beam footprint, or second
+  satellite/beam, so an exact receiver fix is not recoverable.  If the system
+  uses an H3 cell as the footprint, the best statement is that cell scale, not
+  a point.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 127 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* Both regenerated JSON files parse; `localization` and the H3 cell scales are
+  populated.
+
+### Limitations
+
+* `exact_receiver_position_recoverable` is false by construction: the required
+  receiver-side observations are absent from the capture.  The project does not
+  infer them from TLEs, external RF plans, or the 480 MS/s recording.
+
 ## [0.0.14] - 2026-11-27
 
 ### Purpose

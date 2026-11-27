@@ -37,7 +37,7 @@ Implemented and tested against the repository's validated tables:
 | Capture pipeline | `receiver::capture` | IQ → frames → Code 5 → records → JSON/Markdown |
 | Geodesy | `geodesy` | WGS84 ECEF → geodetic, ellipsoid residual, radius |
 | NAIF geometry | `naif` | in-memory WGS84 PCK, Geocalc PLANETODETIC, analytic rates, cross-check |
-| H3 grid | `h3grid` | Uber H3 cell matches, centre coordinates, resolutions |
+| H3 grid | `h3grid` | Uber H3 cell matches, centre coordinates, resolutions, cell area and boundary radius |
 | GPS time | `gps` | GPS → TAI → UTC/TT/ET with `stkcraft-time` and the NAIF LSK |
 | CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `code5`, `capture250`, `version` |
 
@@ -82,6 +82,12 @@ Implemented and tested against the repository's validated tables:
   which contains both satellite Doppler and receiver local-oscillator offset.
   Without external RF tuning data the two cannot be separated; the project
   reports the measured frequency and rate, not an absolute RF Doppler.
+* **Receiver localization.** The capture gives the satellite state and the beam
+  centre, not the receiver.  Without receiver coordinates, absolute TOA, a
+  receiver clock, the beam footprint, or a second satellite, an exact receiver
+  fix is not claimed.  `localization` publishes the beam centre and the H3 cell
+  scales (area and boundary radius) and states
+  `exact_receiver_position_recoverable = false`.
 * **Code-5 upper experiments.** The future-slot bitmap, preview-record lane
   transform, and blind extent search from E138–E142 are not ported; their input
   fields are parsed.
@@ -183,7 +189,7 @@ H3 beam centre.
 
 ## Version
 
-The package version is `0.0.14` (`Cargo.toml` and
+The package version is `0.0.15` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
@@ -196,5 +202,6 @@ WGS84 mean radius `(2a + b)/3`, and `0.0.12` removed all fixed-precision
 formatting so every emitted float is the exact round-trip `f64`; `0.0.13` added
 the clean 16-pilot common-phase frequency and cross-frame Doppler rate, and
 `0.0.14` moved time calibration to `stkcraft-time` (NAIF LSK) and geometry to
-`stkcraft-geocalc` (NAIF PCK/PLANETODETIC). Full records
+`stkcraft-geocalc` (NAIF PCK/PLANETODETIC), and `0.0.15` quantified the
+localization limit from the beam centre and H3 cell scales. Full records
 are in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).
