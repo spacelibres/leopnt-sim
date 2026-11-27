@@ -384,7 +384,7 @@ JSON 字段：
 
 结构：
 
-- `field_guide`：125 个字段路径的中文含义、单位、与卫星的关系。
+- `field_guide`：133 个字段路径的中文含义、单位、与卫星的关系。
 - `frames[]`：10 个候选帧；每帧含 `h1`、`h2`、`system_bytes_hex`、`code5[]`、`record`、`satellite_state`、`h3_ground_vector`、`positioning_checks`。
 - `code5[]`：38 个码字，每个含完整 `codeword_hex`（2048 bit，512 hex 字符）、解扰后的 `systematic_hex`（1024 bit，256 hex 字符）、校验计数。
 - `positioning_summary`：10 条记录的高度、惯性速度、半长轴、偏心率、周期、H3 cell、H3 斜距/仰角范围。
@@ -473,7 +473,7 @@ range_rate_i = (r_sat_i - r_rx) · v_sat_i / |r_sat_i - r_rx|
 scale                  = -44.4748965140802 Hz/(m/s)
 offset                 = 14659.275486713314 Hz
 residual RMS           = 4.710255815772326 Hz
-observable_rank        = 0
+rank                   = 0
 fix_dimension          = 0
 identifiable_2d        = false
 ```
@@ -483,7 +483,7 @@ identifiable_2d        = false
 如果额外提供载波频率（例如 11.325 GHz，仅作演示，不写入默认结果）：
 
 ```text
-observable_rank        = 1
+rank                   = 1
 fix_dimension          = 1
 axis 1                 = 28952.814964964135 m 1σ, bearing 47.88351353972815°
 axis 2                 = 703978645.2613446 m 1σ, bearing 145.65365957269512°

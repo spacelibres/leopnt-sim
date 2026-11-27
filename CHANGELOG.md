@@ -5,6 +5,62 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.17] - 2026-11-27
+
+### Purpose
+
+Enforce the project's no-fabrication rule in the code and JSON schema, not just
+in prose.  A missing measurement must be `null` with a reason; a fitted model
+parameter must never be named as a physical quantity.
+
+### Changes
+
+* Add the mandatory project rules in `AGENTS.md` and link them from both
+  READMEs.
+* Add a top-level `data_status` block listing decoded, measured, derived,
+  fitted-nuisance, and unavailable fields, with `no_fabrication: true`.
+* Add `status`, `rank`, `uncertainty.axes`, `missing_inputs`, `reason`, and
+  `provenance` to `localization` and `doppler_geometry`.
+* Rename the Doppler fit fields to `fitted_offset_hz` and
+  `fitted_scale_hz_per_mps`, with `offset_provenance` and `scale_provenance`;
+  a free-scale fit is labelled `fitted_nuisance`, never the RF carrier.
+* Add `carrier_source`, `diagnostic`, `resolution_is_encoded`, and
+  `coarsest_cell_is_actual` so demo and ambiguous values cannot be mistaken
+  for measurements.
+* Extend the `field_guide` to 133 entries and update the tests to assert the
+  underdetermined/unavailable path.
+
+### Scientific record
+
+* No measured or decoded number changed.  The default Doppler result remains
+  `status = underdetermined`, `rank = 0`, `identifiable_2d = false`,
+  `fitted_scale_hz_per_mps = -44.4748965140802` (fitted nuisance),
+  `fitted_offset_hz = 14659.275486713314` (fitted nuisance), residual RMS
+  **4.710255815772326 Hz**.
+* The localization result remains `status = unavailable`, `rank = 0`; the H3
+  resolution is not encoded, and the beam centre is not the receiver.
+* `data_status.unavailable` lists receiver coordinates, RF carrier, absolute
+  TOA, receiver clock, beam footprint, H3 resolution, and a second
+  satellite/beam.
+* Decode totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC, 38/38
+  zero-disagreement words, 38/38 converged, 0 changed bits, 10/10 directory
+  CRCs.
+
+### Validation
+
+* `cargo test`: 131 library tests and 5 integration tests pass; the ignored
+  full-capture test passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* Both regenerated JSON files parse; `data_status`, `localization`, and
+  `doppler_geometry` carry the required status/rank/uncertainty/missing-input
+  fields.
+
+### Limitations
+
+* This release adds provenance and rules only.  It does not add the missing
+  receiver, RF carrier, absolute TOA, beam footprint, H3 resolution, or second
+  satellite; those remain explicitly unavailable.
+
 ## [0.0.16] - 2026-11-27
 
 ### Purpose
@@ -34,10 +90,10 @@ it is whether this capture observes enough ground directions to determine one.
   4194.433037777125 m/s**.
 * Default free scale: `scale = -44.4748965140802 Hz/(m/s)`,
   `offset = 14659.275486713314 Hz`, weighted residual RMS
-  **4.710255815772326 Hz**, `observable_rank = 0`, `fix_dimension = 0`,
+  **4.710255815772326 Hz**, `rank = 0`, `fix_dimension = 0`,
   `identifiable_2d = false`.  The scale and position are degenerate; the
   range-rate curve over 50 ms is too linear to separate them.
-* Diagnostic fixed carrier 11.325 GHz: `observable_rank = 1`,
+* Diagnostic fixed carrier 11.325 GHz: `rank = 1`,
   `fix_dimension = 1`; axis 1 is **28952.814964964135 m 1σ at bearing
   47.88351353972815 deg**, axis 2 is **703978645.2613446 m 1σ at bearing
   145.65365957269512 deg**; `refinement_trusted = false`.  One ground direction
