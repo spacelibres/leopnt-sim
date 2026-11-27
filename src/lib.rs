@@ -8,6 +8,7 @@
 pub mod bits;
 pub mod complex;
 pub mod error;
+pub mod grid;
 pub mod iq;
 
 pub use error::{Error, Result};
