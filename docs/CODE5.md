@@ -205,12 +205,38 @@ AFTER_RECORDS    = 01 4a d6 9e 59 00 00 0a 80 5d
 
 ```text
 tail = record[span-69 : span]
+tail[9..33]  = H3 地面向量（3 × binary64，小端，WGS84 ECEF，单位 m）
 tail[34..36] = 16-bit timing word, little
   countdown = (word >> 1) & 0x3f
   groups    = (word >> 9) & 7
   other     = word & ~0x0e7e
 tail[36..44] = 8 个 future-slot 字节
 tail[44..]   = 应全零
+```
+
+H3 向量的 24 字节从尾部偏移 9 开始，因此与 10 字节 `AFTER_RECORDS` 标记的最后一个字节
+重叠；在 250 MS/s 录波中该重叠字节恒为 `5d`，而三组 binary64 仍能解析出落在 WGS84
+椭球面上的点。三个分量：
+
+```text
+x = f64_le(tail[9..17])
+y = f64_le(tail[17..25])
+z = f64_le(tail[25..33])
+```
+
+250 MS/s 的 10 帧给出同一个 H3 点：
+
+```text
+ECEF = (-731363.086574, -5463857.085783, 3197359.344472) m
+WGS84 = (lat 30.281491407582 deg, lon -97.623993083531 deg, h 0.000000000 m)
+椭球残差 = 0.0
+```
+
+卫星高度由首记录位 60..347 的三个 binary64 位置直接换算，不使用 TLE：
+
+```text
+WGS84 a = 6378137.0 m, f = 1/298.257223563
+250 MS/s 首帧：h = 445702.236 m，末帧：h = 445702.550 m
 ```
 
 ### 5.3 第二记录

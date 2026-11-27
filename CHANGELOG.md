@@ -5,6 +5,65 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.6] - 2026-11-27
+
+### Purpose
+
+Decode the two real-data geometric fields that were still missing from the
+250 MS/s result: the satellite's WGS84 ellipsoid height from its decoded ECEF
+state, and the 192-bit H3 ground vector in the Code 5 first-record tail.  No
+TLE, external catalogue, or capture-external correction is used.
+
+### Changes
+
+* Add `geodesy` with the WGS84 constants (`a = 6378137.0 m`,
+  `f = 1/298.257223563`), an ECEF-to-geodetic conversion, the ellipsoid
+  residual, and the geocentric radius.
+* Parse the H3 ground vector from the 69-byte first-record tail at offset 9
+  (24 bytes, three little-endian binary64 components).  Reject non-finite or
+  off-ellipsoid extractions.
+* Add `Code5Record::satellite_geodetic`, `ground_geodetic`, and
+  `satellite_geocentric_radius_m`.
+* Print the satellite height and H3 ground vector in `code5 record` and the
+  `capture250` JSON/Markdown reports.
+* Add WGS84, H3 tail, and end-to-end assertions.
+* Document the H3 field in `docs/CODE5.md` and the derived heights in
+  `docs/250MSPS.md`.
+
+### Scientific record
+
+* The 10 records yield satellite WGS84 heights from **445702.236 m** to
+  **445702.550 m** (change 0.314 m) and geocentric radii from
+  6817936.428 m to 6817936.200 m, using only the decoded ECEF positions.
+* The H3 ground vector is identical in all 10 frames:
+  `(-731363.086574, -5463857.085783, 3197359.344472) m` ECEF, or
+  `lat 30.281491407582 deg, lon -97.623993083531 deg, h 0.000000000 m` WGS84.
+  Its normalised ellipsoid residual is zero to double precision.
+* `H3` here denotes the 192-bit ground vector in the reference project, not a
+  third PDU header.  The capture's validated headers remain the two-level
+  H1/H2 model; no third PDU header is claimed.
+* The earlier Code 5 totals are unchanged: 10/10 H1 CRC, 10/10 H2 CRC,
+  38/38 zero-disagreement words, 38/38 converged, 0 changed bits, 10/10
+  directory CRCs.
+
+### Validation
+
+* `cargo test`: 107 library tests and 5 integration tests pass; the full
+  `capture250` test is ignored by default and passes when run explicitly.
+* `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass.
+* The end-to-end test asserts the frame-250 satellite height, the H3 ground
+  vector, its WGS84 coordinates, and the zero ellipsoid residual.
+
+### Limitations
+
+* The H3 **cell index and resolution** are not derived.  The 192-bit vector is
+  fully decoded; mapping it to an H3 grid identifier needs the grid definition,
+  which is not present in the capture.
+* No TLE or external catalogue is used, so there is no independent absolute
+  orbit check beyond the decoded state's internal consistency and the WGS84
+  geometry.
+* Some non-geometric field semantics remain unpublished, as in 0.0.5.
+
 ## [0.0.5] - 2026-11-27
 
 ### Purpose

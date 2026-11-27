@@ -32,6 +32,7 @@ Implemented and tested against the repository's validated tables:
 | Equalization | `receiver::equalize` | SSS channel, pilot phase/gain, PN15 removal |
 | Soft headers | `receiver::header` | soft Viterbi, prefix/descriptors, admission |
 | Capture pipeline | `receiver::capture` | IQ → frames → Code 5 → records → JSON/Markdown |
+| Geodesy | `geodesy` | WGS84 ECEF → geodetic, ellipsoid residual, radius |
 | CLI | `bin/starlink-unpack` | `validate`, `header`, `pn`, `map`, `code5`, `capture250`, `version` |
 
 ## What is deliberately not claimed
@@ -133,12 +134,19 @@ clean=38 converged=38 changed_bits=0 records=10
 All 38 Code 5 words have zero initial parity disagreements and min-sum changes
 zero bits; all 10 directory CRC24 checks pass. See [`250MSPS.md`](250MSPS.md).
 
+The same records give the satellite WGS84 ellipsoid height (445702.236 m to
+445702.550 m) and the 192-bit H3 ground vector
+`(-731363.086574, -5463857.085783, 3197359.344472) m`, which lies on the WGS84
+ellipsoid at `30.281491407582 deg, -97.623993083531 deg, 0.000000000 m`.  These
+are conversions of decoded Code 5 bytes using only WGS84 constants; no TLE or
+external catalogue is read.
+
 ## Version
 
-The package version is `0.0.5` (`Cargo.toml` and
+The package version is `0.0.6` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
-variant naming, and `0.0.5` added the 250 MS/s RF receiver and full-capture
-decode. Full records are in the repository-level
-[`CHANGELOG.md`](../CHANGELOG.md).
+variant naming, `0.0.5` added the 250 MS/s RF receiver and full-capture decode,
+and `0.0.6` added WGS84 satellite height and the H3 ground vector. Full records
+are in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).
