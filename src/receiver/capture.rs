@@ -1,0 +1,1088 @@
+//! End-to-end pipeline for the published 250 MS/s capture.
+//!
+//! The pipeline is deliberately one directional: acquisition, equalization,
+//! header decoding, Code 5 decoding, record parsing.  CRC and parity are used
+//! only as checks after a decision, never to select branches.
+
+use crate::code5::fec::{default_code, DecodeConfig, K, PARITY};
+use crate::code5::record::{descramble_hard_bits, Code5Record};
+use crate::complex::{Complex32, Complex64};
+use crate::conv;
+use crate::fft::Fft;
+use crate::pn::Pn15;
+use crate::receiver::acquisition::{refine_pss, repetition_candidates};
+use crate::receiver::equalize::{equalize_grid, pilot_ratios, pilot_residual, reference_gain};
+use crate::receiver::header::{decode_variable_pdu, Descriptor, HeaderKind, PduDecode};
+use crate::receiver::ofdm::capture_grid;
+use crate::receiver::{resample, COMPLETE_SLOT, FFT_SIZE, GRID_RATE_HZ, SOURCE_RATE_HZ};
+
+/// Options for one capture run.
+#[derive(Clone, Debug)]
+pub struct CaptureOptions {
+    /// Stop after this many repetition candidates.
+    pub max_candidates: Option<usize>,
+    /// Reject PSS matches below this normalised score.
+    pub pss_threshold: f64,
+    /// Print progress to standard error.
+    pub verbose: bool,
+    /// Skip the pilot-residual tracking loop and use the PSS estimate only.
+    pub no_tracking: bool,
+}
+
+impl Default for CaptureOptions {
+    fn default() -> Self {
+        Self {
+            max_candidates: None,
+            pss_threshold: 0.3,
+            verbose: false,
+            no_tracking: false,
+        }
+    }
+}
+
+/// One decoded header.
+#[derive(Clone, Debug)]
+pub struct HeaderReport {
+    pub words: Vec<u32>,
+    pub crc_ok: bool,
+    pub crc_checked: bool,
+    pub blocks: u8,
+    pub entry_count: u8,
+    pub role: u8,
+    pub packing_valid: bool,
+    pub descriptors: Vec<Descriptor>,
+    pub coded_hard_disagreements: Option<usize>,
+}
+
+/// One Code 5 word.
+#[derive(Clone, Debug)]
+pub struct Code5WordReport {
+    pub word: usize,
+    pub start_resource: usize,
+    pub initial_failed_checks: usize,
+    pub initial_parity_disagreements: usize,
+    pub changed_bits: usize,
+    pub converged: bool,
+    pub syndrome_weight: usize,
+    pub systematic_hex: String,
+}
+
+/// One candidate frame.
+#[derive(Clone, Debug)]
+pub struct FrameReport {
+    pub candidate_index: usize,
+    pub rough_epoch: i64,
+    pub repetition_score: f64,
+    pub pss_epoch: Option<f64>,
+    pub pss_score: Option<f64>,
+    pub cfo_hz: f64,
+    pub sampling_scale: f64,
+    pub complete_frame: bool,
+    pub last_observed_slot: u16,
+    pub reserved_pilot_evm: Option<f64>,
+    pub status: String,
+    pub h1: Option<HeaderReport>,
+    pub h2: Option<HeaderReport>,
+    pub code5: Vec<Code5WordReport>,
+    pub record: Option<Code5Record>,
+    pub record_error: Option<String>,
+}
+
+impl FrameReport {
+    fn new(index: usize, candidate: &crate::receiver::acquisition::Candidate) -> Self {
+        Self {
+            candidate_index: index,
+            rough_epoch: candidate.rough_epoch,
+            repetition_score: candidate.repetition_score,
+            pss_epoch: None,
+            pss_score: None,
+            cfo_hz: candidate.coarse_frequency_hz,
+            sampling_scale: 1.0,
+            complete_frame: false,
+            last_observed_slot: 0,
+            reserved_pilot_evm: None,
+            status: "not_processed".to_string(),
+            h1: None,
+            h2: None,
+            code5: Vec::new(),
+            record: None,
+            record_error: None,
+        }
+    }
+
+    /// Time of the PSS epoch in milliseconds.
+    pub fn epoch_ms(&self) -> Option<f64> {
+        self.pss_epoch.map(|epoch| epoch / GRID_RATE_HZ * 1.0e3)
+    }
+}
+
+/// Aggregate report for one capture.
+#[derive(Clone, Debug)]
+pub struct CaptureReport {
+    pub source_samples: usize,
+    pub resampled_samples: usize,
+    pub candidates: Vec<FrameReport>,
+    pub complete_frames: usize,
+    pub h1_crc_count: usize,
+    pub h2_crc_count: usize,
+    pub code5_words: usize,
+    pub code5_clean_words: usize,
+    pub code5_converged: usize,
+    pub code5_changed_bits: usize,
+    pub parsed_records: usize,
+}
+
+impl CaptureReport {
+    /// Run the pipeline on raw 250 MS/s complex samples.
+    pub fn run(source: &[Complex32], options: &CaptureOptions) -> Self {
+        let resampled = resample::resample(source);
+        if options.verbose {
+            eprintln!(
+                "resampled {} -> {} complex samples (48/25, {} taps)",
+                source.len(),
+                resampled.len(),
+                resample::TAPS
+            );
+        }
+        Self::run_resampled(source.len(), &resampled, options)
+    }
+
+    /// Run the pipeline on an already resampled 480 MS/s signal.
+    pub fn run_resampled(
+        source_samples: usize,
+        values: &[Complex32],
+        options: &CaptureOptions,
+    ) -> Self {
+        let candidates = repetition_candidates(values);
+        if options.verbose {
+            eprintln!("repetition candidates: {}", candidates.len());
+        }
+        let fft = Fft::new(FFT_SIZE);
+        let pn = Pn15::new();
+        let code = default_code();
+        let known_signs = known_prefix_signs();
+
+        let mut frames = Vec::new();
+        for (index, candidate) in candidates.iter().enumerate() {
+            if options.max_candidates.is_some_and(|max| index >= max) {
+                break;
+            }
+            let frame = process_candidate(
+                index,
+                candidate,
+                values,
+                &fft,
+                &pn,
+                code,
+                &known_signs,
+                options,
+            );
+            if options.verbose {
+                eprintln!(
+                    "candidate {index}: status={} epoch_ms={:?} h1={:?} h2={:?} words={}",
+                    frame.status,
+                    frame.epoch_ms(),
+                    frame.h1.as_ref().map(|header| header.words.clone()),
+                    frame.h2.as_ref().map(|header| header.words.clone()),
+                    frame.code5.len()
+                );
+            }
+            frames.push(frame);
+        }
+
+        let complete_frames = frames
+            .iter()
+            .filter(|frame| frame.complete_frame && frame.h1.as_ref().is_some_and(|h| h.crc_ok))
+            .count();
+        let h1_crc_count = frames
+            .iter()
+            .filter(|frame| frame.h1.as_ref().is_some_and(|h| h.crc_ok))
+            .count();
+        let h2_crc_count = frames
+            .iter()
+            .filter(|frame| frame.h2.as_ref().is_some_and(|h| h.crc_ok))
+            .count();
+        let code5_words = frames.iter().map(|frame| frame.code5.len()).sum();
+        let code5_clean_words = frames
+            .iter()
+            .flat_map(|frame| &frame.code5)
+            .filter(|word| word.initial_parity_disagreements == 0)
+            .count();
+        let code5_converged = frames
+            .iter()
+            .flat_map(|frame| &frame.code5)
+            .filter(|word| word.converged)
+            .count();
+        let code5_changed_bits = frames
+            .iter()
+            .flat_map(|frame| &frame.code5)
+            .map(|word| word.changed_bits)
+            .sum();
+        let parsed_records = frames.iter().filter(|frame| frame.record.is_some()).count();
+
+        Self {
+            source_samples,
+            resampled_samples: values.len(),
+            candidates: frames,
+            complete_frames,
+            h1_crc_count,
+            h2_crc_count,
+            code5_words,
+            code5_clean_words,
+            code5_converged,
+            code5_changed_bits,
+            parsed_records,
+        }
+    }
+
+    /// One-line summary used by the CLI.
+    pub fn summary(&self) -> String {
+        format!(
+            "candidates={} complete={} h1_crc={} h2_crc={} code5_words={} clean={} converged={} changed_bits={} records={}",
+            self.candidates.len(),
+            self.complete_frames,
+            self.h1_crc_count,
+            self.h2_crc_count,
+            self.code5_words,
+            self.code5_clean_words,
+            self.code5_converged,
+            self.code5_changed_bits,
+            self.parsed_records
+        )
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process_candidate(
+    index: usize,
+    candidate: &crate::receiver::acquisition::Candidate,
+    values: &[Complex32],
+    fft: &Fft,
+    pn: &Pn15,
+    code: &crate::code5::fec::Code5Code,
+    known_signs: &[f64],
+    options: &CaptureOptions,
+) -> FrameReport {
+    let mut report = FrameReport::new(index, candidate);
+
+    let pss = match refine_pss(
+        values,
+        candidate.rough_epoch as f64,
+        candidate.coarse_frequency_hz,
+    ) {
+        Ok(pss) => pss,
+        Err(error) => {
+            report.status = "pss_refinement_failed".to_string();
+            report.record_error = Some(error.to_string());
+            return report;
+        }
+    };
+    report.pss_epoch = Some(pss.epoch);
+    report.pss_score = Some(pss.score);
+    report.cfo_hz = pss.cfo_hz;
+    if pss.score < options.pss_threshold {
+        report.status = "pss_template_score_rejected".to_string();
+        return report;
+    }
+
+    let epoch = pss.epoch;
+    let mut scale = 1.0f64;
+    let mut frequency = pss.cfo_hz;
+    if !options.no_tracking {
+        for iteration in 0..2 {
+            let captured = match capture_grid(values, epoch, scale, frequency, fft) {
+                Ok(captured) => captured,
+                Err(error) => {
+                    report.status = "grid_capture_failed".to_string();
+                    report.record_error = Some(error.to_string());
+                    return report;
+                }
+            };
+            let ratios = match pilot_ratios(&captured) {
+                Ok(ratios) => ratios,
+                Err(error) => {
+                    report.status = "pilot_ratio_failed".to_string();
+                    report.record_error = Some(error.to_string());
+                    return report;
+                }
+            };
+            match pilot_residual(&ratios, captured.data_slots()) {
+                Ok(residual) => {
+                    if options.verbose {
+                        eprintln!(
+                        "  candidate {index} iteration {iteration}: cfo={:.3} Hz clock={:.3} ppm",
+                        residual.frequency_hz,
+                        residual.clock_fraction * 1.0e6
+                    );
+                    }
+                    frequency += residual.frequency_hz;
+                    scale *= 1.0 + residual.clock_fraction;
+                }
+                Err(error) => {
+                    // A short or truncated frame may not reach the 50..=289
+                    // training-slot window.  The reference receiver breaks the
+                    // tracking loop and keeps the PSS estimate for such a frame.
+                    if options.verbose {
+                        eprintln!(
+                            "  candidate {index} iteration {iteration}: tracking unavailable ({error})"
+                        );
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    // The reference receiver captures once more with the final clock and
+    // carrier corrections; the loop above only estimates them.
+    let grid = match capture_grid(values, epoch, scale, frequency, fft) {
+        Ok(captured) => captured,
+        Err(error) => {
+            report.status = "final_grid_capture_failed".to_string();
+            report.record_error = Some(error.to_string());
+            return report;
+        }
+    };
+    report.cfo_hz = frequency;
+    report.sampling_scale = scale;
+    report.last_observed_slot = grid.slots.last().copied().unwrap_or(0);
+    report.complete_frame = report.last_observed_slot == COMPLETE_SLOT;
+
+    let equalized = match equalize_grid(&grid) {
+        Ok(equalized) => equalized,
+        Err(error) => {
+            report.status = "equalization_failed".to_string();
+            report.record_error = Some(error.to_string());
+            return report;
+        }
+    };
+    report.reserved_pilot_evm = Some(equalized.reserved_pilot_evm);
+
+    let flat = &equalized.non_pilot;
+    if flat.len() < 48 {
+        report.status = "insufficient_resources_for_prefix".to_string();
+        return report;
+    }
+    let gain = match reference_gain(&flat[..48], known_signs) {
+        Ok(gain) => gain,
+        Err(error) => {
+            report.status = "prefix_gain_failed".to_string();
+            report.record_error = Some(error.to_string());
+            return report;
+        }
+    };
+    let normalized: Vec<Complex64> = flat.iter().map(|&value| value / gain).collect();
+
+    let first = match decode_variable_pdu(&normalized, HeaderKind::First) {
+        Ok(first) => first,
+        Err(error) => {
+            report.status = "h1_decode_failed".to_string();
+            report.record_error = Some(error.to_string());
+            return report;
+        }
+    };
+    report.h1 = Some(header_report(&first));
+    if first.crc_ok != Some(true) {
+        report.status = "h1_not_validated".to_string();
+        return report;
+    }
+
+    let Some(entry) = first.layout20.entries.first().copied() else {
+        report.status = "h1_without_descriptor".to_string();
+        return report;
+    };
+    if entry.mcs != 5 || entry.quantity < 1 {
+        report.status = "unsupported_first_allocation".to_string();
+        return report;
+    }
+
+    let count = usize::from(entry.quantity);
+    let second_start = 228 + 2048 * count;
+    if second_start + 114 <= normalized.len() {
+        match decode_variable_pdu(&normalized[second_start..], HeaderKind::Second) {
+            Ok(second) => report.h2 = Some(header_report(&second)),
+            Err(error) => report.record_error = Some(error.to_string()),
+        }
+    }
+
+    let mut system_data = Vec::with_capacity(count * 128);
+    for word in 0..count {
+        let start = 228 + word * 2048;
+        let stop = start + 2048;
+        if stop > normalized.len() {
+            break;
+        }
+        let observed = &normalized[start..stop];
+        let hard: Vec<u8> = observed
+            .iter()
+            .map(|value| u8::from(value.re < 0.0))
+            .collect();
+        let initial_failed_checks = code.syndrome_weight(&hard).unwrap_or(usize::MAX);
+        let encoded = code.encode_systematic(&hard[..K]).ok();
+        let initial_parity_disagreements = encoded
+            .as_ref()
+            .map(|codeword| {
+                (0..PARITY)
+                    .filter(|&index| hard[K + index] != codeword[K + index])
+                    .count()
+            })
+            .unwrap_or(usize::MAX);
+
+        let llr: Vec<f32> = observed
+            .iter()
+            .map(|value| value.re as f32 * 200.0)
+            .collect();
+        let (decoded_bits, converged, syndrome_weight) =
+            match code.decode_llr(&llr, DecodeConfig::default()) {
+                Ok(result) => (result.bits, result.converged, result.syndrome_weight),
+                Err(_) => (hard.clone(), false, initial_failed_checks),
+            };
+        let changed_bits = decoded_bits
+            .iter()
+            .zip(&hard)
+            .filter(|(left, right)| left != right)
+            .count();
+        let systematic = descramble_hard_bits(&decoded_bits[..K], pn).unwrap_or([0u8; 128]);
+        system_data.extend_from_slice(&systematic);
+        report.code5.push(Code5WordReport {
+            word,
+            start_resource: start,
+            initial_failed_checks,
+            initial_parity_disagreements,
+            changed_bits,
+            converged,
+            syndrome_weight,
+            systematic_hex: crate::bits::format_hex_bytes(&systematic),
+        });
+    }
+
+    if !report.code5.is_empty() {
+        match Code5Record::from_system_bytes(&system_data, report.code5.len()) {
+            Ok(record) => report.record = Some(record),
+            Err(error) => report.record_error = Some(error.to_string()),
+        }
+    }
+    report.status = "h1_and_first_body_processed".to_string();
+    report
+}
+
+fn header_report(decode: &PduDecode) -> HeaderReport {
+    HeaderReport {
+        words: decode.words.clone(),
+        crc_ok: decode.crc_ok == Some(true),
+        crc_checked: decode.crc_ok.is_some(),
+        blocks: decode.fields.blocks,
+        entry_count: decode.fields.entry_count,
+        role: decode.fields.second_header_role,
+        packing_valid: decode.layout20.packing_valid,
+        descriptors: decode.layout20.entries.clone(),
+        coded_hard_disagreements: decode.coded_hard_disagreements,
+    }
+}
+
+fn known_prefix_signs() -> Vec<f64> {
+    let mut bits = vec![0u8; 32];
+    let prefix = 0x3048u32;
+    for (index, slot) in bits.iter_mut().take(16).enumerate() {
+        *slot = ((prefix >> (15 - index)) & 1) as u8;
+    }
+    match conv::encode_block(&bits) {
+        Ok(coded) => coded[..48]
+            .iter()
+            .map(|&bit| 1.0 - 2.0 * f64::from(bit))
+            .collect(),
+        Err(_) => vec![1.0; 48],
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Reporting
+// ---------------------------------------------------------------------------
+
+impl CaptureReport {
+    /// A self-contained JSON document for the 250 MS/s run.
+    pub fn to_json(&self) -> String {
+        let mut output = String::new();
+        output.push_str("{\n");
+        output.push_str("  \"capture\": \"Starlink_Downlink_IQ_250MSps.bin\",\n");
+        output.push_str(&format!(
+            "  \"source_rate_hz\": {},\n  \"grid_rate_hz\": {},\n",
+            SOURCE_RATE_HZ as u64, GRID_RATE_HZ as u64
+        ));
+        output.push_str(&format!(
+            "  \"source_samples\": {},\n  \"resampled_samples\": {},\n",
+            self.source_samples, self.resampled_samples
+        ));
+        output.push_str(&format!(
+            "  \"resampling\": {{\"up\": {}, \"down\": {}, \"taps\": {}}},\n",
+            resample::UP,
+            resample::DOWN,
+            resample::TAPS
+        ));
+        output.push_str(&format!(
+            "  \"summary\": {{\"candidates\": {}, \"complete_frames\": {}, \"h1_crc\": {}, \"h2_crc\": {}, \"code5_words\": {}, \"code5_clean_words\": {}, \"code5_converged\": {}, \"code5_changed_bits\": {}, \"parsed_records\": {}}},\n",
+            self.candidates.len(),
+            self.complete_frames,
+            self.h1_crc_count,
+            self.h2_crc_count,
+            self.code5_words,
+            self.code5_clean_words,
+            self.code5_converged,
+            self.code5_changed_bits,
+            self.parsed_records
+        ));
+        output.push_str("  \"frames\": [\n");
+        for (frame_index, frame) in self.candidates.iter().enumerate() {
+            if frame_index > 0 {
+                output.push_str(",\n");
+            }
+            write_frame_json(&mut output, frame);
+        }
+        output.push_str("\n  ]\n}\n");
+        output
+    }
+
+    /// A human-readable report, deliberately restricted to the 250 MS/s run.
+    pub fn to_markdown(&self) -> String {
+        use std::fmt::Write;
+        let mut output = String::new();
+        let _ = writeln!(output, "# 250 MS/s 原始采样解码报告");
+        let _ = writeln!(output);
+        let _ = writeln!(
+            output,
+            "本报告只使用 `data/Starlink_Downlink_IQ_250MSps.bin`（250 MS/s，12,500,000 复样本，50 ms）。所有结论都不与旧 480 MS/s 录波合并。"
+        );
+        let _ = writeln!(output);
+        let _ = writeln!(output, "## 处理链");
+        let _ = writeln!(output);
+        let _ = writeln!(
+            output,
+            "1. 48/25 多相重采样到 480 MS/s（{} 抽头 Kaiser 低通）。",
+            resample::TAPS
+        );
+        let _ = writeln!(output, "2. 256 样本延迟重复检测，1536 样本归一化相关。");
+        let _ = writeln!(output, "3. PSS 模板细化，5 个频偏别名。");
+        let _ = writeln!(output, "4. SSS/导频信道估计与均衡，去除 PN15。");
+        let _ = writeln!(output, "5. 两级 PDU 软 Viterbi + CRC-8 校验。");
+        let _ = writeln!(output, "6. Code 5 QC-LDPC 归一化 min-sum，解扰后解析记录。");
+        let _ = writeln!(output);
+        let _ = writeln!(output, "## 汇总");
+        let _ = writeln!(output);
+        let _ = writeln!(output, "| 项目 | 数量 |");
+        let _ = writeln!(output, "|---|---:|");
+        let _ = writeln!(output, "| 重复候选 | {} |", self.candidates.len());
+        let _ = writeln!(
+            output,
+            "| 完整帧（H1 CRC 通过） | {} |",
+            self.complete_frames
+        );
+        let _ = writeln!(output, "| H1 CRC 通过 | {} |", self.h1_crc_count);
+        let _ = writeln!(output, "| H2 CRC 通过 | {} |", self.h2_crc_count);
+        let _ = writeln!(output, "| Code 5 码字 | {} |", self.code5_words);
+        let _ = writeln!(
+            output,
+            "| Code 5 硬判奇偶零差异 | {} |",
+            self.code5_clean_words
+        );
+        let _ = writeln!(output, "| Code 5 min-sum 收敛 | {} |", self.code5_converged);
+        let _ = writeln!(output, "| Code 5 改动位 | {} |", self.code5_changed_bits);
+        let _ = writeln!(output, "| 成功解析的记录 | {} |", self.parsed_records);
+        let _ = writeln!(output);
+        let _ = writeln!(output, "## 逐帧");
+        let _ = writeln!(output);
+        let _ = writeln!(
+            output,
+            "| 候选 | 状态 | 完整 | 末时隙 | PSS 得分 | 频偏 Hz | 采样 ppm | 导频 EVM | H1 | H2 | Code5 |"
+        );
+        let _ = writeln!(
+            output,
+            "|---:|---|---|---:|---:|---:|---:|---:|---|---|---:|"
+        );
+        for frame in &self.candidates {
+            let h1 = frame
+                .h1
+                .as_ref()
+                .map(|header| {
+                    format!(
+                        "{} ({})",
+                        format_words(&header.words),
+                        if header.crc_ok { "CRC ok" } else { "CRC fail" }
+                    )
+                })
+                .unwrap_or_else(|| "-".to_string());
+            let h2 = frame
+                .h2
+                .as_ref()
+                .map(|header| {
+                    format!(
+                        "{} ({})",
+                        format_words(&header.words),
+                        if header.crc_ok { "CRC ok" } else { "CRC fail" }
+                    )
+                })
+                .unwrap_or_else(|| "-".to_string());
+            let _ = writeln!(
+                output,
+                "| {} | {} | {} | {} | {} | {:.1} | {:.3} | {} | {} | {} | {} |",
+                frame.candidate_index,
+                frame.status,
+                if frame.complete_frame { "是" } else { "否" },
+                frame.last_observed_slot,
+                frame
+                    .pss_score
+                    .map(|score| format!("{score:.3}"))
+                    .unwrap_or_else(|| "-".to_string()),
+                frame.cfo_hz,
+                (frame.sampling_scale - 1.0) * 1.0e6,
+                frame
+                    .reserved_pilot_evm
+                    .map(|evm| format!("{evm:.3}"))
+                    .unwrap_or_else(|| "-".to_string()),
+                h1,
+                h2,
+                frame.code5.len()
+            );
+        }
+        let _ = writeln!(output);
+        let _ = writeln!(output, "## 记录字段");
+        for frame in &self.candidates {
+            let Some(record) = &frame.record else {
+                if let Some(error) = &frame.record_error {
+                    let _ = writeln!(
+                        output,
+                        "- 候选 {}：未解析记录（{}）。",
+                        frame.candidate_index, error
+                    );
+                }
+                continue;
+            };
+            let _ = writeln!(output);
+            let _ = writeln!(
+                output,
+                "### 候选 {}（H1 词 {}）",
+                frame.candidate_index,
+                frame
+                    .h1
+                    .as_ref()
+                    .map(|header| format_words(&header.words))
+                    .unwrap_or_else(|| "-".to_string())
+            );
+            let _ = writeln!(output);
+            let _ = writeln!(
+                output,
+                "- 目录：L={}，记录长度 {:?}，记录起点 {:?}，填充 {} 字节，总长 {} 字节，CRC24 {}。",
+                record.directory.length,
+                record.directory.record_lengths,
+                record.directory.record_starts,
+                record.directory.padding_bytes,
+                record.directory.total_bytes,
+                if record.crc_ok { "通过" } else { "失败" }
+            );
+            let _ = writeln!(
+                output,
+                "- 容量检查：{}；填充全零：{:?}；首结构：prefix={}，anchor={}，reverse_tag={}，next_record={}。",
+                record.capacity,
+                record.padding_zero,
+                record.first.prefix,
+                record.first.anchor,
+                record.first.reverse_tag_variant,
+                record.first.next_record_match
+            );
+            if !record.first.rows.is_empty() {
+                let rows: Vec<String> = record
+                    .first
+                    .rows
+                    .iter()
+                    .map(|row| {
+                        format!(
+                            "{:02x}{:02x}:{:04x}@{}",
+                            row.tag[0], row.tag[1], row.id, row.ordinal
+                        )
+                    })
+                    .collect();
+                let _ = writeln!(output, "- 首记录行：{}。", rows.join(" "));
+            }
+            let _ = writeln!(
+                output,
+                "- ECEF 位置：({:.3}, {:.3}, {:.3}) m；速度：({:.3}, {:.3}, {:.3}) m/s。",
+                record.orbital_state.position[0],
+                record.orbital_state.position[1],
+                record.orbital_state.position[2],
+                record.orbital_state.velocity[0],
+                record.orbital_state.velocity[1],
+                record.orbital_state.velocity[2]
+            );
+            let _ = writeln!(
+                output,
+                "- GPS：{} s + {} ns（valid={}）。",
+                record.gps.seconds,
+                record.gps.nanoseconds,
+                record.gps.is_valid()
+            );
+            let _ = writeln!(
+                output,
+                "- 计数器：{}（14 位 {}）；fleet：{}。",
+                record.counter, record.counter_14bit, record.fleet_number
+            );
+            if let Some(entries) = &record.second {
+                let rows: Vec<String> = entries
+                    .iter()
+                    .map(|entry| crate::bits::format_hex_bytes(entry))
+                    .collect();
+                let _ = writeln!(
+                    output,
+                    "- 第二条记录：{} 项 [{}]。",
+                    entries.len(),
+                    rows.join(", ")
+                );
+            }
+            if !record.later.is_empty() {
+                let rows: Vec<String> = record
+                    .later
+                    .iter()
+                    .map(|entry| match entry {
+                        crate::code5::record::LaterRecord::Type01 { counter } => {
+                            format!("type01 counter={counter}")
+                        }
+                        crate::code5::record::LaterRecord::Type03 { counter } => {
+                            format!("type03 counter={counter}")
+                        }
+                        crate::code5::record::LaterRecord::Type02 { field } => {
+                            format!("type02 field=0x{field:08X}")
+                        }
+                        crate::code5::record::LaterRecord::Other { tag } => {
+                            format!("type{tag:02x}")
+                        }
+                    })
+                    .collect();
+                let _ = writeln!(output, "- 后续记录：{}。", rows.join("; "));
+            }
+            if let Some(timing) = record.timing {
+                let _ = writeln!(
+                    output,
+                    "- 计时字：raw=0x{:04X}，countdown={}，groups={}，other=0x{:04X}。",
+                    timing.raw, timing.countdown, timing.groups, timing.other_bits
+                );
+            }
+            let _ = writeln!(
+                output,
+                "- selector65={:?}，optional_ids={:?}，bit963={:?}，tail_slots={}，zero_tail={:?}。",
+                record.selector_65,
+                record.optional_ids,
+                record.record_bit_963,
+                record
+                    .tail_slots
+                    .map(|slots| crate::bits::format_hex_bytes(&slots))
+                    .unwrap_or_else(|| "none".to_string()),
+                record.zero_tail
+            );
+        }
+        let _ = writeln!(output);
+        let _ = writeln!(output, "## 这份 250 MS/s 数据能给出什么、不能给出什么");
+        let _ = writeln!(output);
+        let _ = writeln!(
+            output,
+            "- 能给出：本录波中实际出现的 Code 5 码字的全部 2048 位、目录 CRC24、记录长度与起点、ECEF 位置/速度、GPS 秒与纳秒、计数器、fleet、第二条记录、后续记录类型、计时字、selector、尾部时隙和零填充。"
+        );
+        let _ = writeln!(
+            output,
+            "- 不能给出：录波中不存在的帧或可选段落；50 ms 之外的内容；未在协议中公开的字段语义；真实信道误码率；以及旧 480 MS/s 录波或 Qin 长档案中的内容。所有这些都不会被本报告推断或补造。"
+        );
+        output
+    }
+}
+
+fn write_frame_json(output: &mut String, frame: &FrameReport) {
+    use std::fmt::Write;
+    let _ = writeln!(output, "    {{");
+    let _ = writeln!(output, "      \"candidate\": {},", frame.candidate_index);
+    let _ = writeln!(output, "      \"status\": {},", json_string(&frame.status));
+    let _ = writeln!(
+        output,
+        "      \"complete_frame\": {},",
+        frame.complete_frame
+    );
+    let _ = writeln!(
+        output,
+        "      \"last_observed_slot\": {},",
+        frame.last_observed_slot
+    );
+    let _ = writeln!(output, "      \"rough_epoch\": {},", frame.rough_epoch);
+    let _ = writeln!(
+        output,
+        "      \"repetition_score\": {},",
+        json_number(frame.repetition_score)
+    );
+    let _ = writeln!(
+        output,
+        "      \"pss_epoch_ms\": {},",
+        match frame.pss_epoch {
+            Some(epoch) => json_number(epoch / GRID_RATE_HZ * 1.0e3),
+            None => "null".to_string(),
+        }
+    );
+    let _ = writeln!(
+        output,
+        "      \"pss_score\": {},",
+        match frame.pss_score {
+            Some(score) => json_number(score),
+            None => "null".to_string(),
+        }
+    );
+    let _ = writeln!(output, "      \"cfo_hz\": {},", json_number(frame.cfo_hz));
+    let _ = writeln!(
+        output,
+        "      \"sampling_ppm\": {},",
+        json_number((frame.sampling_scale - 1.0) * 1.0e6)
+    );
+    let _ = writeln!(
+        output,
+        "      \"reserved_pilot_evm\": {},",
+        match frame.reserved_pilot_evm {
+            Some(evm) => json_number(evm),
+            None => "null".to_string(),
+        }
+    );
+    let _ = writeln!(output, "      \"h1\": {},", header_json(frame.h1.as_ref()));
+    let _ = writeln!(output, "      \"h2\": {},", header_json(frame.h2.as_ref()));
+    let _ = writeln!(output, "      \"code5\": [");
+    for (index, word) in frame.code5.iter().enumerate() {
+        if index > 0 {
+            output.push_str(",\n");
+        }
+        let _ = write!(
+            output,
+            "        {{\"word\": {}, \"start_resource\": {}, \"initial_failed_checks\": {}, \"initial_parity_disagreements\": {}, \"changed_bits\": {}, \"converged\": {}, \"syndrome_weight\": {}, \"systematic_hex\": {}}}",
+            word.word,
+            word.start_resource,
+            word.initial_failed_checks,
+            word.initial_parity_disagreements,
+            word.changed_bits,
+            word.converged,
+            word.syndrome_weight,
+            json_string(&word.systematic_hex)
+        );
+    }
+    let _ = writeln!(output, "      ],");
+    let _ = writeln!(
+        output,
+        "      \"record_error\": {},",
+        match &frame.record_error {
+            Some(error) => json_string(error),
+            None => "null".to_string(),
+        }
+    );
+    let _ = writeln!(
+        output,
+        "      \"record\": {}",
+        record_json(frame.record.as_ref())
+    );
+    let _ = writeln!(output, "    }}");
+}
+
+fn header_json(header: Option<&HeaderReport>) -> String {
+    match header {
+        None => "null".to_string(),
+        Some(header) => {
+            let words: Vec<String> = header
+                .words
+                .iter()
+                .map(|word| format!("\"0x{word:08X}\""))
+                .collect();
+            let descriptors: Vec<String> = header
+                .descriptors
+                .iter()
+                .map(|descriptor| {
+                    format!(
+                        "{{\"mcs\": {}, \"quantity\": {}}}",
+                        descriptor.mcs, descriptor.quantity
+                    )
+                })
+                .collect();
+            format!(
+                "{{\"words\": [{}], \"crc_ok\": {}, \"crc_checked\": {}, \"blocks\": {}, \"entry_count\": {}, \"role\": {}, \"packing_valid\": {}, \"descriptors\": [{}], \"coded_hard_disagreements\": {}}}",
+                words.join(", "),
+                header.crc_ok,
+                header.crc_checked,
+                header.blocks,
+                header.entry_count,
+                header.role,
+                header.packing_valid,
+                descriptors.join(", "),
+                match header.coded_hard_disagreements {
+                    Some(value) => value.to_string(),
+                    None => "null".to_string(),
+                }
+            )
+        }
+    }
+}
+
+fn record_json(record: Option<&Code5Record>) -> String {
+    match record {
+        None => "null".to_string(),
+        Some(record) => {
+            let lengths: Vec<String> = record
+                .directory
+                .record_lengths
+                .iter()
+                .map(usize::to_string)
+                .collect();
+            let starts: Vec<String> = record
+                .directory
+                .record_starts
+                .iter()
+                .map(usize::to_string)
+                .collect();
+            let rows: Vec<String> = record
+                .first
+                .rows
+                .iter()
+                .map(|row| {
+                    format!(
+                        "{{\"tag\": \"{:02x}{:02x}\", \"id\": {}, \"ordinal\": {}}}",
+                        row.tag[0], row.tag[1], row.id, row.ordinal
+                    )
+                })
+                .collect();
+            let second: Vec<String> = record
+                .second
+                .as_ref()
+                .map(|entries| {
+                    entries
+                        .iter()
+                        .map(|entry| json_string(&crate::bits::format_hex_bytes(entry)))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let later: Vec<String> = record
+                .later
+                .iter()
+                .map(|entry| match entry {
+                    crate::code5::record::LaterRecord::Type01 { counter } => {
+                        format!("{{\"type\": 1, \"counter\": {counter}}}")
+                    }
+                    crate::code5::record::LaterRecord::Type03 { counter } => {
+                        format!("{{\"type\": 3, \"counter\": {counter}}}")
+                    }
+                    crate::code5::record::LaterRecord::Type02 { field } => {
+                        format!("{{\"type\": 2, \"field\": {field}}}")
+                    }
+                    crate::code5::record::LaterRecord::Other { tag } => {
+                        format!("{{\"type\": {tag}}}")
+                    }
+                })
+                .collect();
+            format!(
+                "{{\"directory\": {{\"length\": {}, \"record_lengths\": [{}], \"record_starts\": [{}], \"padding_bytes\": {}, \"total_bytes\": {}, \"crc_ok\": {}}}, \"span\": {}, \"capacity\": {}, \"padding_zero\": {}, \"first\": {{\"prefix\": {}, \"anchor\": {}, \"reverse_tag\": {}, \"next_record\": {}, \"rows\": [{}]}}, \"position\": [{}, {}, {}], \"velocity\": [{}, {}, {}], \"gps\": {{\"seconds\": {}, \"nanoseconds\": {}, \"valid\": {}}}, \"counter\": {}, \"counter_14bit\": {}, \"fleet\": {}, \"second\": [{}], \"later\": [{}], \"timing\": {}, \"selector65\": {}, \"optional_ids\": [{}], \"bit963\": {}, \"tail_slots\": {}, \"zero_tail\": {}}}",
+                record.directory.length,
+                lengths.join(", "),
+                starts.join(", "),
+                record.directory.padding_bytes,
+                record.directory.total_bytes,
+                record.crc_ok,
+                record.span,
+                record.capacity,
+                match record.padding_zero {
+                    Some(value) => value.to_string(),
+                    None => "null".to_string(),
+                },
+                record.first.prefix,
+                record.first.anchor,
+                record.first.reverse_tag_variant,
+                record.first.next_record_match,
+                rows.join(", "),
+                json_number(record.orbital_state.position[0]),
+                json_number(record.orbital_state.position[1]),
+                json_number(record.orbital_state.position[2]),
+                json_number(record.orbital_state.velocity[0] as f64),
+                json_number(record.orbital_state.velocity[1] as f64),
+                json_number(record.orbital_state.velocity[2] as f64),
+                record.gps.seconds,
+                record.gps.nanoseconds,
+                record.gps.is_valid(),
+                record.counter,
+                record.counter_14bit,
+                record.fleet_number,
+                second.join(", "),
+                later.join(", "),
+                match record.timing {
+                    Some(timing) => format!(
+                        "{{\"raw\": {}, \"countdown\": {}, \"groups\": {}, \"other_bits\": {}}}",
+                        timing.raw, timing.countdown, timing.groups, timing.other_bits
+                    ),
+                    None => "null".to_string(),
+                },
+                match record.selector_65 {
+                    Some(value) => value.to_string(),
+                    None => "null".to_string(),
+                },
+                record
+                    .optional_ids
+                    .iter()
+                    .map(u16::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                match record.record_bit_963 {
+                    Some(value) => value.to_string(),
+                    None => "null".to_string(),
+                },
+                match record.tail_slots {
+                    Some(slots) => json_string(&crate::bits::format_hex_bytes(&slots)),
+                    None => "null".to_string(),
+                },
+                match record.zero_tail {
+                    Some(value) => value.to_string(),
+                    None => "null".to_string(),
+                }
+            )
+        }
+    }
+}
+
+fn format_words(words: &[u32]) -> String {
+    words
+        .iter()
+        .map(|word| format!("0x{word:08X}"))
+        .collect::<Vec<_>>()
+        .join(";")
+}
+
+fn json_string(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len() + 2);
+    escaped.push('"');
+    for character in value.chars() {
+        match character {
+            '"' => escaped.push_str("\\\""),
+            '\\' => escaped.push_str("\\\\"),
+            '\n' => escaped.push_str("\\n"),
+            '\r' => escaped.push_str("\\r"),
+            '\t' => escaped.push_str("\\t"),
+            character if character.is_control() => {
+                escaped.push_str(&format!("\\u{:04x}", character as u32));
+            }
+            character => escaped.push(character),
+        }
+    }
+    escaped.push('"');
+    escaped
+}
+
+fn json_number(value: f64) -> String {
+    if value.is_finite() {
+        format!("{value:.6}")
+    } else {
+        "null".to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn known_prefix_signs_are_the_first_48_coded_bits() {
+        let signs = known_prefix_signs();
+        assert_eq!(signs.len(), 48);
+        assert!(signs.iter().all(|value| value.abs() == 1.0));
+    }
+}

@@ -12,7 +12,9 @@ use starlink_downlink::complex::Complex32;
 use starlink_downlink::dataset::Dataset;
 use starlink_downlink::grid::{self, Resource};
 use starlink_downlink::header::PduHeader;
+use starlink_downlink::iq;
 use starlink_downlink::pn::Pn15;
+use starlink_downlink::receiver::capture::{CaptureOptions, CaptureReport};
 use starlink_downlink::{validation, Error, Result};
 
 fn main() -> ExitCode {
@@ -47,6 +49,7 @@ fn dispatch(args: &[String]) -> Result<()> {
         "pn" => command_pn(rest),
         "map" => command_map(rest),
         "code5" => command_code5(rest),
+        "capture250" => command_capture250(rest),
         other => Err(Error::InvalidArgument {
             message: format!("unknown command {other:?}; run `starlink-unpack help`"),
         }),
@@ -70,9 +73,11 @@ fn print_usage() {
          \x20 starlink-unpack code5 record --hex CODEWORD_HEX|--systematic-hex SYSTEM_HEX\n\
          \x20 starlink-unpack code5 descramble --hex CODEWORD_HEX\n\
          \x20 starlink-unpack code5 crc --hex DIRECTORY_PREFIX_HEX\n\
+         \x20 starlink-unpack capture250 [--iq FILE] [--json FILE] [--report FILE] [--max-candidates N] [--pss-threshold F] [--quiet]\n\
          \x20 starlink-unpack version\n\
          \n\
          DATA_DIR defaults to `data`.\n\
+         `capture250` uses only the 250 MS/s IQ file and writes a JSON/Markdown report.\n\
          Code 5 uses 1024-bit system blocks (128 bytes, 256 hex chars).\n\
          `code5 record` accepts N complete 2048-bit codewords (512 hex each).",
         starlink_downlink::VERSION
@@ -579,6 +584,55 @@ fn parse_f32(text: &str, name: &str) -> Result<f32> {
     text.parse().map_err(|_| Error::InvalidArgument {
         message: format!("{name} expects a number, got {text:?}"),
     })
+}
+
+fn parse_f64(text: &str, name: &str) -> Result<f64> {
+    text.parse().map_err(|_| Error::InvalidArgument {
+        message: format!("{name} expects a number, got {text:?}"),
+    })
+}
+
+fn command_capture250(args: &[String]) -> Result<()> {
+    let path = optional(args, "--iq").unwrap_or("data/Starlink_Downlink_IQ_250MSps.bin");
+    let samples = iq::read_file(path)?;
+    if samples.len() != iq::COMPLEX_SAMPLES {
+        return Err(Error::SampleCountMismatch {
+            expected: iq::COMPLEX_SAMPLES,
+            actual: samples.len(),
+        });
+    }
+    println!(
+        "source: {path} ({} complex samples, 250 MS/s, 50 ms)",
+        samples.len()
+    );
+
+    let mut options = CaptureOptions::default();
+    if let Some(value) = optional(args, "--max-candidates") {
+        options.max_candidates = Some(parse_usize(value, "--max-candidates")?);
+    }
+    if let Some(value) = optional(args, "--pss-threshold") {
+        options.pss_threshold = parse_f64(value, "--pss-threshold")?;
+    }
+    options.verbose = !args.iter().any(|argument| argument == "--quiet");
+    options.no_tracking = args.iter().any(|argument| argument == "--no-tracking");
+
+    let report = CaptureReport::run(&samples, &options);
+    println!("{}", report.summary());
+
+    let json_path = optional(args, "--json");
+    let report_path = optional(args, "--report");
+    if let Some(path) = json_path {
+        fs::write(path, report.to_json())?;
+        println!("json: {path}");
+    }
+    if let Some(path) = report_path {
+        fs::write(path, report.to_markdown())?;
+        println!("report: {path}");
+    }
+    if json_path.is_none() && report_path.is_none() {
+        print!("{}", report.to_markdown());
+    }
+    Ok(())
 }
 
 fn region_label(kind: &RegionKind) -> String {

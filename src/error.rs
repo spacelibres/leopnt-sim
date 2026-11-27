@@ -55,6 +55,8 @@ pub enum Error {
     Code5Input { reason: String },
     /// The frozen Code 5 matrix does not have the documented structure.
     Code5Structure { reason: String },
+    /// The IQ receiver could not complete an acquisition or demodulation step.
+    Receiver { reason: String },
 }
 
 impl fmt::Display for Error {
@@ -116,6 +118,7 @@ impl fmt::Display for Error {
             Self::Code5Structure { reason } => {
                 write!(f, "invalid Code 5 structure: {reason}")
             }
+            Self::Receiver { reason } => write!(f, "receiver: {reason}"),
         }
     }
 }
