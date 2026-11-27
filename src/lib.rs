@@ -12,6 +12,7 @@ pub mod conv;
 pub mod crc;
 pub mod error;
 pub mod grid;
+pub mod header;
 pub mod iq;
 pub mod pn;
 
