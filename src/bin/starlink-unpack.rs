@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use starlink_downlink::allocation::{build_working_map, MapInputs, RegionKind};
 use starlink_downlink::bits;
-use starlink_downlink::code5::{fec, fields, ByteOrder, DecodeConfig};
+use starlink_downlink::code5::{fec, fields, record, ByteOrder, DecodeConfig};
 use starlink_downlink::complex::Complex32;
 use starlink_downlink::dataset::Dataset;
 use starlink_downlink::grid::{self, Resource};
@@ -66,12 +66,15 @@ fn print_usage() {
          \x20 starlink-unpack code5 encode --hex SYSTEM_HEX\n\
          \x20 starlink-unpack code5 syndrome --hex CODEWORD_HEX\n\
          \x20 starlink-unpack code5 decode --bits 0101...|--llr FILE\n\
-         \x20 starlink-unpack code5 fields --hex SYSTEM_HEX [--order big|little]\n\
-         \x20 starlink-unpack code5 crc --hex BYTES_HEX [--init 0x...]\n\
+         \x20 starlink-unpack code5 fields --hex RECORD_PAYLOAD_HEX [--order big|little]\n\
+         \x20 starlink-unpack code5 record --hex CODEWORD_HEX|--systematic-hex SYSTEM_HEX\n\
+         \x20 starlink-unpack code5 descramble --hex CODEWORD_HEX\n\
+         \x20 starlink-unpack code5 crc --hex DIRECTORY_PREFIX_HEX\n\
          \x20 starlink-unpack version\n\
          \n\
          DATA_DIR defaults to `data`.\n\
-         Code 5 uses 1024-bit system blocks (128 bytes, 256 hex chars).",
+         Code 5 uses 1024-bit system blocks (128 bytes, 256 hex chars).\n\
+         `code5 record` accepts N complete 2048-bit codewords (512 hex each).",
         starlink_downlink::VERSION
     );
 }
@@ -223,6 +226,8 @@ fn command_code5(args: &[String]) -> Result<()> {
         "syndrome" => code5_syndrome(rest),
         "decode" => code5_decode(rest),
         "fields" => code5_fields(rest),
+        "record" => code5_record(rest),
+        "descramble" => code5_descramble(rest),
         "crc" => code5_crc(rest),
         other => Err(Error::InvalidArgument {
             message: format!("unknown code5 subcommand {other:?}"),
@@ -363,16 +368,162 @@ fn code5_fields(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+fn code5_record(args: &[String]) -> Result<()> {
+    let parsed = if let Some(text) = optional(args, "--systematic-hex") {
+        let data = bits::parse_hex_bytes(text)?;
+        if data.is_empty() || data.len() % record::WORD_BYTES != 0 {
+            return Err(Error::InvalidArgument {
+                message: format!(
+                    "--systematic-hex expects a multiple of {} bytes",
+                    record::WORD_BYTES
+                ),
+            });
+        }
+        record::Code5Record::from_system_bytes(&data, data.len() / record::WORD_BYTES)?
+    } else if let Some(text) = optional(args, "--hex") {
+        let data = bits::parse_hex_bytes(text)?;
+        let codeword_bytes = fec::N / 8;
+        if data.is_empty() || data.len() % codeword_bytes != 0 {
+            return Err(Error::InvalidArgument {
+                message: format!(
+                    "--hex expects complete {}-byte Code 5 codewords",
+                    codeword_bytes
+                ),
+            });
+        }
+        let codewords: Vec<Vec<u8>> = data
+            .chunks_exact(codeword_bytes)
+            .map(bits::bytes_to_bits_msb)
+            .collect();
+        record::Code5Record::from_codewords(&codewords)?
+    } else {
+        return Err(Error::InvalidArgument {
+            message: "code5 record needs --hex or --systematic-hex".to_string(),
+        });
+    };
+    print_record(&parsed);
+    Ok(())
+}
+
+fn print_record(parsed: &record::Code5Record) {
+    println!(
+        "directory: L={} records={:?} starts={:?} padding={} total={} crc={}",
+        parsed.directory.length,
+        parsed.directory.record_lengths,
+        parsed.directory.record_starts,
+        parsed.directory.padding_bytes,
+        parsed.directory.total_bytes,
+        if parsed.crc_ok { "pass" } else { "FAIL" }
+    );
+    println!(
+        "capacity: {}  padding_zero: {:?}  span: {}",
+        parsed.capacity, parsed.padding_zero, parsed.span
+    );
+    println!(
+        "first structure: prefix={} anchor={} full={} optional={} next_record={} offset={}",
+        parsed.first.prefix,
+        parsed.first.anchor,
+        parsed.first.full_match,
+        parsed.first.optional_variant,
+        parsed.first.next_record_match,
+        parsed.first.record_offset
+    );
+    if !parsed.first.rows.is_empty() {
+        let ids: Vec<String> = parsed
+            .first
+            .rows
+            .iter()
+            .map(|row| {
+                format!(
+                    "{:02x}{:02x}:{:04x}@{}",
+                    row.tag[0], row.tag[1], row.id, row.ordinal
+                )
+            })
+            .collect();
+        println!("first rows: {}", ids.join(" "));
+    }
+    println!(
+        "state: pos=({:.6}, {:.6}, {:.6}) m vel=({:.6}, {:.6}, {:.6}) m/s",
+        parsed.orbital_state.position[0],
+        parsed.orbital_state.position[1],
+        parsed.orbital_state.position[2],
+        parsed.orbital_state.velocity[0],
+        parsed.orbital_state.velocity[1],
+        parsed.orbital_state.velocity[2]
+    );
+    println!(
+        "GPS: seconds={} nanoseconds={} valid={}",
+        parsed.gps.seconds,
+        parsed.gps.nanoseconds,
+        parsed.gps.is_valid()
+    );
+    println!(
+        "counter: {} (14-bit {})  fleet: {}",
+        parsed.counter, parsed.counter_14bit, parsed.fleet_number
+    );
+    if let Some(entries) = &parsed.second {
+        let hex: Vec<String> = entries
+            .iter()
+            .map(|entry| bits::format_hex_bytes(entry))
+            .collect();
+        println!(
+            "second record: {} entries [{}]",
+            entries.len(),
+            hex.join(", ")
+        );
+    } else {
+        println!("second record: unavailable");
+    }
+    let later: Vec<String> = parsed
+        .later
+        .iter()
+        .map(|entry| match entry {
+            record::LaterRecord::Type01 { counter } => format!("type01 counter={counter}"),
+            record::LaterRecord::Type03 { counter } => format!("type03 counter={counter}"),
+            record::LaterRecord::Type02 { field } => format!("type02 field=0x{field:08X}"),
+            record::LaterRecord::Other { tag } => format!("type{tag:02x}"),
+        })
+        .collect();
+    println!("later records: {}", later.join("; "));
+    if let Some(timing) = parsed.timing {
+        println!(
+            "timing: raw=0x{:04X} countdown={} groups={} other=0x{:04X}",
+            timing.raw, timing.countdown, timing.groups, timing.other_bits
+        );
+    }
+    println!(
+        "selector65: {:?}  optional_ids: {:?}  record_bit_963: {:?}",
+        parsed.selector_65, parsed.optional_ids, parsed.record_bit_963
+    );
+    println!(
+        "tail_slots: {}  zero_tail: {:?}",
+        parsed
+            .tail_slots
+            .map(|slots| bits::format_hex_bytes(&slots))
+            .unwrap_or_else(|| "none".to_string()),
+        parsed.zero_tail
+    );
+}
+
+fn code5_descramble(args: &[String]) -> Result<()> {
+    let data = bits::parse_hex_bytes(require(args, "--hex")?)?;
+    if data.len() != fec::N / 8 {
+        return Err(Error::InvalidArgument {
+            message: format!("--hex expects one {}-byte codeword", fec::N / 8),
+        });
+    }
+    let bits = bits::bytes_to_bits_msb(&data);
+    let pn = starlink_downlink::pn::Pn15::new();
+    let systems = record::descramble_codeword(&bits, &pn)?;
+    println!("system: {}", bits::format_hex_bytes(&systems));
+    Ok(())
+}
+
 fn code5_crc(args: &[String]) -> Result<()> {
     let bytes = bits::parse_hex_bytes(require(args, "--hex")?)?;
-    let init = optional(args, "--init")
-        .map(|value| parse_hex_u32(value, "--init"))
-        .transpose()?
-        .unwrap_or(0);
-    let crc = fields::crc24_reflected(&bytes, init);
+    let crc = record::directory_crc24(&bytes);
     println!("bytes: {}", bytes.len());
-    println!("init:  0x{init:06X}");
-    println!("crc24: 0x{crc:06X}");
+    println!("crc24: {}", bits::format_hex_bytes(&crc));
     Ok(())
 }
 
@@ -381,7 +532,7 @@ fn system_bytes(args: &[String]) -> Result<Vec<u8>> {
     if bytes.len() != fields::SYSTEM_BYTES {
         return Err(Error::InvalidArgument {
             message: format!(
-                "--hex must carry {} system bytes, found {}",
+                "--hex must carry {} record-payload bytes, found {}",
                 fields::SYSTEM_BYTES,
                 bytes.len()
             ),
@@ -427,17 +578,6 @@ fn read_llr_file(path: &str) -> Result<Vec<f32>> {
 fn parse_f32(text: &str, name: &str) -> Result<f32> {
     text.parse().map_err(|_| Error::InvalidArgument {
         message: format!("{name} expects a number, got {text:?}"),
-    })
-}
-
-fn parse_hex_u32(text: &str, name: &str) -> Result<u32> {
-    let digits = text
-        .trim()
-        .strip_prefix("0x")
-        .or_else(|| text.trim().strip_prefix("0X"))
-        .unwrap_or(text.trim());
-    u32::from_str_radix(digits, 16).map_err(|_| Error::InvalidArgument {
-        message: format!("{name} expects a hexadecimal integer, got {text:?}"),
     })
 }
 
