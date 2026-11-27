@@ -1,0 +1,13 @@
+//! Starlink Ku-band downlink unpacking.
+//!
+//! The crate follows the frame, PDU-header, CRC, and allocation conventions
+//! documented in `docs/Starlink_Downlink_Analysis_EN.md` and in the research
+//! paper shipped with the repository.  Modules are deliberately separated by
+//! layer so that each documented step can be tested independently.
+
+pub mod error;
+
+pub use error::{Error, Result};
+
+/// Crate version.  The project starts at the smallest semantic version.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");

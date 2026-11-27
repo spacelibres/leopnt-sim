@@ -1,0 +1,21 @@
+[package]
+name = "starlink-downlink"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.70"
+description = "Unpacking and validation of Starlink Ku-band downlink PDU headers"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "starlink_downlink"
+path = "src/lib.rs"
+
+[[bin]]
+name = "starlink-unpack"
+path = "src/bin/starlink-unpack.rs"
+
+[dependencies]
+
+[profile.release]
+overflow-checks = true
