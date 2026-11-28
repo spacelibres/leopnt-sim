@@ -150,6 +150,32 @@ pub fn elevation_mask_radius_m(height_m: f64, elevation_mask_deg: f64) -> Result
     Ok(WGS84_MEAN_RADIUS_M * psi)
 }
 
+/// H3 level whose published average edge length is closest in log space to
+/// `target_edge_m`, returned with that edge length.
+///
+/// This is used to give a geometric footprint a fixed number of cells instead
+/// of a screen-space level: the cells then represent the footprint, not the
+/// camera zoom.  It is a display selection, not a Starlink service-cell claim.
+pub fn select_resolution_for_edge(target_edge_m: f64) -> Result<(u8, f64)> {
+    if !target_edge_m.is_finite() || target_edge_m <= 0.0 {
+        return Err(Error::Scenario {
+            reason: format!("target H3 edge {target_edge_m} m is not finite and positive"),
+        });
+    }
+    let mut best = (MAX_RESOLUTION, f64::INFINITY, 0.0);
+    for value in MIN_RESOLUTION..=MAX_RESOLUTION {
+        let resolution = Resolution::try_from(value).map_err(|error| Error::Scenario {
+            reason: format!("invalid H3 resolution {value}: {error}"),
+        })?;
+        let edge = resolution.edge_length_m();
+        let score = (edge / target_edge_m).ln().abs();
+        if score < best.1 {
+            best = (value, score, edge);
+        }
+    }
+    Ok((best.0, best.2))
+}
+
 /// One H3 cell converted to WGS84 surface geometry for display.
 #[derive(Clone, Debug, PartialEq)]
 pub struct H3Cell {

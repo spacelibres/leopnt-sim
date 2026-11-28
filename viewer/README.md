@@ -149,13 +149,15 @@ geometric region and the UI says so.
 * OCM: only the selected satellite, and only its current orbit (45 samples =
   45 min on each side of the selected epoch, i.e. one ~90 min revolution).
   The full week is not drawn; it reads as hundreds of orbits.
-* H3: cells within the horizon radius (capped at 2500 km) around the receiver
-  if one is supplied, otherwise around the camera sub-point.
+* H3: a circular cover of the footprint, at a cell size derived from the
+  footprint radius (not the zoom).  The circle is the footprint boundary.
 * TLE/SGP4 uses TEME with the AFSPC sidereal-time rotation; it is not an OCM
   replacement and does not receive EOP/UT1 or polar-motion corrections.
-* The H3 overlay picks a resolution from the camera ground sample distance,
-  then coarsens it until the ring fits the 4000-cell display budget.  The
-  status line reports the resolution actually drawn, not the requested one.
+* The H3 overlay is a cover of the selected satellite's geometric footprint.
+  Its resolution comes from the footprint radius (two cells per radius), not
+  from the camera, so the cells stay put while you zoom.  The footprint itself
+  is drawn as a geodesic circle at zero ellipsoid height, which reads as an
+  ellipse whenever it is not centred under the camera.
 * TLE propagation is skipped when the display epoch and the catalog are
   unchanged, so the ~10k-satellite SGP4 pass does not cost a frame every
   second.

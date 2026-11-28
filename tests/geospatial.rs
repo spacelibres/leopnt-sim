@@ -1,7 +1,8 @@
 //! H3 LOD and MapLibre tile arithmetic.
 
 use starlink_downlink::h3lod::{
-    cells_around, elevation_mask_radius_m, horizon_radius_m, select_resolution, MAX_RESOLUTION,
+    cells_around, elevation_mask_radius_m, horizon_radius_m, select_resolution,
+    select_resolution_for_edge, MAX_RESOLUTION,
 };
 use starlink_downlink::maplibre::{
     lonlat_to_tile_f64, tile_to_lonlat, TileScheme, TileSource, WEB_MERCATOR_MAX_LAT_DEG,
@@ -32,6 +33,23 @@ fn horizon_radius_is_finite_and_positive() {
     assert_eq!(zero, 0.0);
     assert!(high > 0.0);
     assert!(high < std::f64::consts::FRAC_PI_2 * 6_371_008.8 + 1.0);
+}
+
+#[test]
+fn footprint_edge_selection_picks_the_nearest_published_level() {
+    // h3o average hexagon edge lengths: r0 1281.3 km, r1 483.1 km,
+    // r2 182.5 km (pentagons excluded).
+    let (r, edge) = select_resolution_for_edge(483_056.8).unwrap();
+    assert_eq!(r, 1);
+    assert!((edge - 483_056.8).abs() < 5_000.0);
+    let (r, edge) = select_resolution_for_edge(1_281_256.0).unwrap();
+    assert_eq!(r, 0);
+    assert!(edge > 1_200_000.0);
+    // Round-to-nearest in log space, not down.
+    let (r, _) = select_resolution_for_edge(200_000.0).unwrap();
+    assert_eq!(r, 2);
+    assert!(select_resolution_for_edge(0.0).is_err());
+    assert!(select_resolution_for_edge(f64::NAN).is_err());
 }
 
 #[test]

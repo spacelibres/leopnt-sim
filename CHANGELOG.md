@@ -5,6 +5,45 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [Unreleased]
+
+### Purpose
+
+Draw the selected satellite's footprint as a circle on the ground, with an H3
+cover sized from the footprint instead of the camera zoom.  A fixed antenna
+coverage region is a circle on a sphere; it only reads as an ellipse when it
+is not centred under the camera.
+
+### Changes
+
+* Add `h3lod::select_resolution_for_edge(target_edge_m)`: the published H3
+  level whose average edge is nearest in log space, with that edge length.
+* The viewer sizes footprint cells from `footprint_radius / 2`, so the cover
+  no longer changes while zooming.
+* Draw the footprint boundary as a geodesic circle sampled on the WGS84
+  ellipsoid at zero height (`footprint_circle`).
+* Status text now reports the cell level, cell edge, elevation mask, and
+  footprint radius.
+
+### Validation
+
+* `cargo test -j 1 --test geospatial`: 13 tests pass.  The new test checks the
+  edge selection against h3o's published average edge lengths (r0 1281.3 km,
+  r1 483.1 km, r2 182.5 km).
+* **The viewer change is source-level only.**  The Bevy build and the
+  `--shot` screenshot were interrupted before they finished, so the circle
+  rendering, the new status text, and the removal of the zoom-based level have
+  not been compiled on this machine.  Do not treat `viewer/screenshot.png` as
+  evidence for this change; it still shows the 0.0.21 cell cover.
+
+### Limitations
+
+* The circle is the elevation-mask visibility footprint, not an antenna beam,
+  gain pattern, or sensor field of regard.  Starlink per-beam data is still
+  not published in OCM/MANIFEST and is not invented here.
+* Terrain, refraction, and ellipsoid flattening are outside the spherical
+  footprint model.
+
 ## [0.0.21] - 2026-11-28
 
 ### Purpose

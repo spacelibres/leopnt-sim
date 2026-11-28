@@ -32,14 +32,12 @@ use bevy::render::view::DebandDither;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use starlink_downlink::display::tle::{TleCatalog, chrono};
 use starlink_downlink::ephemeris::ocm::{Ocm, parse_ocm};
-use starlink_downlink::geodesy::{self, WGS84_A, WGS84_B, WGS84_MEAN_RADIUS_M};
-use starlink_downlink::h3lod::{cells_around, elevation_mask_radius_m, select_resolution};
+use starlink_downlink::geodesy::{self, Geodetic, WGS84_A, WGS84_B, WGS84_MEAN_RADIUS_M};
+use starlink_downlink::h3lod::{cells_around, elevation_mask_radius_m, select_resolution_for_edge};
 use starlink_downlink::scenario::{OcmInput, Receiver, ScenarioOptions, ScenarioReport, evaluate};
 
 /// One scene unit is 1000 km (1e6 m), keeping f32 coordinates compact.
 const METERS_PER_SCENE_UNIT: f64 = 1_000_000.0;
-/// Display camera vertical field of view, radians.
-const DISPLAY_FOV: f64 = 45.0 * std::f64::consts::PI / 180.0;
 /// Half-diameter of the octahedron drawn per TLE satellite, scene units
 /// (0.014 x 1000 km = 14 km).  This is a display glyph, not a physical size.
 const TLE_POINT_RADIUS: f32 = 0.014;
@@ -48,6 +46,9 @@ const TLE_POINT_RADIUS: f32 = 0.014;
 const TRACK_HALF_SAMPLES: usize = 45;
 /// Upper bound on H3 cells drawn for the selected satellite's footprint.
 const H3_MAX_CELLS: usize = 4000;
+/// Footprint cells per footprint radius.  Two puts roughly three rings of cells
+/// across the footprint; it is a display choice, not a service-cell size.
+const FOOTPRINT_CELLS_PER_RADIUS: f64 = 2.0;
 
 fn main() {
     let config = source_config();
@@ -194,16 +195,17 @@ impl Default for OrbitCamera {
 #[derive(Resource, Default)]
 struct H3Overlay {
     cells: Vec<Vec<Vec3>>,
-    resolution: u8,
     center_latitude_deg: f64,
     center_longitude_deg: f64,
-    /// Geometric horizon footprint radius of the selected satellite, metres.
+    /// Geometric footprint radius of the selected satellite, metres.
     footprint_radius_m: f64,
     /// Elevation mask used for the footprint, degrees.
     elevation_mask_deg: f64,
-    /// Radius actually covered by the drawn cells (<= footprint, cell budget).
-    drawn_radius_m: f64,
-    camera_distance: f32,
+    /// H3 level used for the footprint cells and its average edge length.
+    cell_resolution: u8,
+    cell_edge_m: f64,
+    /// Closed geodesic footprint boundary, scene coordinates.
+    circle: Vec<Vec3>,
     /// Satellite name plus selected OCM epoch, so a new satellite/epoch rebuilds.
     key: Option<String>,
 }
@@ -507,60 +509,42 @@ fn update_camera(
     camera.look_at(Vec3::ZERO, Vec3::Y);
 }
 
-fn update_h3(
-    window: Single<&Window>,
-    camera: Single<&Transform, With<Camera3d>>,
-    config: Res<SourceConfig>,
-    data: Res<ViewerData>,
-    mut overlay: ResMut<H3Overlay>,
-) {
-    let distance = camera.translation.length();
+fn update_h3(config: Res<SourceConfig>, data: Res<ViewerData>, mut overlay: ResMut<H3Overlay>) {
     let Some(sample) = data.samples.get(data.current) else {
         if overlay.key.take().is_some() {
             overlay.cells.clear();
+            overlay.circle.clear();
         }
         return;
     };
     // The overlay is the selected satellite's footprint, so it follows the
-    // selected OCM epoch.  The H3 level follows the camera zoom only.
+    // selected OCM epoch.  The cells size themselves from the footprint, not
+    // from the camera zoom: they are a footprint cover, not screen tiles.
     let key = format!(
         "{}|{}|{}",
         data.satellite.as_deref().unwrap_or(""),
         sample.epoch_raw,
         config.elevation_mask_deg
     );
-    let zoom_changed = (distance - overlay.camera_distance).abs() > 0.25;
-    let target_changed = overlay.key.as_deref() != Some(key.as_str());
-    if !zoom_changed && !target_changed {
+    if overlay.key.as_deref() == Some(key.as_str()) {
         return;
     }
-    let camera_altitude_m =
-        (f64::from(distance) * METERS_PER_SCENE_UNIT - WGS84_MEAN_RADIUS_M).max(1.0);
-    let Ok(lod) = select_resolution(
-        camera_altitude_m,
-        DISPLAY_FOV,
-        window.height().max(1.0) as u32,
-        8.0,
-    ) else {
-        return;
-    };
     let geodetic = geodesy::ecef_to_geodetic(sample.ecef_m);
     // Geometric footprint of the printed OCM altitude for the configured
     // minimum elevation.  0 deg is the spherical horizon (an upper bound);
-    // 25 deg is a realistic user-terminal mask.  Neither is an RF beam
-    // pattern: this project has no published Starlink per-beam data.
+    // 25 deg is a typical user-terminal mask.  Neither is an RF beam pattern:
+    // this project has no published Starlink per-beam data.
     let footprint_radius_m =
         elevation_mask_radius_m(geodetic.height_m, config.elevation_mask_deg).unwrap_or(0.0);
-    // Keep the zoom-selected resolution and shrink the drawn area instead of
-    // coarsening the cells: one `grid_disk` of the budgeted ring is ~4k cells.
-    let ring_cap = max_ring_for_budget(H3_MAX_CELLS);
-    let radius_cap_m = f64::from(ring_cap.saturating_sub(1)) * lod.average_edge_m * 0.99;
-    let drawn_radius_m = footprint_radius_m.min(radius_cap_m);
+    let target_edge_m = footprint_radius_m / FOOTPRINT_CELLS_PER_RADIUS;
+    let Ok((cell_resolution, cell_edge_m)) = select_resolution_for_edge(target_edge_m) else {
+        return;
+    };
     match cells_around(
         geodetic.latitude_deg,
         geodetic.longitude_deg,
-        drawn_radius_m,
-        lod.resolution,
+        footprint_radius_m,
+        cell_resolution,
         H3_MAX_CELLS,
     ) {
         Ok(cells) => {
@@ -573,34 +557,67 @@ fn update_h3(
                         .collect()
                 })
                 .collect();
-            overlay.resolution = lod.resolution;
+            overlay.circle = footprint_circle(
+                geodetic.latitude_deg,
+                geodetic.longitude_deg,
+                footprint_radius_m,
+            );
+            overlay.cell_resolution = cell_resolution;
+            overlay.cell_edge_m = cell_edge_m;
             overlay.center_latitude_deg = geodetic.latitude_deg;
             overlay.center_longitude_deg = geodetic.longitude_deg;
             overlay.footprint_radius_m = footprint_radius_m;
             overlay.elevation_mask_deg = config.elevation_mask_deg;
-            overlay.drawn_radius_m = drawn_radius_m;
-            overlay.camera_distance = distance;
             overlay.key = Some(key);
         }
         Err(_) => {
             overlay.cells.clear();
+            overlay.circle.clear();
             overlay.footprint_radius_m = footprint_radius_m;
             overlay.elevation_mask_deg = config.elevation_mask_deg;
-            overlay.drawn_radius_m = 0.0;
-            overlay.camera_distance = distance;
             overlay.key = Some(key);
         }
     }
 }
 
-/// Largest H3 grid-disk ring whose cell count fits `max_cells`, using the
-/// published hexagonal relation `1 + 3k(k + 1)` (pentagons only reduce it).
-fn max_ring_for_budget(max_cells: usize) -> u32 {
-    let mut ring = 0u32;
-    while 1 + 3 * u64::from(ring) * (u64::from(ring) + 1) <= max_cells as u64 {
-        ring += 1;
+/// Geodesic circle of `radius_m` around a geodetic centre, sampled on the WGS84
+/// ellipsoid at zero height and returned as scene coordinates.  The angular
+/// radius is `radius / R_mean` (spherical footprint model), so the circle
+/// appears as an ellipse whenever it is not centred under the camera.
+fn footprint_circle(center_lat_deg: f64, center_lon_deg: f64, radius_m: f64) -> Vec<Vec3> {
+    const SEGMENTS: usize = 180;
+    if !(radius_m > 0.0) || !radius_m.is_finite() {
+        return Vec::new();
     }
-    ring.saturating_sub(1)
+    let phi = center_lat_deg.to_radians();
+    let lambda = center_lon_deg.to_radians();
+    let u = Vec3::new(
+        (phi.cos() * lambda.cos()) as f32,
+        (phi.cos() * lambda.sin()) as f32,
+        phi.sin() as f32,
+    );
+    let reference = if u.z.abs() < 0.9 { Vec3::Z } else { Vec3::X };
+    let n1 = u.cross(reference).normalize_or_zero();
+    let n2 = u.cross(n1).normalize_or_zero();
+    let psi = (radius_m / WGS84_MEAN_RADIUS_M) as f32;
+    (0..=SEGMENTS)
+        .map(|index| {
+            let theta = std::f32::consts::TAU * index as f32 / SEGMENTS as f32;
+            let v = u * psi.cos() + n1 * (psi.sin() * theta.cos()) + n2 * (psi.sin() * theta.sin());
+            // Spherical point -> geodetic latitude/longitude -> ellipsoid surface.
+            let sphere_ecef = [
+                f64::from(v.x) * WGS84_MEAN_RADIUS_M,
+                f64::from(v.y) * WGS84_MEAN_RADIUS_M,
+                f64::from(v.z) * WGS84_MEAN_RADIUS_M,
+            ];
+            let surface = geodesy::ecef_to_geodetic(sphere_ecef);
+            ecef_to_scene(geodesy::geodetic_to_ecef(Geodetic {
+                latitude_deg: surface.latitude_deg,
+                longitude_deg: surface.longitude_deg,
+                height_m: 0.0,
+            }))
+        })
+        .collect()
 }
 
 fn update_tle(
@@ -837,19 +854,19 @@ fn update_status(
     if overlay.key.is_some() {
         writeln!(
             out,
-            "H3 LOD: r={} ({} cells), footprint centre {:.6}, {:.6}",
-            overlay.resolution,
+            "H3 cells: r={} ({} cells, edge {:.1} km, display choice)",
+            overlay.cell_resolution,
             overlay.cells.len(),
-            overlay.center_latitude_deg,
-            overlay.center_longitude_deg
+            overlay.cell_edge_m / 1000.0
         )
         .ok();
         writeln!(
             out,
-            "H3 footprint: elevation >= {:.1} deg, radius {:.1} km, drawn {:.1} km",
+            "footprint: elevation >= {:.1} deg, radius {:.1} km, centre {:.6}, {:.6}",
             overlay.elevation_mask_deg,
             overlay.footprint_radius_m / 1000.0,
-            overlay.drawn_radius_m / 1000.0
+            overlay.center_latitude_deg,
+            overlay.center_longitude_deg
         )
         .ok();
     } else {
@@ -877,6 +894,11 @@ fn update_status(
 fn draw_scene(mut gizmos: Gizmos, data: Res<ViewerData>, overlay: Res<H3Overlay>) {
     for cell in &overlay.cells {
         gizmos.linestrip(cell.iter().copied(), Color::srgba(0.2, 1.0, 0.4, 0.55));
+    }
+    // Footprint boundary: a geodesic circle, which reads as an ellipse unless
+    // it is centred under the camera.
+    if overlay.circle.len() > 2 {
+        gizmos.linestrip(overlay.circle.iter().copied(), Color::srgb(1.0, 0.82, 0.25));
     }
     // TLE satellites are drawn by the merged point mesh, not here: only the
     // selected OCM satellite gets a track.
