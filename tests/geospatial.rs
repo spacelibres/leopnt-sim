@@ -1,6 +1,8 @@
 //! H3 LOD and MapLibre tile arithmetic.
 
-use starlink_downlink::h3lod::{cells_around, horizon_radius_m, select_resolution, MAX_RESOLUTION};
+use starlink_downlink::h3lod::{
+    cells_around, elevation_mask_radius_m, horizon_radius_m, select_resolution, MAX_RESOLUTION,
+};
 use starlink_downlink::maplibre::{
     lonlat_to_tile_f64, tile_to_lonlat, TileScheme, TileSource, WEB_MERCATOR_MAX_LAT_DEG,
 };
@@ -30,6 +32,40 @@ fn horizon_radius_is_finite_and_positive() {
     assert_eq!(zero, 0.0);
     assert!(high > 0.0);
     assert!(high < std::f64::consts::FRAC_PI_2 * 6_371_008.8 + 1.0);
+}
+
+#[test]
+fn elevation_mask_radius_reduces_to_the_horizon_at_zero_degrees() {
+    let horizon = horizon_radius_m(476_900.0).unwrap();
+    let masked = elevation_mask_radius_m(476_900.0, 0.0).unwrap();
+    assert!((horizon - masked).abs() < 1e-6);
+}
+
+#[test]
+fn elevation_mask_radius_matches_the_spherical_ground_range() {
+    // Spherical ground range, WGS84 mean radius.  STARLINK-38122's first
+    // printed OCM epoch is at 476.9 km: the horizon is 2391.6 km and the
+    // region above 25 deg is 836.3 km.
+    let horizon = elevation_mask_radius_m(476_900.0, 0.0).unwrap();
+    assert!((horizon - 2_391_600.0).abs() < 800.0);
+    let masked = elevation_mask_radius_m(476_900.0, 25.0).unwrap();
+    assert!((masked - 836_340.0).abs() < 800.0);
+    let at_550 = elevation_mask_radius_m(550_000.0, 25.0).unwrap();
+    assert!((at_550 - 940_546.0).abs() < 800.0);
+}
+
+#[test]
+fn elevation_mask_radius_is_monotonic_and_validated() {
+    let horizon = elevation_mask_radius_m(500_000.0, 0.0).unwrap();
+    let ten = elevation_mask_radius_m(500_000.0, 10.0).unwrap();
+    let twenty_five = elevation_mask_radius_m(500_000.0, 25.0).unwrap();
+    assert!(horizon > ten);
+    assert!(ten > twenty_five);
+    assert!(twenty_five > 0.0);
+    assert!((twenty_five - 869_795.0).abs() < 800.0);
+    assert!(elevation_mask_radius_m(500_000.0, -1.0).is_err());
+    assert!(elevation_mask_radius_m(500_000.0, 90.0).is_err());
+    assert!(elevation_mask_radius_m(-1.0, 0.0).is_err());
 }
 
 #[test]

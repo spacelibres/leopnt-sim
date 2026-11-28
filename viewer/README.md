@@ -102,6 +102,35 @@ different provider, edit the style URL in `web/index.html`.
 * TLE/SGP4 uses TEME with the AFSPC sidereal-time rotation; it is not an OCM
   replacement and does not receive EOP/UT1 or polar-motion corrections.
 
+## Footprint size (geometry, not beams)
+
+The H3 overlay is the selected satellite's *geometric* footprint for a minimum
+elevation `--mask` (default `0` = the horizon):
+
+```text
+psi = acos(R cos(eps) / (R + h)) - eps      r = R psi
+```
+
+with the WGS84 mean radius `R`.  For `STARLINK-38122` at its first printed
+epoch (`2026-11-27T15:03:42Z`, geodetic height 476.9 km):
+
+| elevation mask | ground radius | diameter |
+| --- | --- | --- |
+| 0 deg (horizon) | 2391.6 km | 4783 km |
+| 10 deg | 1514.4 km | 3029 km |
+| 15 deg | 1225.1 km | 2450 km |
+| 25 deg | 836.3 km | 1673 km |
+| 40 deg | 505.4 km | 1011 km |
+
+The 0 deg value is large but correct: a satellite at 477 km has a 2392 km
+spherical horizon radius.  It is not an antenna footprint.
+
+Starlink user downlinks are narrow Ku-band spot beams (each satellite carries
+3 user downlink antennas with 8 beams of 250 MHz each).  The public OCM and
+MANIFEST contain no antenna pattern, beam list, gain, or field of regard, so
+this project does not draw or claim a per-beam footprint.  The H3 cover is a
+geometric region and the UI says so.
+
 ## Keys and mouse
 
 * Drag with the left, right, or middle mouse button: orbit the camera

@@ -118,6 +118,38 @@ pub fn horizon_radius_m(camera_height_m: f64) -> Result<f64> {
     Ok(WGS84_MEAN_RADIUS_M * ratio.acos())
 }
 
+/// Ground radius of the region from which a satellite at `height_m` is seen at
+/// or above `elevation_mask_deg`.
+///
+/// Spherical model on the WGS84 mean radius:
+///
+/// ```text
+/// psi = acos(R cos(eps) / (R + h)) - eps
+/// r   = R psi
+/// ```
+///
+/// This is a geometric footprint defined by an elevation mask.  It is not an
+/// antenna beam pattern: it contains no gain, sidelobe, terrain, refraction, or
+/// ellipsoid-flattening model, and the project has no published per-beam data
+/// for Starlink.  `elevation_mask_deg = 0` reproduces [`horizon_radius_m`].
+pub fn elevation_mask_radius_m(height_m: f64, elevation_mask_deg: f64) -> Result<f64> {
+    if !height_m.is_finite() || height_m < 0.0 {
+        return Err(Error::Scenario {
+            reason: format!("height {height_m} is not finite and non-negative"),
+        });
+    }
+    if !elevation_mask_deg.is_finite() || !(0.0..90.0).contains(&elevation_mask_deg) {
+        return Err(Error::Scenario {
+            reason: format!("elevation mask {elevation_mask_deg} is not in [0, 90) degrees"),
+        });
+    }
+    let eps = elevation_mask_deg.to_radians();
+    let ratio =
+        (WGS84_MEAN_RADIUS_M * eps.cos() / (WGS84_MEAN_RADIUS_M + height_m)).clamp(-1.0, 1.0);
+    let psi = (ratio.acos() - eps).max(0.0);
+    Ok(WGS84_MEAN_RADIUS_M * psi)
+}
+
 /// One H3 cell converted to WGS84 surface geometry for display.
 #[derive(Clone, Debug, PartialEq)]
 pub struct H3Cell {

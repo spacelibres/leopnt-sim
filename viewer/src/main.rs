@@ -24,6 +24,7 @@ use std::fmt::Write as _;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::core_pipeline::tonemapping::Tonemapping;
+use bevy::gizmos::config::{DefaultGizmoConfigGroup, GizmoConfigStore};
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
@@ -32,7 +33,7 @@ use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use starlink_downlink::display::tle::{TleCatalog, chrono};
 use starlink_downlink::ephemeris::ocm::{Ocm, parse_ocm};
 use starlink_downlink::geodesy::{self, WGS84_A, WGS84_B, WGS84_MEAN_RADIUS_M};
-use starlink_downlink::h3lod::{cells_around, horizon_radius_m, select_resolution};
+use starlink_downlink::h3lod::{cells_around, elevation_mask_radius_m, select_resolution};
 use starlink_downlink::scenario::{OcmInput, Receiver, ScenarioOptions, ScenarioReport, evaluate};
 
 /// One scene unit is 1000 km (1e6 m), keeping f32 coordinates compact.
@@ -40,11 +41,13 @@ const METERS_PER_SCENE_UNIT: f64 = 1_000_000.0;
 /// Display camera vertical field of view, radians.
 const DISPLAY_FOV: f64 = 45.0 * std::f64::consts::PI / 180.0;
 /// Half-diameter of the octahedron drawn per TLE satellite, scene units
-/// (0.018 x 1000 km = 18 km).  This is a display glyph, not a physical size.
-const TLE_POINT_RADIUS: f32 = 0.018;
+/// (0.014 x 1000 km = 14 km).  This is a display glyph, not a physical size.
+const TLE_POINT_RADIUS: f32 = 0.014;
 /// Half-width of the drawn OCM arc, in OCM samples (60 s each).  45 samples on
 /// each side is one ~90 min revolution of the selected satellite.
 const TRACK_HALF_SAMPLES: usize = 45;
+/// Upper bound on H3 cells drawn for the selected satellite's footprint.
+const H3_MAX_CELLS: usize = 4000;
 
 fn main() {
     let config = source_config();
@@ -55,11 +58,12 @@ fn main() {
         .init_resource::<OrbitCamera>()
         .init_resource::<H3Overlay>()
         .init_resource::<TleDisplay>()
-        .add_systems(Startup, (setup_scene, start_load))
+        .add_systems(Startup, (setup_scene, configure_gizmos, start_load))
         .add_systems(
             Update,
             (
                 poll_load,
+                focus_on_load,
                 update_epoch,
                 update_camera,
                 update_h3,
@@ -74,25 +78,30 @@ fn main() {
 }
 
 /// Native-only verification aid: `--shot PATH` writes the primary window to
-/// `PATH` after 120 frames and exits after 240 frames.  It exists so the
-/// rendered scene can be checked without a human at the keyboard; it does not
-/// alter any computed value.
+/// `PATH` after the scene has settled and exits a couple of seconds later.
+/// Waiting on wall-clock time rather than a frame count matters: the first
+/// mesh pipelines compile asynchronously, and a fast headless-ish run can pass
+/// a few hundred frames before the Earth is ever drawn.
 #[cfg(not(target_arch = "wasm32"))]
 fn capture_shot(
     mut commands: Commands,
     config: Res<SourceConfig>,
+    time: Res<Time>,
     mut frame: Local<u32>,
+    mut captured: Local<bool>,
     mut exit: MessageWriter<AppExit>,
 ) {
     let Some(path) = config.shot.clone() else {
         return;
     };
     *frame += 1;
-    if *frame == 120 {
+    let elapsed = time.elapsed_secs();
+    if !*captured && *frame >= 60 && elapsed >= 5.0 {
+        *captured = true;
         commands
             .spawn(Screenshot::primary_window())
             .observe(save_to_disk(path));
-    } else if *frame == 240 {
+    } else if *captured && elapsed >= 8.0 {
         exit.write(AppExit::Success);
     }
 }
@@ -112,6 +121,9 @@ struct SourceConfig {
 struct TrackSample {
     epoch_raw: String,
     scene: Vec3,
+    /// Printed OCM position in Earth-fixed metres.  Kept in f64 so the H3
+    /// footprint centre is not quantised by the f32 scene coordinates.
+    ecef_m: [f64; 3],
     /// `None` when no receiver coordinate is known; visibility is then unknown.
     visible: Option<bool>,
     /// `None` when no receiver coordinate is known; never a fabricated zero.
@@ -135,6 +147,9 @@ struct ViewerData {
     /// Bumped whenever the TLE catalog changes, so the point mesh is rebuilt
     /// even if the display epoch happens to be unchanged.
     tle_revision: u64,
+    /// Set when a new OCM file is loaded, so the camera is framed on the
+    /// selected satellite's footprint once.  Stepping epochs does not refocus.
+    focus_pending: bool,
 }
 
 #[derive(Resource, Default)]
@@ -182,12 +197,27 @@ struct H3Overlay {
     resolution: u8,
     center_latitude_deg: f64,
     center_longitude_deg: f64,
-    radius_m: f64,
+    /// Geometric horizon footprint radius of the selected satellite, metres.
+    footprint_radius_m: f64,
+    /// Elevation mask used for the footprint, degrees.
+    elevation_mask_deg: f64,
+    /// Radius actually covered by the drawn cells (<= footprint, cell budget).
+    drawn_radius_m: f64,
     camera_distance: f32,
+    /// Satellite name plus selected OCM epoch, so a new satellite/epoch rebuilds.
+    key: Option<String>,
 }
 
 #[derive(Component)]
 struct StatusText;
+
+/// H3 cell boundaries are converted to WGS84 surface points and therefore sit
+/// on the opaque Earth mesh, where they z-fight.  A small negative gizmo depth
+/// bias keeps the lines visible without moving any geometry.
+fn configure_gizmos(mut store: ResMut<GizmoConfigStore>) {
+    let (config, _) = store.config_mut::<DefaultGizmoConfigGroup>();
+    config.depth_bias = -0.0005;
+}
 
 fn setup_scene(
     mut commands: Commands,
@@ -235,7 +265,7 @@ fn setup_scene(
     // the origin (inside the opaque Earth) until the first propagation.
     let tle_mesh = meshes.add(build_point_mesh(&[Vec3::ZERO], 0.0));
     let tle_material = materials.add(StandardMaterial {
-        base_color: Color::srgb(0.62, 0.82, 1.0),
+        base_color: Color::srgb(0.42, 0.52, 0.66),
         unlit: true,
         ..default()
     });
@@ -478,53 +508,62 @@ fn update_camera(
 }
 
 fn update_h3(
-    time: Res<Time>,
     window: Single<&Window>,
     camera: Single<&Transform, With<Camera3d>>,
+    config: Res<SourceConfig>,
     data: Res<ViewerData>,
     mut overlay: ResMut<H3Overlay>,
-    mut timer: Local<f32>,
 ) {
-    *timer += time.delta_secs();
     let distance = camera.translation.length();
-    if *timer < 0.5 && (distance - overlay.camera_distance).abs() < 0.25 {
+    let Some(sample) = data.samples.get(data.current) else {
+        if overlay.key.take().is_some() {
+            overlay.cells.clear();
+        }
+        return;
+    };
+    // The overlay is the selected satellite's footprint, so it follows the
+    // selected OCM epoch.  The H3 level follows the camera zoom only.
+    let key = format!(
+        "{}|{}|{}",
+        data.satellite.as_deref().unwrap_or(""),
+        sample.epoch_raw,
+        config.elevation_mask_deg
+    );
+    let zoom_changed = (distance - overlay.camera_distance).abs() > 0.25;
+    let target_changed = overlay.key.as_deref() != Some(key.as_str());
+    if !zoom_changed && !target_changed {
         return;
     }
-    *timer = 0.0;
-    overlay.camera_distance = distance;
-    let altitude_m = (f64::from(distance) * METERS_PER_SCENE_UNIT - WGS84_MEAN_RADIUS_M).max(1.0);
+    let camera_altitude_m =
+        (f64::from(distance) * METERS_PER_SCENE_UNIT - WGS84_MEAN_RADIUS_M).max(1.0);
     let Ok(lod) = select_resolution(
-        altitude_m,
+        camera_altitude_m,
         DISPLAY_FOV,
         window.height().max(1.0) as u32,
         8.0,
     ) else {
         return;
     };
-    let (latitude, longitude) = if let Some(receiver) = data.receiver {
-        (receiver.latitude_deg, receiver.longitude_deg)
-    } else {
-        let ecef = [
-            f64::from(camera.translation.x) * METERS_PER_SCENE_UNIT,
-            -f64::from(camera.translation.z) * METERS_PER_SCENE_UNIT,
-            f64::from(camera.translation.y) * METERS_PER_SCENE_UNIT,
-        ];
-        let geodetic = geodesy::ecef_to_geodetic(ecef);
-        (geodetic.latitude_deg, geodetic.longitude_deg)
-    };
-    let radius_m = horizon_radius_m(altitude_m).unwrap_or(0.0).min(2_500_000.0);
-    // The GSD-derived resolution can produce more cells than the display budget
-    // at globe scale, so coarsen until the ring fits.  The reported `r` is the
-    // resolution actually drawn.
-    let mut drawn = None;
-    for candidate in (starlink_downlink::h3lod::MIN_RESOLUTION..=lod.resolution).rev() {
-        if let Ok(cells) = cells_around(latitude, longitude, radius_m, candidate, 4000) {
-            drawn = Some((candidate, cells));
-            break;
-        }
-    }
-    match drawn {
-        Some((resolution, cells)) => {
+    let geodetic = geodesy::ecef_to_geodetic(sample.ecef_m);
+    // Geometric footprint of the printed OCM altitude for the configured
+    // minimum elevation.  0 deg is the spherical horizon (an upper bound);
+    // 25 deg is a realistic user-terminal mask.  Neither is an RF beam
+    // pattern: this project has no published Starlink per-beam data.
+    let footprint_radius_m =
+        elevation_mask_radius_m(geodetic.height_m, config.elevation_mask_deg).unwrap_or(0.0);
+    // Keep the zoom-selected resolution and shrink the drawn area instead of
+    // coarsening the cells: one `grid_disk` of the budgeted ring is ~4k cells.
+    let ring_cap = max_ring_for_budget(H3_MAX_CELLS);
+    let radius_cap_m = f64::from(ring_cap.saturating_sub(1)) * lod.average_edge_m * 0.99;
+    let drawn_radius_m = footprint_radius_m.min(radius_cap_m);
+    match cells_around(
+        geodetic.latitude_deg,
+        geodetic.longitude_deg,
+        drawn_radius_m,
+        lod.resolution,
+        H3_MAX_CELLS,
+    ) {
+        Ok(cells) => {
             overlay.cells = cells
                 .into_iter()
                 .map(|cell| {
@@ -534,15 +573,34 @@ fn update_h3(
                         .collect()
                 })
                 .collect();
-            overlay.resolution = resolution;
-            overlay.center_latitude_deg = latitude;
-            overlay.center_longitude_deg = longitude;
-            overlay.radius_m = radius_m;
+            overlay.resolution = lod.resolution;
+            overlay.center_latitude_deg = geodetic.latitude_deg;
+            overlay.center_longitude_deg = geodetic.longitude_deg;
+            overlay.footprint_radius_m = footprint_radius_m;
+            overlay.elevation_mask_deg = config.elevation_mask_deg;
+            overlay.drawn_radius_m = drawn_radius_m;
+            overlay.camera_distance = distance;
+            overlay.key = Some(key);
         }
-        None => {
+        Err(_) => {
             overlay.cells.clear();
+            overlay.footprint_radius_m = footprint_radius_m;
+            overlay.elevation_mask_deg = config.elevation_mask_deg;
+            overlay.drawn_radius_m = 0.0;
+            overlay.camera_distance = distance;
+            overlay.key = Some(key);
         }
     }
+}
+
+/// Largest H3 grid-disk ring whose cell count fits `max_cells`, using the
+/// published hexagonal relation `1 + 3k(k + 1)` (pentagons only reduce it).
+fn max_ring_for_budget(max_cells: usize) -> u32 {
+    let mut ring = 0u32;
+    while 1 + 3 * u64::from(ring) * (u64::from(ring) + 1) <= max_cells as u64 {
+        ring += 1;
+    }
+    ring.saturating_sub(1)
 }
 
 fn update_tle(
@@ -776,20 +834,36 @@ fn update_status(
     if let Some(epoch) = &tle.epoch_raw {
         writeln!(out, "TLE display epoch: {epoch} (display_only)").ok();
     }
-    writeln!(
-        out,
-        "H3 LOD: r={} ({} cells), centre {:.6}, {:.6}, radius {:.1} km",
-        overlay.resolution,
-        overlay.cells.len(),
-        overlay.center_latitude_deg,
-        overlay.center_longitude_deg,
-        overlay.radius_m / 1000.0
-    )
-    .ok();
+    if overlay.key.is_some() {
+        writeln!(
+            out,
+            "H3 LOD: r={} ({} cells), footprint centre {:.6}, {:.6}",
+            overlay.resolution,
+            overlay.cells.len(),
+            overlay.center_latitude_deg,
+            overlay.center_longitude_deg
+        )
+        .ok();
+        writeln!(
+            out,
+            "H3 footprint: elevation >= {:.1} deg, radius {:.1} km, drawn {:.1} km",
+            overlay.elevation_mask_deg,
+            overlay.footprint_radius_m / 1000.0,
+            overlay.drawn_radius_m / 1000.0
+        )
+        .ok();
+    } else {
+        writeln!(out, "H3: unavailable (no OCM satellite selected)").ok();
+    }
     writeln!(out, "keys: N/P epoch, A/D yaw, W/S pitch, +/- zoom").ok();
     writeln!(
         out,
         "mouse: drag (left/right/middle) to orbit, wheel to zoom"
+    )
+    .ok();
+    writeln!(
+        out,
+        "note: H3 footprint is geometric (elevation mask), not RF/sensor coverage"
     )
     .ok();
     writeln!(
@@ -916,6 +990,7 @@ fn parse_into(
                 samples.push(TrackSample {
                     epoch_raw: epoch.epoch_raw.clone(),
                     scene: ecef_to_scene(epoch.position_ecef_m),
+                    ecef_m: epoch.position_ecef_m,
                     visible: Some(epoch.visible),
                     elevation_deg: Some(epoch.elevation_deg),
                     range_m: Some(epoch.range_m),
@@ -936,6 +1011,7 @@ fn parse_into(
             samples.push(TrackSample {
                 epoch_raw: state.epoch.raw.clone(),
                 scene: ecef_to_scene(ecef_m),
+                ecef_m,
                 visible: None,
                 elevation_deg: None,
                 range_m: None,
@@ -956,7 +1032,24 @@ fn parse_into(
     } else {
         "no receiver coordinate; orbit displayed without geometry".to_string()
     };
+    data.focus_pending = true;
     Ok(())
+}
+
+/// Frames the orbit camera on the selected satellite's sub-point once per OCM
+/// load.  This is a view choice derived from the printed OCM position; it
+/// changes no measured or fitted value.
+fn focus_on_load(mut data: ResMut<ViewerData>, mut orbit: ResMut<OrbitCamera>) {
+    if !data.focus_pending {
+        return;
+    }
+    let Some(sample) = data.samples.get(data.current) else {
+        return;
+    };
+    let geodetic = geodesy::ecef_to_geodetic(sample.ecef_m);
+    orbit.yaw = -geodetic.longitude_deg.to_radians() as f32;
+    orbit.pitch = (geodetic.latitude_deg.to_radians() as f32).clamp(-1.45, 1.45);
+    data.focus_pending = false;
 }
 
 fn receiver_from_config(config: &SourceConfig) -> std::result::Result<Option<Receiver>, String> {

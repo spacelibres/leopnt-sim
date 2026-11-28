@@ -5,6 +5,67 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
+## [0.0.21] - 2026-11-28
+
+### Purpose
+
+Make the H3 overlay a satellite footprint instead of a camera-centred cover,
+and state the geometry that produces its radius.  Add mouse control and draw
+the constellation as points.
+
+### Changes
+
+* Add `h3lod::elevation_mask_radius_m(height_m, mask_deg)`: spherical ground
+  radius `psi = acos(R cos(eps) / (R + h)) - eps`, `r = R psi`, using the WGS84
+  mean radius.  `mask = 0` reproduces `horizon_radius_m`.
+* The viewer's H3 overlay is centred on the selected satellite's sub-satellite
+  point and uses `--mask` as the minimum elevation; the resolution depends only
+  on the camera zoom, and the drawn radius shrinks to fit the 4000-cell budget
+  instead of coarsening the level.
+* The viewer frames the camera on the selected satellite's sub-point once per
+  OCM load (`focus_pending`), and no longer refocuses when stepping epochs.
+* TLE satellites are one merged triangle-list mesh of small octahedra (one draw
+  call for ~10.5k objects) instead of ~21k gizmo line segments.  Only the
+  selected OCM satellite draws a track, and only one ~90 min revolution.
+* Mouse: left/right/middle drag orbits, wheel zooms.  Keyboard controls remain.
+* `--shot PATH` waits on wall-clock time (5 s) instead of a frame count, because
+  the first mesh pipelines compile asynchronously.
+
+### Scientific record
+
+* `derived`: for `STARLINK-38122` at its first printed epoch
+  (`2026-11-27T15:03:42Z`, geodetic height 476.9 km) the geometric horizon
+  radius is 2391.6 km, the radius above a 25 deg elevation mask is 836.3 km,
+  and above 10 deg it is 1514.4 km.  Those are spherical geometry on the WGS84
+  mean radius, not measurements.
+* `unavailable`: Starlink's per-beam footprint.  OCM/MANIFEST contain no antenna
+  pattern, beam list, field of regard, or gain; the published material only
+  states that each satellite carries 3 user downlink antennas with 8 beams of
+  250 MHz each.  No beam width is invented here.
+* The H3 cells are Uber H3 cells on the H3 sphere, projected to zero ellipsoid
+  height for display.  The 4000-cell cap is a rendering budget, not a coverage
+  claim; the status line reports both the footprint radius and the radius
+  actually drawn.
+* TLE remains `display_only`; it does not enter the footprint, rank, Doppler,
+  or localization code.
+
+### Validation
+
+* `cargo test -j 1 --test geospatial`: 12 tests pass, including the mask radius
+  against an independent spherical computation (2391.6 km, 836.3 km, 869.8 km
+  at 500 km / 25 deg) and its validation range.
+* Native Bevy build with one codegen job and `ld.lld`; `--shot` produced
+  `viewer/screenshot.png` at `--mask 25` (836.3 km footprint, r=3, 631 cells).
+* `cargo fmt --check` passes.
+
+### Limitations
+
+* The footprint is geometry only: no terrain, refraction, antenna gain, or
+  sensor field of regard.  It must not be described as RF service coverage.
+* WASM packaging is still unverified.
+* The OCM download is still running locally; the full manifest is not part of
+  this change.
+
 ## [0.0.20] - 2026-11-27
 
 ### Purpose
