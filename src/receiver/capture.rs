@@ -1,10 +1,10 @@
 //! End-to-end pipeline for the published 250 MS/s capture.
 //!
-//! The pipeline is deliberately one directional: acquisition, equalization,
-//! header decoding, Code 5 decoding, record parsing.  CRC and parity are used
-//! only as checks after a decision, never to select branches.
+//! PSS acquisition precedes header and body decoding. When verified packets
+//! overlap a failed allocation, one decision-directed cancellation pass can
+//! retry its body at the original measured epoch and with its original H1.
 
-use crate::code5::fec::{default_code, DecodeConfig, K, PARITY};
+use crate::code5::fec::{default_code, DecodeConfig, K};
 use crate::code5::record::{descramble_hard_bits, Code5Record};
 use crate::complex::{Complex32, Complex64};
 use crate::conv;
@@ -15,7 +15,7 @@ use crate::receiver::acquisition::{refine_pss, repetition_candidates};
 use crate::receiver::equalize::{equalize_grid, pilot_ratios, pilot_residual, reference_gain};
 use crate::receiver::explain::FIELD_GUIDE;
 use crate::receiver::header::{decode_variable_pdu, Descriptor, HeaderKind, PduDecode};
-use crate::receiver::ofdm::capture_grid;
+use crate::receiver::ofdm::{capture_grid, Grid};
 use crate::receiver::pilot::{self, PilotPhase};
 use crate::receiver::{resample, COMPLETE_SLOT, FFT_SIZE, GRID_RATE_HZ, SOURCE_RATE_HZ};
 
@@ -75,6 +75,13 @@ pub struct Code5WordReport {
     pub systematic_hex: String,
 }
 
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct Cancellation {
+    pub source_allocation_sha256: Vec<String>,
+    pub initial_failed_words: usize,
+    pub checked_words: usize,
+}
+
 /// One candidate frame.
 #[derive(Clone, Debug)]
 pub struct FrameReport {
@@ -84,9 +91,10 @@ pub struct FrameReport {
     pub pss_epoch: Option<f64>,
     pub pss_score: Option<f64>,
     pub cfo_hz: f64,
-    pub sampling_scale: f64,
+    /// Pilot-derived scale, available only after a successful tracking update.
+    pub sampling_scale: Option<f64>,
     pub complete_frame: bool,
-    pub last_observed_slot: u16,
+    pub last_observed_slot: Option<u16>,
     pub reserved_pilot_evm: Option<f64>,
     pub pilot_phase: Option<PilotPhase>,
     pub naif_time: Option<crate::gps::NaifTime>,
@@ -95,6 +103,8 @@ pub struct FrameReport {
     pub naif_error: Option<String>,
     pub status: String,
     pub h1: Option<HeaderReport>,
+    pub bpsk_phase_retry: bool,
+    pub cancellation: Option<Cancellation>,
     pub h2: Option<HeaderReport>,
     pub code5: Vec<Code5WordReport>,
     pub system_bytes_hex: String,
@@ -103,7 +113,23 @@ pub struct FrameReport {
 }
 
 impl FrameReport {
-    fn new(index: usize, candidate: &crate::receiver::acquisition::Candidate) -> Self {
+    /// Fingerprint the same retained H1 and complete post-FEC bytes as the
+    /// hardware lock log. Only validated allocations have a fingerprint.
+    pub(crate) fn allocation_sha256(&self) -> Option<String> {
+        use sha2::{Digest, Sha256};
+        self.record.as_ref()?;
+        let header = self.h1.as_ref().filter(|h| h.crc_ok)?;
+        let mut hash = Sha256::new();
+        for word in &header.words {
+            hash.update(word.to_be_bytes());
+        }
+        for word in &self.code5 {
+            hash.update(crate::bits::parse_hex_bytes(&word.codeword_hex).ok()?);
+        }
+        Some(format!("{:x}", hash.finalize()))
+    }
+
+    pub(super) fn new(index: usize, candidate: &crate::receiver::acquisition::Candidate) -> Self {
         Self {
             candidate_index: index,
             rough_epoch: candidate.rough_epoch,
@@ -111,9 +137,9 @@ impl FrameReport {
             pss_epoch: None,
             pss_score: None,
             cfo_hz: candidate.coarse_frequency_hz,
-            sampling_scale: 1.0,
+            sampling_scale: None,
             complete_frame: false,
-            last_observed_slot: 0,
+            last_observed_slot: None,
             reserved_pilot_evm: None,
             pilot_phase: None,
             naif_time: None,
@@ -122,6 +148,8 @@ impl FrameReport {
             naif_error: None,
             status: "not_processed".to_string(),
             h1: None,
+            bpsk_phase_retry: false,
+            cancellation: None,
             h2: None,
             code5: Vec::new(),
             system_bytes_hex: String::new(),
@@ -139,6 +167,9 @@ impl FrameReport {
 /// Aggregate report for one capture.
 #[derive(Clone, Debug)]
 pub struct CaptureReport {
+    /// File identity is unavailable for the sample-slice entry points.
+    pub source_path: Option<String>,
+    pub source_sha256: Option<String>,
     pub source_samples: usize,
     pub resampled_samples: usize,
     pub candidates: Vec<FrameReport>,
@@ -154,6 +185,27 @@ pub struct CaptureReport {
 }
 
 impl CaptureReport {
+    /// Read a complete capture. The digest covers the same bytes supplied to the decoder.
+    pub fn run_file(path: &str, options: &CaptureOptions) -> crate::Result<Self> {
+        Self::run_reader(std::fs::File::open(path)?, path, options)
+    }
+
+    /// Decode a complete binary stream in the published little-endian I/Q format.
+    pub fn run_reader(
+        reader: impl std::io::Read,
+        source: &str,
+        options: &CaptureOptions,
+    ) -> crate::Result<Self> {
+        let bytes = crate::iq::read_window_bytes(reader)?;
+        let samples = crate::iq::decode_interleaved_i16(&bytes, Some(crate::iq::COMPLEX_SAMPLES))?;
+        let digest = crate::bits::sha256_hex(&bytes);
+        drop(bytes);
+        let mut report = Self::run(&samples, options);
+        report.source_path = Some(source.to_owned());
+        report.source_sha256 = digest;
+        Ok(report)
+    }
+
     /// Run the pipeline on raw 250 MS/s complex samples.
     pub fn run(source: &[Complex32], options: &CaptureOptions) -> Self {
         let resampled = resample::resample(source);
@@ -173,6 +225,18 @@ impl CaptureReport {
         source_samples: usize,
         values: &[Complex32],
         options: &CaptureOptions,
+    ) -> Self {
+        Self::run_resampled_with_verified_grids(source_samples, values, options, |_, _| {})
+    }
+
+    /// Observe the final synchronized FFT rows in the same pass as record validation.
+    /// Rows are borrowed only during the callback. A truncated verified frame
+    /// provides only the complete symbol windows that were actually processed.
+    pub fn run_resampled_with_verified_grids(
+        source_samples: usize,
+        values: &[Complex32],
+        options: &CaptureOptions,
+        mut on_grid: impl FnMut(&FrameReport, &Grid),
     ) -> Self {
         let candidates = repetition_candidates(values);
         if options.verbose {
@@ -197,6 +261,7 @@ impl CaptureReport {
                 code,
                 &known_signs,
                 options,
+                &mut on_grid,
             );
             if options.verbose {
                 eprintln!(
@@ -209,6 +274,22 @@ impl CaptureReport {
                 );
             }
             frames.push(frame);
+        }
+
+        for index in 0..frames.len() {
+            if let Some((frame, grid)) = super::cancellation::recover(
+                &frames,
+                index,
+                &candidates[index],
+                values,
+                &fft,
+                &pn,
+                code,
+                &known_signs,
+            ) {
+                on_grid(&frame, &grid);
+                frames[index] = frame;
+            }
         }
 
         let complete_frames = frames
@@ -242,6 +323,8 @@ impl CaptureReport {
         let parsed_records = frames.iter().filter(|frame| frame.record.is_some()).count();
 
         Self {
+            source_path: None,
+            source_sha256: None,
             source_samples,
             resampled_samples: values.len(),
             candidates: frames,
@@ -284,6 +367,7 @@ fn process_candidate(
     code: &crate::code5::fec::Code5Code,
     known_signs: &[f64],
     options: &CaptureOptions,
+    on_grid: &mut dyn FnMut(&FrameReport, &Grid),
 ) -> FrameReport {
     let mut report = FrameReport::new(index, candidate);
 
@@ -339,6 +423,7 @@ fn process_candidate(
                     }
                     frequency += residual.frequency_hz;
                     scale *= 1.0 + residual.clock_fraction;
+                    report.sampling_scale = Some(scale);
                 }
                 Err(error) => {
                     // A short or truncated frame may not reach the 50..=289
@@ -365,9 +450,8 @@ fn process_candidate(
         }
     };
     report.cfo_hz = frequency;
-    report.sampling_scale = scale;
-    report.last_observed_slot = grid.slots.last().copied().unwrap_or(0);
-    report.complete_frame = report.last_observed_slot == COMPLETE_SLOT;
+    report.last_observed_slot = grid.slots.last().copied();
+    report.complete_frame = report.last_observed_slot == Some(COMPLETE_SLOT);
 
     match pilot_ratios(&grid) {
         Ok(ratios) => match pilot::analyze(&ratios, grid.data_slots()) {
@@ -385,7 +469,21 @@ fn process_candidate(
         }
     }
 
-    let equalized = match equalize_grid(&grid) {
+    let decoded = decode_grid_allocation(report, &grid, known_signs, code, pn);
+    if decoded.record.is_some() {
+        on_grid(&decoded, &grid);
+    }
+    decoded
+}
+
+pub(super) fn decode_grid_allocation(
+    mut report: FrameReport,
+    grid: &Grid,
+    known_signs: &[f64],
+    code: &crate::code5::fec::Code5Code,
+    pn: &Pn15,
+) -> FrameReport {
+    let equalized = match equalize_grid(grid) {
         Ok(equalized) => equalized,
         Err(error) => {
             report.status = "equalization_failed".to_string();
@@ -395,7 +493,54 @@ fn process_candidate(
     };
     report.reserved_pilot_evm = Some(equalized.reserved_pilot_evm);
 
-    let flat = &equalized.non_pilot;
+    let base = report.clone();
+    let mut decoded = decode_first_allocation(report, &equalized.non_pilot, known_signs, code, pn);
+    if decoded.record.is_none() {
+        // Pilot interference can corrupt H1 as well as the data words. Read
+        // a candidate H1 independently from the observed non-pilot symbols.
+        // A CRC-valid original header remains binding when one exists.
+        let checked_header = decoded.h1.as_ref().filter(|h| h.crc_ok);
+        let alternate_header = if checked_header.is_none() {
+            crate::receiver::equalize::bpsk_allocation(grid, pn, 228).and_then(|flat| {
+                let gain = reference_gain(&flat[..48], known_signs).ok()?;
+                let normalized: Vec<_> = flat.iter().map(|&v| v / gain).collect();
+                decode_variable_pdu(&normalized, HeaderKind::First)
+                    .ok()
+                    .filter(|h| h.crc_ok == Some(true))
+                    .map(|h| header_report(&h))
+            })
+        } else {
+            None
+        };
+        if let Some(h1) = checked_header.or(alternate_header.as_ref()) {
+            if let Some(d) = h1
+                .descriptors
+                .first()
+                .filter(|d| d.mcs == 5 && d.quantity > 0)
+            {
+                let count = 228 + usize::from(d.quantity) * crate::code5::N;
+                if let Some(flat) = crate::receiver::equalize::bpsk_allocation(grid, pn, count) {
+                    let mut retry = decode_first_allocation(base, &flat, known_signs, code, pn);
+                    if retry.record.is_some()
+                        && retry.h1.as_ref().is_some_and(|h| h.words == h1.words)
+                    {
+                        retry.bpsk_phase_retry = true;
+                        decoded = retry;
+                    }
+                }
+            }
+        }
+    }
+    decoded
+}
+
+fn decode_first_allocation(
+    mut report: FrameReport,
+    flat: &[Complex64],
+    known_signs: &[f64],
+    code: &crate::code5::fec::Code5Code,
+    pn: &Pn15,
+) -> FrameReport {
     if flat.len() < 48 {
         report.status = "insufficient_resources_for_prefix".to_string();
         return report;
@@ -449,57 +594,26 @@ fn process_candidate(
         if stop > normalized.len() {
             break;
         }
-        let observed = &normalized[start..stop];
-        let hard: Vec<u8> = observed
-            .iter()
-            .map(|value| u8::from(value.re < 0.0))
-            .collect();
-        let initial_failed_checks = code.syndrome_weight(&hard).unwrap_or(usize::MAX);
-        let encoded = code.encode_systematic(&hard[..K]).ok();
-        let initial_parity_disagreements = encoded
-            .as_ref()
-            .map(|codeword| {
-                (0..PARITY)
-                    .filter(|&index| hard[K + index] != codeword[K + index])
-                    .count()
-            })
-            .unwrap_or(usize::MAX);
-
-        let llr: Vec<f32> = observed
-            .iter()
-            .map(|value| value.re as f32 * 200.0)
-            .collect();
-        let (decoded_bits, converged, syndrome_weight) =
-            match code.decode_llr(&llr, DecodeConfig::default()) {
-                Ok(result) => (result.bits, result.converged, result.syndrome_weight),
-                Err(_) => (hard.clone(), false, initial_failed_checks),
-            };
-        let changed_bits = decoded_bits
-            .iter()
-            .zip(&hard)
-            .filter(|(left, right)| left != right)
-            .count();
-        let systematic = descramble_hard_bits(&decoded_bits[..K], pn).unwrap_or([0u8; 128]);
-        let codeword_bytes = crate::code5::fec::bits_to_bytes_msb(&decoded_bits);
-        system_data.extend_from_slice(&systematic);
-        report.code5.push(Code5WordReport {
-            word,
-            start_resource: start,
-            initial_failed_checks,
-            initial_parity_disagreements,
-            changed_bits,
-            converged,
-            syndrome_weight,
-            codeword_hex: crate::bits::format_hex_bytes(&codeword_bytes),
-            systematic_hex: crate::bits::format_hex_bytes(&systematic),
-        });
+        match decode_word(&normalized[start..stop], word, start, code, pn) {
+            Ok((decoded, bytes)) => {
+                report.code5.push(decoded);
+                system_data.extend_from_slice(&bytes);
+            }
+            Err(error) => {
+                report.status = "code5_decode_failed".into();
+                report.record_error = Some(error.to_string());
+                report.system_bytes_hex = crate::bits::format_hex_bytes(&system_data);
+                return report;
+            }
+        }
     }
     report.system_bytes_hex = crate::bits::format_hex_bytes(&system_data);
-
-    if !report.code5.is_empty() {
-        match Code5Record::from_system_bytes(&system_data, report.code5.len()) {
-            Ok(record) => report.record = Some(record),
-            Err(error) => report.record_error = Some(error.to_string()),
+    match validated_record(&system_data, &report.code5, count) {
+        Ok(record) => report.record = Some(record),
+        Err(error) => {
+            report.status = "code5_record_unavailable".into();
+            report.record_error = Some(error.to_string());
+            return report;
         }
     }
     if let Some(record) = &report.record {
@@ -531,6 +645,73 @@ fn process_candidate(
     }
     report.status = "h1_and_first_body_processed".to_string();
     report
+}
+
+fn decode_word(
+    observed: &[Complex64],
+    word: usize,
+    start: usize,
+    code: &crate::code5::fec::Code5Code,
+    pn: &Pn15,
+) -> crate::Result<(Code5WordReport, [u8; 128])> {
+    let hard: Vec<u8> = observed
+        .iter()
+        .map(|value| u8::from(value.re < 0.0))
+        .collect();
+    let initial_failed_checks = code.syndrome_weight(&hard)?;
+    let encoded = code.encode_systematic(&hard[..K])?;
+    let initial_parity_disagreements = hard[K..]
+        .iter()
+        .zip(&encoded[K..])
+        .filter(|(a, b)| a != b)
+        .count();
+    let llr: Vec<f32> = observed
+        .iter()
+        .map(|value| value.re as f32 * 200.0)
+        .collect();
+    let decoded = code.decode_llr(&llr, DecodeConfig::default())?;
+    let decoded_bits = decoded.bits;
+    let changed_bits = decoded_bits
+        .iter()
+        .zip(&hard)
+        .filter(|(left, right)| left != right)
+        .count();
+    let systematic = descramble_hard_bits(&decoded_bits[..K], pn)?;
+    let codeword_bytes = crate::code5::fec::bits_to_bytes_msb(&decoded_bits);
+    Ok((
+        Code5WordReport {
+            word,
+            start_resource: start,
+            initial_failed_checks,
+            initial_parity_disagreements,
+            changed_bits,
+            converged: decoded.converged,
+            syndrome_weight: decoded.syndrome_weight,
+            codeword_hex: crate::bits::format_hex_bytes(&codeword_bytes),
+            systematic_hex: crate::bits::format_hex_bytes(&systematic),
+        },
+        systematic,
+    ))
+}
+
+fn validated_record(
+    data: &[u8],
+    words: &[Code5WordReport],
+    declared_words: usize,
+) -> crate::Result<Code5Record> {
+    let error = |reason: &str| crate::Error::Code5Input {
+        reason: reason.into(),
+    };
+    if words.is_empty() || words.len() != declared_words {
+        return Err(error("incomplete Code 5 allocation"));
+    }
+    if words
+        .iter()
+        .any(|word| !word.converged || word.syndrome_weight != 0)
+    {
+        return Err(error("Code 5 parity did not validate all system blocks"));
+    }
+    Code5Record::from_system_bytes(data, declared_words)?.validate_allocation()
 }
 
 fn header_report(decode: &PduDecode) -> HeaderReport {
@@ -567,6 +748,25 @@ fn known_prefix_signs() -> Vec<f64> {
 // ---------------------------------------------------------------------------
 
 impl CaptureReport {
+    fn source_json(&self, key: &str) -> String {
+        let path = self
+            .source_path
+            .as_deref()
+            .map(json_string)
+            .unwrap_or_else(|| "null".into());
+        let hash = self
+            .source_sha256
+            .as_deref()
+            .map(json_string)
+            .unwrap_or_else(|| "null".into());
+        let reason = if self.source_sha256.is_none() {
+            r#""No digest of original file bytes is available.""#
+        } else {
+            "null"
+        };
+        format!("  \"{key}\": {path},\n  \"source_sha256\": {hash},\n  \"source_identity_reason\": {reason},\n")
+    }
+
     fn positioning_summary_json(&self) -> String {
         let mut altitudes = Vec::new();
         let mut speeds = Vec::new();
@@ -611,54 +811,64 @@ impl CaptureReport {
                 format!("[{}, {}]", json_number(minimum), json_number(maximum))
             }
         };
-        let h3_identical = ground_vectors.windows(2).all(|pair| {
-            pair[0]
-                .iter()
-                .zip(&pair[1])
-                .all(|(left, right)| (left - right).abs() < 1e-6)
-        });
-        let residual = ground_vectors
-            .first()
-            .map(|vector| geodesy::ellipsoid_residual(*vector).abs())
-            .unwrap_or(0.0);
-        let (h3_cell, h3_resolution, h3_resolutions) = match ground_vectors.first() {
-            Some(vector) => {
-                let h3_matches = crate::h3grid::matching_resolutions(*vector);
-                match h3_matches.first() {
-                    Some(first) => (
-                        json_string(&first.cell),
-                        first.resolution.to_string(),
-                        h3_matches
-                            .iter()
-                            .map(|entry| entry.resolution.to_string())
-                            .collect::<Vec<_>>()
-                            .join(", "),
-                    ),
-                    None => ("null".to_string(), "null".to_string(), String::new()),
-                }
-            }
-            None => ("null".to_string(), "null".to_string(), String::new()),
+        let h3_identical = if ground_vectors.len() < 2 {
+            None
+        } else {
+            Some(ground_vectors.windows(2).all(|pair| pair[0] == pair[1]))
         };
+        let residual = ground_vectors
+            .iter()
+            .map(|vector| geodesy::ellipsoid_residual(*vector).abs())
+            .reduce(f64::max);
+        // Only a common centre can have a single set of candidate resolutions.
+        let h3_resolutions = ground_vectors
+            .first()
+            .filter(|_| h3_identical != Some(false))
+            .map(|vector| crate::h3grid::matching_resolutions(*vector))
+            .unwrap_or_default()
+            .iter()
+            .map(|entry| entry.resolution.to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let h3_identical = h3_identical.map_or_else(|| "null".to_owned(), |v| v.to_string());
         format!(
-            "{{\"records\": {}, \"altitude_m\": {}, \"inertial_speed_m_s\": {}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}, \"h3_cell\": {h3_cell}, \"h3_resolution\": {h3_resolution}, \"h3_matching_resolutions\": [{h3_resolutions}], \"h3_identical\": {h3_identical}, \"h3_ellipsoid_residual_max\": {}, \"slant_range_m\": {}, \"elevation_deg\": {}}}",
+            "{{\"records\": {}, \"altitude_m\": {}, \"inertial_speed_m_s\": {}, \"semi_major_axis_m\": {}, \"eccentricity\": {}, \"period_s\": {}, \"h3_cell\": null, \"h3_resolution\": null, \"h3_resolution_reason\": \"The ground vector does not encode a cell ID or resolution.\", \"h3_matching_resolutions\": [{h3_resolutions}], \"h3_identical\": {h3_identical}, \"h3_ellipsoid_residual_max\": {}, \"slant_range_m\": {}, \"elevation_deg\": {}}}",
             altitudes.len(),
             range(&altitudes),
             range(&speeds),
             range(&semi_major),
             range(&eccentricity),
             range(&periods),
-            json_number(residual),
+            json_optional_number(residual),
             range(&slants),
             range(&elevations)
         )
+    }
+
+    fn reception_json(&self) -> serde_json::Value {
+        let fleets: std::collections::BTreeSet<_> = self
+            .candidates
+            .iter()
+            .filter_map(|f| f.record.as_ref().map(|r| r.fleet_number))
+            .collect();
+        serde_json::json!({
+            "decoded_fleet_numbers": fleets, "distinct_decoded_fleet_count": fleets.len(),
+            "actual_simultaneously_received_count": null,
+            "reason": "A distinct fleet count over the input window does not establish simultaneous locks across channels."
+        })
     }
 
     /// A self-contained JSON document for the 250 MS/s run.
     pub fn to_json(&self) -> String {
         let mut output = String::new();
         output.push_str("{\n");
-        output.push_str("  \"capture\": \"Starlink_Downlink_IQ_250MSps.bin\",\n");
-        output.push_str(&format!("  \"data_status\": {},\n", data_status_json()));
+        output.push_str("  \"schema\": \"starlink-code5-250msps-full/v2\",\n");
+        output.push_str(&self.source_json("capture"));
+        output.push_str(&format!("  \"reception\": {},\n", self.reception_json()));
+        output.push_str(&format!(
+            "  \"data_status\": {},\n",
+            data_status_json(self.carrier_hz.is_some())
+        ));
         output.push_str(&format!(
             "  \"source_rate_hz\": {},\n  \"grid_rate_hz\": {},\n",
             SOURCE_RATE_HZ as u64, GRID_RATE_HZ as u64
@@ -733,69 +943,64 @@ impl CaptureReport {
         let _ = writeln!(output, "{{");
         let _ = writeln!(
             output,
-            "  \"schema\": \"starlink-code5-250msps-summary/v1\","
+            "  \"schema\": \"starlink-code5-250msps-summary/v2\","
         );
-        let _ = writeln!(
-            output,
-            "  \"source\": \"data/Starlink_Downlink_IQ_250MSps.bin\","
-        );
-        let _ = writeln!(
-            output,
-            "  \"source_sha256\": \"c69e82022d45173cdcaf1a5fdc8a2b864e2d61e85ae819af54b16002044adae3\","
-        );
+        output.push_str(&self.source_json("source"));
+        let _ = writeln!(output, "  \"reception\": {},", self.reception_json());
         let _ = writeln!(
             output,
             "  \"no_external_data\": \"Only decoded Code 5 bytes, WGS84 constants, the NAIF LSK bundled with stkcraft-time, the in-memory WGS84 PCK, and the official H3 algorithm; no TLE, external kernel, or satellite catalogue.\","
         );
-        let _ = writeln!(output, "  \"data_status\": {},", data_status_json());
+        let _ = writeln!(
+            output,
+            "  \"data_status\": {},",
+            data_status_json(self.carrier_hz.is_some())
+        );
 
-        let fleet = self
-            .candidates
-            .iter()
-            .find_map(|frame| frame.record.as_ref().map(|record| record.fleet_number))
-            .unwrap_or(0);
         let records: Vec<&Code5Record> = self
             .candidates
             .iter()
             .filter_map(|frame| frame.record.as_ref())
             .collect();
+        let fleet = records
+            .first()
+            .map(|record| record.fleet_number)
+            .filter(|fleet| records.iter().all(|r| r.fleet_number == *fleet));
         let heights: Vec<f64> = records
             .iter()
             .map(|record| record.satellite_geodetic().height_m)
             .collect();
-        let first_height = heights.first().copied().unwrap_or(f64::NAN);
-        let last_height = heights.last().copied().unwrap_or(f64::NAN);
-        let minimum_height = heights.iter().copied().fold(f64::INFINITY, f64::min);
-        let maximum_height = heights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let first_mean_radius_height = records
-            .first()
-            .map(|record| crate::geodesy::height_above_mean_radius(record.orbital_state.position))
-            .unwrap_or(f64::NAN);
-        let last_mean_radius_height = records
-            .last()
-            .map(|record| crate::geodesy::height_above_mean_radius(record.orbital_state.position))
-            .unwrap_or(f64::NAN);
-
-        let mut counters = Vec::new();
-        let mut gps_times_ns = Vec::new();
-        let mut pss_times_ms = Vec::new();
-        for frame in &self.candidates {
-            if let Some(record) = &frame.record {
-                counters.push(record.counter);
-                gps_times_ns.push(
-                    i64::from(record.gps.seconds) * 1_000_000_000
-                        + i64::from(record.gps.nanoseconds),
-                );
-                pss_times_ms.push(frame.epoch_ms());
-            }
-        }
-        let counter_deltas: Vec<i64> = counters
-            .windows(2)
-            .map(|pair| i64::from(pair[1]) - i64::from(pair[0]))
+        let mean_radius_height =
+            |r: &&Code5Record| geodesy::height_above_mean_radius(r.orbital_state.position);
+        let first_height = heights.first().copied();
+        let last_height = heights.last().copied();
+        let beam_heights: Vec<_> = records
+            .iter()
+            .filter_map(|r| r.ground_geodetic().map(|g| g.height_m))
             .collect();
-        let gps_deltas: Vec<i64> = gps_times_ns
+        let beam_height = beam_heights
+            .first()
+            .copied()
+            .filter(|h| beam_heights.len() == records.len() && beam_heights.iter().all(|v| v == h));
+
+        let counters: Vec<_> = records.iter().map(|r| r.counter).collect();
+        let gps_times_ns: Vec<_> = records.iter().map(|r| r.gps.total_nanoseconds()).collect();
+        let pss_times_ms: Vec<_> = self
+            .candidates
+            .iter()
+            .filter(|f| f.record.is_some())
+            .map(FrameReport::epoch_ms)
+            .collect();
+        let counter_deltas: Vec<_> = records
             .windows(2)
-            .map(|pair| pair[1] - pair[0])
+            .map(|pair| {
+                (pair[0].fleet_number == pair[1].fleet_number)
+                    .then(|| i64::from(pair[1].counter) - i64::from(pair[0].counter))
+            })
+            .collect();
+        let gps_deltas: Vec<_> = gps_times_ns
+            .windows(2)
+            .map(|pair| pair[0].zip(pair[1]).map(|(first, last)| last - first))
             .collect();
         let pss_deltas: Vec<Option<f64>> = pss_times_ms
             .windows(2)
@@ -806,46 +1011,50 @@ impl CaptureReport {
             .collect();
         let frame_periods: Vec<Option<f64>> = gps_deltas
             .iter()
-            .map(|delta| {
-                if *delta > 0 {
-                    Some(*delta as f64 / 1_333_352.75)
-                } else {
-                    None
-                }
+            .map(|dt| {
+                dt.filter(|value| *value > 0)
+                    .map(|ns| ns as f64 * f64::from(crate::grid::FRAME_RATE_HZ) / 1.0e9)
             })
             .collect();
         let mut delta_histogram = std::collections::BTreeMap::new();
-        for delta in &counter_deltas {
+        for delta in counter_deltas.iter().flatten() {
             *delta_histogram.entry(*delta).or_insert(0usize) += 1;
         }
-        let first_counter = counters.first().copied().unwrap_or(0);
-        let last_counter = counters.last().copied().unwrap_or(0);
-        let counter_span = i64::from(last_counter) - i64::from(first_counter);
-        let gps_span =
-            gps_times_ns.last().copied().unwrap_or(0) - gps_times_ns.first().copied().unwrap_or(0);
-        let mean_rate_hz = if gps_span > 0 {
-            counter_span as f64 / (gps_span as f64 / 1.0e9)
-        } else {
-            f64::NAN
-        };
+        let first_counter = counters.first().copied().map(i64::from);
+        let last_counter = counters.last().copied().map(i64::from);
+        let counter_span = (counters.len() >= 2 && fleet.is_some())
+            .then(|| i64::from(counters[counters.len() - 1]) - i64::from(counters[0]));
+        let gps_span = gps_times_ns
+            .first()
+            .copied()
+            .flatten()
+            .zip(gps_times_ns.last().copied().flatten())
+            .filter(|_| gps_times_ns.len() >= 2)
+            .map(|(first, last)| last - first);
+        let mean_rate_hz = counter_span
+            .zip(gps_span)
+            .filter(|(_, t)| *t > 0)
+            .map(|(n, t)| n as f64 / (t as f64 / 1.0e9));
         let _ = writeln!(
             output,
-            "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"last_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"wgs84_mean_radius_m\": {}, \"h3_beam_center_ellipsoid_m\": 0.0, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above the WGS84 ellipsoid. geocentric_altitude is |r| - (2a + b) / 3, where a = 6378137.0 m and b = a (1 - f) with f = 1/298.257223563, i.e. the IUGG mean radius {} m derived only from WGS84 defining constants. No geoid/MSL model is used.\"}}}},",
-            json_string(&format!("STARLINK-{fleet}")),
-            fleet,
-            json_number(first_height),
-            json_number(last_height),
-            json_number(last_height - first_height),
-            json_number(minimum_height),
-            json_number(maximum_height),
-            json_number(first_mean_radius_height),
-            json_number(last_mean_radius_height),
+            "  \"satellite\": {{\"message_id\": {}, \"fleet_number\": {}, \"identity_reason\": {}, \"height\": {{\"first_frame_wgs84_ellipsoid_m\": {}, \"last_frame_wgs84_ellipsoid_m\": {}, \"change_m\": {}, \"min_wgs84_ellipsoid_m\": {}, \"max_wgs84_ellipsoid_m\": {}, \"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"last_frame_geocentric_altitude_above_wgs84_mean_radius_m\": {}, \"wgs84_mean_radius_m\": {}, \"h3_beam_center_ellipsoid_m\": {}, \"definition\": \"wgs84_ellipsoid_m is the geodetic height above the WGS84 ellipsoid. geocentric_altitude is |r| - (2a + b) / 3, where a = 6378137.0 m and b = a (1 - f) with f = 1/298.257223563, i.e. the IUGG mean radius {} m derived only from WGS84 defining constants. No geoid/MSL model is used.\"}}}},",
+            fleet.map(|v| json_string(&format!("STARLINK-{v}"))).unwrap_or_else(|| "null".into()),
+            json_optional_integer(fleet.map(i64::from)),
+            if records.is_empty() { json_string("No Code 5 record was decoded.") } else if fleet.is_none() { json_string("The records contain multiple fleet numbers; see individual frames.") } else { "null".into() },
+            json_optional_number(first_height),
+            json_optional_number(last_height),
+            json_optional_number(first_height.zip(last_height).filter(|_| heights.len() >= 2).map(|(first,last)| last-first)),
+            json_optional_number(heights.iter().copied().reduce(f64::min)),
+            json_optional_number(heights.iter().copied().reduce(f64::max)),
+            json_optional_number(records.first().map(mean_radius_height)),
+            json_optional_number(records.last().map(mean_radius_height)),
             json_number(crate::geodesy::WGS84_MEAN_RADIUS_M),
+            json_optional_number(beam_height),
             json_number(crate::geodesy::WGS84_MEAN_RADIUS_M)
         );
         let _ = writeln!(
             output,
-            "  \"field_guide\": {{\"satellite.message_id\": \"STARLINK-31848，来自 fleet 字段的直接解出值；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与 18 s 闰秒常数换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，本录波为 0。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器；本录波低 14 位与 32 位相同。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差；本录波为 5,4,4,4,4,4,4,4,4。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、对应 1.33335275 ms 帧周期数和 750 Hz 平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\", \"naif_time\": \"stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET。\", \"naif_geometry\": \"stkcraft-geocalc 的 BODY399 行星学坐标与解析速率。\", \"naif_checks\": \"Geocalc 与项目 WGS84 解算的逐帧差值。\", \"time_calibration\": \"NAIF LSK 快照、覆盖范围和 TAI-GPS=19 s。\", \"localization\": \"录播机位置可推算性：H3 波束中心、单元面积/半径，以及为何不能给出精确接收机坐标。\", \"doppler_geometry\": \"Doppler+几何可辨识性：可观测秩、方位、1σ 与是否可信；不伪造二维定点。\"}},"
+            "  \"field_guide\": {{\"satellite.message_id\": \"共同的已解码 fleet 编号生成的消息标识；不使用 NORAD/TLE。\", \"gps_time\": \"GPS 秒 + 纳秒；utc 由 GPS 纪元与内置 NAIF LSK 换算。\", \"ecef_position_m\": \"卫星 WGS84 地固系 x/y/z，单位 m。\", \"ecef_velocity_m_s\": \"卫星 WGS84 地固系 Vx/Vy/Vz，单位 m/s。\", \"heights.wgs84_ellipsoid_m\": \"WGS84 椭球高（geodetic height）。\", \"heights.geocentric_altitude_above_wgs84_mean_radius_m\": \"|r| - (2a+b)/3 的高度；a=6378137.0 m，b=a(1-f)，f=1/298.257223563，平均半径见 wgs84_mean_radius_m，完全由 WGS84 定义常数导出；不使用 geoid/MSL。\", \"heights.h3_beam_center_ellipsoid_m\": \"H3 波束中心椭球高，由解码的地面向量换算。\", \"h3_beam_center\": \"Uber H3 蜂窝网格的 cell center；不是第三个 PDU 头部。\", \"counter\": \"32 位帧/跳频计数器。\", \"counter.delta_from_previous\": \"与上一条记录的计数器差。\", \"counter_analysis\": \"计数器序列、增量、GPS 时间增量、按 grid::FRAME_RATE_HZ 换算的标称周期数和由首末时间差导出的平均计数率。\", \"pilot_phase\": \"16 个边带导频的公共相位；给出测量载波频率、残余频率、1σ、相位残差 RMS 和相干度。\", \"pilot_phase.measured_frequency_hz\": \"frame.cfo_hz + 残余频率；基带载波偏移，含卫星多普勒和接收机本振偏移。\", \"pilot_doppler\": \"跨帧测量频率序列与 1/σ² 加权多普勒率拟合。\", \"naif_time\": \"stkcraft-time 的 NAIF 时间链：UTC/TAI/TT/ET。\", \"naif_geometry\": \"stkcraft-geocalc 的 BODY399 行星学坐标与解析速率。\", \"naif_checks\": \"Geocalc 与项目 WGS84 解算的逐帧差值。\", \"time_calibration\": \"NAIF LSK 快照、覆盖范围和 TAI-GPS=19 s。\", \"localization\": \"录播机位置可推算性：H3 波束中心、单元面积/半径，以及为何不能给出精确接收机坐标。\", \"doppler_geometry\": \"Doppler+几何可辨识性：可观测秩、方位、1σ 与是否可信；不伪造二维定点。\"}},"
         );
         let histogram = delta_histogram
             .iter()
@@ -854,13 +1063,15 @@ impl CaptureReport {
             .join(", ");
         let _ = writeln!(
             output,
-            "  \"counter_analysis\": {{\"sequence\": [{}], \"deltas\": [{}], \"gps_time_deltas_ns\": [{}], \"pss_time_deltas_ms\": [{}], \"frame_periods_at_1.33335275ms\": [{}], \"delta_histogram\": {{{histogram}}}, \"first\": {first_counter}, \"last\": {last_counter}, \"span\": {counter_span}, \"gps_time_span_ns\": {gps_span}, \"mean_count_rate_hz\": {}, \"note\": \"The counter advances at 750 Hz. A delta of 5 corresponds to 6666577 ns and a delta of 4 to 5333237..5333341 ns, i.e. 5 or 4 frame periods of 1.33335275 ms (5 periods = 6.66676375 ms, 4 periods = 5.333411 ms). If this counter selects a frequency hop, adjacent records differ by 4 or 5 hop indexes; no external hop table is used.\"}},",
+            "  \"counter_analysis\": {{\"sequence\": [{}], \"deltas\": [{}], \"gps_time_deltas_ns\": [{}], \"pss_time_deltas_ms\": [{}], \"nominal_frame_periods\": [{}], \"delta_histogram\": {{{histogram}}}, \"first\": {first_counter}, \"last\": {last_counter}, \"span\": {counter_span}, \"gps_time_span_ns\": {gps_span}, \"mean_count_rate_hz\": {}, \"note\": \"Endpoints require a decoded record. Counter differences require the same fleet. Time differences require two valid decoded GPS epochs. Rates require increasing time.\"}},",
             counters.iter().map(u32::to_string).collect::<Vec<_>>().join(", "),
-            counter_deltas.iter().map(i64::to_string).collect::<Vec<_>>().join(", "),
-            gps_deltas.iter().map(i64::to_string).collect::<Vec<_>>().join(", "),
+            counter_deltas.iter().copied().map(json_optional_integer).collect::<Vec<_>>().join(", "),
+            gps_deltas.iter().copied().map(json_optional_integer).collect::<Vec<_>>().join(", "),
             join_optional_numbers(&pss_deltas),
             join_optional_numbers(&frame_periods),
-            json_number(mean_rate_hz)
+            json_optional_number(mean_rate_hz),
+            first_counter = json_optional_integer(first_counter), last_counter = json_optional_integer(last_counter),
+            counter_span = json_optional_integer(counter_span), gps_span = json_optional_integer(gps_span)
         );
         let _ = writeln!(
             output,
@@ -889,16 +1100,15 @@ impl CaptureReport {
         );
         let _ = writeln!(output, "  \"frames\": [");
 
-        let mut emitted = 0usize;
-        let mut previous_counter: Option<(u32, i64)> = None;
-        for frame in &self.candidates {
-            let Some(record) = &frame.record else {
-                continue;
-            };
-            if emitted > 0 {
+        for (index, (frame, record)) in self
+            .candidates
+            .iter()
+            .filter_map(|f| Some((f, f.record.as_ref()?)))
+            .enumerate()
+        {
+            if index > 0 {
                 let _ = writeln!(output, ",");
             }
-            emitted += 1;
             let geodetic = record.satellite_geodetic();
             let velocity = record.orbital_state.velocity.map(f64::from);
             let radius = record.satellite_geocentric_radius_m();
@@ -911,38 +1121,27 @@ impl CaptureReport {
             );
             let _ = writeln!(
                 output,
-                "      \"last_observed_slot\": {},",
-                frame.last_observed_slot
+                "      \"fleet_number\": {},\n      \"last_observed_slot\": {},",
+                record.fleet_number,
+                json_optional_integer(frame.last_observed_slot.map(i64::from))
             );
-            let gps_time_ns =
-                i64::from(record.gps.seconds) * 1_000_000_000 + i64::from(record.gps.nanoseconds);
-            let (counter_delta, gps_delta) = match previous_counter {
-                Some((previous_value, previous_gps)) => (
-                    Some(i64::from(record.counter) - i64::from(previous_value)),
-                    Some(gps_time_ns - previous_gps),
-                ),
-                None => (None, None),
-            };
-            let count_rate = match gps_delta {
-                Some(delta) if delta > 0 => {
-                    Some(counter_delta.unwrap_or(0) as f64 / (delta as f64 / 1.0e9))
-                }
-                _ => None,
-            };
-            let frame_periods = match gps_delta {
-                Some(delta) if delta > 0 => Some(delta as f64 / 1_333_352.75),
-                _ => None,
-            };
-            previous_counter = Some((record.counter, gps_time_ns));
+            let interval = index.checked_sub(1);
+            let counter_delta = interval.and_then(|i| counter_deltas[i]);
+            let gps_delta = interval.and_then(|i| gps_deltas[i]);
+            let count_rate = counter_delta
+                .zip(gps_delta)
+                .filter(|(_, ns)| *ns > 0)
+                .map(|(count, ns)| count as f64 / (ns as f64 / 1.0e9));
+            let periods_since_previous = interval.and_then(|i| frame_periods[i]);
             let _ = writeln!(
                 output,
-                "      \"counter\": {{\"value\": {}, \"value_14bit\": {}, \"delta_from_previous\": {}, \"gps_time_delta_ns\": {}, \"count_rate_hz\": {}, \"frame_periods_at_1.33335275ms\": {}}},",
+                "      \"counter\": {{\"value\": {}, \"value_14bit\": {}, \"delta_from_previous\": {}, \"gps_time_delta_ns\": {}, \"count_rate_hz\": {}, \"nominal_frame_periods\": {}}},",
                 record.counter,
                 record.counter_14bit,
                 json_optional_integer(counter_delta),
                 json_optional_integer(gps_delta),
                 json_optional_number(count_rate),
-                json_optional_number(frame_periods)
+                json_optional_number(periods_since_previous)
             );
             let _ = writeln!(
                 output,
@@ -1010,7 +1209,6 @@ impl CaptureReport {
             match (record.ground_vector, record.ground_geodetic()) {
                 (Some(vector), Some(ground)) => {
                     let h3_matches = crate::h3grid::matching_resolutions(vector);
-                    let coarsest = h3_matches.first();
                     let resolutions: Vec<String> = h3_matches
                         .iter()
                         .map(|entry| entry.resolution.to_string())
@@ -1029,15 +1227,7 @@ impl CaptureReport {
                         .collect();
                     let _ = writeln!(
                         output,
-                        "      \"h3_beam_center\": {{\"system\": \"Uber H3\", \"cell\": {}, \"resolution\": {}, \"matching_resolutions\": [{}], \"matching_cells\": [{}], \"ecef_m\": {{\"x\": {}, \"y\": {}, \"z\": {}}}, \"wgs84\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"ellipsoid_residual\": {}}}",
-                        match coarsest {
-                            Some(entry) => json_string(&entry.cell),
-                            None => "null".to_string(),
-                        },
-                        match coarsest {
-                            Some(entry) => entry.resolution.to_string(),
-                            None => "null".to_string(),
-                        },
+                        "      \"h3_beam_center\": {{\"system\": \"Uber H3\", \"cell\": null, \"resolution\": null, \"reason\": \"The vector does not encode the cell ID or resolution.\", \"matching_resolutions\": [{}], \"matching_cells\": [{}], \"ecef_m\": {{\"x\": {}, \"y\": {}, \"z\": {}}}, \"wgs84\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"ellipsoid_residual\": {}}}",
                         resolutions.join(", "),
                         cells.join(", "),
                         json_number(vector[0]),
@@ -1069,7 +1259,11 @@ impl CaptureReport {
         let _ = writeln!(output);
         let _ = writeln!(
             output,
-            "本报告只使用 `data/Starlink_Downlink_IQ_250MSps.bin`（250 MS/s，12,500,000 复样本，50 ms）。所有结论都不与旧 480 MS/s 录波合并。"
+            "输入来源为 {}，共 {} 个复样本，按 250 MS/s 处理。",
+            self.source_path
+                .as_deref()
+                .unwrap_or("内存样本，原始文件身份不可用"),
+            self.source_samples
         );
         let _ = writeln!(output);
         let _ = writeln!(output, "## 处理链");
@@ -1107,6 +1301,12 @@ impl CaptureReport {
         let _ = writeln!(output, "| Code 5 改动位 | {} |", self.code5_changed_bits);
         let _ = writeln!(output, "| 成功解析的记录 | {} |", self.parsed_records);
         let _ = writeln!(output);
+        if let Some(hz) = self.carrier_hz {
+            let _ = writeln!(
+                output,
+                "载波诊断（diagnostic: true，carrier_source: user_supplied），输入为 {hz} Hz。"
+            );
+        }
         let _ = writeln!(output, "## 逐帧");
         let _ = writeln!(output);
         let _ = writeln!(
@@ -1146,13 +1346,13 @@ impl CaptureReport {
                 frame.candidate_index,
                 frame.status,
                 if frame.complete_frame { "是" } else { "否" },
-                frame.last_observed_slot,
+                json_optional_integer(frame.last_observed_slot.map(i64::from)),
                 frame
                     .pss_score
                     .map(|score| format!("{score}"))
                     .unwrap_or_else(|| "-".to_string()),
                 frame.cfo_hz,
-                (frame.sampling_scale - 1.0) * 1.0e6,
+                json_optional_number(frame.sampling_scale.map(|scale| (scale - 1.0) * 1.0e6)),
                 frame
                     .reserved_pilot_evm
                     .map(|evm| format!("{evm}"))
@@ -1328,12 +1528,9 @@ impl CaptureReport {
         let _ = writeln!(output);
         let _ = writeln!(
             output,
-            "- 能给出：本录波中实际出现的 Code 5 码字的全部 2048 位、目录 CRC24、记录长度与起点、ECEF 位置/速度、WGS84 卫星高度与经纬度、H3 地面向量及其 WGS84 经纬度/椭球高、GPS 秒与纳秒、计数器、fleet、第二条记录、后续记录类型、计时字、selector、尾部时隙和零填充，以及 16 个边带导频的公共相位、测量载波频率和跨帧多普勒率。"
+            "- 解码字段见逐帧记录。频偏取自 IQ 测量，WGS84 坐标和 H3 候选由记录换算。"
         );
-        let _ = writeln!(
-            output,
-            "- 不能给出：录波中不存在的帧或可选段落；50 ms 之外的内容；未在协议中公开的字段语义；真实信道误码率；以及旧 480 MS/s 录波或 Qin 长档案中的内容。所有这些都不会被本报告推断或补造。"
-        );
+        let _ = writeln!(output, "- 自由尺度模型中的偏移和比例属于 fitted_nuisance。录波没有接收机坐标、RF 调谐频率或绝对到达时间，H3 的实际分辨率也未编码。");
         output
     }
 }
@@ -1450,8 +1647,15 @@ fn naif_checks_json(frame: &FrameReport) -> String {
     )
 }
 
-fn data_status_json() -> &'static str {
-    "{\"decoded\": [\"fleet_number\", \"counter\", \"ecef_position_m\", \"ecef_velocity_m_s\", \"gps_seconds\", \"gps_nanoseconds\", \"h3_ground_vector\", \"code5_words\", \"directory\"], \"measured\": [\"pilot_phase.frequency_hz\", \"pilot_phase.measured_frequency_hz\", \"pilot_phase.phase_residual_rms_rad\", \"pilot_phase.coherence\"], \"derived\": [\"naif_time\", \"naif_geometry\", \"h3_grid\", \"heights\", \"positioning_summary\", \"doppler_geometry.range_rates_m_s\", \"localization.matching_cells\"], \"fitted_nuisance\": [\"doppler_geometry.fitted_offset_hz\", \"doppler_geometry.fitted_scale_hz_per_mps\"], \"unavailable\": [\"receiver_coordinates\", \"rf_carrier_hz\", \"absolute_time_of_arrival\", \"receiver_clock_state\", \"beam_footprint\", \"h3_resolution\", \"second_satellite_or_beam\"], \"no_fabrication\": true, \"note\": \"0 is a real measurement; null means the capture does not support a value.\"}"
+fn data_status_json(diagnostic: bool) -> String {
+    let (derived_scale, fitted_scale) = if diagnostic {
+        (r#", "doppler_geometry.fitted_scale_hz_per_mps""#, "")
+    } else {
+        ("", r#", "doppler_geometry.fitted_scale_hz_per_mps""#)
+    };
+    format!(
+        r#"{{"decoded": ["reception.decoded_fleet_numbers", "fleet_number", "counter", "ecef_position_m", "ecef_velocity_m_s", "gps_seconds", "gps_nanoseconds", "h3_ground_vector", "code5_words", "directory"], "measured": ["pilot_phase.frequency_hz", "pilot_phase.measured_frequency_hz", "pilot_phase.phase_residual_rms_rad", "pilot_phase.coherence"], "derived": ["reception.distinct_decoded_fleet_count", "naif_time", "naif_geometry", "h3_grid", "heights", "positioning_summary", "doppler_geometry.range_rates_m_s", "localization.matching_cells", "doppler_geometry.condition_number"{derived_scale}], "fitted_nuisance": ["doppler_geometry.fitted_offset_hz"{fitted_scale}], "unavailable": ["reception.actual_simultaneously_received_count", "receiver_coordinates", "rf_carrier_hz", "absolute_time_of_arrival", "receiver_clock_state", "beam_footprint", "h3_resolution", "simultaneous_satellite_or_beam_observations"], "no_fabrication": true, "note": "Field categories apply when a value is present. A null means the capture does not support a value."}}"#
+    )
 }
 
 fn time_calibration_json() -> String {
@@ -1469,23 +1673,39 @@ fn time_calibration_json() -> String {
 }
 
 fn localization_json(frames: &[FrameReport]) -> String {
-    let Some(frame) = frames.iter().find(|frame| {
-        frame
-            .record
-            .as_ref()
-            .is_some_and(|record| record.ground_vector.is_some())
-    }) else {
-        return "null".to_string();
+    let unavailable = |reason: &str, missing: &str| {
+        format!(
+            r#"{{"status": "unavailable", "rank": 0, "identifiable_2d": false, "condition_number": null, "uncertainty": {{"axes": []}}, "position": null, "beam_center": null, "beam_center_is_receiver": false, "matching_cells": [], "missing_inputs": ["receiver_coordinates", "{missing}"], "reason": {}, "provenance": "unavailable"}}"#,
+            json_string(reason)
+        )
     };
-    let record = frame.record.as_ref().expect("record checked above");
-    let vector = record.ground_vector.expect("ground vector checked above");
+    let Some((record, vector)) = frames
+        .iter()
+        .filter_map(|f| f.record.as_ref())
+        .find_map(|r| Some((r, r.ground_vector?)))
+    else {
+        return unavailable(
+            "No decoded beam centre or receiver observations are available.",
+            "decoded_ground_vector",
+        );
+    };
+    if frames
+        .iter()
+        .filter_map(|f| f.record.as_ref()?.ground_vector)
+        .any(|v| v != vector)
+    {
+        return unavailable(
+            "Decoded frames contain different beam centres. See the individual records.",
+            "common_beam_center",
+        );
+    }
     let Some(ground) = record.ground_geodetic() else {
-        return "null".to_string();
+        return unavailable(
+            "No usable WGS84 beam centre is available.",
+            "valid_ground_vector",
+        );
     };
     let matches = crate::h3grid::matching_resolutions(vector);
-    let Some(coarsest) = matches.first() else {
-        return "null".to_string();
-    };
     let satellite = record.orbital_state.position;
     let enu = geodesy::local_enu(vector, satellite);
     let satellite_geodetic = record.satellite_geodetic();
@@ -1509,16 +1729,12 @@ fn localization_json(frames: &[FrameReport]) -> String {
         })
         .collect();
     format!(
-        "{{\"status\": \"unavailable\", \"rank\": 0, \"identifiable_2d\": false, \"uncertainty\": {{\"axes\": []}}, \"missing_inputs\": {}, \"provenance\": \"unavailable\", \"method\": \"decoded H3 beam centre; the capture has no receiver coordinates, no absolute time of arrival, no receiver clock state, no beam footprint, and no second satellite\", \"beam_center\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"beam_center_is_receiver\": false, \"resolution_is_encoded\": false, \"coarsest_cell_is_actual\": false, \"coarsest_cell\": {{\"resolution\": {}, \"cell\": {}, \"area_km2\": {}, \"boundary_radius_m\": {}, \"boundary_vertices\": {}}}, \"matching_cells\": [{}], \"satellite_slant_range_m\": {}, \"elevation_deg\": {}, \"horizontal_distance_from_subsatellite_m\": {}, \"exact_receiver_position_recoverable\": false, \"localization_limit\": \"beam centre and its H3 cell scale; the receiver point inside the beam is not encoded\", \"reason\": \"The Code 5 record gives the satellite state, GPS time, and the beam centre. It does not give the receiver coordinates, an absolute time of arrival, the receiver clock state, the beam footprint, or a second satellite. The beam centre is not the receiver. Resolutions 6..15 share the same H3 centre, so the beam resolution is not encoded either. The best supported statement is the beam centre and, if the system uses the H3 cell as the footprint, its cell scale; the exact recorder position inside the beam cannot be recovered from this capture alone.\"}}",
-        "[\"receiver_coordinates\", \"absolute_time_of_arrival\", \"receiver_clock_state\", \"beam_footprint\", \"second_satellite_or_beam\", \"h3_resolution\"]",
+        "{{\"status\": \"unavailable\", \"rank\": 0, \"identifiable_2d\": false, \"position\": null, \"condition_number\": null, \"uncertainty\": {{\"axes\": []}}, \"missing_inputs\": {}, \"provenance\": \"unavailable\", \"method\": \"decoded common beam centre and WGS84 geometry\", \"beam_center\": {{\"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}}, \"beam_center_is_receiver\": false, \"resolution_is_encoded\": false, \"coarsest_cell_is_actual\": false, \"coarsest_cell\": {}, \"matching_cells\": [{}], \"satellite_slant_range_m\": {}, \"elevation_deg\": {}, \"horizontal_distance_from_subsatellite_m\": {}, \"exact_receiver_position_recoverable\": false, \"localization_limit\": \"beam centre and its H3 cell scale; the receiver point inside the beam is not encoded\", \"reason\": \"The Code 5 record gives the satellite state, GPS time, and the beam centre. It does not give the receiver coordinates, an absolute time of arrival, the receiver clock state, the calibrated beam footprint, or synchronized receiver observables. The beam centre is not the receiver. The ground vector does not encode an H3 resolution. The best supported statement is the beam centre and, if the system uses the H3 cell as the footprint, its cell scale; the exact recorder position inside the beam cannot be recovered from this capture alone.\"}}",
+        "[\"receiver_coordinates\", \"absolute_time_of_arrival\", \"receiver_clock_state\", \"beam_footprint\", \"simultaneous_satellite_or_beam_observations\", \"h3_resolution\"]",
         json_number(ground.latitude_deg),
         json_number(ground.longitude_deg),
         json_number(ground.height_m),
-        coarsest.resolution,
-        json_string(&coarsest.cell),
-        json_number(coarsest.area_km2),
-        json_number(coarsest.boundary_radius_m),
-        coarsest.boundary_vertices,
+        cells.first().map(String::as_str).unwrap_or("null"),
         cells.join(", "),
         json_number(enu.range_m),
         json_number(enu.elevation_deg),
@@ -1527,24 +1743,36 @@ fn localization_json(frames: &[FrameReport]) -> String {
 }
 
 fn doppler_geometry_json(frames: &[FrameReport], carrier_hz: Option<f64>) -> String {
-    let Some(initial_frame) = frames.iter().find(|frame| {
-        frame
-            .record
-            .as_ref()
-            .is_some_and(|record| record.ground_vector.is_some() && frame.pilot_phase.is_some())
-    }) else {
-        return "null".to_string();
+    let carrier_source = if carrier_hz.is_some() {
+        "user_supplied"
+    } else {
+        "unavailable"
     };
-    let initial_record = initial_frame.record.as_ref().expect("record checked above");
-    let Some(initial) = initial_record.ground_geodetic() else {
-        return "null".to_string();
+    let unavailable = |reason: &str, missing: &str, rank: Option<i64>| {
+        format!(
+            r#"{{"status": "unavailable", "rank": {}, "condition_number": null, "identifiable_2d": false, "uncertainty": {{"axes": []}}, "missing_inputs": ["{missing}"], "reason": {}, "provenance": "unavailable", "diagnostic": {}, "carrier_source": "{carrier_source}", "carrier_hz": {}, "refined_latitude_deg": null, "refined_longitude_deg": null, "correction_m": null, "fitted_offset_hz": null, "fitted_scale_hz_per_mps": null}}"#,
+            json_optional_integer(rank),
+            json_string(reason),
+            carrier_hz.is_some(),
+            json_optional_number(carrier_hz)
+        )
     };
-
     let mut measurements = Vec::new();
+    let mut fleet = None;
     for frame in frames {
         let (Some(record), Some(phase)) = (&frame.record, &frame.pilot_phase) else {
             continue;
         };
+        if fleet
+            .replace(record.fleet_number)
+            .is_some_and(|prev| prev != record.fleet_number)
+        {
+            return unavailable(
+                "A single-link frequency model requires a common satellite association and tuning.",
+                "per_link_channel_associations",
+                None,
+            );
+        }
         measurements.push(crate::doppler::DopplerMeasurement {
             satellite_position_ecef_m: record.orbital_state.position,
             satellite_velocity_ecef_m_s: record.orbital_state.velocity.map(f64::from),
@@ -1553,18 +1781,33 @@ fn doppler_geometry_json(frames: &[FrameReport], carrier_hz: Option<f64>) -> Str
         });
     }
 
+    if measurements.len() < 4 {
+        return unavailable("The model requires at least four paired pilot frequencies and decoded satellite states.", "paired_pilot_and_satellite_states", if measurements.is_empty() { Some(0) } else { None });
+    }
+    let Some(initial) = frames
+        .iter()
+        .filter_map(|f| f.record.as_ref())
+        .find_map(|r| r.ground_geodetic())
+    else {
+        return unavailable(
+            "A decoded ground vector is needed to linearise the model.",
+            "decoded_ground_vector",
+            None,
+        );
+    };
     let Some(geometry) = crate::doppler::analyze(
         &measurements,
         initial.latitude_deg,
         initial.longitude_deg,
         carrier_hz,
     ) else {
-        return "null".to_string();
+        return unavailable("The weighted model needs finite inputs, positive uncertainties and a nonsingular nuisance fit.", "valid_weighted_geometry", None);
     };
 
     let axes: Vec<String> = geometry
         .axes
         .iter()
+        .filter(|_| carrier_hz.is_some())
         .map(|axis| {
             format!(
                 "{{\"eigenvalue\": {}, \"sigma_m\": {}, \"bearing_deg\": {}, \"dlat\": {}, \"dlon\": {}}}",
@@ -1577,33 +1820,22 @@ fn doppler_geometry_json(frames: &[FrameReport], carrier_hz: Option<f64>) -> Str
         })
         .collect();
 
-    let status = if geometry.identifiable_2d {
-        "available"
-    } else if carrier_hz.is_some() {
+    let status = if carrier_hz.is_some() {
         "diagnostic"
     } else {
         "underdetermined"
     };
-    let provenance = if geometry.identifiable_2d {
-        "derived"
-    } else {
-        "unavailable"
-    };
-    let carrier_source = if carrier_hz.is_some() {
-        "user_supplied"
-    } else {
-        "unavailable"
-    };
     let scale_provenance = if carrier_hz.is_some() {
-        "user_supplied_carrier"
+        "derived"
     } else {
         "fitted_nuisance"
     };
 
     format!(
-        "{{\"status\": \"{status}\", \"rank\": {}, \"identifiable_2d\": {}, \"uncertainty\": {{\"axes\": [{}]}}, \"missing_inputs\": [\"receiver_coordinates\", \"rf_carrier_hz\", \"receiver_clock_state_or_absolute_toa\", \"second_satellite_or_beam\", \"longer_arc\"], \"reason\": {}, \"provenance\": \"{provenance}\", \"diagnostic\": {}, \"carrier_source\": \"{carrier_source}\", \"carrier_hz\": {}, \"measurements\": {}, \"initial_latitude_deg\": {}, \"initial_longitude_deg\": {}, \"range_rates_m_s\": {}, \"fitted_offset_hz\": {}, \"fitted_scale_hz_per_mps\": {}, \"offset_provenance\": \"fitted_nuisance\", \"scale_provenance\": \"{scale_provenance}\", \"residual_rms_hz\": {}, \"fix_dimension\": {}, \"refinement_trusted\": {}, \"refined_latitude_deg\": {}, \"refined_longitude_deg\": {}, \"correction_m\": {}}}",
+        "{{\"status\": \"{status}\", \"rank\": {}, \"identifiable_2d\": {}, \"condition_number\": {}, \"uncertainty\": {{\"axes\": [{}]}}, \"missing_inputs\": [\"receiver_coordinates\", \"rf_carrier_hz\", \"receiver_clock_state_or_absolute_toa\", \"simultaneous_satellite_or_beam_observations\", \"longer_arc\"], \"reason\": {}, \"provenance\": \"unavailable\", \"diagnostic\": {}, \"carrier_source\": \"{carrier_source}\", \"carrier_hz\": {}, \"measurements\": {}, \"initial_position_source\": \"decoded_beam_center\", \"initial_latitude_deg\": {}, \"initial_longitude_deg\": {}, \"range_rates_m_s\": {}, \"fitted_offset_hz\": {}, \"fitted_scale_hz_per_mps\": {}, \"offset_provenance\": \"fitted_nuisance\", \"scale_provenance\": \"{scale_provenance}\", \"residual_rms_hz\": {}, \"fix_dimension\": {}, \"refinement_trusted\": false, \"refined_latitude_deg\": null, \"refined_longitude_deg\": null, \"correction_m\": null}}",
         geometry.observable_rank,
         geometry.identifiable_2d,
+        json_optional_number(geometry.condition_number),
         axes.join(", "),
         json_string(geometry.note),
         carrier_hz.is_some(),
@@ -1616,10 +1848,6 @@ fn doppler_geometry_json(frames: &[FrameReport], carrier_hz: Option<f64>) -> Str
         json_number(geometry.scale_hz_per_mps),
         json_number(geometry.residual_rms_hz),
         geometry.fix_dimension,
-        geometry.refinement_trusted,
-        json_optional_number(geometry.refined_latitude_deg),
-        json_optional_number(geometry.refined_longitude_deg),
-        json_optional_number(geometry.correction_m)
     )
 }
 
@@ -1630,10 +1858,10 @@ fn naif_summary_json(frames: &[FrameReport]) -> String {
     let mut max_altitude = 0.0f64;
     let mut max_radius = 0.0f64;
     let mut max_speed = 0.0f64;
-    let mut max_subsatellite = 0.0f64;
-    let mut max_ground_latitude = 0.0f64;
-    let mut max_ground_longitude = 0.0f64;
-    let mut max_ground_altitude = 0.0f64;
+    let mut max_subsatellite: Option<f64> = None;
+    let mut max_ground_latitude: Option<f64> = None;
+    let mut max_ground_longitude: Option<f64> = None;
+    let mut max_ground_altitude: Option<f64> = None;
     for frame in frames {
         let (Some(record), Some(geometry)) = (&frame.record, &frame.naif_geometry) else {
             continue;
@@ -1661,30 +1889,39 @@ fn naif_summary_json(frames: &[FrameReport]) -> String {
                 sub_naif[1] - sub_ours[1],
                 sub_naif[2] - sub_ours[2],
             ];
-            max_subsatellite = max_subsatellite.max(dx.hypot(dy).hypot(dz));
+            max_subsatellite = Some(max_subsatellite.unwrap_or(0.0).max(dx.hypot(dy).hypot(dz)));
         }
         if let (Some(ground_naif), Some(ground_ours)) =
             (&frame.naif_ground_geometry, record.ground_geodetic())
         {
-            max_ground_latitude = max_ground_latitude
-                .max((ground_naif.latitude_deg - ground_ours.latitude_deg).abs());
-            max_ground_longitude = max_ground_longitude
-                .max((ground_naif.longitude_deg - ground_ours.longitude_deg).abs());
-            max_ground_altitude =
-                max_ground_altitude.max((ground_naif.altitude_m - ground_ours.height_m).abs());
+            max_ground_latitude = Some(
+                max_ground_latitude
+                    .unwrap_or(0.0)
+                    .max((ground_naif.latitude_deg - ground_ours.latitude_deg).abs()),
+            );
+            max_ground_longitude = Some(
+                max_ground_longitude
+                    .unwrap_or(0.0)
+                    .max((ground_naif.longitude_deg - ground_ours.longitude_deg).abs()),
+            );
+            max_ground_altitude = Some(
+                max_ground_altitude
+                    .unwrap_or(0.0)
+                    .max((ground_naif.altitude_m - ground_ours.height_m).abs()),
+            );
         }
     }
     format!(
-        "{{\"library\": \"stkcraft-geocalc 0.2.2 (NAIF/SPICE-aligned)\", \"body\": 399, \"frames_compared\": {count}, \"max_abs_latitude_delta_deg\": {}, \"max_abs_longitude_delta_deg\": {}, \"max_abs_altitude_delta_m\": {}, \"max_abs_geocentric_radius_delta_m\": {}, \"max_abs_speed_delta_m_s\": {}, \"max_subsatellite_point_delta_m\": {}, \"max_abs_ground_latitude_delta_deg\": {}, \"max_abs_ground_longitude_delta_deg\": {}, \"max_abs_ground_altitude_delta_m\": {}}}",
-        json_number(max_latitude),
-        json_number(max_longitude),
-        json_number(max_altitude),
-        json_number(max_radius),
-        json_number(max_speed),
-        json_number(max_subsatellite),
-        json_number(max_ground_latitude),
-        json_number(max_ground_longitude),
-        json_number(max_ground_altitude)
+        "{{\"library\": \"stkcraft-geocalc 0.2.2 (NAIF/SPICE-aligned)\", \"body\": 399, \"frames_compared\": {count}, \"note\": \"A null maximum means there was no corresponding comparison.\", \"max_abs_latitude_delta_deg\": {}, \"max_abs_longitude_delta_deg\": {}, \"max_abs_altitude_delta_m\": {}, \"max_abs_geocentric_radius_delta_m\": {}, \"max_abs_speed_delta_m_s\": {}, \"max_subsatellite_point_delta_m\": {}, \"max_abs_ground_latitude_delta_deg\": {}, \"max_abs_ground_longitude_delta_deg\": {}, \"max_abs_ground_altitude_delta_m\": {}}}",
+        json_optional_number((count > 0).then_some(max_latitude)),
+        json_optional_number((count > 0).then_some(max_longitude)),
+        json_optional_number((count > 0).then_some(max_altitude)),
+        json_optional_number((count > 0).then_some(max_radius)),
+        json_optional_number((count > 0).then_some(max_speed)),
+        json_optional_number(max_subsatellite),
+        json_optional_number(max_ground_latitude),
+        json_optional_number(max_ground_longitude),
+        json_optional_number(max_ground_altitude)
     )
 }
 
@@ -1731,16 +1968,21 @@ fn pilot_doppler_json(frames: &[FrameReport]) -> String {
     let mut times_s = Vec::new();
     let mut frequencies = Vec::new();
     let mut uncertainties = Vec::new();
+    let mut gps_times = Vec::new();
     let mut first_gps: Option<i64> = None;
+    let mut series_fleets = std::collections::BTreeSet::new();
     for frame in frames {
         let Some(phase) = &frame.pilot_phase else {
             continue;
         };
-        let gps_ns = frame.record.as_ref().map(|record| {
-            i64::from(record.gps.seconds) * 1_000_000_000 + i64::from(record.gps.nanoseconds)
-        });
+        let gps_ns = frame
+            .record
+            .as_ref()
+            .and_then(|r| r.gps.total_nanoseconds());
         let measured = phase.measured_frequency_hz(frame.cfo_hz);
-        if let Some(gps_ns) = gps_ns {
+        if let Some((record, gps_ns)) = frame.record.as_ref().zip(gps_ns) {
+            series_fleets.insert(record.fleet_number);
+            gps_times.push(gps_ns);
             let start = *first_gps.get_or_insert(gps_ns);
             times_s.push((gps_ns - start) as f64 / 1.0e9);
             frequencies.push(measured);
@@ -1765,9 +2007,21 @@ fn pilot_doppler_json(frames: &[FrameReport]) -> String {
         ));
     }
 
-    let fit = pilot::fit_frequency_series(&times_s, &frequencies, &uncertainties).ok();
+    let fit = if series_fleets.len() > 1 {
+        Err(crate::Error::Receiver {
+            reason: "A cross-frame slope requires a single satellite and channel association."
+                .into(),
+        })
+    } else {
+        pilot::fit_frequency_series(&times_s, &frequencies, &uncertainties)
+    };
+    let fit_reason = fit
+        .as_ref()
+        .err()
+        .map(|e| json_string(&e.to_string()))
+        .unwrap_or_else(|| "null".into());
     let fit_json = match fit {
-        Some(fit) => format!(
+        Ok(fit) => format!(
             "{{\"frequency_hz_at_first_frame\": {}, \"doppler_rate_hz_per_s\": {}, \"doppler_rate_uncertainty_hz_per_s\": {}, \"residual_rms_hz\": {}, \"chi_square_per_dof\": {}, \"points\": {}}}",
             json_number(fit.frequency_hz_at_first),
             json_number(fit.slope_hz_per_s),
@@ -1776,22 +2030,17 @@ fn pilot_doppler_json(frames: &[FrameReport]) -> String {
             json_number(fit.chi_square_per_dof),
             fit.points
         ),
-        None => "null".to_string(),
+        Err(_) => "null".to_string(),
     };
 
     format!(
-        "{{\"method\": \"16 known edge pilots; per-slot common phase after removing the clock-induced phase slope; unwrap; least-squares slope. The cross-frame rate is a weighted fit of the measured frequency against GPS time.\", \"note\": \"This is the cleanest measured baseband carrier offset and its rate in the capture. Absolute RF Doppler cannot be separated from the receiver local-oscillator offset without external tuning data; no external data is used.\", \"pilots\": [{}], \"slot_seconds\": {}, \"frames\": [{}], \"frequency_series_hz\": {}, \"frequency_uncertainty_series_hz\": {}, \"gps_time_series_ns\": {}, \"frame_series_fit\": {fit_json}}}",
+        "{{\"method\": \"16 known edge pilots; per-slot common phase after removing the clock-induced phase slope; unwrap; least-squares slope. The cross-frame rate is a weighted fit of the measured frequency against GPS time.\", \"note\": \"Paired series entries use absolute integer GPS nanoseconds. A baseband pilot frequency contains both Doppler and local oscillator offset.\", \"pilots\": [{}], \"slot_seconds\": {}, \"frames\": [{}], \"frequency_series_hz\": {}, \"frequency_uncertainty_series_hz\": {}, \"gps_time_series_ns\": [{}], \"frame_series_fit\": {fit_json}, \"fit_unavailable_reason\": {fit_reason}}}",
         pilots.join(", "),
         json_number(crate::receiver::SLOT_SECONDS),
         entries.join(", "),
         json_number_array(&frequencies),
         json_number_array(&uncertainties),
-        json_number_array(
-            &times_s
-                .iter()
-                .map(|time| time * 1.0e9)
-                .collect::<Vec<_>>()
-        )
+        gps_times.iter().map(i64::to_string).collect::<Vec<_>>().join(", ")
     )
 }
 
@@ -1893,7 +2142,7 @@ fn h3_grid_json(record: Option<&Code5Record>) -> String {
         .map(|entry| entry.resolution.to_string())
         .collect();
     format!(
-        "{{\"system\": \"Uber H3\", \"coarsest_matching_resolution\": {}, \"coarsest_cell\": {}, \"matching_resolutions\": [{}], \"matches\": {entries}, \"note\": \"The decoded 192-bit ground vector is an H3 cell centre. Resolutions 6..15 share the same centre in this capture, so the vector alone cannot distinguish the resolution; the coarsest match is reported first.\"}}",
+        "{{\"system\": \"Uber H3\", \"coarsest_matching_resolution\": {}, \"coarsest_cell\": {}, \"matching_resolutions\": [{}], \"matches\": {entries}, \"note\": \"The decoded 192-bit ground vector is an H3 cell centre. The vector does not encode a resolution. Matching cells are listed from coarsest to finest.\"}}",
         coarsest.resolution,
         json_string(&coarsest.cell),
         resolutions.join(", ")
@@ -1989,6 +2238,25 @@ fn positioning_checks_json(frame: &FrameReport) -> String {
 fn write_frame_json(output: &mut String, frame: &FrameReport) {
     use std::fmt::Write;
     let _ = writeln!(output, "    {{");
+    if let Some(recovery) = &frame.cancellation {
+        let _ = writeln!(
+            output,
+            "      \"interference_cancellation\": {},",
+            serde_json::json!({
+                "source_allocation_sha256": recovery.source_allocation_sha256,
+                "initial_failed_words": recovery.initial_failed_words,
+                "checked_words": recovery.checked_words,
+                "provenance": "derived", "count_unit":"codewords",
+                "fitted_nuisance":["per-symbol complex gain in ADC counts per normalized template unit, not retained"]
+            })
+        );
+    }
+    if frame.bpsk_phase_retry {
+        let _ = writeln!(
+            output,
+            r#"      "allocation_phase_reference": "nonpilot_bpsk_axis", "fitted_nuisance": ["per-slot BPSK phase (radians, not retained)"],"#
+        );
+    }
     let _ = writeln!(output, "      \"candidate\": {},", frame.candidate_index);
     let _ = writeln!(output, "      \"status\": {},", json_string(&frame.status));
     let _ = writeln!(
@@ -1999,7 +2267,7 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
     let _ = writeln!(
         output,
         "      \"last_observed_slot\": {},",
-        frame.last_observed_slot
+        json_optional_integer(frame.last_observed_slot.map(i64::from))
     );
     let _ = writeln!(output, "      \"rough_epoch\": {},", frame.rough_epoch);
     let _ = writeln!(
@@ -2027,7 +2295,7 @@ fn write_frame_json(output: &mut String, frame: &FrameReport) {
     let _ = writeln!(
         output,
         "      \"sampling_ppm\": {},",
-        json_number((frame.sampling_scale - 1.0) * 1.0e6)
+        json_optional_number(frame.sampling_scale.map(|scale| (scale - 1.0) * 1.0e6))
     );
     let _ = writeln!(
         output,
@@ -2364,6 +2632,157 @@ fn json_number(value: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_candidates_yield_null_observations_and_explained_limits() {
+        let report = CaptureReport::run_resampled(0, &[], &CaptureOptions::default());
+        let summary: serde_json::Value = serde_json::from_str(&report.to_summary_json()).unwrap();
+        let full: serde_json::Value = serde_json::from_str(&report.to_json()).unwrap();
+        assert_eq!(summary["reception"]["distinct_decoded_fleet_count"], 0);
+        assert_eq!(
+            summary["reception"]["decoded_fleet_numbers"],
+            serde_json::json!([])
+        );
+        for path in [
+            "/reception/actual_simultaneously_received_count",
+            "/satellite/message_id",
+            "/satellite/fleet_number",
+            "/satellite/height/h3_beam_center_ellipsoid_m",
+            "/counter_analysis/first",
+            "/counter_analysis/last",
+            "/counter_analysis/span",
+            "/counter_analysis/gps_time_span_ns",
+            "/counter_analysis/mean_count_rate_hz",
+            "/source",
+            "/source_sha256",
+            "/pilot_doppler/frame_series_fit",
+        ] {
+            assert!(summary.pointer(path).unwrap().is_null(), "{path}");
+        }
+        for path in [
+            "/capture",
+            "/positioning_summary/h3_ellipsoid_residual_max",
+            "/positioning_summary/h3_identical",
+            "/naif_summary/max_abs_latitude_delta_deg",
+            "/naif_summary/max_subsatellite_point_delta_m",
+            "/naif_summary/max_abs_ground_altitude_delta_m",
+        ] {
+            assert!(full.pointer(path).unwrap().is_null(), "{path}");
+        }
+        assert_eq!(full["summary"]["parsed_records"], 0);
+        for block in ["localization", "doppler_geometry"] {
+            assert_eq!(summary[block], full[block]);
+            assert_eq!(full[block]["status"], "unavailable");
+            assert_eq!(full[block]["rank"], 0);
+            assert!(full[block].get("condition_number").unwrap().is_null());
+            assert!(!full[block]["missing_inputs"].as_array().unwrap().is_empty());
+            assert!(!full[block]["reason"].as_str().unwrap().is_empty());
+        }
+    }
+
+    #[test]
+    fn one_verified_record_supports_endpoints_but_no_rate_or_receiver_fix() {
+        // Read the published first frame's systematic bytes as a decoder input.
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../docs/250msps_code5_full.json")).unwrap();
+        let first = &fixture["frames"][0];
+        let bytes =
+            crate::bits::parse_hex_bytes(first["system_bytes_hex"].as_str().unwrap()).unwrap();
+        let count = first["code5"].as_array().unwrap().len();
+        let mut report = CaptureReport::run_resampled(0, &[], &CaptureOptions::default());
+        let candidate = crate::receiver::acquisition::Candidate {
+            rough_epoch: first["rough_epoch"].as_i64().unwrap(),
+            repetition_score: first["repetition_score"].as_f64().unwrap(),
+            coarse_frequency_hz: first["cfo_hz"].as_f64().unwrap(),
+        };
+        let mut frame = FrameReport::new(0, &candidate);
+        frame.record = Some(Code5Record::from_system_bytes(&bytes, count).unwrap());
+        assert!(frame.allocation_sha256().is_none());
+        report.candidates.push(frame);
+        let summary: serde_json::Value = serde_json::from_str(&report.to_summary_json()).unwrap();
+        assert_eq!(
+            summary["counter_analysis"]["first"],
+            summary["counter_analysis"]["last"]
+        );
+        assert!(summary["counter_analysis"]["first"].is_number());
+        for field in ["span", "gps_time_span_ns", "mean_count_rate_hz"] {
+            assert!(summary["counter_analysis"].get(field).unwrap().is_null());
+        }
+        let beam = &summary["frames"][0]["h3_beam_center"];
+        assert!(beam.get("resolution").unwrap().is_null() && beam.get("cell").unwrap().is_null());
+        assert!(beam["matching_cells"].as_array().unwrap().len() > 1);
+        assert_eq!(summary["localization"]["beam_center_is_receiver"], false);
+        assert!(summary["localization"].get("position").unwrap().is_null());
+        let full: serde_json::Value = serde_json::from_str(&report.to_json()).unwrap();
+        assert!(full["frames"][0]
+            .get("last_observed_slot")
+            .unwrap()
+            .is_null());
+        assert!(full["frames"][0].get("sampling_ppm").unwrap().is_null());
+        report.candidates[0].record.as_mut().unwrap().ground_vector = None;
+        let missing: serde_json::Value = serde_json::from_str(&report.to_summary_json()).unwrap();
+        assert!(missing["satellite"]["height"]
+            .get("h3_beam_center_ellipsoid_m")
+            .unwrap()
+            .is_null());
+        assert!(missing["localization"]
+            .get("beam_center")
+            .unwrap()
+            .is_null());
+        let mut different = report.candidates[0].clone();
+        let r = different.record.as_mut().unwrap();
+        r.gps.nanoseconds = 1_000_000_000; // Invalid remainder in a diagnostic test.
+        r.fleet_number ^= 1;
+        report.candidates.push(different);
+        let mixed: serde_json::Value = serde_json::from_str(&report.to_summary_json()).unwrap();
+        assert!(mixed["satellite"].get("fleet_number").unwrap().is_null());
+        for key in ["gps_time_span_ns", "span", "mean_count_rate_hz"] {
+            assert!(mixed["counter_analysis"].get(key).unwrap().is_null());
+        }
+        assert!(mixed["frames"][1]["counter"]
+            .get("delta_from_previous")
+            .unwrap()
+            .is_null());
+        assert!(mixed["frames"][1]["counter"]
+            .get("gps_time_delta_ns")
+            .unwrap()
+            .is_null());
+    }
+
+    #[test]
+    fn record_requires_every_declared_word_and_a_valid_directory() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../docs/250msps_code5_full.json")).unwrap();
+        let mut data = Vec::new();
+        let mut words = Vec::new();
+        for entry in fixture["frames"][0]["code5"].as_array().unwrap() {
+            let bytes =
+                crate::bits::parse_hex_bytes(entry["codeword_hex"].as_str().unwrap()).unwrap();
+            let signs: Vec<_> = crate::bits::bytes_to_bits_msb(&bytes)
+                .into_iter()
+                .map(|bit| Complex64::new(if bit == 0 { 1.0 } else { -1.0 }, 0.0))
+                .collect();
+            let (word, systematic) = decode_word(
+                &signs,
+                words.len(),
+                entry["start_resource"].as_u64().unwrap() as usize,
+                default_code(),
+                &Pn15::new(),
+            )
+            .unwrap();
+            words.push(word);
+            data.extend_from_slice(&systematic);
+        }
+        let count = words.len();
+        assert!(validated_record(&data, &words, count).is_ok());
+        assert!(validated_record(&data, &words[..count - 1], count).is_err());
+        words[0].converged = false;
+        assert!(validated_record(&data, &words, count).is_err());
+        words[0].converged = true;
+        let crc_byte = usize::from(data[0]) - 1;
+        data[crc_byte] ^= 1;
+        assert!(validated_record(&data, &words, count).is_err());
+    }
 
     #[test]
     fn known_prefix_signs_are_the_first_48_coded_bits() {

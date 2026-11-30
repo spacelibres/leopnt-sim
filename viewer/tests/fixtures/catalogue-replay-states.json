@@ -1,0 +1,94 @@
+{
+  "diagnostic": true,
+  "reason": "Exact SpaceX OCM predictions selected for an offline waveform test. On-air payloads and airborne receiver observations are unavailable.",
+  "utc": "2026-11-30T13:10:42.000000Z",
+  "provenance": {
+    "decoded": [
+      "object",
+      "message_id",
+      "utc"
+    ],
+    "derived": [
+      "sha256",
+      "position_ecef_m",
+      "velocity_ecef_m_s"
+    ]
+  },
+  "sources": [
+    {
+      "object": "STARLINK-4778",
+      "message_id": "STARLINK-4778_1795931382",
+      "sha256": "bcfa822eb2bdcc77de68732251d6da18ae345fc43586b9fc8ef14ca58f62ad13",
+      "position_ecef_m": [
+        -905502.0263,
+        -5586630.09,
+        3676172.8710000003
+      ],
+      "velocity_ecef_m_s": [
+        5488.297108000001,
+        2083.880926,
+        4503.354185
+      ]
+    },
+    {
+      "object": "STARLINK-37854",
+      "message_id": "STARLINK-37854_1795930962",
+      "sha256": "2e059113d75fca12f55766dd36242262f7e7e912ee274c9da89db2073d01ea10",
+      "position_ecef_m": [
+        151053.7678,
+        -5962552.689,
+        3352127.0749999997
+      ],
+      "velocity_ecef_m_s": [
+        -1450.4494379999999,
+        -3748.561523,
+        -6579.424476
+      ]
+    },
+    {
+      "object": "STARLINK-38114",
+      "message_id": "STARLINK-38114_1795925802",
+      "sha256": "9147ecb5cab389deb67116548ec842732528038c458f7ea25108280f8cc93639",
+      "position_ecef_m": [
+        117748.4675,
+        -6411788.414,
+        2415923.838
+      ],
+      "velocity_ecef_m_s": [
+        2364.9334400000002,
+        -2467.445007,
+        -6642.9994240000005
+      ]
+    },
+    {
+      "object": "STARLINK-36920",
+      "message_id": "STARLINK-36920_1795931922",
+      "sha256": "8735da85ac38316b511461aa3ddd2fa5beb066cf19b6efe6a2f461fa69a732a4",
+      "position_ecef_m": [
+        -2506417.5700000003,
+        -5867407.677,
+        2516017.066
+      ],
+      "velocity_ecef_m_s": [
+        5766.8943500000005,
+        -576.9519899,
+        4384.136042
+      ]
+    },
+    {
+      "object": "STARLINK-31008",
+      "message_id": "STARLINK-31008_1795933002",
+      "sha256": "bd4363a274476c71bd177116611bdf55bbe70ca6c0f602868264b091f01dae16",
+      "position_ecef_m": [
+        -3067182.39,
+        -5003425.668,
+        3545573.16
+      ],
+      "velocity_ecef_m_s": [
+        4118.819879000001,
+        -4933.3110400000005,
+        -3388.94969
+      ]
+    }
+  ]
+}

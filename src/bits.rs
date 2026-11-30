@@ -128,6 +128,12 @@ pub fn format_hex_bytes(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+/// SHA-256 of the actual input on both native and web receivers.
+pub fn sha256_hex(bytes: &[u8]) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    Some(format_hex_bytes(&Sha256::digest(bytes)))
+}
+
 /// Expand bytes into bits, most-significant bit first.
 pub fn bytes_to_bits_msb(bytes: &[u8]) -> Vec<u8> {
     let mut bits = Vec::with_capacity(bytes.len() * 8);

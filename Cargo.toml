@@ -2,6 +2,7 @@
 name = "starlink-downlink"
 version = "0.0.21"
 edition = "2021"
+default-run = "starlink-unpack"
 rust-version = "1.75"
 description = "Unpacking and validation of Starlink Ku-band downlink PDU headers"
 license = "MIT OR Apache-2.0"
@@ -27,11 +28,23 @@ path = "src/bin/starlink-scenario.rs"
 name = "starlink-simulate"
 path = "src/bin/starlink-simulate.rs"
 
+[[example]]
+name = "browser-receiver"
+path = "examples/browser_receiver.rs"
+crate-type = ["cdylib"]
+
 [dependencies]
+sha2 = "0.10.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 h3o = "0.11"
 stkcraft-time = "=0.2.1"
 stkcraft-geocalc = "=0.2.2"
 sgp4 = { version = "=2.4.0", default-features = false, features = ["std", "alloc"] }
+
+# The ephemeris fetcher uses sockets/threads and is native-only.  Gating it
+# here keeps the library (and the Bevy viewer) buildable for wasm32.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 ureq = { version = "=2.12.1", features = ["gzip"] }
 
 [profile.release]

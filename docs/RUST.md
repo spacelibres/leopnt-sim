@@ -95,6 +95,14 @@ Implemented and tested against the repository's validated tables:
   ground directions with their 1σ.  For this 50 ms single-satellite capture the
   free-scale rank is 0; with a fixed carrier it is 1.  A two-dimensional
   Doppler fix is not claimed because the data do not observe it.
+* **Capture JSON v2.** File-backed reports hash the IQ bytes used for decoding.
+  In-memory reports have null file identity. Actual H3 IDs and resolutions
+  are null, and `matching_cells` lists the derived candidates. The pilot
+  `gps_time_series_ns` array now contains exact integer nanoseconds from the
+  GPS epoch. The previous array contained floating-point offsets from the
+  first paired frame. Per-frame decoded seconds and nanoseconds remain available.
+  The library exposes `Option` for `FrameReport::sampling_scale`,
+  `FrameReport::last_observed_slot` and the result of `doppler::range_rate`.
 * **Receiver localization.** The capture gives the satellite state and the beam
   centre, not the receiver.  Without receiver coordinates, absolute TOA, a
   receiver clock, the beam footprint, or a second satellite, an exact receiver

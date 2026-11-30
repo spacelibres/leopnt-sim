@@ -201,9 +201,40 @@ pub fn refine_pss(
             best = Some(candidate);
         }
     }
-    best.ok_or(Error::Receiver {
+    let mut best = best.ok_or(Error::Receiver {
         reason: "no PSS hypothesis".to_string(),
-    })
+    })?;
+    // A repetition peak can select an adjacent 256-sample PSS lobe.
+    // Compare the full template at the two neighboring lobes. Keep the
+    // original estimate unless the observed normalized correlation increases.
+    let center = best.epoch.round() as i64;
+    for delta in [-(REPETITION_DELAY as i64), REPETITION_DELAY as i64] {
+        let start = center + delta;
+        if start < 1 || start as usize + template.len() + 1 > values.len() {
+            continue;
+        }
+        let mut scores = [0.; 3];
+        let step = Complex64::from_polar(1., rotation_step * best.cfo_hz);
+        for (n, score) in scores.iter_mut().enumerate() {
+            let at = start as usize + n - 1;
+            let mut phase = Complex64::ONE;
+            let mut signal_power = 0.;
+            let mut corr = Complex64::ZERO;
+            for (&s, &reference) in values[at..at + template.len()].iter().zip(template) {
+                let value = Complex64::from(s);
+                corr += value * phase * reference.conj();
+                signal_power += value.norm_sqr();
+                phase = phase * step;
+            }
+            *score = corr.norm_sqr() / (signal_power * template_power).max(1e-30);
+        }
+        let [a, b, c] = scores;
+        if b > a && b > c && b > best.score * best.score {
+            best.epoch = start as f64 + (0.5 * (a - c) / (a - 2. * b + c)).clamp(-0.5, 0.5);
+            best.score = b.sqrt();
+        }
+    }
+    Ok(best)
 }
 
 #[cfg(test)]

@@ -190,16 +190,19 @@ pub fn fit_frequency_series(
             "frequency series needs at least three matching points",
         ));
     }
+    if times_s.iter().chain(frequencies_hz).any(|x| !x.is_finite()) {
+        return Err(receiver_error(
+            "frequency series needs finite times and frequencies",
+        ));
+    }
     let weights: Vec<f64> = uncertainties_hz
         .iter()
-        .map(|&sigma| {
-            if sigma.is_finite() && sigma > 0.0 {
-                1.0 / (sigma * sigma)
-            } else {
-                1.0
-            }
-        })
-        .collect();
+        .copied()
+        .map(crate::doppler::inverse_variance)
+        .collect::<Option<_>>()
+        .ok_or_else(|| {
+            receiver_error("frequency series needs finite, positive inverse variances")
+        })?;
     let (centre, scale) = centre_and_scale(times_s);
     let centred: Vec<f64> = times_s.iter().map(|&t| (t - centre) / scale).collect();
 
@@ -214,7 +217,7 @@ pub fn fit_frequency_series(
         .map(|((w, x), y)| w * x * y)
         .sum();
     let determinant = sum_w * sum_wxx - sum_wx * sum_wx;
-    if determinant == 0.0 {
+    if !determinant.is_finite() || determinant <= 0.0 {
         return Err(receiver_error("weighted fit is singular"));
     }
     let slope_normalised = (sum_w * sum_wxy - sum_wx * sum_wy) / determinant;
@@ -472,6 +475,16 @@ mod tests {
         assert!(fit.slope_uncertainty_hz_per_s < 0.1);
         assert!(fit.residual_rms_hz < 1e-9);
         assert_eq!(fit.points, 10);
+    }
+
+    #[test]
+    fn weighted_fit_rejects_missing_precision_and_nonfinite_data() {
+        let x = [0.0, 1.0, 2.0];
+        for sigma in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert!(fit_frequency_series(&x, &x, &[1.0, sigma, 1.0]).is_err());
+        }
+        assert!(fit_frequency_series(&x, &[0.0, f64::NAN, 2.0], &[1.0; 3]).is_err());
+        assert!(fit_frequency_series(&[0.0; 3], &x, &[1.0; 3]).is_err());
     }
 
     #[test]

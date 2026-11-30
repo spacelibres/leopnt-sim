@@ -7,8 +7,8 @@ them changes a default decode, Doppler, or localization result.
 ## 1. What the 250 MS/s capture is
 
 The published capture is 12,500,000 complex samples at 250 MS/s (50 ms),
-interleaved little-endian `i16` I/Q.  The receiver processes a 240 MHz grid
-with a 1024-point FFT and a 32-sample cyclic prefix, 750 frames/s, 302 occupied
+interleaved little-endian `i16` I/Q.  The nominal 240 MHz grid uses a 1024-point FFT and a 32-sample cyclic prefix.
+The receiver resamples the input to 480 MS/s and uses FFT 2048 and CP 64. The nominal layout has 750 frames/s, 302 occupied
 slots, 1020 loaded carriers (16 edge pilots, 1004 non-pilot resources), and
 301,200 non-pilot resources across slots 2–301.
 
@@ -21,36 +21,40 @@ absolute receiver TOA, or a second satellite/beam.
 
 ## 2. OCM time mismatch
 
-Start with one satellite.  `starlink-scenario` and `starlink-simulate` accept
-one `--ocm`; the viewer accepts one `--ocm`/`?ocm=`.  Multiple `--ocm` files
-are supported only for an explicit multi-satellite study, and the report then
-uses only exact shared epoch strings.
+Use one `--ocm` per supplied file. The static and moving receiver reports
+both include `orbit_coverage`. It can also be evaluated without a receiver:
 
-The live OCM for `STARLINK-31848` covers:
-
-```text
-2026-11-27T15:39:42Z .. 2026-12-04T15:39:42Z
+```sh
+target/release/starlink-scenario --ocm data/ephemerides/STARLINK-31848.txt \
+  --ocm data/ephemerides/STARLINK-38122.txt --json
 ```
 
-The 250 MS/s capture is from:
+For the local 2026-11-28 snapshot the printed CARTPV rows yield:
 
-```text
-2025-01-22T02:09:21.258466222Z
-```
+| Object | First UTC | Last UTC | Distinct state epochs |
+| --- | --- | --- | ---: |
+| STARLINK-31848 | 2026-11-27T22:43:42Z | 2026-12-04T22:43:42Z | 10,081 |
+| STARLINK-38122 | 2026-11-27T22:48:42Z | 2026-12-04T22:48:42Z | 10,081 |
 
-There is no historical OCM at that capture epoch in the fetched public files.
-The current OCM therefore **cannot** be used to reconstruct the 2025 capture.
-`starlink-simulate` builds a current-epoch structural plan; it does not claim
-to reproduce the 2025 recording.  The decoded Code 5 ECEF states in
-`docs/250msps_code5_summary.json` are the correct capture-time source and are
-handled by the existing `capture250` receiver path.
+There are 10,086 instants in the union, of which 10,076 contain both named
+objects. The shared interval starts at 2026-11-27T22:48:42Z and ends at
+2026-12-04T22:43:42Z. Classification: object names and source epochs are
+decoded from local OCM metadata and rows. Counts are derived by comparing UTC
+instants at nanosecond precision. UTC strings with equivalent fractional
+padding match. Downloads can change these figures; rerun on the files in use.
+
+The reference IQ's first decoded message converts to 2025-01-22T02:09:21.258466222Z
+and its last to 2025-01-22T02:09:21.307798837Z. These message epochs precede the
+local orbit coverage. The first-sample receiver UTC, UAV pose, uncertainty and
+concurrent channel observations are unavailable. Orbit coverage alone yields
+no ground fix or simultaneous reception count. Capture-time ECEF states are
+available in [the Code 5 report](250msps_code5_summary.json).
 
 ## 3. Full constellation display: TLE is display-only
 
-The per-satellite OCM files use different 60 s start epochs.  Showing the whole
-constellation at one common time from OCM would require interpolation or
-propagation between printed epochs, which this project forbids for scientific
-values.  The viewer therefore supports a separate TLE display layer:
+An OCM file covers the named object and printed epochs it contains. For a
+shared sky view a loaded object needs a state at the selected instant. The
+viewer also supports an optional separate display layer:
 
 * TLE/SGP4 is used only to draw the full constellation;
 * TLE positions carry `provenance = display_only` and are never passed to
@@ -63,36 +67,27 @@ values.  The viewer therefore supports a separate TLE display layer:
   sidereal-time expression in `sgp4`.  It is not an OCM replacement and does
   not include EOP/UT1 or polar-motion corrections.
 
-This is the recommended split for the full view.  Optimising OCM for all
-11,188 satellites would still require either a very large per-satellite cache or
-interpolation on a common time grid; TLE is the compact display-only source.
+## 4. Signal planning and passive receiver replay
 
-## 4. Structural signal plan
+The static plan computes range, geometric delay, elevation and range rate at
+one printed OCM state. The remaining frame offsets are a nominal schedule.
+Their physical geometry and Doppler are null because there is no matching
+state at those instants. A supplied carrier in the configured 10.7–12.7 GHz
+band enables a diagnostic anchor Doppler. The capture metadata reports an uncertified centre frequency. Independent tuning calibration is unavailable. The plan cannot synthesize a new transmission from an orbit.
 
-`starlink-simulate` emits:
+For an actual receiver run, replay an existing 50 ms IQ window directly:
 
-* the capture structure constants;
-* per-frame time offset, range, geometric delay, and OCM range rate;
-* Doppler only when the caller supplies `--carrier-hz` (diagnostic input);
-* a receiver-feasibility block.
-
-The range sequence is a first-order model:
-
-```text
-range(t) = range_at_OCM_epoch + range_rate_at_OCM_epoch * t,  0 <= t < 50 ms
+```sh
+set -o pipefail
+target/release/starlink-simulate replay --iq data/Starlink_Downlink_IQ_250MSps.bin |
+  target/release/starlink-unpack capture250 --iq - --quiet --summary-json reception.json
 ```
 
-It is labelled `simulation_model`.  It is an extrapolation from one printed
-OCM state, not a measurement, and no OCM state is interpolated between epochs.
-
-No raw IQ is generated.  The repository has no OFDM modulator, payload
-encoder, PSS/SSS time-domain generator, channel model, or RF front end for
-transmission synthesis.  `receiver_feasibility.raw_iq_available` is `false`,
-`status` is `unavailable`, and the missing components are listed.  A
-demodulation loopback would otherwise be a fabricated result.
-
-If the anchor state is below the elevation mask, the plan is marked
-`visible_at_anchor = false` and is not a receivable pass.
+The sender checks the entire window before writing its original bytes. The
+receiver validates the size, hashes the bytes it reads, then runs its normal
+demodulator. Single-window pacing follows the pipe consumer. The SigMF stream entry point supports bounded continuous processing, optional nominal replay pacing, and source-declared segment time tags.
+The flight command evaluates moving receiver poses and both FEM interfaces.
+See [无人机接收与有限元接口](UAV.md).
 
 ## 5. Receiver geometry and the centimetre question
 
@@ -106,7 +101,9 @@ If the anchor state is below the elevation mask, the plan is marked
   matrix for the loaded satellites;
 * the loaded-set visible count at exactly shared epochs.
 
-It does not create measurements.  A rank-four pseudorange geometry is a
+The signal planner exports the dimensionless derived design rank under
+`theoretical_geometry.best_design_rank`. With zero receiver observations,
+`localization.rank` is zero and `localization.position` is null. A rank-four pseudorange geometry is a
 theoretical condition, not a fix.  The centimetre block is always
 `status = unavailable`, `min_satellites = null`; missing inputs include carrier
 phase, integer ambiguities, receiver clock/TOA, precise satellite clocks,
@@ -148,9 +145,14 @@ cover, not an exact geodesic disk.
 subdomains, zoom ranges, and required attribution.  It performs Web Mercator
 tile arithmetic but bundles no provider or style.
 
-The web viewer includes a MapLibre GL JS overlay in `viewer/web/index.html`.
-Its style and tiles are fetched at runtime; no map data is compiled into the
-viewer.  Keep the provider's attribution visible and follow its terms.
+The web viewer includes a MapLibre GL JS overlay in `viewer/web/index.html`
+and textures the Bevy globe with the same MapLibre-compatible OpenStreetMap
+raster tiles.  The globe uses a Web-Mercator atlas, with tile zoom selected
+from the orbit camera distance (z0-z4); completed levels are cached.  Its
+style and tiles are fetched at runtime; no map data is compiled into the
+viewer.  Keep the provider's attribution visible and follow its terms.  The
+basemap is `display_only`; a failed tile is a reported hole, never a filled
+value, and no map value enters a scenario or localization result.
 
 ## 9. Data loading
 

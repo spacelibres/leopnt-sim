@@ -1,0 +1,17 @@
+{
+  "global": {
+    "core:version": "1.2.6",
+    "core:datatype": "ci16_le",
+    "core:sample_rate": 250000000,
+    "core:dataset": "Starlink_Downlink_IQ_250MSps.bin",
+    "core:sha512": "943e729681723e88867c9ee28587a2a22f9feae5690146449136a1455b83fa70e3d5aa363fba9813f875c2572f713bef08b94aa66338037977796ddac73f3c16",
+    "core:description": "Sample layout and reported centre frequency from metadata.json; the original RF metadata is not independently certified. No receiver first-sample timestamp, absolute hardware sample index, tuned LO calibration or UAV pose is supplied."
+  },
+  "captures": [
+    {
+      "core:sample_start": 0,
+      "core:frequency": 12075117197.1668
+    }
+  ],
+  "annotations": []
+}

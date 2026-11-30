@@ -1,17 +1,16 @@
 //! Structural 250 MS/s signal planning from OCM geometry.
 //!
-//! This module describes the *capture structure* and the per-frame geometry a
-//! future IQ modulator and receiver would consume.  It does **not** synthesize
-//! raw IQ: there is no OFDM modulator, payload encoder, channel model, or RF
-//! front end in the repository.  The report therefore marks raw IQ and
-//! demodulation feasibility as `unavailable` instead of generating a
-//! plausible-looking waveform.
+//! The static planner below describes capture geometry. The separate diagnostic
+//! modulator accepts verified Code 5 allocations and synthesizes baseband IQ.
 //!
-//! The per-frame range is a first-order simulation model
-//! `range(t) = range0 + range_rate * t` over the 50 ms capture.  That is an
-//! extrapolation from the OCM state, labelled `simulation_model`, not a
-//! measurement and not a centimetre-localization input.  No state is
-//! interpolated between OCM epochs.
+//! A frame schedule describes the format. A single printed OCM anchor supports
+//! geometry at that epoch alone. Subsequent schedule slots carry no inferred state.
+
+/// Downlink operating band explicitly specified by the project owner, in hertz.
+/// These limits are configuration, not a tuning measurement from an IQ file.
+pub const DOWNLINK_BAND_HZ: [u64; 2] = [10_700_000_000, 12_700_000_000];
+pub mod code5_burst;
+pub mod flight;
 
 use crate::doppler::SPEED_OF_LIGHT_M_S;
 use crate::grid;
@@ -150,16 +149,16 @@ pub struct SimulatedFrame {
     pub satellite_id: String,
     /// OCM anchor epoch exactly as printed.
     pub anchor_epoch_raw: String,
-    /// First-order model range, metres.
-    pub range_m: f64,
+    /// Derived geometric range at the printed anchor, metres.
+    pub range_m: Option<f64>,
     /// OCM geometric range rate at the anchor, metres per second.
-    pub range_rate_m_s: f64,
+    pub range_rate_m_s: Option<f64>,
     /// Geometric delay `range / c`, seconds.
-    pub geometric_delay_s: f64,
+    pub geometric_delay_s: Option<f64>,
     /// Diagnostic Doppler only when a carrier frequency was supplied.
     pub doppler_hz: Option<f64>,
     /// Elevation at the anchor epoch, degrees.
-    pub elevation_deg: f64,
+    pub elevation_deg: Option<f64>,
     /// Provenance of the range model.
     pub provenance: &'static str,
 }
@@ -214,12 +213,19 @@ pub fn plan_from_epoch(
     max_frames: Option<usize>,
 ) -> Result<SignalPlan> {
     if let Some(carrier_hz) = carrier_hz {
-        if !carrier_hz.is_finite() || carrier_hz <= 0.0 {
+        if !(DOWNLINK_BAND_HZ[0] as f64..=DOWNLINK_BAND_HZ[1] as f64).contains(&carrier_hz) {
             return Err(Error::Scenario {
-                reason: format!("carrier {carrier_hz} Hz is not finite and positive"),
+                reason: format!("carrier {carrier_hz} Hz is outside the configured downlink band"),
             });
         }
     }
+    let object_name = track
+        .object_name
+        .as_ref()
+        .filter(|name| !name.trim().is_empty())
+        .ok_or_else(|| Error::Scenario {
+            reason: "missing OCM OBJECT_NAME".into(),
+        })?;
     let structure = CaptureStructure::published();
     structure.validate()?;
     let frame_period_s = structure.frame_period_s();
@@ -228,27 +234,23 @@ pub fn plan_from_epoch(
     let mut frames = Vec::with_capacity(count);
     for index in 0..count {
         let time_offset_s = index as f64 * frame_period_s;
-        let range_m = epoch.range_m + epoch.range_rate_m_s * time_offset_s;
-        if range_m < 0.0 {
-            return Err(Error::Scenario {
-                reason: format!(
-                    "first-order range model became negative at frame {index} (range {range_m} m)"
-                ),
-            });
-        }
-        let doppler_hz =
-            carrier_hz.map(|carrier| -carrier * epoch.range_rate_m_s / SPEED_OF_LIGHT_M_S);
+        let anchor = index == 0;
+        let range_m = anchor.then_some(epoch.range_m);
+        let range_rate_m_s = anchor.then_some(epoch.range_rate_m_s);
+        let doppler_hz = carrier_hz
+            .zip(range_rate_m_s)
+            .map(|(hz, rate)| -hz * rate / SPEED_OF_LIGHT_M_S);
         frames.push(SimulatedFrame {
             frame_index: index as u64,
             time_offset_s,
-            satellite_id: track.label().to_string(),
+            satellite_id: object_name.clone(),
             anchor_epoch_raw: epoch.epoch_raw.clone(),
             range_m,
-            range_rate_m_s: epoch.range_rate_m_s,
-            geometric_delay_s: range_m / SPEED_OF_LIGHT_M_S,
+            range_rate_m_s,
+            geometric_delay_s: range_m.map(|r| r / SPEED_OF_LIGHT_M_S),
             doppler_hz,
-            elevation_deg: epoch.elevation_deg,
-            provenance: "simulation_model",
+            elevation_deg: anchor.then_some(epoch.elevation_deg),
+            provenance: if anchor { "derived" } else { "unavailable" },
         });
     }
 
@@ -264,7 +266,7 @@ pub fn plan_from_epoch(
     ];
     Ok(SignalPlan {
         structure,
-        satellite_id: track.label().to_string(),
+        satellite_id: object_name.clone(),
         anchor_epoch_raw: epoch.epoch_raw.clone(),
         carrier_hz,
         visible_at_anchor: epoch.visible,
@@ -282,8 +284,8 @@ pub fn plan_from_epoch(
             provenance: "unavailable",
         },
         missing_inputs,
-        model: "range(t) = range_at_ocm_epoch + range_rate_at_ocm_epoch * t for 0 <= t < 50 ms; constant range rate, no interpolation between OCM epochs",
-        provenance: "simulation_model",
+        model: "Nominal frame schedule. Geometry is derived only at the selected printed OCM anchor; later slots lack a matched state.",
+        provenance: "derived",
     })
 }
 

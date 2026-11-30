@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>地球联合导航 · LEO/PNT</title>
+    <script>
+      const route = new URL("../", location.href);
+      route.search = location.search;
+      route.searchParams.set("view", "joint");
+      location.replace(route);
+    </script>
+    <link rel="stylesheet" href="flight-lab.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">LEO<span>/</span>PNT</div>
+      <h1>无人机 Starlink 机会信号导航</h1>
+      <nav aria-label="三维视图">
+        <button id="open-waterfall" type="button" aria-haspopup="dialog" disabled>录波瀑布图</button>
+        <button
+          id="flight-tools"
+          aria-expanded="false"
+          aria-controls="flight-settings"
+          type="button"
+        >
+          飞行工具
+        </button>
+        <button id="open-iq" type="button">接收机 IQ</button>
+        <button id="close-iq" type="button" hidden>返回飞行场景</button>
+        <a href="../?view=archive">轨道档案</a>
+      </nav>
+    </header>
+    <main>
+      <aside id="flight-settings" aria-label="数据源与参数">
+        <section id="iq-panel" hidden>
+          <h2>接收机与飞行数据</h2>
+          <p class="note">
+            可同时选择 SigMF 元数据及 IQ、硬件锁定日志、飞行姿态、天线文件和
+            OCM。文件在本机处理。
+          </p>
+          <label class="iq-file"
+            >选择本地文件<input type="file" id="iq-files" multiple
+          /></label>
+          <button id="iq-reference" type="button">读取仓库参考录波</button>
+          <p id="iq-status" role="status"></p>
+          <progress id="iq-progress" aria-label="IQ 解码进度" hidden></progress>
+          <figure id="iq-wave" hidden>
+            <figcaption>同步峰所在采样起的原始 IQ</figcaption>
+            <svg
+              viewBox="0 0 260 66"
+              role="img"
+              aria-label="I 和 Q 原始有符号样值"
+            >
+              <path class="iq-zero" d="M0 33H260" />
+              <path id="iq-i" />
+              <path id="iq-q" />
+            </svg>
+            <small></small>
+            <svg class="packet-spectrum" viewBox="0 0 260 56" role="img" hidden></svg>
+            <svg class="dwell-chart" viewBox="0 0 260 61" role="img" hidden></svg>
+          </figure>
+          <figure class="frame-wave" id="replay-wave" hidden>
+            <figcaption>虚拟接收门 · 原始 IQ</figcaption>
+            <svg role="img" aria-label="导入的多通道 IQ 波形"></svg
+            ><small></small>
+          </figure>
+          <div id="iq-export" class="gate-actions" hidden></div>
+          <dl id="iq-evidence"></dl>
+          <details id="flight-evidence-details" hidden>
+            <summary>历元数据与来源</summary>
+            <pre></pre>
+          </details>
+          <details id="iq-digests" hidden>
+            <summary>文件校验</summary>
+            <code></code>
+          </details>
+        </section>
+        <div class="section-title">
+          <h2>飞行条件</h2>
+          <span class="tag">虚拟算例</span>
+        </div>
+        <p class="note">局部起降场。所有输入均为仿真设定。</p>
+        <form id="settings">
+          <fieldset>
+            <legend>航线</legend>
+            <div class="input-grid">
+              <label
+                >巡航高度 <small>m</small
+                ><input
+                  required
+                  type="number"
+                  name="height"
+                  min="1"
+                  max="250"
+                  step="any"
+              /></label>
+              <label
+                >盘旋半径 <small>m</small
+                ><input
+                  required
+                  type="number"
+                  name="radius"
+                  min="1"
+                  max="1200"
+                  step="any"
+              /></label>
+              <label
+                >峰值水平地速 <small>m/s</small
+                ><input
+                  required
+                  type="number"
+                  name="speed"
+                  min="0.1"
+                  max="40"
+                  step="any"
+              /></label>
+              <label
+                >峰值升降速度 <small>m/s</small
+                ><input
+                  required
+                  type="number"
+                  name="climb"
+                  min="0.1"
+                  max="12"
+                  step="any"
+              /></label>
+            </div>
+          </fieldset>
+          <label class="check budget-switch"
+            ><input
+              type="checkbox"
+              id="use-dynamics"
+            />四旋翼六自由度动力学</label
+          >
+          <details id="airframe-panel" hidden>
+            <summary>机体、控制与外力设定</summary>
+            <fieldset id="airframe-fields" disabled>
+              <legend>虚拟 X 形机架</legend>
+              <div class="input-grid">
+                <label
+                  >中央机体质量 kg<input
+                    required
+                    type="number"
+                    step="any"
+                    name="hubKg"
+                    value="1" /></label
+                ><label
+                  >中央机体边长 m<input
+                    required
+                    type="number"
+                    step="any"
+                    name="hubSideM"
+                    value="0.2" /></label
+                ><label
+                  >单臂质量 kg<input
+                    required
+                    type="number"
+                    step="any"
+                    name="armKg"
+                    value="0.08" /></label
+                ><label
+                  >中心至电机 m<input
+                    required
+                    type="number"
+                    step="any"
+                    name="armM"
+                    value="0.36" /></label
+                ><label
+                  >单电机质量 kg<input
+                    required
+                    type="number"
+                    step="any"
+                    name="motorKg"
+                    value="0.06" /></label
+                ><label
+                  >单电机推力上限 N<input
+                    required
+                    type="number"
+                    step="any"
+                    name="maxThrustN"
+                    value="9" /></label
+                ><label
+                  >反扭矩 / 推力 m<input
+                    required
+                    type="number"
+                    step="any"
+                    name="yawMomentM"
+                    value="0.025" /></label
+                ><label
+                  >位置响应率 s⁻¹<input
+                    required
+                    type="number"
+                    step="any"
+                    name="positionRate"
+                    value="1" /></label
+                ><label
+                  >姿态响应率 s⁻¹<input
+                    required
+                    type="number"
+                    step="any"
+                    name="attitudeRate"
+                    value="7" /></label
+                ><label
+                  >东向载荷峰值 N<input
+                    required
+                    type="number"
+                    step="any"
+                    name="gustPeakN"
+                    value="3" /></label
+                ><label
+                  >载荷开始 s<input
+                    required
+                    type="number"
+                    step="any"
+                    name="gustStartS"
+                    value="59" /></label
+                ><label
+                  >载荷持续 s<input
+                    required
+                    type="number"
+                    step="any"
+                    name="gustDurationS"
+                    value="4"
+                /></label>
+              </div>
+              <p class="note">
+                初始机体在起飞点水平静止。四臂质量沿中心至电机均布，中央机体质量包含载荷。独立电机推力受限，理想控制器跟踪航线。东向外力为设定的平滑脉冲。
+              </p>
+            </fieldset>
+          </details>
+          <fieldset>
+            <legend>
+              <label class="check"
+                ><input
+                  type="checkbox"
+                  id="uncertainty"
+                  checked
+                />位置不确定度</label
+              >
+            </legend>
+            <div class="input-grid" id="sigma-inputs">
+              <label
+                >水平初始 σ <small>m</small
+                ><input
+                  type="number"
+                  name="horizontalSigma"
+                  min="0"
+                  step="any"
+                  required
+              /></label>
+              <label
+                >垂直初始 σ <small>m</small
+                ><input
+                  type="number"
+                  name="verticalSigma"
+                  min="0"
+                  step="any"
+                  required
+              /></label>
+              <label class="wide"
+                >各轴恒定速度偏差 σ <small>m/s</small
+                ><input
+                  type="number"
+                  name="velocitySigma"
+                  min="0"
+                  step="any"
+                  required
+              /></label>
+              <label class="wide"
+                >姿态误差角上限 <small>°</small>
+                <input
+                  type="number"
+                  name="attitudeBoundDeg"
+                  min="0"
+                  max="180"
+                  step="any"
+                  placeholder="未指定"
+                  aria-describedby="attitude-bound-note"
+                />
+              </label>
+            </div>
+            <p class="note" id="attitude-bound-note">
+              绕任意轴的最大转角。Code 5 飞行按每颗信号到达时的位置 1σ 椭球与姿态求门限通过数，并列出整窗共用一个局部东、北、天偏角时的范围。
+              全星座按各星光路抵达天线的时刻统计相对门限。给定转角后还可查看发射历元的共同姿态范围，紫色表示该范围内待定。
+              飞控误差模型采用独立的初始位置与速度分量、恒定速度偏差和理想惯性输入。
+            </p>
+          </fieldset>
+          <fieldset>
+            <legend>模拟测距通道 · 250 MS/s</legend>
+            <div class="input-grid">
+              <label
+                >伪距误差 σ <small>m</small
+                ><input
+                  type="number"
+                  name="rangeSigma"
+                  value="1.5"
+                  min="0.001"
+                  max="1000"
+                  step="any"
+                  required
+              /></label>
+              <label
+                >注入钟差 <small>m</small
+                ><input
+                  type="number"
+                  name="clockBias"
+                  value="30"
+                  min="-10000"
+                  max="10000"
+                  step="any"
+                  required
+              /></label>
+              <label class="wide"
+                >可复现噪声种子<input
+                  type="number"
+                  name="seed"
+                  value="17"
+                  min="0"
+                  max="2147483647"
+                  step="1"
+                  required
+              /></label>
+            </div>
+            <label class="check budget-switch" hidden>
+              <input type="checkbox" name="reportDelaySigma" checked />
+              向接收机提供本次模拟的测距误差 σ
+            </label>
+          </fieldset>
+          <details id="fem-panel">
+            <summary>机载天线有限元</summary>
+            <label class="check budget-switch"
+              ><input type="checkbox" id="use-fem" />使用支架与波导响应</label
+            >
+            <fieldset id="fem-settings" disabled>
+              <p class="note">
+                虚拟悬臂支架承载矩形波导。填写试验频率可将方向响应接入模拟 IQ
+                通道。
+              </p>
+              <fieldset>
+                <legend>弹性支架</legend>
+                <div class="input-grid">
+                  <label
+                    >伸出长度 m<input
+                      name="spanM"
+                      type="number"
+                      value="0.18"
+                      min="0.001"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >安装高度 m<input
+                      name="mountHeightM"
+                      type="number"
+                      value="0.16"
+                      min="0.001"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >弯曲刚度 N·m²<input
+                      name="rigidityNm2"
+                      type="number"
+                      value="0.6"
+                      min="0.000001"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >端部质量 kg<input
+                      name="tipMassKg"
+                      type="number"
+                      value="0.045"
+                      min="0.000001"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >阻尼比<input
+                      name="dampingRatio"
+                      type="number"
+                      value="0.035"
+                      min="0"
+                      max="0.999"
+                      step="any"
+                      required
+                  /></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>矩形波导端口</legend>
+                <div class="input-grid">
+                  <label
+                    >宽边 m<input
+                      name="widthM"
+                      type="number"
+                      value="0.020"
+                      min="0.000001"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >窄边 m<input
+                      name="heightM"
+                      type="number"
+                      value="0.010"
+                      min="0.000001"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >试验频率 GHz<input
+                      name="frequencyGHz"
+                      type="number"
+                      min="10.7"
+                      max="12.7"
+                      step="any"
+                      placeholder="10.7–12.7"
+                      required
+                  /></label>
+                  <label
+                    >相对门限 dB<input
+                      name="thresholdDb"
+                      type="number"
+                      value="-12"
+                      max="0"
+                      step="any"
+                      required
+                  /></label>
+                </div>
+              </fieldset>
+              <details>
+                <summary>端口安装转角（Z–Y–X）</summary>
+                <div class="input-grid">
+                  <label
+                    >偏航 °<input
+                      name="mountYaw"
+                      type="number"
+                      value="0"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >俯仰 °<input
+                      name="mountPitch"
+                      type="number"
+                      value="0"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >滚转 °<input
+                      name="mountRoll"
+                      type="number"
+                      value="0"
+                      step="any"
+                      required
+                  /></label>
+                </div>
+              </details>
+              <label class="check budget-switch"
+                ><input
+                  type="checkbox"
+                  id="use-budget"
+                />使用自由空间链路预算</label
+              >
+              <fieldset id="budget-fields" disabled hidden>
+                <legend>虚拟射频条件</legend>
+                <p class="note">
+                  本次试验对各星设定同一朝向接收机的
+                  EIRP。模板幅值对应指定的接收端输入功率。
+                </p>
+                <div class="input-grid">
+                  <label
+                    >朝向接收机的 EIRP（dBm）<input
+                      name="eirpDbm"
+                      type="number"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >正向接收增益 dBi<input
+                      name="boresightDbi"
+                      type="number"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >附加损耗 dB<input
+                      name="additionalLossDb"
+                      type="number"
+                      min="0"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >单位模板功率 dBm<input
+                      name="templateDbm"
+                      type="number"
+                      step="any"
+                      required
+                  /></label>
+                  <label
+                    >灵敏度 dBm<input
+                      name="sensitivityDbm"
+                      type="number"
+                      step="any"
+                      required
+                  /></label>
+                </div>
+              </fieldset>
+            </fieldset>
+          </details>
+          <button type="submit" id="apply-joint" class="apply" disabled>
+            应用全部参数并联合解算
+          </button>
+          <p id="error" role="alert"></p>
+        </form>
+        <details>
+          <summary>选择接收通道</summary>
+          <div id="channels"></div>
+          <div id="replay-source-input" hidden>
+            <label class="iq-file">从录波载入播发报文<input type="file" id="replay-source-files" multiple /></label>
+            <small>选择 SigMF 元数据和 IQ 后自动匹配归档星座。其他历元可附 SpaceX OCM 原文。</small>
+            <p id="replay-source-status" role="status"></p>
+            <details id="replay-source-details" hidden><summary>报文与轨道配对依据</summary><pre></pre></details>
+          </div>
+          <figure id="antenna-wave" class="frame-wave">
+            <figcaption>单天线端口 · 模拟同频叠加 IQ</figcaption>
+            <svg role="img" aria-label="同频电压相加后一次量化的 I 和 Q"></svg><small></small>
+            <svg class="packet-spectrum" viewBox="0 0 260 56" role="img" hidden></svg>
+            <svg class="dwell-chart" viewBox="0 0 260 61" role="img" hidden></svg>
+          </figure>
+          <div class="gate-actions">
+            <button type="button" id="replay-port" disabled>从单天线 IQ 解码 Code 5</button>
+            <button type="button" id="receive-coded-port" hidden>用当前机载天线接收独立 Code 5 播发</button>
+            <button type="button" id="save-port-meta" disabled>保存端口元数据</button>
+            <button type="button" id="save-port-iq" disabled>保存端口 IQ</button>
+          </div>
+          <figure id="frame-wave" class="frame-wave">
+            <figcaption>理想分离后 · 各模拟卫星 IQ</figcaption>
+            <svg role="img" aria-label="同一采样窗口的各通道 I 和 Q"></svg
+            ><small></small>
+          </figure>
+          <div class="gate-actions">
+            <button type="button" id="save-gate-meta" disabled>
+              保存元数据
+            </button>
+            <button type="button" id="save-gate-iq" disabled>保存 IQ</button>
+          </div>
+          <table id="range-table">
+            <caption>
+              最近历元的模拟观测
+            </caption>
+            <thead>
+              <tr>
+                <th>卫星</th>
+                <th>伪距（m）</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </details>
+        <details>
+          <summary>解算几何与协方差</summary>
+          <a id="dwell-replay-link" href="?view=flight&amp;reception=fixed&amp;epoch=1" hidden>用固定驻留回放默认飞行</a>
+          <a id="overlap-pass-link" href="?view=flight&amp;pass=overlap&amp;selection=pinned&amp;epoch=2" hidden>复核固定播发源的四路重叠窗</a>
+          <div id="flexure-stars" aria-label="因支架挠曲跨过门限的卫星" hidden></div>
+          <pre id="geometry-details"></pre>
+          <pre id="guidance-details" hidden></pre>
+        </details>
+        <details>
+          <summary>模型与适用范围</summary>
+          <p>
+            采用理想多旋翼协调飞行模型。升降与转弯的速度连续变化，由加速度和设定重力
+            9.81 m/s² 求机体姿态。每次悬停 2 s。机体和桨叶是姿态示意。
+          </p>
+          <p>
+            粉色线框表示给定独立误差条件下的位置
+            1σ。天线近景的青色直线表示同一安装点的无挠曲支架，金色线段连接弯曲后的有限元节点。算例缺少实机载荷、装机天线标定和通道锁存记录，实机结构响应、装机方向图与实际收星数均未知。
+          </p>
+          <p>
+            本算例采用 SpaceX 的 ITRF2000
+            轨道采样和虚拟起飞点。飞控使用单天线 IQ 中解出的 Code 5 星位和测得的伪距。每颗模拟卫星播发本星报文，各路复电压在同一天线端口叠加后量化。缺少本历元的播发报文或唯一导航解时，飞控按惯性状态推算。分离通道对照算例单独标注。虚拟复采样窗口宽 250 MHz，须完整落在 10.7–12.7 GHz 内。点选接收来向可查看同步峰处的 IQ 和功率谱。实机载频未知。Code 5 星位取发射历元。生成 IQ 时，逐星传播时延与同步峰处的载波相位采用运动天线位置，并校正地球自转。点选射线可查看运动引起的距离和样点变化。当运动改变到达样点，归算到共同历元还需要独立的机载运动记录。大气、多径和独立卫星钟差缺少观测。
+          </p>
+          <p>
+            <span id="ocm-archive-summary"></span>
+            <a id="ocm-archive-report" href="ocm-verification.json" hidden>下载批次核验记录</a>
+            <a id="ocm-index-link" href="constellation.json">本次飞行的全星座 OCM 索引</a> ·
+            <a id="ocm-flight-link" href="navigation-case.json">导航算例的 OCM 来源与样本</a>
+          </p>
+        </details>
+      </aside>
+      <section class="workspace" aria-label="飞行回放">
+        <div class="scene">
+          <canvas
+            id="airspace"
+            aria-label="可旋转的三维无人机、已飞轨迹与位置不确定度"
+            tabindex="0"
+          ></canvas>
+          <small class="map-source"
+            >©
+            <a href="https://www.openstreetmap.org/copyright"
+              >OpenStreetMap</a
+            ></small
+          >
+          <span id="local-inset" hidden><span id="inset-caption">同刻局部放大 · 导航解与 1σ</span>
+            <button type="button" id="inspect-last-window" hidden>回看接收报文</button>
+          </span>
+          <div id="sat-labels"></div>
+          <button id="toggle-flight-globe" type="button" aria-controls="airspace" hidden>展开星座</button>
+          <section id="orbit-inspector" popover="auto" aria-labelledby="orbit-heading">
+            <div><strong id="orbit-heading"></strong><button type="button" popovertarget="orbit-inspector" popovertargetaction="hide" aria-label="关闭卫星轨道详情">×</button></div>
+            <dl></dl>
+          </section>
+          <section id="range-inspector" popover="auto" aria-labelledby="range-heading">
+            <div><strong id="range-heading"></strong><button type="button" popovertarget="range-inspector" popovertargetaction="hide" aria-label="关闭伪距依据">×</button></div>
+            <dl></dl>
+            <button type="button" id="range-raw" hidden>查看对应的原始 IQ</button>
+          </section>
+          <section id="arrival-inspector" aria-label="所选同步峰的原始 IQ" hidden>
+            <div>
+              <label>接收报文 <select id="arrival-fleet"></select></label>
+              <button type="button" id="close-arrival" aria-label="关闭同步峰波形">×</button>
+            </div>
+          </section>
+          <div class="scene-top">
+            <span id="phase">准备起飞</span
+            ><span id="coord-frame">局部 ENU</span>
+            <span id="flight-trail-key" hidden><span>模拟机体航迹</span><span>飞控推算航迹</span><span id="fix-trail-symbol" hidden>联合定位点</span></span>
+          </div>
+          <label id="geoid-toggle"
+            ><input type="checkbox" id="use-geoid" checked disabled />EGM2008
+            大地水准面</label
+          >
+          <button id="inspect-height" hidden aria-pressed="true">
+            高程剖面
+          </button>
+          <div id="geoid-legend" hidden>
+            <span>起伏 N（m）</span><i></i>
+            <div><span>−110</span><span>0</span><span>+110</span></div>
+            <small id="geoid-picked">点击地球查询当地起伏</small>
+          </div>
+          <div class="views" role="group" aria-label="相机视角">
+            <button id="mission" aria-pressed="false">飞行导航</button>
+            <button id="follow" aria-pressed="false">跟随机身</button
+            ><button id="route" aria-pressed="false">航线全景</button>
+            <button id="fix" aria-pressed="false" disabled>导航解</button>
+            <button id="orbital" aria-pressed="false" disabled>星地全景</button>
+            <button id="mount" aria-pressed="false" disabled>天线近景</button>
+          </div>
+          <div class="key">
+            <span class="orbit-key">OCM 卫星位置</span>
+            <span class="lobe-key">归一化场幅方向图</span
+            ><span class="beam-key">支架与端口</span
+            ><span class="miss-key">未接收方向</span>
+            <span class="fix-sigma">导航解 1σ</span
+            ><span class="trail">飞行真值</span
+            ><span class="fix">导航解算点</span
+            ><span class="rays">最近观测方向</span
+            ><span id="sigma-key" class="sigma">飞行位置 1σ</span>
+          </div>
+        </div>
+        <section id="iq-transport" hidden aria-label="解码记录回放">
+          <div>
+            <strong id="iq-count">等待录波</strong><small id="iq-utc"></small>
+          </div>
+          <label id="evidence-kind-label" hidden
+            >数据
+            <select id="evidence-kind"></select
+          ></label>
+          <label id="evidence-index-label" hidden
+            >历元
+            <input type="range" min="0" step="1" id="evidence-index" /><output
+              id="evidence-sequence"
+            ></output
+          ></label>
+          <label id="iq-record-label" hidden
+            >Code 5 记录
+            <select id="iq-record"></select
+          ></label>
+          <p id="iq-fix"></p>
+          <p id="evidence-heights" hidden></p>
+        </section>
+        <p id="fem-readout" hidden role="status"></p>
+        <section class="nav-result" aria-label="最近接收历元的导航解">
+          <div>
+            <strong id="nav-state">正在载入 OCM 轨道</strong
+            ><small id="nav-coordinate" hidden></small
+            ><small id="nav-utc"></small
+            ><small id="constellation-count"></small
+            ><small id="antenna-reception" hidden></small
+            ><small id="pose-reception" hidden></small
+            ><small id="airborne-reception" hidden></small>
+          </div>
+          <div id="guidance-state" hidden></div>
+          <div id="nav-metrics"></div>
+          <div id="vertical-result" aria-live="polite"></div>
+          <button id="start-joint" hidden>开始飞行</button>
+          <button type="button" id="replay-gate" disabled>从 IQ 重算</button>
+          <button id="next-fix" disabled>下一观测历元</button>
+          <div
+            class="epoch-strip"
+            role="group"
+            aria-label="各观测历元的有效测距星数"
+          >
+            <small id="epoch-summary"></small>
+            <div id="epochs"></div>
+          </div>
+        </section>
+        <section class="telemetry" aria-label="仿真运动状态">
+          <p id="airframe-readout" hidden></p>
+          <div>相对高度<strong id="alt">—</strong></div>
+          <div>水平地速<strong id="vel">—</strong></div>
+          <div>滚转<strong id="roll">—</strong></div>
+          <div>俯仰<strong id="pitch">—</strong></div>
+          <div>航向<strong id="yaw">—</strong></div>
+        </section>
+        <section class="transport" aria-label="飞行时间轴">
+          <button id="play">暂停</button
+          ><input
+            type="range"
+            id="time"
+            min="0"
+            value="0"
+            step="any"
+            aria-label="选择仿真时间"
+          />
+          <output id="clock">—</output
+          ><select id="rate" aria-label="回放速度">
+            <option value="1" selected>1×</option>
+            <option value="4">4×</option>
+            <option value="12">12×</option>
+            <option value="30">30×</option>
+          </select>
+        </section>
+      </section>
+    </main>
+    <dialog id="waterfall" aria-labelledby="waterfall-title">
+      <div class="wf-heading">
+        <div><h2 id="waterfall-title">原始 IQ 瀑布图</h2><p class="wf-source">Starlink_Downlink_IQ_250MSps.bin</p></div>
+        <form method="dialog"><button type="submit" aria-label="关闭瀑布图">关闭</button></form>
+      </div>
+      <p id="waterfall-status" role="status"></p>
+      <label hidden>采样窗口 <select id="waterfall-window"></select></label>
+      <label hidden>采集通道 <select id="waterfall-channel"></select></label>
+      <figure id="waterfall-figure" hidden>
+        <div class="wf-y-title">录波时间（ms）</div>
+        <div class="wf-chart">
+          <div class="wf-y-ticks" aria-hidden="true"></div>
+          <template><canvas id="waterfall-plot" tabindex="0" role="img" aria-label="录波功率谱密度，从上向下为录波时间，从左向右为复基带频率。使用方向键逐格读数。"></canvas></template>
+          <div class="wf-peak-track" aria-hidden="true"><i hidden></i></div>
+          <div class="wf-x-ticks" aria-hidden="true"></div>
+        </div>
+        <div class="wf-x-title">复基带频率（MHz）</div>
+        <figcaption>
+          <div class="wf-color"><span>功率谱密度 · dB re 1 计数²/Hz</span><div class="wf-scale"><i></i><div id="waterfall-limits"></div></div><span id="waterfall-zero" hidden>零功率</span></div>
+          <output id="waterfall-cell">指向图中位置或使用方向键读取数值</output>
+          <span id="waterfall-peak" hidden></span>
+        </figcaption>
+      </figure>
+      <p id="waterfall-method"></p>
+      <details id="subcarriers" hidden>
+        <summary>查看 1004 路子载波基带</summary>
+        <p id="sc-status" role="status"></p>
+        <div class="sc-controls" hidden>
+          <label>已校验的帧 <select id="sc-frame"></select></label>
+          <label>时隙 <input id="sc-slot" type="number" step="1"></label>
+          <label>子载波 k <input id="sc-carrier" type="number" min="-512" max="511" step="1"></label>
+        </div>
+        <figure id="sc-figure" hidden>
+          <div class="sc-caption"><span>时隙 ↓ · 基带幅度（ADC 计数）</span><span id="sc-scale"></span></div>
+          <div class="sc-map">
+            <img id="sc-image" tabindex="0" draggable="false" alt="逐时隙子载波幅度。点击或使用方向键选择复数符号。">
+            <i id="sc-marker" hidden></i>
+          </div>
+          <div class="sc-axis"><span>−512</span><span>子载波 k</span><span>+511</span></div>
+          <figcaption><output id="sc-cell"></output></figcaption>
+          <div id="sc-series" hidden>
+            <div class="sc-caption"><span id="sc-series-title"></span><span><b>I</b> / <em>Q</em> · ADC 计数</span></div>
+            <svg viewBox="0 0 900 96" preserveAspectRatio="none" role="img" aria-label="所选子载波跨时隙的同相与正交样值">
+              <path class="sc-zero" d="M0 48H900"></path>
+              <path id="sc-i"></path><path id="sc-q"></path><path id="sc-cursor"></path>
+            </svg>
+            <div class="sc-axis"><span id="sc-first"></span><span>帧内时隙</span><span id="sc-last"></span></div>
+          </div>
+        </figure>
+      </details>
+    </dialog>
+    <script type="module" src="flight-lab.mjs"></script>
+  </body>
+</html>

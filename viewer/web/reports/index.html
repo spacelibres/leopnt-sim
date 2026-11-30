@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#142b39" />
+    <title>仿真结果 · LEO/PNT</title>
+    <link rel="stylesheet" href="report.css" />
+    <script type="module" src="report.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-inner">
+        <span class="brand"
+          ><i aria-hidden="true">◉</i> LEO<span class="slash">/</span>PNT</span
+        >
+        <span class="mast-name">星链下行仿真</span>
+        <a
+          class="globe-link"
+          href="../"
+          target="_blank"
+          rel="noopener"
+          >三维轨道 ↗</a
+        >
+      </div>
+    </header>
+    <main>
+      <header class="heading">
+        <div>
+          <h1>仿真结果</h1>
+          <p id="source" aria-live="polite">正在读取报告…</p>
+        </div>
+        <div class="actions">
+          <a id="back-reference" href="index.html" hidden>查看参考报告</a
+          ><button id="reload">重新读取</button
+          ><button id="open" class="primary">打开报告</button
+          ><input
+            type="file"
+            id="file"
+            accept=".json,application/json"
+            hidden
+          />
+        </div>
+      </header>
+      <div id="error" role="alert" hidden></div>
+      <nav id="sections" aria-label="报告章节"></nav>
+      <div id="content" aria-busy="true"></div>
+      <noscript>请启用 JavaScript 查看本地仿真报告。</noscript>
+    </main>
+  </body>
+</html>

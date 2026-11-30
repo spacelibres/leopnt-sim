@@ -11,8 +11,8 @@ use std::process::ExitCode;
 
 use starlink_downlink::ephemeris::ocm::parse_ocm;
 use starlink_downlink::scenario::{
-    evaluate, CentimeterAssessment, EpochGeometry, OcmInput, Receiver, SatelliteTrack,
-    ScenarioOptions, ScenarioReport,
+    evaluate, orbit_coverage, CentimeterAssessment, EpochGeometry, OcmInput, OrbitCoverage,
+    Receiver, SatelliteTrack, ScenarioOptions, ScenarioReport,
 };
 use starlink_downlink::{Error, Result};
 
@@ -74,11 +74,13 @@ fn run(args: &[String]) -> Result<()> {
         .transpose()?;
 
     let (Some(latitude), Some(longitude), Some(height)) = (latitude, longitude, height) else {
+        let coverage = orbit_coverage(&inputs)?;
         if json {
             print!(
                 "{}",
                 unavailable_json(
                     &inputs,
+                    &coverage,
                     latitude,
                     longitude,
                     height,
@@ -88,6 +90,10 @@ fn run(args: &[String]) -> Result<()> {
         } else {
             println!("status:      unavailable");
             println!("loaded OCM:  {} message(s)", inputs.len());
+            println!(
+                "shared orbit epochs: {}",
+                serde_json::json!(coverage.common_epochs)
+            );
             println!("receiver:    null (supply --lat, --lon, and --alt)");
             println!("reason:      no receiver coordinate; no visibility or localization computed");
         }
@@ -142,14 +148,18 @@ fn print_summary(report: &ScenarioReport, inputs: &[OcmInput]) {
     println!("elevation mask: {:.3} deg", report.elevation_mask_deg);
     println!("loaded OCM:   {} message(s)", inputs.len());
     println!("usable sats:  {}", report.theoretical.loaded_satellites);
-    println!("exact epochs: {}", report.theoretical.common_epochs);
+    println!("any orbit epochs: {}", report.theoretical.any_object_epochs);
+    println!(
+        "shared orbit epochs: {}",
+        serde_json::json!(report.theoretical.common_epochs)
+    );
     println!(
         "multi-sat epochs: {}",
         report.theoretical.multi_satellite_epochs
     );
     println!(
         "max visible:  {} at {}",
-        report.theoretical.max_visible_loaded_set,
+        serde_json::json!(report.theoretical.max_visible_loaded_set),
         report
             .theoretical
             .max_visible_epoch
@@ -243,6 +253,12 @@ fn report_json(report: &ScenarioReport, inputs: &[OcmInput], series: bool) -> St
         report.theoretical.loaded_satellites
     )
     .unwrap();
+    writeln!(
+        out,
+        "  \"orbit_coverage\": {},",
+        serde_json::json!(report.orbit_coverage)
+    )
+    .unwrap();
     writeln!(out, "  \"theoretical\": {{").unwrap();
     writeln!(
         out,
@@ -252,8 +268,14 @@ fn report_json(report: &ScenarioReport, inputs: &[OcmInput], series: bool) -> St
     .unwrap();
     writeln!(
         out,
+        "    \"any_object_epochs\": {},",
+        report.theoretical.any_object_epochs
+    )
+    .unwrap();
+    writeln!(
+        out,
         "    \"common_epochs\": {},",
-        report.theoretical.common_epochs
+        serde_json::json!(report.theoretical.common_epochs)
     )
     .unwrap();
     writeln!(
@@ -265,7 +287,7 @@ fn report_json(report: &ScenarioReport, inputs: &[OcmInput], series: bool) -> St
     writeln!(
         out,
         "    \"max_visible_loaded_set\": {},",
-        report.theoretical.max_visible_loaded_set
+        serde_json::json!(report.theoretical.max_visible_loaded_set)
     )
     .unwrap();
     writeln!(
@@ -345,7 +367,7 @@ fn report_json(report: &ScenarioReport, inputs: &[OcmInput], series: bool) -> St
     .unwrap();
     writeln!(
         out,
-        "    \"position\": null, \"uncertainty\": {{\"axes\": []}},"
+        "    \"position\": null, \"condition_number\": null, \"uncertainty\": {{\"axes\": []}},"
     )
     .unwrap();
     writeln!(
@@ -486,34 +508,32 @@ fn epoch_json(epoch: &EpochGeometry) -> String {
 
 fn unavailable_json(
     inputs: &[OcmInput],
+    coverage: &OrbitCoverage,
     latitude: Option<f64>,
     longitude: Option<f64>,
     height: Option<f64>,
     reason: &str,
 ) -> String {
-    let mut out = String::new();
-    writeln!(out, "{{").unwrap();
-    writeln!(out, "  \"status\": \"unavailable\",").unwrap();
-    writeln!(out, "  \"claim\": \"ocm_geometric_visibility\",").unwrap();
-    writeln!(out, "  \"provenance\": \"unavailable\",").unwrap();
-    writeln!(
-        out,
-        "  \"receiver\": {{\"status\": \"unavailable\", \"source\": \"unavailable\", \"latitude_deg\": {}, \"longitude_deg\": {}, \"ellipsoid_height_m\": {}}},",
-        latitude.map_or("null".to_string(), json_number),
-        longitude.map_or("null".to_string(), json_number),
-        height.map_or("null".to_string(), json_number)
-    )
-    .unwrap();
-    writeln!(out, "  \"loaded_ocm_messages\": {},", inputs.len()).unwrap();
-    writeln!(out, "  \"missing_inputs\": [\"receiver_coordinate\"],").unwrap();
-    writeln!(out, "  \"reason\": {},", json_string(reason)).unwrap();
-    writeln!(
-        out,
-        "  \"centimeter_localization\": {{\"status\": \"unavailable\", \"min_satellites\": null, \"rank\": null, \"identifiable_2d\": false, \"position\": null, \"uncertainty\": {{\"axes\": []}}, \"missing_inputs\": [\"receiver_coordinate\"], \"reason\": \"no receiver coordinate was supplied\", \"provenance\": \"unavailable\"}}"
-    )
-    .unwrap();
-    out.push_str("}\n");
-    out
+    serde_json::to_string_pretty(&serde_json::json!({
+        "status": "unavailable",
+        "claim": "ocm_geometric_visibility",
+        "provenance": "unavailable",
+        "receiver": {"status": "unavailable", "source":"unavailable",
+            "latitude_deg":null, "longitude_deg":null,"ellipsoid_height_m":null},
+        "supplied_receiver_components":{"source":"user_supplied","latitude_deg":latitude,
+            "longitude_deg":longitude,"ellipsoid_height_m":height},
+        "loaded_ocm_messages":inputs.len(),
+        "orbit_coverage":coverage,
+        "geometrically_visible_loaded_count":null,
+        "missing_inputs":["receiver_coordinate"],
+        "reason":reason,
+        "centimeter_localization": {
+            "status":"unavailable", "min_satellites":null, "rank":0,
+            "identifiable_2d":false,"position":null,"condition_number":null,
+            "uncertainty":{"axes":[]},"missing_inputs":["synchronized_navigation_observations","receiver_clock","measurement_covariance"],
+            "reason":"Only predicted orbits were supplied. No receiver observables were provided.","provenance":"unavailable"
+        }
+    })).expect("serializable scenario report") + "\n"
 }
 
 fn optional<'a>(args: &'a [String], name: &str) -> Option<&'a str> {

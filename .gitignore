@@ -15,5 +15,12 @@ Starlink_Downlink_IQ.csv
 /viewer/target/
 /viewer/web/dist/
 
+# Runtime OCM/TLE files copied into the wasm static root for local debugging
+/viewer/web/ephemerides/
+/viewer/web/starlink.tle
+
 # Rust build artifacts
 /target/
+
+# Python caches from the flight data tools
+__pycache__/

@@ -19,6 +19,12 @@ pub const DURATION_SECONDS: f64 = 0.05;
 /// Raw file size in bytes.
 pub const FILE_BYTES: usize = COMPLEX_SAMPLES * 4;
 
+fn ci16_le(pair: &[u8]) -> Complex32 {
+    let i = i16::from_le_bytes([pair[0], pair[1]]);
+    let q = i16::from_le_bytes([pair[2], pair[3]]);
+    Complex32::new(f32::from(i), f32::from(q))
+}
+
 /// Decode little-endian interleaved `int16` bytes into complex samples.
 ///
 /// The byte slice must contain a whole number of I/Q pairs.  An optional
@@ -35,13 +41,7 @@ pub fn decode_interleaved_i16(bytes: &[u8], expected: Option<usize>) -> Result<V
         }
     }
 
-    let mut samples = Vec::with_capacity(actual);
-    for pair in bytes.chunks_exact(4) {
-        let i = i16::from_le_bytes([pair[0], pair[1]]);
-        let q = i16::from_le_bytes([pair[2], pair[3]]);
-        samples.push(Complex32::new(f32::from(i), f32::from(q)));
-    }
-    Ok(samples)
+    Ok(bytes.chunks_exact(4).map(ci16_le).collect())
 }
 
 /// Read and decode a raw IQ file.
@@ -55,6 +55,30 @@ pub fn read(mut reader: impl Read) -> Result<Vec<Complex32>> {
     let mut bytes = Vec::new();
     reader.read_to_end(&mut bytes)?;
     decode_interleaved_i16(&bytes, None)
+}
+
+/// Read exactly one 50 ms capture-format window. The final byte probes for
+/// excess input so a short read, extra sample or partial pair fails explicitly.
+pub fn read_window_bytes(reader: impl Read) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    reader
+        .take((FILE_BYTES + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > FILE_BYTES {
+        return Err(Error::InvalidArgument {
+            message: "capture input exceeds one 250 MS/s window".into(),
+        });
+    }
+    if bytes.len() % 4 != 0 {
+        return Err(Error::InvalidIqLength { bytes: bytes.len() });
+    }
+    if bytes.len() != FILE_BYTES {
+        return Err(Error::SampleCountMismatch {
+            expected: COMPLEX_SAMPLES,
+            actual: bytes.len() / 4,
+        });
+    }
+    Ok(bytes)
 }
 
 /// Streaming reader for captures that should not be held in memory.
@@ -91,7 +115,17 @@ impl<R: Read> IqReader<R> {
             return Ok(None);
         }
         match read_full(&mut self.inner, &mut self.buffer)? {
-            0 => Ok(None),
+            0 => match self.remaining {
+                Some(remaining) if remaining > 0 => {
+                    self.remaining = Some(0);
+                    Err(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        format!("IQ ended with {remaining} declared samples missing"),
+                    )
+                    .into())
+                }
+                _ => Ok(None),
+            },
             4 => {
                 if let Some(remaining) = &mut self.remaining {
                     *remaining -= 1;
@@ -160,6 +194,22 @@ mod tests {
     }
 
     #[test]
+    fn truncated_or_oversize_window_is_rejected() {
+        assert!(matches!(
+            read_window_bytes(&[0; 3][..]),
+            Err(Error::InvalidIqLength { .. })
+        ));
+        assert!(matches!(
+            read_window_bytes(&[0; 4][..]),
+            Err(Error::SampleCountMismatch { .. })
+        ));
+        assert!(read_window_bytes(std::io::repeat(0).take(FILE_BYTES as u64 + 1)).is_err());
+        let mut declared = IqReader::with_expected_samples(&[][..], 1);
+        assert!(declared.next().unwrap().is_err());
+        assert!(declared.next().is_none());
+    }
+
+    #[test]
     fn streaming_matches_bulk_decode() {
         let mut bytes = Vec::new();
         bytes.extend_from_slice(&sample_bytes(10, -20));
@@ -174,3 +224,6 @@ mod tests {
         assert_eq!(bulk, streamed);
     }
 }
+
+pub mod sigmf;
+pub mod spectrum;

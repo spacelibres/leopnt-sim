@@ -21,7 +21,7 @@ fn epoch() -> TrackEpoch {
         position_ecef_m: [7_000_000.0, 0.0, 2_000_000.0],
         velocity_ecef_m_s: [0.0, 0.0, 0.0],
         elevation_deg: 45.0,
-        azimuth_deg: 90.0,
+        azimuth_deg: Some(90.0),
         range_m: 1_000_000.0,
         range_rate_m_s: -1000.0,
         visible: true,
@@ -49,22 +49,23 @@ fn plan_uses_the_ocm_anchor_and_labels_the_model() {
     assert_eq!(plan.frames.len(), 3);
     assert_eq!(plan.satellite_id, "STARLINK-99999");
     assert_eq!(plan.anchor_epoch_raw, "2026-11-27T15:03:42.000000Z");
-    assert_eq!(plan.frames[0].range_m, 1_000_000.0);
+    assert_eq!(plan.frames[0].range_m, Some(1_000_000.0));
     assert_eq!(plan.frames[0].time_offset_s, 0.0);
-    assert_eq!(plan.frames[1].range_m, 1_000_000.0 - 1000.0 / 750.0);
+    assert_eq!(plan.frames[1].range_m, None);
+    assert!(plan.frames[1].range_rate_m_s.is_none() && plan.frames[1].geometric_delay_s.is_none());
     assert_eq!(
         plan.frames[0].geometric_delay_s,
-        1_000_000.0 / starlink_downlink::doppler::SPEED_OF_LIGHT_M_S
+        Some(1_000_000.0 / starlink_downlink::doppler::SPEED_OF_LIGHT_M_S)
     );
     assert_eq!(plan.frames[0].doppler_hz, None);
-    assert_eq!(plan.provenance, "simulation_model");
-    assert_eq!(plan.frames[0].provenance, "simulation_model");
+    assert_eq!(plan.provenance, "derived");
+    assert_eq!(plan.frames[0].provenance, "derived");
 }
 
 #[test]
 fn carrier_doppler_is_diagnostic_and_sign_checked() {
-    let plan = plan_from_epoch(&track(), &epoch(), Some(1_000_000_000.0), Some(1)).unwrap();
-    let expected = 1_000_000_000.0 * 1000.0 / starlink_downlink::doppler::SPEED_OF_LIGHT_M_S;
+    let plan = plan_from_epoch(&track(), &epoch(), Some(11_000_000_000.0), Some(1)).unwrap();
+    let expected = 11_000_000_000.0 * 1000.0 / starlink_downlink::doppler::SPEED_OF_LIGHT_M_S;
     let doppler = plan.frames[0].doppler_hz.unwrap();
     assert!((doppler - expected).abs() < 1.0e-9);
     assert!(doppler > 0.0);
@@ -72,6 +73,7 @@ fn carrier_doppler_is_diagnostic_and_sign_checked() {
 
 #[test]
 fn invalid_carrier_is_rejected() {
+    assert!(plan_from_epoch(&track(), &epoch(), Some(10_000_000_000.0), Some(1)).is_err());
     assert!(plan_from_epoch(&track(), &epoch(), Some(0.0), Some(1)).is_err());
     assert!(plan_from_epoch(&track(), &epoch(), Some(-1.0), Some(1)).is_err());
     assert!(plan_from_epoch(&track(), &epoch(), Some(f64::NAN), Some(1)).is_err());

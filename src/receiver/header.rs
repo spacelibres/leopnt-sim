@@ -10,6 +10,8 @@ use crate::conv;
 use crate::crc;
 use crate::{Error, Result};
 
+/// Admitted retained prefix of a first PDU header.
+pub const FIRST_HEADER_PREFIX: u16 = 0x3048;
 /// Number of coded bits per convolutional block.
 pub const CODED_BITS: usize = 114;
 /// Number of retained bits per block.
@@ -170,7 +172,7 @@ pub fn decode_variable_pdu(normalized: &[Complex64], kind: HeaderKind) -> Result
         && (1..=15).contains(&entries)
         && 16 + 20 * entries + 8 <= 32 * blocks
         && match kind {
-            HeaderKind::First => fields.prefix == 0x3048 && blocks == 2,
+            HeaderKind::First => fields.prefix == FIRST_HEADER_PREFIX && blocks == 2,
             HeaderKind::Second => (fields.prefix >> 8) == 0x34 && fields.second_header_role == 1,
         };
 

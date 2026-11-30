@@ -12,7 +12,6 @@ use starlink_downlink::complex::Complex32;
 use starlink_downlink::dataset::Dataset;
 use starlink_downlink::grid::{self, Resource};
 use starlink_downlink::header::PduHeader;
-use starlink_downlink::iq;
 use starlink_downlink::pn::Pn15;
 use starlink_downlink::receiver::capture::{CaptureOptions, CaptureReport};
 use starlink_downlink::{validation, Error, Result};
@@ -50,6 +49,38 @@ fn dispatch(args: &[String]) -> Result<()> {
         "map" => command_map(rest),
         "code5" => command_code5(rest),
         "capture250" => command_capture250(rest),
+        #[cfg(not(target_arch = "wasm32"))]
+        "stream250" => {
+            let mut path = None;
+            let mut stdin = false;
+            let mut fixed = false;
+            let mut args = rest.iter().map(String::as_str);
+            while let Some(arg) = args.next() {
+                match arg {
+                    "--fixed-dwells" if !fixed => fixed = true,
+                    "--sigmf" if path.is_none() => path = args.next(),
+                    "--iq" if !stdin && args.next() == Some("-") => stdin = true,
+                    _ => {
+                        return Err(Error::InvalidArgument {
+                            message: "stream250 requires --sigmf FILE [--iq -] [--fixed-dwells]"
+                                .into(),
+                        })
+                    }
+                }
+            }
+            let path = path.ok_or_else(|| Error::InvalidArgument {
+                message: "missing --sigmf FILE".into(),
+            })?;
+            let recording =
+                starlink_downlink::iq::sigmf::Recording::open(std::path::Path::new(path))?;
+            let output = std::io::stdout().lock();
+            match (stdin, fixed) {
+                (true, true) => recording.receive_fixed_dwells(std::io::stdin().lock(), output),
+                (false, true) => recording.receive_fixed_file(output),
+                (true, false) => recording.receive(std::io::stdin().lock(), output),
+                (false, false) => recording.receive_file(output),
+            }
+        }
         other => Err(Error::InvalidArgument {
             message: format!("unknown command {other:?}; run `starlink-unpack help`"),
         }),
@@ -62,6 +93,7 @@ fn print_usage() {
          \n\
          Usage:\n\
          \x20 starlink-unpack validate [DATA_DIR]\n\
+         \x20 starlink-unpack stream250 --sigmf FILE [--iq -] [--fixed-dwells]\n\
          \x20 starlink-unpack header [--blocks N] --words 0x...;0x...\n\
          \x20 starlink-unpack pn --slot S --carrier K\n\
          \x20 starlink-unpack map [--data-dir DIR] --frame LABEL\n\
@@ -73,7 +105,7 @@ fn print_usage() {
          \x20 starlink-unpack code5 record --hex CODEWORD_HEX|--systematic-hex SYSTEM_HEX\n\
          \x20 starlink-unpack code5 descramble --hex CODEWORD_HEX\n\
          \x20 starlink-unpack code5 crc --hex DIRECTORY_PREFIX_HEX\n\
-         \x20 starlink-unpack capture250 [--iq FILE] [--json FILE] [--report FILE] [--summary-json FILE] [--max-candidates N] [--pss-threshold F] [--quiet]\n\
+         \x20 starlink-unpack capture250 [--iq FILE] [--json FILE] [--report FILE] [--summary-json FILE] [--max-candidates N] [--pss-threshold F] [--carrier-hz HZ] [--no-tracking] [--quiet]\n\
          \x20 starlink-unpack version\n\
          \n\
          DATA_DIR defaults to `data`.\n\
@@ -614,38 +646,64 @@ fn parse_f64(text: &str, name: &str) -> Result<f64> {
 }
 
 fn command_capture250(args: &[String]) -> Result<()> {
-    let path = optional(args, "--iq").unwrap_or("data/Starlink_Downlink_IQ_250MSps.bin");
-    let samples = iq::read_file(path)?;
-    if samples.len() != iq::COMPLEX_SAMPLES {
-        return Err(Error::SampleCountMismatch {
-            expected: iq::COMPLEX_SAMPLES,
-            actual: samples.len(),
-        });
+    let mut path = "data/Starlink_Downlink_IQ_250MSps.bin";
+    let mut options = CaptureOptions {
+        verbose: true,
+        ..Default::default()
+    };
+    let (mut json_path, mut report_path, mut summary_path) = (None, None, None);
+    let mut args = args.iter().map(String::as_str);
+    while let Some(option) = args.next() {
+        let mut value = || {
+            args.next()
+                .filter(|v| !v.starts_with("--"))
+                .ok_or_else(|| Error::InvalidArgument {
+                    message: format!("{option} requires a value"),
+                })
+        };
+        match option {
+            "--iq" => path = value()?,
+            "--json" => json_path = Some(value()?),
+            "--report" => report_path = Some(value()?),
+            "--summary-json" => summary_path = Some(value()?),
+            "--quiet" => options.verbose = false,
+            "--no-tracking" => options.no_tracking = true,
+            "--max-candidates" => options.max_candidates = Some(parse_usize(value()?, option)?),
+            "--pss-threshold" => {
+                options.pss_threshold = parse_f64(value()?, option)?;
+                if !(0.0..=1.0).contains(&options.pss_threshold) {
+                    return Err(Error::InvalidArgument {
+                        message: format!("{option} must be in [0, 1]"),
+                    });
+                }
+            }
+            "--carrier-hz" => {
+                let hz = parse_f64(value()?, option)?;
+                if !hz.is_finite() || hz <= 0.0 {
+                    return Err(Error::InvalidArgument {
+                        message: format!("{option} must be finite and positive"),
+                    });
+                }
+                options.carrier_hz = Some(hz);
+            }
+            _ => {
+                return Err(Error::InvalidArgument {
+                    message: format!("unknown capture250 option {option}"),
+                })
+            }
+        }
     }
+    let report = if path == "-" {
+        CaptureReport::run_reader(std::io::stdin().lock(), "stdin", &options)?
+    } else {
+        CaptureReport::run_file(path, &options)?
+    };
     println!(
-        "source: {path} ({} complex samples, 250 MS/s, 50 ms)",
-        samples.len()
+        "source: {path} ({} complex samples, 250 MS/s)",
+        report.source_samples
     );
-
-    let mut options = CaptureOptions::default();
-    if let Some(value) = optional(args, "--max-candidates") {
-        options.max_candidates = Some(parse_usize(value, "--max-candidates")?);
-    }
-    if let Some(value) = optional(args, "--pss-threshold") {
-        options.pss_threshold = parse_f64(value, "--pss-threshold")?;
-    }
-    options.verbose = !args.iter().any(|argument| argument == "--quiet");
-    options.no_tracking = args.iter().any(|argument| argument == "--no-tracking");
-    if let Some(value) = optional(args, "--carrier-hz") {
-        options.carrier_hz = Some(parse_f64(value, "--carrier-hz")?);
-    }
-
-    let report = CaptureReport::run(&samples, &options);
     println!("{}", report.summary());
 
-    let json_path = optional(args, "--json");
-    let report_path = optional(args, "--report");
-    let summary_path = optional(args, "--summary-json");
     if let Some(path) = json_path {
         fs::write(path, report.to_json())?;
         println!("json: {path}");
@@ -711,4 +769,30 @@ fn parse_i16(text: &str, name: &str) -> Result<i16> {
 
 fn bits_words(text: &str) -> Result<Vec<u32>> {
     starlink_downlink::bits::parse_hex_words(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn malformed_capture_options_fail_before_opening_iq() {
+        for args in [
+            vec!["--carrier-hz", "NaN"],
+            vec!["--carrier-hz", "0"],
+            vec!["--carrier-hz", "inf"],
+            vec!["--pss-threshold", "NaN"],
+            vec!["--pss-threshold", "1.1"],
+            vec!["--carrier-hz"],
+            vec!["--iq"],
+            vec!["--json", "--quiet"],
+            vec!["--carier-hz", "1"],
+        ] {
+            let args: Vec<_> = args.into_iter().map(str::to_owned).collect();
+            assert!(matches!(
+                command_capture250(&args),
+                Err(Error::InvalidArgument { .. })
+            ));
+        }
+    }
 }
