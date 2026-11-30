@@ -1,6 +1,6 @@
 [package]
 name = "starlink-downlink"
-version = "0.0.21"
+version = "0.0.22"
 edition = "2021"
 default-run = "starlink-unpack"
 rust-version = "1.75"

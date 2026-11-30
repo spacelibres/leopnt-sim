@@ -210,7 +210,7 @@ H3 beam centre.
 
 ## Version
 
-The package version is `0.0.17` (`Cargo.toml` and
+The package version is `0.0.22` (`Cargo.toml` and
 `starlink_downlink::VERSION`). The initial implementation was `0.0.0`; `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`
 added the full Code 5 byte-record parser, `0.0.4` aligned the reverse-tag
@@ -226,5 +226,8 @@ the clean 16-pilot common-phase frequency and cross-frame Doppler rate, and
 `stkcraft-geocalc` (NAIF PCK/PLANETODETIC), `0.0.15` quantified the
 localization limit from the beam centre and H3 cell scales, and `0.0.16` added
 the Doppler/geometry observability solve with H3 as the initial point; `0.0.17`
-added the mandatory no-fabrication rules and `data_status` provenance. Full records
-are in the repository-level [`CHANGELOG.md`](../CHANGELOG.md).
+added the mandatory no-fabrication rules and `data_status` provenance.
+Version `0.0.22` adds dynamic satellite handover and joint Code 5 positioning
+from the simulated airborne receiver. Run `cargo run --locked --bin starlink-unpack -- version`
+to check the compiled package version. The full history is in the
+[repository changelog](../CHANGELOG.md).

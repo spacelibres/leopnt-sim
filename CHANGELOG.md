@@ -5,7 +5,15 @@ downlink. Version numbers are semantic and start at the smallest version,
 `0.0.0`; `0.0.1` is the first patch increment. The entries record what changed,
 what was actually verified, and what remains outside the implementation.
 
-## [Unreleased]
+## [0.0.22] - 2026-11-30
+
+This patch adds single-antenna Code 5 reception and dynamic satellite handover
+to the three-dimensional flight simulation. In the ten-minute diagnostic case,
+41 distinct OCM objects contributed to 11 verified joint fixes. With only
+three decoded sources the receiver withheld the satellite position and the
+flight controls continued inertial propagation. Receiver hardware accuracy
+and actual spacecraft transmission schedules remain unverified. The free-scale
+Doppler fit remains a nuisance parameter with no calibrated RF interpretation.
 
 ### Hand off airborne tracking channels across the OCM constellation
 
