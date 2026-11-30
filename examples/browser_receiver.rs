@@ -1,0 +1,465 @@
+//! Streaming browser entry to the same SigMF receiver used by starlink-unpack.
+//! The worker handles File reads. No JS decoder or capture-specific result table.
+#[cfg(target_arch = "wasm32")]
+mod browser {
+    use serde::Deserialize;
+    use serde_json::{json, Value};
+    use starlink_downlink::iq::sigmf::Recording;
+    use starlink_downlink::receiver::locks::{LockReport, ReceiverLog};
+    use starlink_downlink::simulation::flight::{self, Antenna, Flight, PoseSource};
+    use starlink_downlink::{ephemeris::ocm::parse_ocm, scenario::OcmInput};
+    use std::{
+        cell::RefCell,
+        io::{self, Read, Write},
+        path::Path,
+    };
+
+    #[link(wasm_import_module = "receiver")]
+    extern "C" {
+        fn read_iq(target: *mut u8, capacity: usize) -> i32;
+        fn output_line(bytes: *const u8, len: usize);
+    }
+
+    thread_local! { static REQUEST: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) }; }
+
+    #[no_mangle]
+    pub extern "C" fn reserve_request(len: usize) -> *mut u8 {
+        REQUEST.with_borrow_mut(|bytes| {
+            bytes.resize(len, 0);
+            bytes.as_mut_ptr()
+        })
+    }
+
+    struct FileStream;
+    impl Read for FileStream {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            // SAFETY: the synchronous host call writes at most buf.len() bytes,
+            // retaining no pointer after return.
+            let n = unsafe { read_iq(buf.as_mut_ptr(), buf.len()) };
+            usize::try_from(n)
+                .ok()
+                .filter(|&n| n <= buf.len())
+                .ok_or_else(|| io::Error::other("IQ file read failed"))
+        }
+    }
+    #[derive(Default)]
+    struct Events(Vec<u8>);
+    impl Write for Events {
+        fn write(&mut self, mut bytes: &[u8]) -> io::Result<usize> {
+            let len = bytes.len();
+            while let Some(i) = bytes.iter().position(|&x| x == b'\n') {
+                self.0.extend_from_slice(&bytes[..i]);
+                // SAFETY: output_line consumes the buffer synchronously.
+                unsafe { output_line(self.0.as_ptr(), self.0.len()) };
+                self.0.clear();
+                bytes = &bytes[i + 1..];
+            }
+            self.0.extend_from_slice(bytes);
+            Ok(len)
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    #[derive(Deserialize)]
+    struct Request {
+        metadata_filename: String,
+        dataset_filename: String,
+        size: u64,
+        metadata: String,
+    }
+
+    #[derive(Default)]
+    struct FlightFiles {
+        orbits: Vec<OcmInput>,
+        telemetry: Option<Flight>,
+        structural: Option<Flight>,
+        antenna: Option<Antenna>,
+        locks: Option<LockReport>,
+        inputs: Vec<Value>,
+    }
+
+    fn insert_once<T>(slot: &mut Option<T>, value: T, kind: &str) -> Result<(), String> {
+        if slot.is_some() {
+            return Err(format!("重复输入 {kind}"));
+        }
+        *slot = Some(value);
+        Ok(())
+    }
+
+    impl FlightFiles {
+        fn add(&mut self, name: &str, bytes: &[u8]) -> Result<(), String> {
+            let input = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+            #[derive(Deserialize)]
+            struct Kind<'a> {
+                schema: &'a str,
+            }
+            let role = if input.trim_start().starts_with('{') {
+                let kind: Kind = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+                match kind.schema {
+                    "leopnt-flight/v1" => {
+                        let pose: Flight =
+                            serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+                        match pose.source_kind {
+                            PoseSource::Telemetry => {
+                                insert_once(&mut self.telemetry, pose, "telemetry")?;
+                                "telemetry"
+                            }
+                            PoseSource::StructuralFem => {
+                                insert_once(&mut self.structural, pose, "structural FEM")?;
+                                "structural_fem"
+                            }
+                        }
+                    }
+                    "leopnt-antenna/v1" => {
+                        let antenna = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+                        insert_once(&mut self.antenna, antenna, "antenna")?;
+                        "antenna"
+                    }
+                    "leopnt-receiver-locks/v1" => {
+                        let log: ReceiverLog =
+                            serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+                        insert_once(
+                            &mut self.locks,
+                            log.evaluate().map_err(|e| e.to_string())?,
+                            "receiver locks",
+                        )?;
+                        "receiver_locks"
+                    }
+                    schema => return Err(format!("不支持的数据模式 {schema}")),
+                }
+            } else {
+                let ocm = parse_ocm(input).map_err(|e| e.to_string())?;
+                self.orbits.push(OcmInput {
+                    source: name.into(),
+                    ocm,
+                });
+                "ocm"
+            };
+            let mut source = json!({"path":name,"role":role,"sha256":starlink_downlink::bits::sha256_hex(bytes)});
+            if role == "ocm" {
+                source["object_name"] = json!(self.orbits.last().and_then(|o| o.ocm.object_name()));
+            }
+            self.inputs.push(source);
+            Ok(())
+        }
+
+        fn evaluate(self, gate_utc: Option<&str>) -> Result<Value, String> {
+            let pose = self.structural.as_ref().or(self.telemetry.as_ref());
+            if pose.is_none() && self.orbits.is_empty() && self.locks.is_none() {
+                return Err("需要飞行姿态、OCM 或接收锁定日志".into());
+            }
+            let reference = self.structural.as_ref().and(self.telemetry.as_ref());
+            let mut report = flight::evaluate_with_reference(
+                &self.orbits,
+                pose,
+                self.antenna.as_ref(),
+                0.,
+                reference,
+            )
+            .map_err(|e| e.to_string())?;
+            if let Some(mut locks) = self.locks {
+                locks.bind_arrival_poses(
+                    self.telemetry.as_ref(),
+                    self.inputs
+                        .iter()
+                        .find(|f| f["role"] == "telemetry")
+                        .and_then(|f| f["sha256"].as_str()),
+                );
+                locks
+                    .bind_ranges(&self.orbits, &self.inputs)
+                    .map_err(|e| e.to_string())?;
+                if let Some(pose) = pose {
+                    locks.attach(pose, &mut report).map_err(|e| e.to_string())?;
+                } else {
+                    report["receiver_log"] = json!(locks);
+                }
+            }
+            let mut selected = std::collections::BTreeSet::new();
+            for row in report["epochs"].as_array().into_iter().flatten().chain(
+                report["receiver_log"]["snapshots"]
+                    .as_array()
+                    .into_iter()
+                    .flatten(),
+            ) {
+                if let Some(utc) = row["utc"].as_str() {
+                    selected.insert(
+                        starlink_downlink::ephemeris::ocm::Epoch::parse_utc(utc)
+                            .map_err(|e| e.to_string())?
+                            .canonical_utc,
+                    );
+                }
+            }
+            if let Some(raw) = gate_utc {
+                let utc = starlink_downlink::ephemeris::ocm::Epoch::parse_utc(raw)
+                    .map_err(|e| e.to_string())?
+                    .canonical_utc;
+                selected.insert(utc.clone());
+                let wanted = std::collections::BTreeSet::from([utc.clone()]);
+                let mut digests: std::collections::BTreeMap<&str, Vec<&Value>> =
+                    std::collections::BTreeMap::new();
+                for (orbit, file) in self
+                    .orbits
+                    .iter()
+                    .zip(self.inputs.iter().filter(|f| f["role"] == "ocm"))
+                {
+                    let states = starlink_downlink::scenario::printed_positions(
+                        std::slice::from_ref(orbit),
+                        Some(&wanted),
+                    )
+                    .map_err(|e| e.to_string())?;
+                    if let Some(objects) = states.get(utc.as_str()) {
+                        for &name in objects.keys() {
+                            digests.entry(name).or_default().push(&file["sha256"]);
+                        }
+                    }
+                }
+                report["gate_orbit_sources"] = json!({"utc":utc,"objects":digests});
+            }
+            let timeline = starlink_downlink::scenario::printed_positions(
+                &self.orbits,
+                (!selected.is_empty()).then_some(&selected),
+            )
+            .map_err(|e| e.to_string())?;
+            report["printed_positions_ecef_m"] = json!(timeline);
+            report["field_provenance"]["printed_positions_ecef_m"] = "derived".into();
+            for e in report["epochs"].as_array_mut().expect("flight epochs") {
+                let t = starlink_downlink::ephemeris::ocm::Epoch::parse_utc(
+                    e["utc"].as_str().expect("flight UTC"),
+                )
+                .map_err(|e| e.to_string())?;
+                e["ocm_epoch_utc"] = json!(t.canonical_utc);
+                e["position_ellipsoid_basis_ecef_m"] = if let Some(cov) = e
+                    .get("position_covariance_ecef_m2")
+                    .filter(|v| !v.is_null())
+                {
+                    let matrix = serde_json::from_value(cov.clone()).map_err(|e| e.to_string())?;
+                    json!(flight::position_ellipsoid_basis(matrix).map_err(|e| e.to_string())?)
+                } else {
+                    Value::Null
+                };
+            }
+            report["field_provenance"]["position_ellipsoid_basis_ecef_m"] = "derived".into();
+            report["input_files"] = json!(self.inputs);
+            report["mask_source"] = "geometric_horizon".into();
+            Ok(report)
+        }
+    }
+    thread_local! {static FLIGHT_FILES:RefCell<FlightFiles> = RefCell::default();}
+
+    // Input buffer is filename UTF-8, NUL, then the untouched file bytes.
+    // Separate calls keep a multi-OCM job from duplicating the raw file set.
+    #[no_mangle]
+    pub extern "C" fn add_flight_file() -> i32 {
+        let result = REQUEST.with_borrow(|raw| {
+            let i = raw
+                .iter()
+                .position(|&b| b == 0)
+                .ok_or("missing input filename")?;
+            let name = std::str::from_utf8(&raw[..i]).map_err(|e| e.to_string())?;
+            FLIGHT_FILES.with_borrow_mut(|files| {
+                files
+                    .add(name, &raw[i + 1..])
+                    .map_err(|e| format!("{name}: {e}"))
+            })
+        });
+        status(result)
+    }
+    #[no_mangle]
+    pub extern "C" fn finish_flight_files() -> i32 {
+        let result = REQUEST
+            .with_borrow(|bytes| {
+                let utc = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+                FLIGHT_FILES
+                    .take()
+                    .evaluate((!utc.is_empty()).then_some(utc))
+            })
+            .and_then(|report| {
+                writeln!(
+                    Events::default(),
+                    "{}",
+                    json!({"event":"flight_evidence","report":report})
+                )
+                .map_err(|e| e.to_string())
+            });
+        status(result)
+    }
+    fn status(result: Result<(), String>) -> i32 {
+        if let Err(reason) = result {
+            let _ = writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"error","reason":reason})
+            );
+            return 1;
+        }
+        0
+    }
+
+    #[no_mangle]
+    pub extern "C" fn replay_orbit() -> i32 {
+        status(REQUEST.with_borrow(|raw| {
+            let sep = raw
+                .iter()
+                .position(|b| *b == 0)
+                .ok_or("missing OCM payload")?;
+            let wanted: Vec<String> =
+                serde_json::from_slice(&raw[..sep]).map_err(|e| e.to_string())?;
+            let source = starlink_downlink::scenario::replay_ocm_states(&raw[sep + 1..], &wanted)
+                .map_err(|e| e.to_string())?;
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"replay_orbit", "source":source})
+            )
+            .map_err(|e| e.to_string())
+        }))
+    }
+
+    #[no_mangle]
+    pub extern "C" fn check_adc_clock() -> i32 {
+        status(REQUEST.with_borrow(|raw| {
+            let input: serde_json::Value =
+                serde_json::from_slice(raw).map_err(|e| e.to_string())?;
+            let records = input["records"].as_array().ok_or("missing IQ records")?;
+            let check = starlink_downlink::receiver::locks::recording_clock_check(
+                &input["log"],
+                input["log_digest"].as_str(),
+                &input["dataset"],
+                records.iter(),
+            );
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"iq_clock_check","check":check})
+            )
+            .map_err(|e| e.to_string())
+        }))
+    }
+    #[no_mangle]
+    pub extern "C" fn receive_code5_gate() -> i32 {
+        status(REQUEST.with_borrow(|b| {
+            let event =
+                starlink_downlink::iq::sigmf::decode_code5_gate(b).map_err(|e| e.to_string())?;
+            writeln!(Events::default(), "{event}").map_err(|e| e.to_string())
+        }))
+    }
+
+    // A waterfall worker owns one instance for one verified capture window.
+    // Hash all interleaved bytes, even lanes and short tails excluded from the spectrum.
+    thread_local! {
+        static SPECTRUM: RefCell<starlink_downlink::iq::spectrum::HannSpectrum> = RefCell::default();
+        static POWER: RefCell<Vec<f32>> = const { RefCell::new(Vec::new()) };
+        static WINDOW_HASH: RefCell<sha2::Sha256> = RefCell::default();
+    }
+
+    #[no_mangle]
+    pub extern "C" fn waterfall_row(channels: usize, lane: usize) -> *const f32 {
+        use sha2::Digest;
+        REQUEST.with_borrow(|raw| {
+            WINDOW_HASH.with_borrow_mut(|hash| hash.update(raw));
+            let density = SPECTRUM.with_borrow_mut(|s| s.interleaved_row(raw, channels, lane));
+            density.map_or(std::ptr::null(), |row| {
+                POWER.with_borrow_mut(|out| {
+                    *out = row;
+                    out.as_ptr()
+                })
+            })
+        })
+    }
+
+    #[no_mangle]
+    pub extern "C" fn waterfall_window_digest() -> *const u8 {
+        use sha2::Digest;
+        let digest = WINDOW_HASH.with_borrow_mut(|hash| hash.finalize_reset());
+        REQUEST.with_borrow_mut(|bytes| {
+            bytes.clear();
+            bytes.extend_from_slice(&digest);
+            bytes.as_ptr()
+        })
+    }
+
+    #[no_mangle]
+    pub extern "C" fn code5_harmonic_grid() -> i32 {
+        use starlink_downlink::receiver::{loaded_carriers, SUBCARRIER_SPACING_HZ};
+        status(
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"code5_grid",
+            "first_bin":loaded_carriers().first(), "last_bin":loaded_carriers().last(),
+            "spacing_hz":SUBCARRIER_SPACING_HZ,"adc_rate_hz":starlink_downlink::iq::SAMPLE_RATE_HZ})
+            )
+            .map_err(|e| e.to_string()),
+        )
+    }
+
+    #[no_mangle]
+    pub extern "C" fn make_code5_burst() -> i32 {
+        use starlink_downlink::simulation::code5_burst::{
+            modulate_path, EmissionState, Propagation,
+        };
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Emission {
+            diagnostic: bool,
+            h1_hex: String,
+            codewords_hex: Vec<String>,
+            ocm: Option<EmissionState>,
+            propagation: Option<Propagation>,
+        }
+        let result = REQUEST.with_borrow_mut(|bytes| -> Result<(), String> {
+            let input: Emission = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+            if !input.diagnostic {
+                return Err("Code 5 waveform generation requires a diagnostic input".into());
+            }
+            let burst = modulate_path(&input.h1_hex, &input.codewords_hex, input.ocm, input.propagation)
+                .map_err(|e| e.to_string())?;
+            let gps = burst.record.gps;
+            let utc = starlink_downlink::gps::calibrate(gps.seconds, gps.nanoseconds).map_err(|e| e.to_string())?.utc_string;
+            bytes.clear();
+            for z in &burst.samples {
+                bytes.extend(z.re.to_le_bytes());
+                bytes.extend(z.im.to_le_bytes());
+            }
+            writeln!(Events::default(), "{}", json!({
+                "event": "code5_source", "sample_count": burst.samples.len(), "allocation_sha256":burst.allocation_sha256,
+                "message_utc": utc, "position_ecef_m":burst.record.orbital_state.position,
+                "velocity_ecef_m_s":burst.record.orbital_state.velocity,
+                "samples_ptr":bytes.as_ptr() as usize
+            })).map_err(|e| e.to_string())
+        });
+        status(result)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn receive_file() -> i32 {
+        receive(false)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn receive_fixed_dwells() -> i32 {
+        receive(true)
+    }
+
+    fn receive(fixed: bool) -> i32 {
+        let result = REQUEST.with_borrow(|raw| -> Result<(), String> {
+            let job: Request = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
+            let recording = Recording::from_metadata(
+                Path::new(&job.metadata_filename),
+                job.metadata.as_bytes(),
+            )
+            .map_err(|e| e.to_string())?;
+            recording
+                .validate_dataset(&job.dataset_filename, job.size)
+                .map_err(|e| e.to_string())?;
+            if fixed {
+                recording.receive_fixed_dwells(FileStream, Events::default())
+            } else {
+                recording.receive_stream(FileStream, Events::default())
+            }
+            .map_err(|e| e.to_string())
+        });
+        status(result)
+    }
+}

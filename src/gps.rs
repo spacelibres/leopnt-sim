@@ -144,6 +144,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn browser_clock_matches_every_bundled_naif_transition() {
+        let table: serde_json::Value =
+            serde_json::from_str(include_str!("../viewer/web/reports/naif0012-delta-at.json"))
+                .unwrap();
+        let rows = table["entries"].as_array().unwrap();
+        let lsk = LeapSecondTable::builtin().unwrap();
+        assert_eq!(rows.len(), lsk.entries().len());
+        for (row, entry) in rows.iter().zip(lsk.entries()) {
+            assert_eq!(
+                *row,
+                serde_json::json!([jdn_date(entry.jdn), entry.delta_at])
+            );
+        }
+    }
+
+    #[test]
     fn first_frame_utc_matches_the_reference() {
         let time = calibrate(1_421_546_979, 258_466_222).unwrap();
         assert_eq!(time.utc_string, "2025-01-22T02:09:21.258466222Z");

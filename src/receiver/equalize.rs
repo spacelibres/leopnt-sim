@@ -180,6 +180,48 @@ pub fn equalize_grid(grid: &Grid) -> Result<Equalized> {
     })
 }
 
+/// Recover the common BPSK phase from the non-pilot symbols themselves
+/// when edge-pilot interference prevents header or allocation validation.
+pub(super) fn bpsk_allocation(grid: &Grid, pn: &Pn15, count: usize) -> Option<Vec<Complex64>> {
+    let channel = smoothed_sss_channel(grid.spectra.first()?);
+    let positions = non_pilot_positions();
+    if grid.data_rows().len() * positions.len() < count {
+        return None;
+    }
+    let mut result = Vec::with_capacity(count);
+    let mut previous_axis = Complex64::ONE;
+    for (row, &slot) in grid.data_rows().iter().zip(grid.data_slots()) {
+        let start = result.len();
+        let mut squared = Complex64::ZERO;
+        for &k in positions.iter().take(count - start) {
+            let value = (row[k] / channel[k]) * pn_reference(slot, loaded_carriers()[k], pn).conj();
+            let power = value.norm_sqr();
+            if !power.is_finite() {
+                return None;
+            }
+            if power > 0. {
+                squared += (value * value) * (1.0 / power);
+            }
+            result.push(value);
+        }
+        if squared.norm_sqr() == 0. {
+            return None;
+        }
+        let mut axis = Complex64::from_polar(1., 0.5 * squared.arg());
+        if (axis * previous_axis.conj()).re < 0. {
+            axis = axis * -1.;
+        }
+        previous_axis = axis;
+        for value in &mut result[start..] {
+            *value = *value * axis.conj();
+        }
+        if result.len() == count {
+            break;
+        }
+    }
+    Some(result)
+}
+
 /// Complex gain `sum conj(reference) observed / sum |reference|^2`.
 pub fn reference_gain(observed: &[Complex64], reference: &[f64]) -> Result<Complex64> {
     if observed.len() != reference.len() || observed.is_empty() {

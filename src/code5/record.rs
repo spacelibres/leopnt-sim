@@ -141,6 +141,16 @@ pub struct Code5Record {
 }
 
 impl Code5Record {
+    /// Check the directory CRC and capacity after verifying all declared words.
+    pub(crate) fn validate_allocation(self) -> Result<Self> {
+        if !self.crc_ok || !self.capacity {
+            return Err(code5_input(
+                "Code 5 directory failed CRC24 or allocation capacity check",
+            ));
+        }
+        Ok(self)
+    }
+
     /// Parse an allocation from concatenated de-scrambled system bytes.
     ///
     /// `word_count` is the number of 128-byte Code 5 system blocks in the

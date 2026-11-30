@@ -33,21 +33,83 @@ pub fn output_length(input_length: usize) -> usize {
 
 /// Resample `input` onto the 48/25 grid.
 pub fn resample(input: &[Complex32]) -> Vec<Complex32> {
-    resample_with(input, filter())
+    resample_with(input, filter(), UP, DOWN)
 }
 
-fn resample_with(input: &[Complex32], taps: &[f32]) -> Vec<Complex32> {
-    let output_length = output_length(input.len());
+pub(crate) fn transmit_250(input: &[Complex32]) -> Vec<Complex32> {
+    resample_with(input, transmit_filter(), DOWN, UP)
+}
+
+fn transmit_filter() -> &'static [f32] {
+    static REVERSE: OnceLock<Vec<f32>> = OnceLock::new();
+    REVERSE.get_or_init(|| {
+        filter()
+            .iter()
+            .map(|v| v * (DOWN as f32 / UP as f32))
+            .collect()
+    })
+}
+
+/// Evaluate the defined 480 MS/s laboratory emission at moving-path source
+/// times on the 250 MS/s ADC clock. Only generated waveforms enter this path.
+pub(crate) fn moving_transmit_250(
+    input: &[Complex32],
+    source_time_scale: f64,
+    max_output: usize,
+) -> Vec<Complex32> {
+    // Select the nearest of 1600 phases per source sample. Each branch uses
+    // the same band-limiting filter as the nominal 25/48 transmit resampler.
+    const SUBPHASES: usize = 64;
+    const PHASES: usize = DOWN * SUBPHASES;
+    const WIDTH: usize = TAPS.div_ceil(DOWN);
+    static BANK: OnceLock<Vec<f32>> = OnceLock::new();
+    let bank = BANK.get_or_init(|| {
+        let taps = transmit_filter();
+        let mut bank = Vec::with_capacity(PHASES * WIDTH);
+        for phase in 0..PHASES {
+            let fraction = (phase % SUBPHASES) as f32 / SUBPHASES as f32;
+            for k in 0..WIDTH {
+                let index = phase / SUBPHASES + k * DOWN;
+                let a = taps.get(index).copied().unwrap_or(0.);
+                let b = taps.get(index + 1).copied().unwrap_or(0.);
+                bank.push(a + fraction * (b - a));
+            }
+        }
+        bank
+    });
+    let step = (UP * SUBPHASES) as f64 * source_time_scale;
+    let count = ((input.len() as f64 * PHASES as f64 / step).ceil() as usize).min(max_output);
+    let mut out = Vec::with_capacity(count);
+    for j in 0..count {
+        let base = (j as f64 * step).round() as usize + TAPS / 2 * SUBPHASES;
+        let newest = base / PHASES;
+        let offset = base % PHASES * WIDTH;
+        let end = (newest + 1).min(input.len());
+        let start = (newest + 1).saturating_sub(WIDTH).min(end);
+        let mut re = 0.;
+        let mut im = 0.;
+        for (n, value) in input[start..end].iter().enumerate() {
+            let w = f64::from(bank[offset + newest - start - n]);
+            re += f64::from(value.re) * w;
+            im += f64::from(value.im) * w;
+        }
+        out.push(Complex32::new(re as f32, im as f32));
+    }
+    out
+}
+
+fn resample_with(input: &[Complex32], taps: &[f32], up: usize, down: usize) -> Vec<Complex32> {
+    let output_length = (input.len() * up).div_ceil(down);
     let mut output = Vec::with_capacity(output_length);
     if input.is_empty() {
         return output;
     }
     let center = (taps.len() / 2) as isize;
-    let up = UP as isize;
+    let up = up as isize;
     let taps_len = taps.len() as isize;
 
     for index in 0..output_length {
-        let base = index as isize * DOWN as isize + center;
+        let base = index as isize * down as isize + center;
         let n_max = (base / up).min(input.len() as isize - 1);
         let n_min = ((base + 1 - taps_len + up - 1) / up).max(0);
         let mut accumulator = (0.0f64, 0.0f64);
@@ -133,12 +195,48 @@ mod tests {
     #[test]
     fn constant_input_stays_constant() {
         let input = vec![Complex32::new(1.0, -0.5); 4096];
-        let output = resample_with(&input, filter());
+        let output = resample(&input);
         assert_eq!(output.len(), output_length(input.len()));
         for value in &output[100..output.len() - 100] {
             assert!((value.re - 1.0).abs() < 1e-3, "real {}", value.re);
             assert!((value.im + 0.5).abs() < 1e-3, "imag {}", value.im);
         }
+    }
+
+    #[test]
+    fn synthetic_moving_envelope_tracks_both_band_edges_in_both_directions() {
+        for frequency in [-117e6, 117e6] {
+            let tone = |n: f64, rate: f64| {
+                let (im, re) = (std::f64::consts::TAU * frequency * n / rate).sin_cos();
+                Complex32::new(re as f32, im as f32)
+            };
+            let input: Vec<_> = (0..20000).map(|n| tone(n as f64, 480e6)).collect();
+            let nominal = transmit_250(&input);
+            let unity = moving_transmit_250(&input, 1., usize::MAX);
+            assert_eq!(unity.len(), nominal.len());
+            assert!(unity
+                .iter()
+                .zip(nominal)
+                .all(|(a, b)| (a.re - b.re).abs().max((a.im - b.im).abs()) < 1e-6));
+            for scale in [1. - 2.3e-5, 1. + 2.3e-5] {
+                let output = moving_transmit_250(&input, scale, usize::MAX);
+                assert_eq!(
+                    output.len(),
+                    (input.len() as f64 * 250. / (480. * scale)).ceil() as usize
+                );
+                let clipped = moving_transmit_250(&input, scale, 113);
+                assert_eq!(clipped, output[..113]);
+                for (j, s) in output.iter().enumerate().take(output.len() - 140).skip(140) {
+                    let expected = tone(j as f64 * scale, 250e6);
+                    let error = (s.re - expected.re).hypot(s.im - expected.im);
+                    assert!(
+                        error < 0.013,
+                        "f={frequency} scale={scale} sample={j} error={error}"
+                    );
+                }
+            }
+        }
+        assert!(moving_transmit_250(&[], 1., 100).is_empty());
     }
 
     #[test]
@@ -150,7 +248,7 @@ mod tests {
                 Complex32::new(phase.cos() as f32, phase.sin() as f32)
             })
             .collect();
-        let output = resample_with(&input, filter());
+        let output = resample(&input);
         for (index, value) in output.iter().enumerate().take(output.len() - 200).skip(200) {
             let phase = 2.0 * std::f64::consts::PI * frequency * index as f64 / 480_000_000.0;
             let expected = Complex32::new(phase.cos() as f32, phase.sin() as f32);

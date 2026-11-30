@@ -11,10 +11,12 @@
 //! mixes in the older 480 MS/s recording.
 
 pub mod acquisition;
+mod cancellation;
 pub mod capture;
 pub mod equalize;
 pub mod explain;
 pub mod header;
+pub mod locks;
 pub mod ofdm;
 pub mod pilot;
 pub mod pss;

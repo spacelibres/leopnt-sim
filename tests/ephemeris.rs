@@ -10,6 +10,26 @@ use starlink_downlink::ephemeris::manifest::{
 };
 use starlink_downlink::ephemeris::ocm::{parse_ocm, ManeuverTime};
 
+#[test]
+fn only_verified_leap_labels_can_identify_an_orbit_epoch() {
+    use starlink_downlink::ephemeris::ocm::Epoch;
+    let leap = Epoch::parse_utc("2016-12-31T23:59:60.000000001Z").unwrap();
+    assert_eq!(leap.canonical_utc, "2016-12-31T23:59:60.000000001Z");
+    assert!(leap.unix_ns.is_none());
+    assert!(leap.et_seconds.is_some());
+    for tag in [
+        "2016-12-31T12:00:60Z",
+        "2017-01-01T23:59:60Z",
+        "1950-01-01T23:59:60Z",
+    ] {
+        assert!(Epoch::parse_utc(tag).is_err(), "{tag}");
+    }
+    assert!(Epoch::parse_utc("1950-01-01T00:00:00Z")
+        .unwrap()
+        .unix_ns
+        .is_some());
+}
+
 const SYNTHETIC_OCM: &str = "\
 CCSDS_OCM_VERS = 3.0
 COMMENT TIME_LAST_OBSERVATION_GPS_NS = 1479827128640012636
@@ -273,4 +293,60 @@ MEME_3_STARLINK-2.txt
     assert_eq!(unique.len(), 2);
     assert_eq!(unique[0].satellite_id, "STARLINK-1");
     assert_eq!(unique[1].satellite_id, "STARLINK-2");
+}
+
+#[test]
+fn replay_requires_unambiguous_ocm_identity_units_and_an_exact_covered_row() {
+    use starlink_downlink::scenario::replay_ocm_states;
+    // Isolated parser fixture. These coordinates are never used for a flight.
+    let utc = "2026-11-29T13:42:42.000000001Z";
+    let absent = "2026-11-29T13:42:42.000000002Z";
+    let input = format!(
+        "CCSDS_OCM_VERS = 3.0\nORIGINATOR = SPACEX/USA\nMESSAGE_ID = STARLINK-1_test\n\
+        META_START\nOBJECT_NAME = STARLINK-1\nTIME_SYSTEM = UTC\n\
+        START_TIME = {utc}\nSTOP_TIME = {absent}\nMETA_STOP\n\
+        TRAJ_START\nCENTER_NAME = EARTH\nTRAJ_REF_FRAME = ITRF2000\nTRAJ_TYPE = CARTPV\n\
+        TRAJ_UNITS = [km,km,km,km/s,km/s,km/s]\n{utc} 1 2 3 0.1 0.2 0.3\nTRAJ_STOP\n"
+    );
+    let times = [utc.to_string(), absent.to_string()];
+    let parse = |s: &str| replay_ocm_states(s.as_bytes(), &times);
+    let source = parse(&input).unwrap();
+    assert_eq!(
+        source["states"][utc][0],
+        serde_json::json!([1000., 2000., 3000.])
+    );
+    assert_eq!(
+        source["states"][utc][1],
+        serde_json::json!([100., 200., 300.])
+    );
+    assert!(source["states"].get(absent).is_none());
+    assert_eq!(
+        source["sha256"],
+        starlink_downlink::bits::sha256_hex(input.as_bytes()).unwrap()
+    );
+    for wrong in [
+        input.replace("ITRF2000", "TEME"),
+        input.replace("[km,km,km,km/s,km/s,km/s]", "[m,m,m,m/s,m/s,m/s]"),
+        input.replace(
+            &format!("START_TIME = {utc}"),
+            &format!("START_TIME = {absent}"),
+        ),
+    ] {
+        assert_eq!(parse(&wrong).unwrap()["states"], serde_json::json!({}));
+    }
+    for wrong in [
+        input.replace("SPACEX/USA", "UNKNOWN"),
+        input.replace("STARLINK-1_test", "STARLINK-2_test"),
+        input.replace(
+            "OBJECT_NAME = STARLINK-1",
+            "OBJECT_NAME = STARLINK-1\nOBJECT_NAME = STARLINK-2",
+        ),
+        input.replace(
+            "TRAJ_REF_FRAME = ITRF2000",
+            "TRAJ_REF_FRAME = ITRF2000\nTRAJ_REF_FRAME = TEME",
+        ),
+        input.replace("TRAJ_STOP", &format!("{utc} 2 2 3 0.1 0.2 0.3\nTRAJ_STOP")),
+    ] {
+        assert!(parse(&wrong).is_err());
+    }
 }

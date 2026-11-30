@@ -18,10 +18,12 @@
 //! quantity.  Any geometry derived from it must state its frame, time scale,
 //! and remaining uncertainties.
 
+#[cfg(not(target_arch = "wasm32"))]
 pub mod fetch;
 pub mod manifest;
 pub mod ocm;
 
+#[cfg(not(target_arch = "wasm32"))]
 pub use fetch::{
     download_default_manifest, download_manifest, fetch_entries, FetchFailure, FetchOptions,
     FetchReport, DEFAULT_JOBS,

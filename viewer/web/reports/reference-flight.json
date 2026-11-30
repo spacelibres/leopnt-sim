@@ -1,0 +1,889 @@
+{
+  "acquisitions": [
+    {
+      "dataset": {
+        "actual_simultaneously_received_count": null,
+        "allocation_sha256_scope": "SHA-256 of retained H1 in network byte order followed by all post-FEC Code 5 codewords. A null digest means those validated bytes are unavailable. Equal digests verify message content only.",
+        "channel_count": 1,
+        "channel_count_source": "sigmf_default",
+        "code5_spatial_scope": "ECEF components are decoded metres from the same allocation. A null satellite vector has a nonfinite component. A null ground vector has no validated ellipsoid point in its record. Message UTC requires a valid decoded GPS field and successful LSK conversion. The message supplies neither a receiver position nor a receiver timestamp.",
+        "dataset_sha512": "943e729681723e88867c9ee28587a2a22f9feae5690146449136a1455b83fa70e3d5aa363fba9813f875c2572f713bef08b94aa66338037977796ddac73f3c16",
+        "decoded_fleet_numbers": [
+          31848
+        ],
+        "distinct_decoded_fleet_count": 1,
+        "event": "dataset_end",
+        "metadata_path": "data/Starlink_Downlink_IQ_250MSps.sigmf-meta",
+        "metadata_sha256": "7fc86ded74f795e3a361b4015f549f20e4c283ee6908b8d8c47bb775076997d4",
+        "provenance": {
+          "decoded": [
+            "verified_code5_records.fleet_number",
+            "verified_code5_records.counter",
+            "decoded_fleet_numbers",
+            "verified_code5_records.satellite_position_ecef_m",
+            "verified_code5_records.ground_vector_ecef_m",
+            "capture_segment_sample_start",
+            "metadata_at_segment_start_utc",
+            "metadata_at_segment_start_global_index",
+            "metadata_center_frequency_hz",
+            "sample_rate_hz",
+            "sample_index_intervals.first_sample_start",
+            "sample_index_intervals.next_sample_start"
+          ],
+          "derived": [
+            "verified_code5_records.allocation_sha256",
+            "verified_code5_records.h3_reference.matching_cells",
+            "channel_count",
+            "verified_code5_records.channel_index",
+            "verified_code5_records.decoded_gps_ns",
+            "verified_code5_records.message_utc",
+            "verified_code5_records.window_sample_start",
+            "sample_start",
+            "sample_count",
+            "missing_samples_before_segment",
+            "sample_index_intervals.missing_samples",
+            "window_count",
+            "distinct_decoded_fleet_count",
+            "digests"
+          ],
+          "fitted_nuisance": [],
+          "measured": [
+            "verified_code5_records.pss_sample_offset"
+          ],
+          "unavailable": [
+            "rf_carrier_hz",
+            "actual_simultaneously_received_count",
+            "receiver_clock_uncertainty_ns"
+          ]
+        },
+        "ranging": {
+          "epoch_utc": null,
+          "missing_inputs": [
+            "common_receive_latch",
+            "independent_corrected_pseudoranges_and_uncertainties"
+          ],
+          "observations": [],
+          "reason": "Code 5 message times and sample offsets alone do not provide synchronized corrected pseudoranges."
+        },
+        "reason": "Segment metadata is copied when declared. Loss intervals require two explicit original stream indices. Loss at an individual boundary requires indices on both adjacent segments. Independent RF calibration, receiver clock uncertainty and synchronized channel locks are unavailable.",
+        "receiver_clock_uncertainty_ns": null,
+        "reference_hash_status": "verified",
+        "sample_count": 12500000,
+        "sample_index_intervals": [],
+        "sample_rate_hz": 250000000.0,
+        "schema": "leopnt-stream250/v1",
+        "window_count": 1
+      },
+      "pose_time_source": null,
+      "pose_time_source_kind": null,
+      "scope": "Decoded fleet identifiers cover each acquisition segment. A matching flight sample references the declared segment start only. Clock alignment uncertainty is unavailable.",
+      "segments": [
+        {
+          "decoded_fleet_numbers": [
+            31848
+          ],
+          "matching_flight_sample_utc": null,
+          "metadata_at_segment_start_global_index": null,
+          "metadata_at_segment_start_utc": null,
+          "metadata_center_frequency_hz": 12075117197.1668,
+          "missing_samples_before_segment": null,
+          "rf_carrier_hz": null,
+          "sample_count": 12500000,
+          "sample_start": 0,
+          "time_join_status": "no_receiver_timestamp",
+          "verified_code5_records": [
+            {
+              "allocation_sha256": "57929a8f070ab13572ad9faaa9b484463b74904dbeab860a8ca09502878784b2",
+              "channel_index": 0,
+              "counter": 6942,
+              "decoded_gps_ns": 1421546979258466222,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.258466222Z",
+              "pss_sample_offset": 125000.06914165732,
+              "satellite_position_ecef_m": [
+                -484515.443773689,
+                -5784560.493807004,
+                3576081.9073437643
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "784476e97df84e222dda3a0231794f8fbfb1ebc08fb04554eb45053a62149799",
+              "channel_index": 0,
+              "counter": 6947,
+              "decoded_gps_ns": 1421546979265132799,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.265132799Z",
+              "pss_sample_offset": 1791670.7015258742,
+              "satellite_position_ecef_m": [
+                -484473.4578026472,
+                -5784550.245033507,
+                3576104.1158268736
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "5c41921116053b218548eb3b1633f15d8b2b860ca6bbc5ffa8ac45231286c2f8",
+              "channel_index": 0,
+              "counter": 6951,
+              "decoded_gps_ns": 1421546979270466040,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.270466040Z",
+              "pss_sample_offset": 3125006.7623515516,
+              "satellite_position_ecef_m": [
+                -484439.8691289725,
+                -5784542.045844077,
+                3576121.882400482
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "9b463484d2a4810744eeebf750939912d7b11140edf94639736a17e5c84b272d",
+              "channel_index": 0,
+              "counter": 6955,
+              "decoded_gps_ns": 1421546979275799277,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.275799277Z",
+              "pss_sample_offset": 4458342.809574273,
+              "satellite_position_ecef_m": [
+                -484406.280456865,
+                -5784533.846480976,
+                3576139.6488325405
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "7b208a173487d6062b16f749b321dfe4d71a99bb7a58e1217f04c32a35380157",
+              "channel_index": 0,
+              "counter": 6959,
+              "decoded_gps_ns": 1421546979281132522,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.281132522Z",
+              "pss_sample_offset": 5791678.041245484,
+              "satellite_position_ecef_m": [
+                -484372.69171074923,
+                -5784525.646925751,
+                3576157.415163022
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "5d727e8e56d898eea6ff38cf86bb819395c1cdcd88923266c1c8e2b7b99d1261",
+              "channel_index": 0,
+              "counter": 6963,
+              "decoded_gps_ns": 1421546979286465766,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.286465766Z",
+              "pss_sample_offset": 7125004.80689019,
+              "satellite_position_ecef_m": [
+                -484339.10294730857,
+                -5784517.447192243,
+                3576175.181361946
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "ed69db9d8b784581b2e42cf2c5e14c806b3ba4c01f1ab5796bc7ad2d85ce39d8",
+              "channel_index": 0,
+              "counter": 6967,
+              "decoded_gps_ns": 1421546979291799107,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.291799107Z",
+              "pss_sample_offset": 8458340.963216485,
+              "satellite_position_ecef_m": [
+                -484305.5135493394,
+                -5784509.247129774,
+                3576192.947755765
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "d5e702eacbf41a345fc3cbc01fb6724d55c700a0927fd73a2d02e65f215f5121",
+              "channel_index": 0,
+              "counter": 6971,
+              "decoded_gps_ns": 1421546979297132251,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.297132251Z",
+              "pss_sample_offset": 9791673.354455352,
+              "satellite_position_ecef_m": [
+                -484271.9253684565,
+                -5784501.047190376,
+                3576210.7133651143
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "6846329b91c44cb1eab00c3b2d8166986eb7bf47ee70dbe9d19d8585aee17568",
+              "channel_index": 0,
+              "counter": 6975,
+              "decoded_gps_ns": 1421546979302465585,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.302465585Z",
+              "pss_sample_offset": 11125004.760869022,
+              "satellite_position_ecef_m": [
+                -484238.33343212004,
+                -5784492.841950597,
+                3576228.481157707
+              ],
+              "window_sample_start": 0
+            },
+            {
+              "allocation_sha256": "c0e7cbc436195f5af977af46ce697dfc089f7b6dceea3079b379be70745494cd",
+              "channel_index": 0,
+              "counter": 6979,
+              "decoded_gps_ns": 1421546979307798837,
+              "fleet_number": 31848,
+              "ground_vector_ecef_m": [
+                -731363.0865742076,
+                -5463857.085782833,
+                3197359.344471972
+              ],
+              "h3_reference": {
+                "encoded_resolution": null,
+                "matching_cells": [
+                  {
+                    "cell": "86489e227ffffff",
+                    "resolution": 6
+                  },
+                  {
+                    "cell": "87489e220ffffff",
+                    "resolution": 7
+                  },
+                  {
+                    "cell": "88489e2201fffff",
+                    "resolution": 8
+                  },
+                  {
+                    "cell": "89489e22003ffff",
+                    "resolution": 9
+                  },
+                  {
+                    "cell": "8a489e220007fff",
+                    "resolution": 10
+                  },
+                  {
+                    "cell": "8b489e220000fff",
+                    "resolution": 11
+                  },
+                  {
+                    "cell": "8c489e2200001ff",
+                    "resolution": 12
+                  },
+                  {
+                    "cell": "8d489e22000003f",
+                    "resolution": 13
+                  },
+                  {
+                    "cell": "8e489e220000007",
+                    "resolution": 14
+                  },
+                  {
+                    "cell": "8f489e220000000",
+                    "resolution": 15
+                  }
+                ],
+                "provenance": "derived",
+                "reason": "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint.",
+                "role": "beam_center_search_reference",
+                "status": "available"
+              },
+              "message_utc": "2025-01-22T02:09:21.307798837Z",
+              "pss_sample_offset": 12458343.687054554,
+              "satellite_position_ecef_m": [
+                -484204.7445238301,
+                -5784484.641485508,
+                3576246.2468704
+              ],
+              "window_sample_start": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "actual_in_band_simultaneously_received_count": null,
+  "actual_simultaneously_received_count": null,
+  "antenna_frame_id": null,
+  "antenna_phase_centre_id": null,
+  "antenna_source": null,
+  "antenna_source_kind": null,
+  "band_source": "user_supplied",
+  "body_frame_id": null,
+  "clock_id": null,
+  "configured_downlink_band_hz": [
+    10700000000,
+    12700000000
+  ],
+  "elevation_mask_deg": 0.0,
+  "epochs": [],
+  "field_provenance": {
+    "actual_in_band_simultaneously_received_count": "unavailable",
+    "actual_simultaneously_received_count": "unavailable",
+    "elevation_deg": "derived",
+    "fitted_nuisance": [],
+    "frequency_hz": "see link_input_provenance",
+    "geometrically_visible_loaded_count": "derived",
+    "los_antenna_xyz": "derived",
+    "los_cov_from_attitude": "derived",
+    "los_cov_from_receiver_pose": "derived",
+    "los_cov_from_rx_position": "derived",
+    "nominal_gain_cell_contains_linearized_1sigma": "derived",
+    "nominal_link_eligible_loaded_count": "derived",
+    "ocm_identity_and_epoch": "decoded",
+    "pointing_az_el_cov_rad2": "derived",
+    "pose_and_covariance": "unavailable",
+    "position_ecef_m": "derived",
+    "range_m": "derived",
+    "range_rate_m_s": "derived",
+    "received_power_bounds_dbm": "derived",
+    "receiver_tick": "unavailable",
+    "rx_position_range_sigma_m": "derived"
+  },
+  "flight_source": null,
+  "geometry_reason": "No aircraft telemetry or structural FEM pose file was supplied.",
+  "geometry_status": "unavailable",
+  "input_files": [
+    {
+      "hash_unavailable_reason": null,
+      "path": "data/ephemerides/STARLINK-31848.txt",
+      "role": "ocm",
+      "sha256": "ce21fa040b6cd49385366ab97d656ca2dadd3e56bbf1871819a7186c629860c9"
+    },
+    {
+      "hash_unavailable_reason": null,
+      "path": "data/ephemerides/STARLINK-38122.txt",
+      "role": "ocm",
+      "sha256": "1db3398e7d18b151ab442d1bd03dca953f5db478ae0763974e11e51402d46e7c"
+    }
+  ],
+  "loaded_objects": [
+    "STARLINK-31848",
+    "STARLINK-38122"
+  ],
+  "localization": {
+    "condition_number": null,
+    "identifiable_2d": false,
+    "missing_inputs": [
+      "receiver_observables",
+      "clock_state",
+      "measurement_covariance"
+    ],
+    "position": null,
+    "provenance": "unavailable",
+    "rank": 0,
+    "reason": "Input poses condition the geometry. No navigation observations were supplied.",
+    "status": "unavailable",
+    "uncertainty": {
+      "axes": []
+    }
+  },
+  "mask_source": "geometric_horizon",
+  "ocm_sources": [
+    "data/ephemerides/STARLINK-31848.txt",
+    "data/ephemerides/STARLINK-38122.txt"
+  ],
+  "orbit_coverage": {
+    "any_object_epochs": 10086,
+    "common_epochs": 10076,
+    "first_common_utc": "2026-11-27T22:48:42.000000000Z",
+    "last_common_utc": "2026-12-04T22:43:42.000000000Z",
+    "missing_inputs": [],
+    "object_names": [
+      "STARLINK-31848",
+      "STARLINK-38122"
+    ],
+    "provenance": "derived",
+    "reason": "Shared UTC instants count published states for every requested object. Receiver visibility and RF reception require separate observations."
+  },
+  "pose_source_kind": null,
+  "receiver_id": null,
+  "reception_reason": "Synchronized receiver observations and channel associations are required.",
+  "schema": "leopnt-flight-report/v1",
+  "threshold_source": null
+}

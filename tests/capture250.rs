@@ -16,14 +16,18 @@ use starlink_downlink::receiver::capture::{CaptureOptions, CaptureReport};
 #[ignore = "reads the 50 MB capture and resamples it; run explicitly"]
 fn decodes_the_complete_250ms_capture() {
     let path = Path::new("data/Starlink_Downlink_IQ_250MSps.bin");
-    if !path.is_file() {
-        eprintln!("skipping: {} is not present", path.display());
-        return;
-    }
-    let samples = iq::read_file(path).expect("raw capture");
-    assert_eq!(samples.len(), iq::COMPLEX_SAMPLES);
-
-    let report = CaptureReport::run(&samples, &CaptureOptions::default());
+    let report = CaptureReport::run_file(path.to_str().unwrap(), &CaptureOptions::default())
+        .expect("the explicitly requested capture test requires the published IQ file");
+    assert_eq!(report.source_samples, iq::COMPLEX_SAMPLES);
+    assert_eq!(
+        report.source_sha256.as_deref(),
+        Some(
+            include_str!("../data/SHA256SUMS")
+                .split_whitespace()
+                .next()
+                .unwrap()
+        )
+    );
     assert_eq!(report.candidates.len(), 10);
     assert_eq!(report.complete_frames, 9);
     assert_eq!(report.h1_crc_count, 10);
@@ -33,6 +37,7 @@ fn decodes_the_complete_250ms_capture() {
     assert_eq!(report.code5_converged, 38);
     assert_eq!(report.code5_changed_bits, 0);
     assert_eq!(report.parsed_records, 10);
+    assert!(report.candidates.iter().all(|f| f.cancellation.is_none()));
 
     let first = &report.candidates[0];
     assert!(first.complete_frame);
@@ -89,6 +94,18 @@ fn decodes_the_complete_250ms_capture() {
     assert!(h3_matches.iter().all(|entry| entry.distance_m < 1e-3));
 
     let summary = report.to_summary_json();
+    let parsed: serde_json::Value = serde_json::from_str(&summary).unwrap();
+    assert_eq!(parsed["reception"]["distinct_decoded_fleet_count"], 1);
+    assert_eq!(
+        parsed["counter_analysis"]["nominal_frame_periods"][0],
+        4.99993275
+    );
+    assert!(parsed["frames"][0]["counter"]["nominal_frame_periods"].is_null());
+    assert_eq!(
+        parsed["reception"]["decoded_fleet_numbers"],
+        serde_json::json!([31848])
+    );
+    assert!(parsed["reception"]["actual_simultaneously_received_count"].is_null());
     assert!(summary.contains("\"message_id\": \"STARLINK-31848\""));
     assert!(summary.contains("\"utc\": \"2025-01-22T02:09:21.258466222Z\""));
     assert!(summary.contains("\"cell\": \"86489e227ffffff\""));
@@ -132,6 +149,34 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"no_fabrication\": true"));
 
     let full = report.to_json();
+    let compact: serde_json::Value = serde_json::from_str(&summary).unwrap();
+    let detailed: serde_json::Value = serde_json::from_str(&full).unwrap();
+    let geometry = &compact["doppler_geometry"];
+    assert_eq!(geometry, &detailed["doppler_geometry"]);
+    assert_eq!(geometry["rank"], 0);
+    assert_eq!(geometry["diagnostic"], false);
+    assert_eq!(geometry["carrier_source"], "unavailable");
+    for key in [
+        "carrier_hz",
+        "condition_number",
+        "refined_latitude_deg",
+        "refined_longitude_deg",
+        "correction_m",
+    ] {
+        assert!(geometry.get(key).unwrap().is_null(), "{key}");
+    }
+    let beam = &compact["frames"][0]["h3_beam_center"];
+    assert!(beam["matching_cells"].as_array().unwrap().len() > 1);
+    assert!(beam.get("cell").unwrap().is_null() && beam.get("resolution").unwrap().is_null());
+    assert!(detailed["positioning_summary"]
+        .get("h3_resolution")
+        .unwrap()
+        .is_null());
+    assert_eq!(
+        compact["pilot_doppler"]["gps_time_series_ns"][0],
+        compact["pilot_doppler"]["frames"][0]["gps_time_ns"]
+    );
+    assert_eq!(compact["source_sha256"], detailed["source_sha256"]);
     assert!(full.contains("\"per_slot_phase_rad\""));
     assert!(full.contains("\"per_slot_residual_rad\""));
     assert!(full.contains("\"per_pilot_phase_rad\""));
@@ -175,4 +220,13 @@ fn decodes_the_complete_250ms_capture() {
     assert_eq!(geometry.observable_rank, 1);
     assert!(!geometry.identifiable_2d);
     assert!(!geometry.refinement_trusted);
+    // Deliberately break the association in a copy of the reference records.
+    // No numerical solve may pool different fleet IDs under a common channel.
+    let mut mixed = report;
+    mixed.candidates[0].record.as_mut().unwrap().fleet_number ^= 1;
+    let result: serde_json::Value = serde_json::from_str(&mixed.to_summary_json()).unwrap();
+    assert_eq!(result["reception"]["distinct_decoded_fleet_count"], 2);
+    assert!(result["pilot_doppler"]["frame_series_fit"].is_null());
+    assert_eq!(result["doppler_geometry"]["status"], "unavailable");
+    assert!(result["doppler_geometry"]["fitted_offset_hz"].is_null());
 }

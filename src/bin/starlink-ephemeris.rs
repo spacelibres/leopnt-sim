@@ -3,15 +3,21 @@
 use std::env;
 use std::fmt::Write as _;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::PathBuf;
 use std::process::ExitCode;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Duration;
 
+#[cfg(not(target_arch = "wasm32"))]
 use starlink_downlink::ephemeris::fetch::{
     download_manifest, fetch_entries, FetchOptions, FetchReport, DEFAULT_JOBS,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use starlink_downlink::ephemeris::manifest::MANIFEST_URL;
 use starlink_downlink::ephemeris::manifest::{
-    duplicate_satellites, parse_manifest, unique_entries, MANIFEST_URL, SATELLITE_PREFIX,
+    duplicate_satellites, parse_manifest, unique_entries, SATELLITE_PREFIX,
 };
 use starlink_downlink::ephemeris::ocm::{
     parse_ocm, CovarianceEpoch, ManeuverTime, Ocm, StateVector,
@@ -44,9 +50,15 @@ fn dispatch(args: &[String]) -> Result<()> {
             print_usage();
             Ok(())
         }
+        #[cfg(not(target_arch = "wasm32"))]
         "fetch-manifest" => command_fetch_manifest(rest),
         "manifest" => command_manifest(rest),
+        #[cfg(not(target_arch = "wasm32"))]
         "fetch" => command_fetch(rest),
+        #[cfg(target_arch = "wasm32")]
+        "fetch-manifest" | "fetch" => Err(Error::InvalidArgument {
+            message: "network ephemeris retrieval requires a native build".into(),
+        }),
         "parse" => command_parse(rest),
         other => Err(Error::InvalidArgument {
             message: format!("unknown command {other:?}; run `starlink-ephemeris help`"),
@@ -54,6 +66,12 @@ fn dispatch(args: &[String]) -> Result<()> {
     }
 }
 
+#[cfg(target_arch = "wasm32")]
+fn print_usage() {
+    println!("starlink-ephemeris {}\nCommands: manifest, parse, version. Network retrieval requires a native build.", starlink_downlink::VERSION);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn print_usage() {
     println!(
         "starlink-ephemeris {}\n\
@@ -84,6 +102,7 @@ fn print_usage() {
     );
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn command_fetch_manifest(args: &[String]) -> Result<()> {
     let url = optional(args, "--url").unwrap_or(MANIFEST_URL);
     let out = optional(args, "--out").unwrap_or("data/ephemerides/MANIFEST.txt");
@@ -152,6 +171,7 @@ fn command_manifest(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn command_fetch(args: &[String]) -> Result<()> {
     let manifest_path = optional(args, "--manifest").unwrap_or("data/ephemerides/MANIFEST.txt");
     let out_dir = PathBuf::from(optional(args, "--out").unwrap_or("data/ephemerides"));
@@ -267,6 +287,7 @@ fn command_fetch(args: &[String]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn print_report(report: &FetchReport, out_dir: &Path) {
     println!("requested:  {}", report.requested);
     println!("downloaded: {}", report.downloaded);
@@ -822,6 +843,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn parse_timeout(args: &[String]) -> Result<Duration> {
     let seconds = optional(args, "--timeout")
         .map(|text| parse_u64(text, "--timeout"))
@@ -866,12 +888,14 @@ fn parse_usize(text: &str, name: &str) -> Result<usize> {
     })
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn parse_u32(text: &str, name: &str) -> Result<u32> {
     text.parse().map_err(|_| Error::InvalidArgument {
         message: format!("{name} expects an unsigned integer, got {text:?}"),
     })
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn parse_u64(text: &str, name: &str) -> Result<u64> {
     text.parse().map_err(|_| Error::InvalidArgument {
         message: format!("{name} expects an unsigned integer, got {text:?}"),

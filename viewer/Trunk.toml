@@ -3,3 +3,25 @@
 #   trunk serve
 target = "web/index.html"
 dist = "web/dist"
+# The unified Earth simulation owns its WebGL context. Load the Bevy archive
+# viewer only when a capture, archived report or legacy orbit is requested.
+pattern_script = """<script type="module">
+if (!window.jointView) {
+  const bindings = await import('{base}{js}');
+  const wasm = await bindings.default({module_or_path:'{base}{wasm}'});
+  window.wasmBindings = bindings;
+  dispatchEvent(new CustomEvent('TrunkApplicationStarted',{detail:{wasm: wasm}}));
+}
+</script>"""
+pattern_preload = ""
+
+[watch]
+# The default is the target's parent folder (`web/`), so edits under `src/`
+# would not trigger a rebuild.  Watch the crate inputs explicitly.
+watch = ["src", "web", "Cargo.toml", "Trunk.toml", "../src", "../examples", "../data", "../Cargo.toml", "../tools/build_browser_receiver.sh"]
+ignore = ["web/dist", "target"]
+
+[[hooks]]
+stage = "post_build"
+command = "bash"
+command_arguments = ["-c", 'bash "$TRUNK_SOURCE_DIR/../../tools/build_browser_receiver.sh"']

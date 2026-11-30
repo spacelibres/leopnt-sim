@@ -29,6 +29,45 @@ Nothing mission-specific is compiled into the binary:
 If no OCM source is supplied, the viewer shows `unavailable` and still renders
 the Earth/H3 frame.  It never falls back to a built-in orbit.
 
+## Flight results in 3D
+
+The homepage previews the WGS84 globe and actual OCM samples. Select
+**开始飞行** to run a moving receiver, six-degree-of-freedom
+flight, bracket/port FEM and a single simultaneous Earth-fixed position and
+clock solve in that same canvas. At each archived OCM epoch, independently
+encoded diagnostic Code 5 transmissions reach one simulated 250 MS/s antenna
+port. The decoder supplies the satellite states and timed arrivals to the
+solver. The globe shows the enabled transmitters, antenna threshold passes
+and verified fleets. A specified attitude limit bounds threshold passes
+over a common rotation of the aircraft and antenna. Earth and local detail share the solution. Coordinate
+projections and camera changes do not refit observations. All model parameters
+are applied together. The EGM2008 globe and vertical cross-section share the
+same fix, with orthometric height derived from the bundled full 2.5′ grid. Direct launch link: `/?view=flight`. Flight starts at takeoff. The main camera follows the aircraft while the globe inset displays the last timestamped satellite observation. Starlink position updates correct the onboard navigator and affect subsequent motor thrust. Open **飞行工具** for other cameras, model settings and receiver inputs.
+
+Use “从 IQ 重算” on a virtual epoch to replay its SigMF file pair through the receiver worker. “选择接收通道” offers the metadata and data downloads. The same Earth also accepts original flight, antenna, OCM and hardware lock files and resolves joins and counts in Rust. See the [input and replay guide](../docs/UAV.md).
+
+At the 60 s window, the H3 beam centre initializes the ECEF search. The
+decoded spacecraft positions and measured sample arrivals constrain the
+antenna phase centre and receiver clock. “解算几何与协方差” reports the
+distance from the H3 centre to the simulated antenna, the standalone range
+solution and the onboard state. During flight the gold ellipsoid follows the
+navigation estimate. After an ambiguous four-satellite window the aircraft
+continues on its inertial estimate and the receiver position field stays empty.
+
+Select a reception direction in the 3D view or a pseudorange in the channel
+table to inspect that fleet's PSS in the original single-antenna voltage.
+The highlighted ray, transmit epoch, receive tick, range uncertainty and
+waveform belong to the same window. Imported captures also show the sample's
+original stream index when its own segment declares one.
+
+Use the “飞行工具” panel’s “接收机 IQ” button or `/?view=receiver` for local 250 MS/s ci16_le SigMF recordings with one or more ADC channels. Each stored sample group holds one complex sample per channel in channel order. Select both the metadata file and dataset. The worker decodes raw samples using the native Rust receiver compiled to WebAssembly. Each verified record identifies its ADC channel. Selecting a record shows its Earth-fixed vectors and the source I/Q traces for the same sample interval on every channel. A satellite identity decoded on several channels counts once. The paired reference files are packaged when present and can be opened with `/?view=receiver&recording=reference`. Builds require the Rust `wasm32-unknown-unknown` target. File input stays in the browser.
+
+An imported receiver lock log with documented corrected ranges and matching OCM files can also locate the airborne phase centre on this Earth. The selected latch shows the participating satellites, the receiver clock, residuals and conditional 1σ ellipsoid. See the [range adapter contract](../docs/UAV.md#从接收机校正伪距解算导航位置).
+
+The historical report is at `/?view=capture`. “IQ 录波回放” shows the verified Code 5 satellite position and optional ground vector from each allocation on the globe. The line joins the two decoded points. Each step is a separate message, with its own GPS-derived UTC when available. “轨道与无人机” returns to the independent OCM/flight timeline.
+
+The **轨道档案** link (`/?view=archive`) opens the Bevy archive scene. It reads the reference flight report and compares its two OCM hashes with the runtime files in `web/ephemerides/`. Select an object to frame its marker, drag to orbit and use the epoch slider or playback to visit supplied UTC states. “载入飞行报告” accepts a local flight/FEM JSON and optional matching OCM files. A same-origin `?report=path/to/flight.json` opens another report with embedded flight and satellite coordinates. “数据明细” opens the secondary report inspector. The previous single-OCM and optional TLE layers remain accessible with their existing query parameters. See [flight input conventions](../docs/UAV.md).
+
 ## Native
 
 ```bash
@@ -75,17 +114,79 @@ cd viewer
 trunk serve
 ```
 
+The HTML lives in `web/`, so the Trunk rust asset names the crate manifest
+explicitly (`href="../Cargo.toml"`). A fresh checkout includes the verified
+orbit epochs and diagnostic waveforms used by the dynamic flight. For the
+measured waterfall, download the original capture and verify its SHA-256
+using the [data instructions](../data/README.md) before building.
+For the archive viewer, the build copies `web/ephemerides/` and
+`web/starlink.tle` into `dist` when present. To include local downloads,
+run these commands from the repository root:
+
+```bash
+mkdir -p viewer/web/ephemerides
+cp data/ephemerides/STARLINK-31848.txt viewer/web/ephemerides/
+cp data/tle/starlink.tle viewer/web/starlink.tle
+```
+
+If `NO_COLOR=1` is exported, Trunk 0.21.14 treats its value as a flag argument
+and exits with `invalid value '1' for '--no-color'`.  Run `env -u NO_COLOR
+trunk serve` in that environment.
+
+Trunk watches `src/`, `web/`, `Cargo.toml`, and `Trunk.toml` (see
+`[watch]`).  If a rebuild ever leaves a stale page, hard-refresh; the debug
+wasm is large.  If the scene renders but ignores the mouse and keyboard,
+verify that `WindowPlugin` still sets `canvas: Some("#bevy")`; otherwise
+winit creates a second canvas and the provided one swallows the events.
+
 Then open, for example:
 
 ```text
-http://127.0.0.1:8080/?ocm=./ephemerides/STARLINK-31848.txt&lat=-28.5486&lon=-176.6157&alt=0
+http://127.0.0.1:8080/?ocm=./ephemerides/STARLINK-38122.txt&tle=./starlink.tle&lat=23.4801&lon=134.9445&alt=0
 ```
 
-Add `&tle=./starlink.tle` for the display-only constellation layer.  The OCM
+That receiver is the printed OCM sub-satellite point at the first epoch; the
+status line reports 90 deg elevation and 478.1 km range, and still labels the
+result `underdetermined (geometric visibility only)`.  Add `&tle=./starlink.tle`
+to any URL for the display-only constellation layer.  The OCM
 and TLE URLs must be same-origin or CORS-enabled.  The MapLibre overlay uses
 `https://demotiles.maplibre.org/style.json` in `web/index.html`; that is a
 runtime external provider and its attribution must remain visible.  To use a
 different provider, edit the style URL in `web/index.html`.
+
+## Basemap and LOD
+
+On wasm, the Earth is textured with a MapLibre-compatible raster basemap from
+OpenStreetMap (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`).  The same
+raster source is used by the MapLibre GL JS overlay, and its attribution is
+shown in both the overlay and the status line.
+
+The tiles are composed into a Web-Mercator atlas and the sphere UVs are
+remapped to Mercator, so the texture follows the WGS84 geometry without a
+custom shader.  Tile zoom is a camera-distance LOD:
+
+| camera distance (scene units) | tile zoom | atlas | tiles |
+| ---: | ---: | ---: | ---: |
+| > 45 | 0 | 256 x 256 | 1 |
+| 30..45 | 1 | 512 x 512 | 4 |
+| 20..30 | 2 | 1024 x 1024 | 16 |
+| 11..20 | 3 | 2048 x 2048 | 64 |
+| <= 11 | 4 | 4096 x 4096 | 256 |
+
+The thresholds are a display choice based on the ~1000 km scene unit; they
+carry no measurement claim.  At most eight tile requests are in flight, and a
+completed zoom level is cached.  A failed tile remains a black hole and the
+status line reports the count and first error; no tile is invented.
+
+The basemap is `display_only`: it is not used by scenario, visibility, Doppler,
+rank, or localization code.  The default OpenStreetMap tile service is a
+runtime external provider; its usage policy applies, and this is a development
+viewer rather than a bulk tile client.  For production or heavy use, point the
+build at a provider with its own terms and key.  Web Mercator ends at about
++/-85.05 deg latitude, so the polar caps are clamped and stretched.
+
+The native viewer has no MapLibre GL JS and shows the plain WGS84 ellipsoid;
+its status says `map texture: unavailable`.
 
 ## Earth and time
 
@@ -178,4 +279,11 @@ The native build is verified on the 3.2 GiB development machine:
 * Remaining warning: Bevy's `Camera` on-add hook fires before the required
   `CameraRenderGraph` is inserted, so a spurious "no render graph" warning is
   logged once at startup.  Rendering is unaffected.
-* WASM packaging (`trunk build`) is still **unverified** on this machine.
+* WASM packaging is verified: Trunk 0.21.14 built a 369 MB debug wasm bundle
+  that loaded in headless Chrome 158 with SwiftShader WebGL2.  With
+  `STARLINK-38122` (10,081 printed OCM epochs) and the 10,580-satellite TLE
+  catalogue, the status line reported 10,580 TLE satellites propagated with
+  0 failures.  The selected epoch is a displayed OCM state, not a fix.
+* The H3 r=0 cell outlines are partly hidden by the Earth mesh (depth-buffer
+  z-fighting).  It is a display-only rendering issue; no numeric value is
+  affected, and it is left visible for debugging.

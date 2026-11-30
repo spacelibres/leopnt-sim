@@ -23,7 +23,7 @@
 use std::sync::OnceLock;
 
 use stkcraft_time::convert::{tai_to_et, utc_to_tai};
-use stkcraft_time::{Calendar, LeapSecondTable, UtcDateTime};
+use stkcraft_time::{Calendar, LeapSecondTable, TimeError, UtcDateTime};
 
 use crate::{Error, Result};
 
@@ -51,6 +51,8 @@ pub struct Comment {
 /// A UTC epoch decoded from an OCM time tag.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Epoch {
+    /// Exact UTC tag with fixed-width fields and nanosecond precision for joining.
+    pub canonical_utc: String,
     /// Time tag exactly as written in the message.
     pub raw: String,
     /// POSIX-style nanoseconds since 1970-01-01T00:00:00, derived with the
@@ -72,6 +74,13 @@ impl Epoch {
     }
 
     fn parse_utc_at(text: &str, line: usize) -> Result<Self> {
+        Self::parse_with_tai(text, line).map(|(epoch, _)| epoch)
+    }
+
+    pub(crate) fn parse_with_tai(
+        text: &str,
+        line: usize,
+    ) -> Result<(Self, Option<stkcraft_time::Epoch>)> {
         let fail = |reason: String| Error::Ocm { line, reason };
 
         let body = text
@@ -83,6 +92,11 @@ impl Epoch {
 
         let mut date_parts = date.split('-');
         let year = parse_component(date_parts.next(), "year", line)?;
+        if year > 9999 {
+            return Err(fail(format!(
+                "epoch {text:?} exceeds the four-digit UTC year field"
+            )));
+        }
         let month = parse_component(date_parts.next(), "month", line)?;
         let day = parse_component(date_parts.next(), "day", line)?;
         if date_parts.next().is_some() {
@@ -163,25 +177,41 @@ impl Epoch {
             )
         };
 
-        let et_seconds = builtin_lsk().and_then(|lsk| {
-            let utc = UtcDateTime::new(
-                year,
-                u8::try_from(month).ok()?,
-                u8::try_from(day).ok()?,
-                u8::try_from(hour).ok()?,
-                u8::try_from(minute).ok()?,
-                f64::from(second) + fraction_seconds,
-            );
-            utc_to_tai(&utc, Calendar::Gregorian, lsk)
-                .ok()
-                .map(|tai| tai_to_et(tai, lsk))
-        });
+        let utc = UtcDateTime::new(
+            year,
+            month as u8,
+            day as u8,
+            hour as u8,
+            minute as u8,
+            f64::from(second) + fraction_seconds,
+        );
+        let tai = match builtin_lsk().map(|lsk| utc_to_tai(&utc, Calendar::Gregorian, lsk)) {
+            Some(Ok(tai)) => Some(tai),
+            Some(Err(TimeError::InvalidLeapSecond)) => {
+                return Err(fail(format!(
+                    "epoch {text:?} has an invalid UTC leap-second label"
+                )));
+            }
+            _ if second == 60 => {
+                return Err(fail(format!(
+                    "leap-second label in {text:?} could not be verified"
+                )));
+            }
+            _ => None,
+        };
+        let et_seconds = tai.zip(builtin_lsk()).map(|(t, lsk)| tai_to_et(t, lsk));
 
-        Ok(Self {
-            raw: text.to_string(),
-            unix_ns,
-            et_seconds,
-        })
+        Ok((
+            Self {
+                canonical_utc: format!(
+                "{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{fraction_ns:09}Z"
+            ),
+                raw: text.to_string(),
+                unix_ns,
+                et_seconds,
+            },
+            tai,
+        ))
     }
 }
 

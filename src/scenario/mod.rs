@@ -5,16 +5,15 @@
 //! * Places a WGS84 receiver at caller-supplied coordinates.
 //! * Evaluates each OCM `CARTPV` state at its own printed epoch.
 //! * Computes elevation, azimuth, range, and geometric range rate.
-//! * Matches covariance records only when the epoch string is identical.
-//! * Groups satellites only at exactly identical OCM epoch strings.
+//! * Matches covariance records only at exactly equal UTC instants.
+//! * Groups satellites at exactly equal UTC instants, retaining the source spelling.
 //! * Computes the **theoretical** rank and GDOP of a pseudorange
 //!   `[x, y, z, clock]` design matrix for the loaded satellites.
 //!
 //! # What this module does not do
 //!
 //! * It does not interpolate, propagate, or time-shift any OCM state.  Two
-//!   satellites on different 60 s grids are not compared unless an epoch
-//!   string is identical.
+//!   satellites on different grids are compared only at a shared instant.
 //! * It does not create pseudorange, carrier-phase, or Doppler measurements.
 //! * It does not claim centimetre-level localization.  The OCM predicted
 //!   covariance and the absent carrier-phase/clock observations are reported
@@ -26,9 +25,12 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::doppler::range_rate;
-use crate::ephemeris::ocm::{Covariance, CovarianceEpoch, Ocm};
+use crate::ephemeris::ocm::{Covariance, CovarianceEpoch, Epoch, Ocm, Trajectory};
+
+mod coverage;
 use crate::geodesy::{self, Geodetic};
 use crate::{Error, Result};
+pub use coverage::{orbit_coverage, printed_positions, replay_ocm_states, OrbitCoverage};
 
 /// A WGS84 receiver site supplied by the caller.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -121,7 +123,7 @@ pub struct TrackEpoch {
     /// Elevation above the local horizon, in degrees.
     pub elevation_deg: f64,
     /// Azimuth clockwise from north, in degrees.
-    pub azimuth_deg: f64,
+    pub azimuth_deg: Option<f64>,
     /// Geometric range in metres.
     pub range_m: f64,
     /// Geometric range rate in metres per second.
@@ -201,15 +203,17 @@ pub struct TheoreticalGeometry {
     /// pseudoranges.  This is a mathematical requirement, not an achieved
     /// centimetre solution.
     pub pseudorange_3d_clock_min_satellites: u32,
-    /// Number of loaded OCM messages that produced at least one usable state.
+    /// Number of distinct named satellites with a usable trajectory.
     pub loaded_satellites: usize,
-    /// Number of exact epoch strings with at least one state.
-    pub common_epochs: usize,
-    /// Number of exact epoch strings with at least two distinct loaded
+    /// Number of UTC instants with any usable named orbit state.
+    pub any_object_epochs: usize,
+    /// Common epochs of the whole requested set, when input coverage is known.
+    pub common_epochs: Option<usize>,
+    /// Number of exact UTC instants with at least two distinct loaded
     /// satellites.
     pub multi_satellite_epochs: usize,
-    /// Largest visible count at an exact epoch.
-    pub max_visible_loaded_set: usize,
+    /// Largest visible count at a shared epoch covering the entire requested set.
+    pub max_visible_loaded_set: Option<usize>,
     /// Epoch of `max_visible_loaded_set`.
     pub max_visible_epoch: Option<String>,
     /// Best design-matrix rank seen.
@@ -233,7 +237,7 @@ pub struct CentimeterAssessment {
     pub status: &'static str,
     /// Always `None`: no supported satellite count produces the claim.
     pub min_satellites: Option<u32>,
-    /// Rank for the centimetre claim; `None` because the claim is unavailable.
+    /// Observable rank for the centimetre claim. Orbit inputs alone supply zero observations.
     pub rank: Option<usize>,
     /// Whether a 2-D ground fix is identifiable.
     pub identifiable_2d: bool,
@@ -265,6 +269,8 @@ pub struct CaptureAssessment {
 /// Complete scenario report.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScenarioReport {
+    /// Time coverage of the requested files, independent of receiver geometry.
+    pub orbit_coverage: OrbitCoverage,
     /// `underdetermined` when geometry exists but localization does not;
     /// `unavailable` when no usable state or no receiver is available.
     pub status: &'static str,
@@ -312,6 +318,7 @@ pub fn evaluate(
         });
     }
 
+    let coverage = orbit_coverage(inputs)?;
     let receiver_ecef = receiver.ecef_m();
     let mut tracks = Vec::new();
     let mut unusable = Vec::new();
@@ -320,27 +327,25 @@ pub fn evaluate(
         let object_name = input.ocm.object_name().map(str::to_string);
         let object_designator = input.ocm.object_designator().map(str::to_string);
 
+        if object_name.as_deref().map_or(true, |s| s.trim().is_empty()) {
+            unusable.push(UnusableInput {
+                source: input.source.clone(),
+                object_name,
+                reason: "OBJECT_NAME is missing. A file path cannot identify a satellite.".into(),
+            });
+            continue;
+        }
         for trajectory in &input.ocm.trajectories {
-            if trajectory.trajectory_type.as_deref() != Some("CARTPV") {
+            if let Some(reason) = trajectory_issue(&input.ocm, trajectory) {
                 unusable.push(UnusableInput {
                     source: input.source.clone(),
                     object_name: object_name.clone(),
-                    reason:
-                        "TRAJ_TYPE is not CARTPV; no position/velocity interpretation is claimed"
-                            .to_string(),
-                });
-                continue;
-            }
-            if !trajectory_units_are_km(trajectory.units.as_deref()) {
-                unusable.push(UnusableInput {
-                    source: input.source.clone(),
-                    object_name: object_name.clone(),
-                    reason: "TRAJ_UNITS is missing or not [km,km,km,km/s,km/s,km/s]".to_string(),
+                    reason: reason.into(),
                 });
                 continue;
             }
 
-            let covariance = covariance_index(&input.ocm, trajectory.ref_frame.as_deref());
+            let covariance = covariance_index(&input.ocm, trajectory.ref_frame.as_deref())?;
             let mut epochs = Vec::with_capacity(trajectory.states.len());
             for state in &trajectory.states {
                 let (Some(position_km), Some(velocity_km_s)) =
@@ -359,22 +364,13 @@ pub fn evaluate(
                     velocity_km_s[2] * 1000.0,
                 ];
                 let enu = geodesy::local_enu(receiver_ecef, position_ecef_m);
-                let azimuth_deg = if enu.horizontal_m > 0.0 {
-                    enu.east_m.atan2(enu.north_m).to_degrees().rem_euclid(360.0)
-                } else {
-                    0.0
-                };
-                let covariance_epoch = covariance.get(state.epoch.raw.as_str()).copied();
-                let orbit_position_sigma_m =
-                    covariance_epoch
-                        .and_then(|epoch| epoch.matrix)
-                        .map(|matrix| {
-                            [
-                                matrix[0][0].max(0.0).sqrt() * 1000.0,
-                                matrix[1][1].max(0.0).sqrt() * 1000.0,
-                                matrix[2][2].max(0.0).sqrt() * 1000.0,
-                            ]
-                        });
+                let azimuth_deg = enu.azimuth_deg(receiver_ecef);
+                let covariance_epoch = covariance.get(state.epoch.canonical_utc.as_str()).copied();
+                let orbit_position_sigma_m = covariance_epoch
+                    .and_then(|epoch| epoch.matrix)
+                    .map(|m| [m[0][0], m[1][1], m[2][2]])
+                    .filter(|variances| variances.iter().all(|v| v.is_finite() && *v >= 0.0))
+                    .map(|variances| variances.map(|v| v.sqrt() * 1000.0));
                 epochs.push(TrackEpoch {
                     epoch_raw: state.epoch.raw.clone(),
                     unix_ns: state.epoch.unix_ns,
@@ -384,7 +380,8 @@ pub fn evaluate(
                     elevation_deg: enu.elevation_deg,
                     azimuth_deg,
                     range_m: enu.range_m,
-                    range_rate_m_s: range_rate(position_ecef_m, velocity_ecef_m_s, receiver_ecef),
+                    range_rate_m_s: range_rate(position_ecef_m, velocity_ecef_m_s, receiver_ecef)
+                        .ok_or_else(|| Error::Scenario { reason: format!("{} at {}: range rate needs a finite velocity and a nonzero line of sight", input.source, state.epoch.raw) })?,
                     visible: enu.elevation_deg >= options.elevation_mask_deg,
                     orbit_position_sigma_m,
                     covariance_epoch_raw: covariance_epoch.map(|epoch| epoch.epoch.raw.clone()),
@@ -410,9 +407,10 @@ pub fn evaluate(
         }
     }
 
-    let epochs = group_epochs(&tracks, receiver_ecef);
-    let common_epochs = epochs.len();
-    let mut max_visible_loaded_set = 0;
+    let epochs = group_epochs(&tracks, receiver_ecef)?;
+    let any_object_epochs = coverage.any_object_epochs;
+    let common_epochs = coverage.common_epochs;
+    let mut max_visible_loaded_set = None;
     let mut max_visible_epoch = None;
     let mut best_design_rank = 0;
     let mut epochs_with_rank_4 = 0;
@@ -421,9 +419,17 @@ pub fn evaluate(
     let mut multi_satellite_epochs = 0;
     let mut orbit_sigma_max_m: Option<f64> = None;
 
+    let loaded_satellites = tracks
+        .iter()
+        .filter_map(|t| t.object_name.as_deref())
+        .collect::<HashSet<_>>()
+        .len();
     for epoch in &epochs {
-        if epoch.visible_count > max_visible_loaded_set {
-            max_visible_loaded_set = epoch.visible_count;
+        if common_epochs.is_some()
+            && epoch.satellite_count == coverage.object_names.len()
+            && max_visible_loaded_set.map_or(true, |v| epoch.visible_count > v)
+        {
+            max_visible_loaded_set = Some(epoch.visible_count);
             max_visible_epoch = Some(epoch.epoch_raw.clone());
         }
         if epoch.satellite_count >= 2 {
@@ -444,7 +450,6 @@ pub fn evaluate(
         }
     }
 
-    let loaded_satellites = tracks.len();
     let status = if tracks.is_empty() {
         "unavailable"
     } else {
@@ -465,6 +470,7 @@ pub fn evaluate(
     }
 
     Ok(ScenarioReport {
+        orbit_coverage: coverage,
         status,
         receiver,
         elevation_mask_deg: options.elevation_mask_deg,
@@ -474,6 +480,7 @@ pub fn evaluate(
         theoretical: TheoreticalGeometry {
             pseudorange_3d_clock_min_satellites: 4,
             loaded_satellites,
+            any_object_epochs,
             common_epochs,
             multi_satellite_epochs,
             max_visible_loaded_set,
@@ -489,10 +496,10 @@ pub fn evaluate(
         centimeter: CentimeterAssessment {
             status: "unavailable",
             min_satellites: None,
-            rank: None,
+            rank: Some(0),
             identifiable_2d: false,
             missing_inputs: missing_inputs.clone(),
-            reason: "No supported number of satellites yields centimetre-level localization from this input: the capture has one satellite and no carrier-phase/clock observables, and the published OCM carries predicted orbit covariance rather than precise orbit/clock products.",
+            reason: "No supported number of satellites yields centimetre-level localization from this input: OCM inputs provide no synchronized receiver observations, carrier-phase ambiguities or calibrated clock solution.",
             provenance: "unavailable",
         },
         capture: CaptureAssessment {
@@ -515,7 +522,23 @@ pub fn evaluate(
     })
 }
 
-fn trajectory_units_are_km(units: Option<&[String]>) -> bool {
+pub(crate) fn trajectory_issue(ocm: &Ocm, t: &Trajectory) -> Option<&'static str> {
+    if ocm.time_system() != Some("UTC")
+        || t.ref_frame.as_deref() != Some("ITRF2000")
+        || t.center_name.as_deref() != Some("EARTH")
+    {
+        Some("geometry requires UTC and an EARTH-centred ITRF2000 trajectory with declared TRAJ_UNITS")
+    } else if t.trajectory_type.as_deref() != Some("CARTPV") {
+        Some("geometry requires TRAJ_TYPE CARTPV")
+    } else if !trajectory_units_are_km(t.units.as_deref()) {
+        Some("TRAJ_UNITS is missing or not [km,km,km,km/s,km/s,km/s]")
+    } else {
+        None
+    }
+}
+
+/// Whether all six Cartesian OCM trajectory units declare km and km/s.
+pub fn trajectory_units_are_km(units: Option<&[String]>) -> bool {
     units.is_some_and(|units| {
         units.len() == 6
             && units[0] == "km"
@@ -530,7 +553,7 @@ fn trajectory_units_are_km(units: Option<&[String]>) -> bool {
 fn covariance_index<'a>(
     ocm: &'a Ocm,
     trajectory_frame: Option<&str>,
-) -> HashMap<&'a str, &'a CovarianceEpoch> {
+) -> Result<HashMap<&'a str, &'a CovarianceEpoch>> {
     let mut index = HashMap::new();
     for covariance in &ocm.covariances {
         if covariance.covariance_type.as_deref() != Some("CARTPV") {
@@ -547,11 +570,18 @@ fn covariance_index<'a>(
         }
         for epoch in &covariance.epochs {
             if epoch.matrix.is_some() {
-                index.entry(epoch.epoch.raw.as_str()).or_insert(epoch);
+                let key = epoch.epoch.canonical_utc.as_str();
+                if let Some(previous) = index.insert(key, epoch) {
+                    if previous.matrix != epoch.matrix {
+                        return Err(Error::Scenario {
+                            reason: format!("conflicting OCM covariance matrices at {key}"),
+                        });
+                    }
+                }
             }
         }
     }
-    index
+    Ok(index)
 }
 
 fn covariance_units_are_km(covariance: &Covariance) -> bool {
@@ -562,31 +592,29 @@ fn covariance_units_are_km(covariance: &Covariance) -> bool {
 
 type EpochGroup<'a> = (&'a str, Option<i128>, &'a TrackEpoch);
 
-fn group_epochs(tracks: &[SatelliteTrack], receiver_ecef: [f64; 3]) -> Vec<EpochGeometry> {
-    let mut groups: BTreeMap<&str, Vec<EpochGroup<'_>>> = BTreeMap::new();
+fn group_epochs(tracks: &[SatelliteTrack], receiver_ecef: [f64; 3]) -> Result<Vec<EpochGeometry>> {
+    let mut groups: BTreeMap<String, Vec<EpochGroup<'_>>> = BTreeMap::new();
     for track in tracks {
         for epoch in &track.epochs {
-            groups.entry(epoch.epoch_raw.as_str()).or_default().push((
-                track.label(),
-                epoch.unix_ns,
-                epoch,
-            ));
+            groups
+                .entry(Epoch::parse_utc(&epoch.epoch_raw)?.canonical_utc)
+                .or_default()
+                .push((track.label(), epoch.unix_ns, epoch));
         }
     }
 
     let mut result = Vec::with_capacity(groups.len());
-    for (epoch_raw, entries) in groups {
-        let mut seen = HashSet::new();
+    for entries in groups.into_values() {
         let mut present = HashSet::new();
         let mut visible: Vec<(&str, &TrackEpoch)> = Vec::new();
         let mut orbit_sigma_max_m: Option<f64> = None;
         for (label, _, epoch) in &entries {
-            present.insert(*label);
+            let first = present.insert(*label);
             if let Some(sigma) = epoch.orbit_position_sigma_m {
                 let max = sigma[0].max(sigma[1]).max(sigma[2]);
                 orbit_sigma_max_m = Some(orbit_sigma_max_m.map_or(max, |best| best.max(max)));
             }
-            if epoch.visible && seen.insert(*label) {
+            if first && epoch.visible {
                 visible.push((*label, *epoch));
             }
         }
@@ -600,7 +628,7 @@ fn group_epochs(tracks: &[SatelliteTrack], receiver_ecef: [f64; 3]) -> Vec<Epoch
             None
         };
         result.push(EpochGeometry {
-            epoch_raw: epoch_raw.to_string(),
+            epoch_raw: entries[0].2.epoch_raw.clone(),
             unix_ns: entries.first().and_then(|entry| entry.1),
             visible_satellites: visible
                 .iter()
@@ -614,7 +642,7 @@ fn group_epochs(tracks: &[SatelliteTrack], receiver_ecef: [f64; 3]) -> Vec<Epoch
             orbit_sigma_max_m,
         });
     }
-    result
+    Ok(result)
 }
 
 fn design_rows(visible: &[(&str, &TrackEpoch)], receiver_ecef: [f64; 3]) -> Vec<[f64; 4]> {

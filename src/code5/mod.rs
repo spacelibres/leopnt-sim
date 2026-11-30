@@ -5,6 +5,8 @@
 //! specified and structurally validated; higher-layer record fields are only
 //! partially specified by the available material.
 
+mod allocation;
+pub(crate) use allocation::VerifiedAllocation;
 pub mod fec;
 pub mod fields;
 pub mod gf2;

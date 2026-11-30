@@ -83,6 +83,25 @@ pub fn matching_resolutions(vector: [f64; 3]) -> Vec<H3Match> {
         .collect()
 }
 
+pub(crate) fn search_reference(ground: Option<[f64; 3]>) -> serde_json::Value {
+    let candidates: Vec<_> = ground
+        .into_iter()
+        .flat_map(matching_resolutions)
+        .map(|m| serde_json::json!({"resolution": m.resolution, "cell": m.cell}))
+        .collect();
+    let available = !candidates.is_empty();
+    serde_json::json!({
+        "status": if available { "available" } else { "unavailable" },
+        "provenance": if available { "derived" } else { "unavailable" },
+        "role": "beam_center_search_reference",
+        "matching_cells": candidates,
+        "encoded_resolution": null,
+        "reason": if available { "The matched H3 centre can initialize a search. The vector encodes neither a resolution nor a receiver footprint." }
+          else if ground.is_some() { "No H3 centre matched the decoded ground vector." }
+          else { "Missing decoded ground vector." }
+    })
+}
+
 /// The coarsest H3 cell whose centre coincides with the decoded vector.
 pub fn coarsest_match(vector: [f64; 3]) -> Option<H3Match> {
     matching_resolutions(vector).into_iter().next()
@@ -91,6 +110,16 @@ pub fn coarsest_match(vector: [f64; 3]) -> Option<H3Match> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn absent_or_unmatched_ground_vector_has_no_search_cell() {
+        for ground in [None, Some([geodesy::WGS84_A * 2.0, 0.0, 0.0])] {
+            let reference = search_reference(ground);
+            assert_eq!(reference["status"], "unavailable");
+            assert!(reference["encoded_resolution"].is_null());
+            assert!(reference["matching_cells"].as_array().unwrap().is_empty());
+        }
+    }
 
     const GROUND: [f64; 3] = [
         -731_363.086_574_207_6,

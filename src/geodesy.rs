@@ -96,6 +96,13 @@ pub fn height_above_mean_radius(position: [f64; 3]) -> f64 {
 
 /// Convert WGS84 geodetic coordinates to an Earth-fixed vector.
 pub fn geodetic_to_ecef(geodetic: Geodetic) -> [f64; 3] {
+    if geodetic.latitude_deg.abs() == 90.0 {
+        return [
+            0.0,
+            0.0,
+            geodetic.latitude_deg.signum() * (WGS84_B + geodetic.height_m),
+        ];
+    }
     let latitude = geodetic.latitude_deg.to_radians();
     let longitude = geodetic.longitude_deg.to_radians();
     let sin_latitude = latitude.sin();
@@ -118,6 +125,21 @@ pub struct Enu {
     pub range_m: f64,
     pub horizontal_m: f64,
     pub elevation_deg: f64,
+}
+
+impl Enu {
+    /// Clockwise from geographic north in degrees. The longitude convention
+    /// used for drawing at a pole cannot establish a physical bearing.
+    pub fn azimuth_deg(&self, reference: [f64; 3]) -> Option<f64> {
+        (reference[0].hypot(reference[1]) > 0.0
+            && self.horizontal_m > 8.0 * f64::EPSILON * self.range_m)
+            .then(|| {
+                self.east_m
+                    .atan2(self.north_m)
+                    .to_degrees()
+                    .rem_euclid(360.0)
+            })
+    }
 }
 
 /// Compute the local ENU vector and geometry between two Earth-fixed points.
@@ -253,6 +275,30 @@ mod tests {
         assert!((enu.range_m - 554_269.983_223_601_2).abs() < 1e-3);
         assert!((enu.elevation_deg - 52.069_967_473_112_04).abs() < 1e-9);
         assert!((enu.horizontal_m - 340_709.053_166_786_44).abs() < 1e-3);
+    }
+
+    #[test]
+    fn azimuth_requires_geographic_north_and_a_horizontal_sightline() {
+        let rx = [WGS84_A, 0.0, 0.0];
+        for (sat, bearing) in [
+            ([WGS84_A, 3.0, 0.0], Some(90.0)),
+            ([WGS84_A, 0.0, 3.0], Some(0.0)),
+            ([WGS84_A, -3.0, 0.0], Some(270.0)),
+            ([WGS84_A + 3.0, 0.0, 0.0], None),
+            (rx, None),
+        ] {
+            assert_eq!(local_enu(rx, sat).azimuth_deg(rx), bearing);
+        }
+        for latitude_deg in [-90.0, 90.0] {
+            let pole = geodetic_to_ecef(Geodetic {
+                latitude_deg,
+                longitude_deg: 120.0,
+                height_m: 100.0,
+            });
+            assert_eq!(pole[0], 0.0);
+            assert_eq!(pole[1], 0.0);
+            assert!(local_enu(pole, SATELLITE).azimuth_deg(pole).is_none());
+        }
     }
 
     #[test]

@@ -196,6 +196,12 @@ impl GpsTime {
     pub fn is_valid(&self) -> bool {
         self.nanoseconds < 1_000_000_000
     }
+
+    /// Exact GPS nanoseconds since the GPS epoch, if the decoded remainder is valid.
+    pub fn total_nanoseconds(&self) -> Option<i64> {
+        self.is_valid()
+            .then(|| i64::from(self.seconds) * 1_000_000_000 + i64::from(self.nanoseconds))
+    }
 }
 
 /// Recovered Code 5 directory polynomial, including the implicit degree-24

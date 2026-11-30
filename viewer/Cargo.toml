@@ -12,6 +12,8 @@ name = "starlink-viewer"
 path = "src/main.rs"
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 starlink-downlink = { path = ".." }
 bevy = { version = "=0.20.1", default-features = false, features = [
     "std",
@@ -23,6 +25,7 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "bevy_winit",
     "default_font",
     "multi_threaded",
+    "web",
     "webgl2",
     "x11",
     "bevy_camera",
@@ -52,6 +55,7 @@ ureq = "=2.12.1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 web-sys = { version = "0.3", features = ["Window", "Location"] }
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
 gloo-net = { version = "0.6.0", default-features = false, features = ["http"] }
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"

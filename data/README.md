@@ -22,3 +22,21 @@ x = complex(iq(1,:),iq(2,:)); Fs = 250e6;
 ```
 
 [Frame validation / 逐帧验证](frames_9.csv) · [PDU decoded words / PDU译码字](pdu_headers_9.csv) · [Validation scope / 验证范围](validation_9frames.json)
+
+## Public orbit data / 公开轨道数据（下载，不提交）
+
+These files were fetched for the 2026-11-28 wasm debug run and are git-ignored:
+
+| Path | Source | Role |
+| --- | --- | --- |
+| `ephemerides/MANIFEST.txt` | <https://starlink.com/public-files/ephemerides/MANIFEST.txt> | published listing |
+| `ephemerides/STARLINK-31848.txt` | `https://starlink.com/public-files/ephemerides/STARLINK-31848.txt` | CCSDS OCM 3.0, 7 days at 60 s |
+| `ephemerides/STARLINK-38122.txt` | `https://starlink.com/public-files/ephemerides/STARLINK-38122.txt` | CCSDS OCM 3.0, 7 days at 60 s |
+| `tle/starlink.tle` | <https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=tle> | TLE, constellation display only |
+
+The OCM files are checked to begin with `CCSDS_OCM_VERS = 3.0`.  The TLE
+catalogue is labelled `display_only` by the viewer and is never used by the
+scenario, visibility, Doppler, rank, or localization code.  The per-satellite
+OCM epochs are 2026-11-27T22:43:42Z (`STARLINK-31848`) and
+2026-11-27T22:48:42Z (`STARLINK-38122`); they are current public files, not
+capture-time states.
