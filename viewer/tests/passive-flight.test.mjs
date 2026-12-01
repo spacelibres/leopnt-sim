@@ -55,4 +55,18 @@ test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond trans
   assert.equal(withHfss.hfss_links.length, 5);
   assert.equal(changed.groups[0].status, "available");
   assert.deepEqual(receipt(changed.groups[0]), receipt(received));
+
+  const fractional = await preparePassiveFlight(base, orbit, code5TransmitterInput(log), passiveFlightWindows, {
+    useHfss: true, timing: "fractional",
+  });
+  const subAdc = await fractional.transmit(1);
+  const sub = decodePassiveFlight(subAdc.bytes, subAdc.first_sample, fractional.clock);
+  assert.notEqual(sub.sha512, changed.sha512);
+  assert.equal(sub.groups[0].status, "available");
+  const expected = new Map(subAdc.timing_links.map(link => [link.allocation_sha256, link.continuous_arrival_sample]));
+  assert.equal(sub.groups[0].observations.length, 5);
+  for (const observation of sub.groups[0].observations) {
+    const arrivalError = observation.receive_sample - expected.get(observation.allocation_sha256) + observation.receive_sample_fraction;
+    assert.ok(Math.abs(arrivalError) < 0.25);
+  }
 });

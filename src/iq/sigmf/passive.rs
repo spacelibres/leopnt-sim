@@ -29,6 +29,7 @@ pub fn active_adc_samples(bytes: &[u8]) -> Option<(usize, usize)> {
 struct Ranged<'a> {
     packet: &'a ReceivedRecord,
     tick: u64,
+    fraction: f64,
     range_m: f64,
 }
 
@@ -38,6 +39,24 @@ pub fn decode_passive_adc(
     adc_gps_origin_ns: u64,
     delay_sigma_m: f64,
     phase_speed_bound_m_s: f64,
+) -> Result<Value> {
+    decode_passive_adc_timing(
+        bytes,
+        first_sample,
+        adc_gps_origin_ns,
+        delay_sigma_m,
+        phase_speed_bound_m_s,
+        false,
+    )
+}
+
+pub fn decode_passive_adc_timing(
+    bytes: &[u8],
+    first_sample: u64,
+    adc_gps_origin_ns: u64,
+    delay_sigma_m: f64,
+    phase_speed_bound_m_s: f64,
+    fractional: bool,
 ) -> Result<Value> {
     if bytes.is_empty() || bytes.len() % 4 != 0 {
         return Err(invalid(
@@ -69,7 +88,7 @@ pub fn decode_passive_adc(
         "end_sample": end,
         "sha512": hash,
         "verified_packets": records.len(),
-        "groups": group_ranges(&records, end, adc_gps_origin_ns, delay_sigma_m, phase_speed_bound_m_s),
+        "groups": group_ranges(&records, end, adc_gps_origin_ns, delay_sigma_m, phase_speed_bound_m_s, fractional),
     }))
 }
 
@@ -79,6 +98,7 @@ fn group_ranges(
     adc_origin_ns: u64,
     sigma: f64,
     speed_bound: f64,
+    fractional: bool,
 ) -> Vec<Value> {
     let mut epochs: BTreeMap<u64, Vec<Ranged<'_>>> = BTreeMap::new();
     for packet in records {
@@ -106,10 +126,20 @@ fn group_ranges(
         {
             continue;
         }
+        let fraction = packet.pss_sample_offset - packet.pss_sample_offset.round();
+        // Difference the integer GPS epochs first. A fractional ADC sample is
+        // below the precision of an absolute GPS epoch represented as f64.
+        let range_s = transit_ns as f64 / 1e9
+            + if fractional {
+                fraction / f64::from(SAMPLE_RATE_HZ)
+            } else {
+                0.0
+            };
         epochs.entry(transmit_ns).or_default().push(Ranged {
             packet,
             tick,
-            range_m: C * (transit_ns as f64 / 1e9),
+            fraction,
+            range_m: C * range_s,
         });
     }
     epochs.into_values().map(|rows| {
@@ -150,6 +180,7 @@ fn group_ranges(
                 "pseudorange_m": r.range_m,
                 "sigma_m": sigma,
                 "receive_sample": r.tick,
+                "receive_sample_fraction": r.fraction,
                 "allocation_sha256": r.packet.allocation_sha256,
                 "state_gps_ns": r.packet.decoded_gps_ns.map(|n| n.to_string()),
             })).collect::<Vec<_>>()
@@ -216,6 +247,7 @@ mod tests {
             start,
             1.5,
             15.0,
+            false,
         );
         assert_eq!(group[0]["reference_sample"], 5_500_000);
         assert_eq!(group[0]["duplicate_fleets"], json!([2]));
@@ -224,7 +256,19 @@ mod tests {
             .as_f64()
             .unwrap();
         assert!((range - C * 0.002).abs() < 1e-8);
-        let uncalibrated = group_ranges(&[packet(1, 500_000.0)], 8_000_000, start, f64::NAN, 15.0);
+        let sub_sample = group_ranges(&[packet(1, 500_000.25)], 8_000_000, start, 1.5, 15.0, true);
+        let sub_range = sub_sample[0]["observations"][0]["pseudorange_m"]
+            .as_f64()
+            .unwrap();
+        assert!((sub_range - range - C * 1e-9).abs() < 1e-9);
+        let uncalibrated = group_ranges(
+            &[packet(1, 500_000.0)],
+            8_000_000,
+            start,
+            f64::NAN,
+            15.0,
+            true,
+        );
         assert_eq!(uncalibrated[0]["observations"], json!([]));
         assert_eq!(
             uncalibrated[0]["missing_inputs"],

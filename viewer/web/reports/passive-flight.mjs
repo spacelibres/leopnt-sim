@@ -23,7 +23,10 @@ export function passiveAircraft() {
   return dynamicMission(mission(scenario), body);
 }
 
-export async function preparePassiveFlight(base, catalogue, source, windows, { anchorIndex = 1, useHfss = false } = {}) {
+export async function preparePassiveFlight(base, catalogue, source, windows, {
+  anchorIndex = 1, useHfss = false, timing = "integer",
+} = {}) {
+  if (!["integer", "receive", "fractional"].includes(timing)) throw Error("未知的 ADC 测距方式");
   const anchor = base.epochs[anchorIndex];
   if (!catalogue || !anchor || !source?.snapshots?.[0]?.channels?.length)
     throw Error("缺少经过验证的 OCM 锚点或诊断 Code 5 波形模板");
@@ -56,6 +59,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, { a
     sample_rate_hz: cadence.sample_rate_hz,
     delay_sigma_m: code5PortSettings.sigma,
     phase_speed_bound_m_s: phaseSpeedBoundMps,
+    fractional_timing: timing !== "integer",
   };
   const hfss = useHfss ? calculateSimulationCore("hfss_info", {}) : null;
   const adcSupportSamples = clock.sample_rate_hz / 50;
@@ -89,8 +93,9 @@ export async function preparePassiveFlight(base, catalogue, source, windows, { a
           throw Error("试验超出声明的天线相位中心速度范围");
       }
       const aperture = apertureAtEpoch(modeled, frame, at(transmitTime), antenna, receive);
-      const { bytes, hfssLinks } = await generateCode5Port(receiverModule, source, archive, code5PortSettings, {
+      const { bytes, hfssLinks, timingLinks } = await generateCode5Port(receiverModule, source, archive, code5PortSettings, {
         utc, aperture, templateAssignments: selection.assignments, simulatedEmission: modeled, adcSupportSamples, useHfss,
+        fractionalPropagation: timing === "fractional",
       });
       const bounds = passiveAdcActivity(bytes);
       return {
@@ -100,6 +105,10 @@ export async function preparePassiveFlight(base, catalogue, source, windows, { a
         bytes: bounds ? bytes.slice(4 * bounds[0], 4 * bounds[1]) : null,
         through_sample: transmit_sample + cadence.period_samples,
         activity_ready_sample: bounds ? transmit_sample + bounds[1] : transmit_sample + cadence.period_samples,
+        timing_links: timingLinks.map(link => ({
+          allocation_sha256: link.allocation_sha256,
+          continuous_arrival_sample: transmit_sample + link.continuous_arrival_ticks,
+        })),
         ...(useHfss && { hfss_links: hfssLinks }),
       };
     },

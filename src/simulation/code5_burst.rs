@@ -144,6 +144,8 @@ pub struct Propagation {
     range_rate_m_s: f64,
     available_samples: u32,
     port_voltage: Option<Vec<f64>>,
+    #[serde(default)]
+    adc_sample_fraction: f64,
 }
 
 /// Render either a nominal laboratory transmitter or a bounded ADC window
@@ -214,9 +216,19 @@ fn modulate_moving(allocation: VerifiedAllocation, path: Propagation) -> Result<
             message: "missing or invalid diagnostic line-of-sight range rate".into(),
         });
     }
+    if !(0.0..1.0).contains(&path.adc_sample_fraction) {
+        return Err(crate::Error::InvalidArgument {
+            message: "invalid fractional arrival sample".into(),
+        });
+    }
     let scale = 1.0 - range_rate_m_s / c;
     render(allocation, path.port_voltage.as_deref(), |grid| {
-        resample::moving_transmit_250(grid, scale, path.available_samples as usize)
+        resample::moving_transmit_250(
+            grid,
+            scale,
+            path.available_samples as usize,
+            path.adc_sample_fraction,
+        )
     })
 }
 

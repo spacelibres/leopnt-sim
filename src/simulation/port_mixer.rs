@@ -40,6 +40,20 @@ impl PortMixer {
         frequency_hz: f64,
         gain: f64,
     ) -> Result<Vec<[usize; 2]>, &'static str> {
+        self.add_at_fraction(waveform, delay, range_m, rate_m_s, frequency_hz, gain, 0.0)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn add_at_fraction(
+        &mut self,
+        waveform: &[u8],
+        delay: usize,
+        range_m: f64,
+        rate_m_s: f64,
+        frequency_hz: f64,
+        gain: f64,
+        arrival_fraction: f64,
+    ) -> Result<Vec<[usize; 2]>, &'static str> {
         if waveform.len() % 8 != 0
             || !range_m.is_finite()
             || range_m <= 0.0
@@ -49,12 +63,14 @@ impl PortMixer {
             || frequency_hz <= 0.0
             || !gain.is_finite()
             || gain < 0.0
+            || !(0.0..1.0).contains(&arrival_fraction)
         {
             return Err("缺少有效的单天线模拟传播输入");
         }
-        let phase0 = -TAU * ((range_m / (SPEED_OF_LIGHT_M_S / frequency_hz)) % 1.0);
         let carrier_shift = -rate_m_s * frequency_hz / SPEED_OF_LIGHT_M_S;
         let phase_step = TAU * carrier_shift / SAMPLE_RATE_HZ as f64;
+        let phase0 = -TAU * ((range_m / (SPEED_OF_LIGHT_M_S / frequency_hz)) % 1.0)
+            - arrival_fraction * phase_step;
         let count = (waveform.len() / 8).min(self.voltage.len().saturating_sub(delay));
         let mut runs = Vec::new();
         let mut start = None;
@@ -101,6 +117,16 @@ impl PortMixer {
 /// Deterministic diagnostic delay noise. The seed text preserves the existing
 /// per-satellite and per-UTC random stream; it is not a measured clock error.
 pub fn virtual_delay_ticks(range: f64, bias: f64, sigma: f64, key: &str) -> f64 {
+    let ticks = continuous_delay_ticks(range, bias, sigma, key);
+    let floor = ticks.floor();
+    if ticks - floor >= 0.5 {
+        floor + 1.0
+    } else {
+        floor
+    }
+}
+
+pub(super) fn continuous_delay_ticks(range: f64, bias: f64, sigma: f64, key: &str) -> f64 {
     let mut hash = 2_166_136_261_u32;
     for ch in key.chars() {
         let mut code_units = [0; 2];
@@ -115,13 +141,7 @@ pub fn virtual_delay_ticks(range: f64, bias: f64, sigma: f64, key: &str) -> f64 
     let first = draw();
     let second = draw();
     let normal = (-2.0 * first.ln()).sqrt() * (TAU * second).cos();
-    let ticks = (range + bias + sigma * normal) * (SAMPLE_RATE_HZ as f64 / SPEED_OF_LIGHT_M_S);
-    let floor = ticks.floor();
-    if ticks - floor >= 0.5 {
-        floor + 1.0
-    } else {
-        floor
-    }
+    (range + bias + sigma * normal) * (SAMPLE_RATE_HZ as f64 / SPEED_OF_LIGHT_M_S)
 }
 
 #[cfg(test)]

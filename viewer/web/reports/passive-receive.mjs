@@ -5,7 +5,7 @@ import { solveEarthEpoch } from "./navigation.mjs";
 export function decodePassiveFlight(bytes, firstSample, clock) {
   const started = performance.now();
   const result = receivePassiveAdc(bytes, firstSample, clock.gps_origin_ns,
-    clock.delay_sigma_m, clock.phase_speed_bound_m_s);
+    clock.delay_sigma_m, clock.phase_speed_bound_m_s, clock.fractional_timing);
   const decoded = performance.now();
   const groups = result.groups.map(group => {
     const solve = solveEarthEpoch(group.utc, group.observations, null, true);

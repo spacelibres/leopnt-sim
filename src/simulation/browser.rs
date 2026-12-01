@@ -80,6 +80,8 @@ enum Request {
         bias: f64,
         sigma: f64,
         key: String,
+        #[serde(default)]
+        fractional: bool,
     },
 }
 
@@ -160,7 +162,12 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             bias,
             sigma,
             key,
-        } => json!(port_mixer::virtual_delay_ticks(range, bias, sigma, &key)),
+            fractional,
+        } => json!(if fractional {
+            port_mixer::continuous_delay_ticks(range, bias, sigma, &key)
+        } else {
+            port_mixer::virtual_delay_ticks(range, bias, sigma, &key)
+        }),
     })
 }
 

@@ -66,7 +66,11 @@ pub(crate) fn moving_transmit_250(
     input: &[Complex32],
     source_time_scale: f64,
     max_output: usize,
+    arrival_fraction: f64,
 ) -> Vec<Complex32> {
+    if input.is_empty() {
+        return Vec::new();
+    }
     // Select the nearest of 1600 phases per source sample. Each branch uses
     // the same band-limiting filter as the nominal 25/48 transmit resampler.
     const SUBPHASES: usize = 64;
@@ -88,10 +92,13 @@ pub(crate) fn moving_transmit_250(
         bank
     });
     let step = (UP * SUBPHASES) as f64 * source_time_scale;
-    let count = ((input.len() as f64 * PHASES as f64 / step).ceil() as usize).min(max_output);
+    let count = ((input.len() as f64 * PHASES as f64 / step + arrival_fraction).ceil() as usize)
+        .min(max_output);
     let mut out = Vec::with_capacity(count);
     for j in 0..count {
-        let base = (j as f64 * step).round() as usize + TAPS / 2 * SUBPHASES;
+        let step_index = ((j as f64 - arrival_fraction) * step).round() as i64;
+        // Include the FIR group-delay padding before converting to an index.
+        let base = (step_index + (TAPS / 2 * SUBPHASES) as i64) as usize;
         let newest = base / PHASES;
         let offset = base % PHASES * WIDTH;
         let end = (newest + 1).min(input.len());
@@ -227,19 +234,19 @@ mod tests {
             };
             let input: Vec<_> = (0..20000).map(|n| tone(n as f64, 480e6)).collect();
             let nominal = transmit_250(&input);
-            let unity = moving_transmit_250(&input, 1., usize::MAX);
+            let unity = moving_transmit_250(&input, 1., usize::MAX, 0.0);
             assert_eq!(unity.len(), nominal.len());
             assert!(unity
                 .iter()
                 .zip(nominal)
                 .all(|(a, b)| (a.re - b.re).abs().max((a.im - b.im).abs()) < 1e-6));
             for scale in [1. - 2.3e-5, 1. + 2.3e-5] {
-                let output = moving_transmit_250(&input, scale, usize::MAX);
+                let output = moving_transmit_250(&input, scale, usize::MAX, 0.0);
                 assert_eq!(
                     output.len(),
                     (input.len() as f64 * 250. / (480. * scale)).ceil() as usize
                 );
-                let clipped = moving_transmit_250(&input, scale, 113);
+                let clipped = moving_transmit_250(&input, scale, 113, 0.0);
                 assert_eq!(clipped, output[..113]);
                 for (j, s) in output.iter().enumerate().take(output.len() - 140).skip(140) {
                     let expected = tone(j as f64 * scale, 250e6);
@@ -249,9 +256,15 @@ mod tests {
                         "f={frequency} scale={scale} sample={j} error={error}"
                     );
                 }
+                let fraction = 0.37;
+                let fractional = moving_transmit_250(&input, scale, 500, fraction);
+                for (j, s) in fractional.into_iter().enumerate().skip(140) {
+                    let expected = tone((j as f64 - fraction) * scale, 250e6);
+                    assert!((s.re - expected.re).hypot(s.im - expected.im) < 0.013);
+                }
             }
         }
-        assert!(moving_transmit_250(&[], 1., 100).is_empty());
+        assert!(moving_transmit_250(&[], 1., 100, 0.37).is_empty());
     }
 
     #[test]

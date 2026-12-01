@@ -103,9 +103,9 @@ async function modulator(module) {
     if (api.start_code5_port(samples))
       throw Error(event?.reason ?? "无法创建虚拟 ADC");
   }
-  function mix(delay, rangeM, rangeRateMps, frequencyHz, gain) {
+  function mix(delay, rangeM, rangeRateMps, frequencyHz, gain, fraction = 0) {
     event = null;
-    if (api.mix_code5_port(delay, rangeM, rangeRateMps, frequencyHz, gain) ||
+    if (api.mix_code5_port(delay, rangeM, rangeRateMps, frequencyHz, gain, fraction) ||
         event?.event !== "port_runs")
       throw Error(event?.reason ?? "虚拟端口信号叠加失败");
     return event.runs;
@@ -268,6 +268,7 @@ export async function generateCode5Port(
   let snapshotTicksEquivalent = true;
   const supportRuns = new Map();
   const hfssLinks = [];
+  const timingLinks = [];
   for (const channel of channels) {
     const name = channel.channel_id;
     if (settings.disabled?.has(name)) continue;
@@ -314,7 +315,10 @@ export async function generateCode5Port(
         link.localDirection[2],
       ),
     };
-    const delay = virtualDelayTicks(path.range_m, settings, name, epoch.utc);
+    const continuous = propagated ? virtualDelayTicks(path.range_m, settings, name, epoch.utc, true) : null;
+    const subSample = propagated && flight.fractionalPropagation;
+    const delay = subSample ? Math.floor(continuous) : virtualDelayTicks(path.range_m, settings, name, epoch.utc);
+    const arrivalFraction = subSample ? continuous - delay : 0;
     let stationaryDelay;
     if (!propagated) {
       const stationary = vacuumPath(xyz, () => receiverECEF);
@@ -344,6 +348,7 @@ export async function generateCode5Port(
         range_rate_m_s: link.rangeRateMps,
         available_samples: Math.max(0, samples - delay),
         port_voltage: response.relative_voltage,
+        adc_sample_fraction: arrivalFraction,
       },
     );
     if (
@@ -362,11 +367,14 @@ export async function generateCode5Port(
       if (tx.sample_count >= samples - delay)
         throw Error("虚拟 ADC 计算区间未覆盖完整播发波形");
       mix(delay, path.range_m, link.rangeRateMps, aperture.frequencyHz,
-        settings.txScaleCounts * link.boresightVoltage);
+        settings.txScaleCounts * link.boresightVoltage, arrivalFraction);
       if (useHfss) hfssLinks.push({
         object: name, arrival_direction_antenna: link.localDirection,
         center_rf_hz: response.center_rf_hz,
         relative_voltage_at_center: response.relative_voltage[-response.first_bin],
+      });
+      timingLinks.push({
+        allocation_sha256: tx.allocation_sha256, continuous_arrival_ticks: continuous,
       });
       continue;
     }
@@ -404,7 +412,7 @@ export async function generateCode5Port(
     ));
   }
   const bytes = finish();
-  if (propagated) return { bytes, hfssLinks };
+  if (propagated) return { bytes, hfssLinks, timingLinks };
   const filename = flight
     ? "airborne-code5-port-" + epoch.utc.replace(/[:.]/g, "-")
     : "airborne-code5-port";

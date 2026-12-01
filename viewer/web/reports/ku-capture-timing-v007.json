@@ -1,0 +1,289 @@
+{
+  "absolute_time_of_arrival": null,
+  "cause": "The capture lacks a calibrated ADC epoch and independently surveyed receiver position. A slope also contains line-of-sight delay rate and any transmit timing change.",
+  "complete_frames": 9,
+  "decode_candidates": 10,
+  "field_provenance": {
+    "decoded": [
+      "fleet_number",
+      "counter",
+      "decoded_gps_ns"
+    ],
+    "derived": [
+      "source_sha256",
+      "source_samples",
+      "complete_frames",
+      "decode_candidates",
+      "decoded_elapsed_s",
+      "relative_discrepancy_ns",
+      "held_out_residuals_ns",
+      "held_out_rms_ns",
+      "training_frames",
+      "held_out_frames"
+    ],
+    "fitted_nuisance": [
+      "fitted_offset_ns",
+      "fitted_combined_slope_ns_per_s"
+    ],
+    "measured": [
+      "pss_file_offset_ms"
+    ]
+  },
+  "receiver_clock_rate": null,
+  "sample_rate_hz": 250000000,
+  "series": [
+    {
+      "fleet_number": 31848,
+      "frames": [
+        {
+          "counter": 6942,
+          "decoded_elapsed_s": 0.0,
+          "decoded_gps_ns": "1421546979258466222",
+          "pss_file_offset_ms": 0.5000002765666293,
+          "relative_discrepancy_ns": 0.0
+        },
+        {
+          "counter": 6947,
+          "decoded_elapsed_s": 0.006666577,
+          "decoded_gps_ns": "1421546979265132799",
+          "pss_file_offset_ms": 7.166682806103497,
+          "relative_discrepancy_ns": 105.52953686751425
+        },
+        {
+          "counter": 6951,
+          "decoded_elapsed_s": 0.011999818,
+          "decoded_gps_ns": "1421546979270466040",
+          "pss_file_offset_ms": 12.500027049406205,
+          "relative_discrepancy_ns": 208.77283957600594
+        },
+        {
+          "counter": 6955,
+          "decoded_elapsed_s": 0.017333055,
+          "decoded_gps_ns": "1421546979275799277",
+          "pss_file_offset_ms": 17.83337123829709,
+          "relative_discrepancy_ns": 315.96173045784235
+        },
+        {
+          "counter": 6959,
+          "decoded_elapsed_s": 0.0226663,
+          "decoded_gps_ns": "1421546979281132522",
+          "pss_file_offset_ms": 23.166712164981934,
+          "relative_discrepancy_ns": 411.8884153030813
+        },
+        {
+          "counter": 6963,
+          "decoded_elapsed_s": 0.027999544,
+          "decoded_gps_ns": "1421546979286465766",
+          "pss_file_offset_ms": 28.500019227560756,
+          "relative_discrepancy_ns": 474.9509941264987
+        },
+        {
+          "counter": 6967,
+          "decoded_elapsed_s": 0.033332885,
+          "decoded_gps_ns": "1421546979291799107",
+          "pss_file_offset_ms": 33.83336385286594,
+          "relative_discrepancy_ns": 478.5762993134558
+        },
+        {
+          "counter": 6971,
+          "decoded_elapsed_s": 0.038666029,
+          "decoded_gps_ns": "1421546979297132251",
+          "pss_file_offset_ms": 39.166693417821406,
+          "relative_discrepancy_ns": 664.1412547752261
+        },
+        {
+          "counter": 6975,
+          "decoded_elapsed_s": 0.043999363,
+          "decoded_gps_ns": "1421546979302465585",
+          "pss_file_offset_ms": 44.50001904347609,
+          "relative_discrepancy_ns": 655.7669094577432
+        },
+        {
+          "counter": 6979,
+          "decoded_elapsed_s": 0.049332615,
+          "decoded_gps_ns": "1421546979307798837",
+          "pss_file_offset_ms": 49.83337474821822,
+          "relative_discrepancy_ns": 759.4716515913606
+        }
+      ],
+      "trials": [
+        {
+          "held_out_frames": 7,
+          "models": [
+            {
+              "fitted_combined_slope_ns_per_s": 0.0,
+              "fitted_offset_ns": 104.76745881450672,
+              "held_out_residuals_ns": [
+                211.19427164333564,
+                307.12095648857456,
+                370.183535311992,
+                373.8088404989491,
+                559.3737959607193,
+                550.9994506432364,
+                654.7041927768538
+              ],
+              "held_out_rms_ns": 456.8263533173994,
+              "method": "constant"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": 17333.722367492202,
+              "fitted_offset_ns": -3.0852440294748362,
+              "held_out_residuals_ns": [
+                18.600611336844622,
+                22.082308034267612,
+                -7.300083956408571,
+                -96.12143095461471,
+                -2.999712934701165,
+                -103.8205891012908,
+                -92.56095645154608
+              ],
+              "held_out_rms_ns": 64.89714438249047,
+              "method": "affine_least_squares"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": 17398.000501008093,
+              "fitted_offset_ns": 0.0,
+              "held_out_residuals_ns": [
+                14.401230883841492,
+                17.54011654708154,
+                -12.185086413499448,
+                -101.3492506165893,
+                -8.570337138767286,
+                -109.73403006029378,
+                -98.81720889467886
+              ],
+              "held_out_rms_ns": 68.46797674469407,
+              "method": "theil_sen"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": null,
+              "fitted_offset_ns": null,
+              "held_out_residuals_ns": [
+                18.600611336844622,
+                4.584716537431234,
+                -33.32245440250142,
+                -106.50073432239981,
+                44.62506490962869,
+                -68.49442703139664,
+                -21.289619920909104
+              ],
+              "held_out_rms_ns": 53.393319024781675,
+              "method": "causal_affine"
+            }
+          ],
+          "training_frames": 3
+        },
+        {
+          "held_out_frames": 5,
+          "models": [
+            {
+              "fitted_combined_slope_ns_per_s": 0.0,
+              "fitted_offset_ns": 208.43050444088877,
+              "held_out_residuals_ns": [
+                266.52048968560996,
+                270.1457948725671,
+                455.7107503343374,
+                447.3364050168544,
+                551.0411471504718
+              ],
+              "held_out_rms_ns": 413.6279523886615,
+              "method": "constant"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": 18433.276858295165,
+              "fitted_offset_ns": -7.849897929017175,
+              "held_out_residuals_ns": [
+                -33.32245440250142,
+                -128.00810044824107,
+                -40.75046486362635,
+                -147.43563238086813,
+                -142.04020091830728
+              ],
+              "held_out_rms_ns": 110.51673584288943,
+              "method": "affine_least_squares"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": 18635.634491059533,
+              "fitted_offset_ns": -10.512466761621397,
+              "held_out_residuals_ns": [
+                -36.325807012218945,
+                -132.0906953174437,
+                -45.91226212786046,
+                -153.67667048808403,
+                -149.36046327517886
+              ],
+              "held_out_rms_ns": 115.58591514567101,
+              "method": "theil_sen"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": null,
+              "fitted_offset_ns": null,
+              "held_out_residuals_ns": [
+                -33.32245440250142,
+                -106.50073432239981,
+                44.62506490962869,
+                -68.49442703139664,
+                -21.289619920909104
+              ],
+              "held_out_rms_ns": 62.59220917581011,
+              "method": "causal_affine"
+            }
+          ],
+          "training_frames": 5
+        },
+        {
+          "held_out_frames": 3,
+          "models": [
+            {
+              "fitted_combined_slope_ns_per_s": 0.0,
+              "fitted_offset_ns": 285.09711652062833,
+              "held_out_residuals_ns": [
+                379.0441382545978,
+                370.66979293711483,
+                474.37453507073224
+              ],
+              "held_out_rms_ns": 410.73176716067286,
+              "method": "constant"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": 15537.44186080404,
+              "fitted_offset_ns": 18.74501228993455,
+              "held_out_residuals_ns": [
+                44.62506490962869,
+                -46.61564735710374,
+                -25.775998102503195
+              ],
+              "held_out_rms_ns": 40.119891470818125,
+              "method": "affine_least_squares"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": 16962.81175602355,
+              "fitted_offset_ns": 0.0,
+              "held_out_residuals_ns": [
+                8.256683495278594,
+                -90.58600249620451,
+                -77.3482100860233
+              ],
+              "held_out_rms_ns": 68.93654636474322,
+              "method": "theil_sen"
+            },
+            {
+              "fitted_combined_slope_ns_per_s": null,
+              "fitted_offset_ns": null,
+              "held_out_residuals_ns": [
+                44.62506490962869,
+                -68.49442703139664,
+                -21.289619920909104
+              ],
+              "held_out_rms_ns": 48.77202363693303,
+              "method": "causal_affine"
+            }
+          ],
+          "training_frames": 7
+        }
+      ]
+    }
+  ],
+  "source_samples": 12500000,
+  "source_sha256": "c69e82022d45173cdcaf1a5fdc8a2b864e2d61e85ae819af54b16002044adae3"
+}

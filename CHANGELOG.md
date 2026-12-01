@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V0.0.7](docs/versions/V0.0.7.md) · 比较亚样点传播与测距，并验证 Ku 实录的相对时序模型。
 - [V0.0.6](docs/versions/V0.0.6.md) · 将本机 Ansys HFSS 全波方向图接入三维飞行页的 Ku 波段 IQ 和定位试验。
 - [V0.0.5](docs/versions/V0.0.5.md) · 用局部信号处理和并行解码实现亚秒级定位回放。
 - [V0.0.4](docs/versions/V0.0.4.md) · 在同一三维界面验证 5 Hz 发射与被动纯卫星定位。

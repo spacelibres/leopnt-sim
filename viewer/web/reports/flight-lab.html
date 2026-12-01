@@ -724,12 +724,19 @@
                 <option value="hfss">Ansys HFSS 全波仿真</option>
               </select>
             </label>
+            <label>到达时刻
+              <select id="passive-flight-timing">
+                <option value="integer">整数样点</option>
+                <option value="fractional">亚样点传播与测距</option>
+              </select>
+            </label>
             <button id="start-passive-flight" type="button">运行 10 秒试验</button>
             <button id="exit-passive-flight" type="button" hidden>返回原飞行模式</button>
           </div>
           <section id="passive-flight-result" hidden aria-label="5 Hz 纯卫星试验结果">
             <p data-passive="status"></p>
             <p data-passive="rf"></p>
+            <p data-passive="timing"></p>
             <p data-passive="counters"></p>
             <p data-passive="age"></p>
             <p data-passive="latency"></p>
@@ -741,6 +748,14 @@
             <small data-passive="quality"></small>
             <button data-passive="jump" type="button" disabled>查看最新定位</button>
           </section>
+          <details id="capture-timing">
+            <summary>公开 Ku 实录时序对照</summary>
+            <p id="capture-timing-status" role="status"></p>
+            <table id="capture-timing-table" hidden>
+              <thead><tr><th scope="col">方法</th><th scope="col">后五帧残差 RMS（ns）</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </details>
         </details>
         <section id="iq-transport" hidden aria-label="解码记录回放">
           <div>

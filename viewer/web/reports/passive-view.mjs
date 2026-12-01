@@ -22,7 +22,7 @@ export function passiveFlightView(panel, refresh, jump) {
     panel.hidden = true;
   }
 
-  function start(base, source, aircraft, paced, useHfss) {
+  function start(base, source, aircraft, paced, useHfss, timing) {
     stop();
     panel.hidden = false;
     const producer = new Worker(new URL("./passive-producer.mjs", import.meta.url), { type: "module" });
@@ -35,7 +35,7 @@ export function passiveFlightView(panel, refresh, jump) {
     const frame = tangentFrame(base.anchor_ecef_m);
     const anchor = flightSeconds(taiNanoseconds(base.epochs[1].utc) - taiNanoseconds(base.epochs[0].utc));
     const current = run = {
-      producer, consumers, paced, useHfss, anchor, q, frame, rows: [], note: "核验 OCM 锚点并准备发射机",
+      producer, consumers, paced, useHfss, timing, anchor, q, frame, rows: [], note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
     };
     function timeOf(sample) {
@@ -71,7 +71,7 @@ export function passiveFlightView(panel, refresh, jump) {
     producer.onmessage = ({ data }) => {
       if (run !== current) return;
       if (data.kind === "ready") {
-        producer.postMessage({ base, source, windows: passiveFlightWindows, paced, useHfss });
+        producer.postMessage({ base, source, windows: passiveFlightWindows, paced, useHfss, timing });
       } else if (data.kind === "start") {
         current.clock = data.clock;
         current.hfss = data.hfss;
@@ -156,6 +156,7 @@ export function passiveFlightView(panel, refresh, jump) {
     const row = expired ? null : latest;
     const coords = row?.coordinates;
     el("status").textContent = run.note;
+    el("timing").textContent = run.timing === "fractional" ? "亚样点传播与测距" : "整数样点传播与测距";
     el("rf").textContent = run.hfss
       ? run.hfss.solver + " · 11.70 GHz 轴向实现增益 " + run.hfss.boresight_dbi.toFixed(2) + " dBi · 仿真方向图"
       : run.useHfss ? "准备 HFSS 仿真方向图" : "TE₁₀ 解析方向响应";

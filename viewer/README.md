@@ -126,6 +126,11 @@ Doppler-shifted subcarrier at the mounted antenna's arrival angle before ADC
 quantization. This option uses four receiver workers. Model geometry, sweep
 coverage and comparison results are in the [V0.0.6 notes](../docs/versions/V0.0.6.md).
 
+Under **到达时刻**, the **亚样点传播与测距** option samples the delayed
+waveform with a fractional arrival offset and retains the fractional
+synchronization peak when deriving the range. The comparison and the
+limitations of absolute timing are in the [V0.0.7 notes](../docs/versions/V0.0.7.md).
+
 ## Native
 
 ```bash

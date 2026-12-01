@@ -102,10 +102,10 @@ export function passiveAdcActivity(bytes) {
   return span === 0n ? null : [Number(span & 0xffffffffn), Number(span >> 32n)];
 }
 
-export function receivePassiveAdc(bytes, firstSample, clock, sigma, motionBound) {
+export function receivePassiveAdc(bytes, firstSample, clock, sigma, motionBound, fractional = false) {
   writeAdc(bytes);
   event = null;
-  const status = api.receive_passive_adc(BigInt(firstSample), BigInt(clock), sigma ?? NaN, motionBound ?? NaN);
+  const status = api.receive_passive_adc(BigInt(firstSample), BigInt(clock), sigma ?? NaN, motionBound ?? NaN, Number(fractional));
   if (status !== 0 || event?.event !== "passive_adc")
     throw Error(event?.reason ?? "被动接收未获得完整的 ADC 结果");
   return event;

@@ -450,14 +450,16 @@ mod browser {
         adc_gps_origin_ns: u64,
         sigma_m: f64,
         phase_speed_bound_m_s: f64,
+        fractional: u32,
     ) -> i32 {
         status(REQUEST.with_borrow(|bytes| {
-            let event = starlink_downlink::iq::sigmf::decode_passive_adc(
+            let event = starlink_downlink::iq::sigmf::decode_passive_adc_timing(
                 bytes,
                 first_sample,
                 adc_gps_origin_ns,
                 sigma_m,
                 phase_speed_bound_m_s,
+                fractional != 0,
             )
             .map_err(|e| e.to_string())?;
             writeln!(Events::default(), "{event}").map_err(|e| e.to_string())
@@ -711,10 +713,19 @@ mod browser {
         range_rate: f64,
         frequency: f64,
         gain: f64,
+        arrival_fraction: f64,
     ) -> i32 {
         status(REQUEST.with_borrow(|waveform| {
             let runs = PORT_MIXER.with_borrow_mut(|port| {
-                port.add(waveform, delay, range, range_rate, frequency, gain)
+                port.add_at_fraction(
+                    waveform,
+                    delay,
+                    range,
+                    range_rate,
+                    frequency,
+                    gain,
+                    arrival_fraction,
+                )
             })?;
             writeln!(
                 Events::default(),

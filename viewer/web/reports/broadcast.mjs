@@ -10,11 +10,12 @@ import { magnitudeIndex, matchDopplerWindow } from "./doppler-window.mjs";
 const rate = 250000000,
   c = 299792458;
 const signs = (i, q) => (i < 0 ? 2 : 0) | (q < 0 ? 1 : 0);
-export function virtualDelayTicks(range, settings, name, utc) {
+export function virtualDelayTicks(range, settings, name, utc, fractional = false) {
   const seedEpoch = canonicalUtc(utc, 6);
   if (!seedEpoch) throw Error("虚拟播发缺少有效 UTC 历元");
   return calculateSimulationCore("virtual_delay", {
     range, bias: settings.bias, sigma: settings.sigma,
+    fractional,
     key: settings.seed + "|" + name + "|" + seedEpoch,
   });
 }

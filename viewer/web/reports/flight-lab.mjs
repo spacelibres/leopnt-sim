@@ -312,6 +312,37 @@ function stopPassiveFlight() {
   el("exit-passive-flight").hidden = true;
 }
 if (passive) {
+  el("capture-timing").addEventListener("toggle", async ({ currentTarget }) => {
+    const table = el("capture-timing-table");
+    const status = el("capture-timing-status");
+    if (!currentTarget.open || !table.hidden) return;
+    status.textContent = "读取公开实录复算结果";
+    try {
+      const response = await fetch(new URL("./ku-capture-timing-v007.json", import.meta.url));
+      if (!response.ok) throw Error("实录时序报告不可用");
+      const report = await response.json();
+      const trial = report.series[0]?.trials.find(row => row.training_frames === 5);
+      const labels = {
+        constant: "固定时差", affine_least_squares: "固定线性趋势",
+        theil_sen: "稳健线性趋势", causal_affine: "逐帧更新线性趋势",
+      };
+      if (!trial?.models.length || trial.models.some(row =>
+        !labels[row.method] || !Number.isFinite(row.held_out_rms_ns))) {
+        throw Error("实录缺少同一卫星的留出验证");
+      }
+      const body = table.tBodies[0];
+      body.replaceChildren();
+      for (const model of trial.models) {
+        const row = body.insertRow();
+        row.insertCell().textContent = labels[model.method];
+        row.insertCell().textContent = model.held_out_rms_ns.toFixed(1);
+      }
+      status.textContent = "公开 50 ms 录波，前五帧拟合。只验证相对时差，接收机绝对时标缺失。";
+      table.hidden = false;
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
   el("start-passive-flight").onclick = () => {
     if (!running || !code5Source?.snapshots || !dataset?.epochs[1]) return;
     code5Worker?.terminate();
@@ -330,7 +361,7 @@ if (passive) {
     motion(false);
     time = navigation[1].t;
     passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
-      el("passive-flight-antenna").value === "hfss");
+      el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value);
     pending = true;
   };
   el("exit-passive-flight").onclick = () => {

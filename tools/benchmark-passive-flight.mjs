@@ -26,11 +26,13 @@ if (!isMainThread) {
   const output = process.argv[4];
   const mode = process.argv[5] ?? "offline";
   const antenna = process.argv[6] ?? "te10";
+  const timing = process.argv[7] ?? "integer";
   const paced = mode === "paced";
   if (!Number.isInteger(total) || total < 1 || total > 50 ||
       !Number.isInteger(parallel) || parallel < 1 || parallel > 8 ||
-      !["paced", "offline"].includes(mode) || !["te10", "hfss"].includes(antenna))
-    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json] [offline|paced] [te10|hfss]");
+      !["paced", "offline"].includes(mode) || !["te10", "hfss"].includes(antenna) ||
+      !["integer", "receive", "fractional"].includes(timing))
+    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json] [offline|paced] [te10|hfss] [integer|receive|fractional]");
   const reports = new URL("../viewer/web/reports/", import.meta.url);
   const read = path => readFile(new URL(path, reports));
   const [base, log, wasm, catalogue] = await Promise.all([
@@ -39,7 +41,9 @@ if (!isMainThread) {
     read("browser-receiver.wasm"),
     loadOrbitIndex(async name => new Response(await read(name))),
   ]);
-  const trial = await preparePassiveFlight(base, catalogue, code5TransmitterInput(log), total, { useHfss: antenna === "hfss" });
+  const trial = await preparePassiveFlight(base, catalogue, code5TransmitterInput(log), total, {
+    useHfss: antenna === "hfss", timing,
+  });
   const workers = Array.from({ length: parallel }, () => new Worker(new URL(import.meta.url)));
   const free = [], rows = [], jobs = passiveQueue(paced ? 1000 : null, paced ? 5 : total);
   const pending = new Map();
@@ -77,6 +81,7 @@ if (!isMainThread) {
         if (job?.id !== id) throw Error("Unexpected passive receiver completion");
         const completed = wall();
         if (paced && report && report.sha512 !== job.sha512) throw Error("ADC digest changed in transit");
+        const simulated = new Map(job.timing_links.map(link => [link.allocation_sha256, link.continuous_arrival_sample]));
         rows[id] = {
           ...rows[id], adc_sha512: report?.sha512 ?? rows[id].adc_sha512,
           verified_packets: report?.verified_packets ?? 0, decoder_path: report?.decoder_path ?? null,
@@ -84,6 +89,13 @@ if (!isMainThread) {
           receive_ms: report?.receive_ms ?? null, geometry_ms: report?.geometry_ms ?? null,
           decode_ms: solved == null ? null : solved - started, submit_to_result_ms: completed - job.arrived,
           reason: reason ?? null,
+          arrival_errors_ns: (report?.groups ?? []).flatMap(g => g.observations.flatMap(o => {
+            const expected = simulated.get(o.allocation_sha256);
+            if (expected == null) return [];
+            const fraction = timing === "integer" ? 0 : o.receive_sample_fraction;
+            return [{ fleet_number: o.fleet_number, error_ns:
+              (o.receive_sample - expected + fraction) * 1e9 / trial.clock.sample_rate_hz }];
+          })),
           groups: (report?.groups ?? []).map(group => {
             const reference = group.reference_sample == null ? null
               : replayStart + group.reference_sample * 1000 / trial.clock.sample_rate_hz;
@@ -144,13 +156,14 @@ if (!isMainThread) {
   const fixes = rows.flatMap(row => row.groups.filter(group => group.status === "available"));
   const published = fixes.filter(fix => fix.disposition === "published");
   const errors = fixes.map(fix => fix.virtual_error?.spatial_m).filter(Number.isFinite);
+  const arrivals = rows.flatMap(row => row.arrival_errors_ns ?? []).map(row => row.error_ns);
   function percentile(values, fraction) {
     const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
     return sorted[Math.ceil(sorted.length * fraction) - 1] ?? null;
   }
   const percentiles = values => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: percentile(values, 1) });
   const report = {
-    diagnostic: true, provenance: "derived", mode, antenna, hfss: trial.hfss, anchor_utc: trial.anchorUtc,
+    diagnostic: true, provenance: "derived", mode, antenna, timing, hfss: trial.hfss, anchor_utc: trial.anchorUtc,
     adc_rate_hz: trial.clock.sample_rate_hz, replay_start_wall_utc: new Date(replayStart).toISOString(),
     preparation_ms: paced ? replayStart - preparationStart : null,
     transmit_hz: 5, emitted_intervals: total, data_duration_s: total / 5,
@@ -167,6 +180,9 @@ if (!isMainThread) {
     observed_to_publish_ms: percentiles(published.map(g => g.observed_to_publish_ms)),
     antenna_error_rms_m: errors.length ? Math.hypot(...errors) / Math.sqrt(errors.length) : null,
     antenna_error_p95_m: percentile(errors, 0.95),
+    matched_simulated_arrivals: arrivals.length,
+    arrival_error_rms_ns: arrivals.length ? Math.hypot(...arrivals) / Math.sqrt(arrivals.length) : null,
+    arrival_error_abs_p95_ns: percentile(arrivals.map(Math.abs), 0.95),
     decoded_blocks_per_wall_second: 1000 * rows.filter(row => Number.isFinite(row.decode_ms)).length / wallMs,
     wall_ms: wallMs, decode_ms: percentiles(rows.map(r => r.decode_ms)),
     submit_to_result_ms: percentiles(rows.map(r => r.submit_to_result_ms)),
