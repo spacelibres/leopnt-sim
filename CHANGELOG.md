@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V0.0.3](docs/versions/V0.0.3.md) · 在三维飞行视图显示机体经纬高与同刻定位误差。
 - [V0.0.2](docs/versions/V0.0.2.md) · 使用 HPOP 6×6 重力场连续显示三维星座。
 - [V0.0.1](docs/versions/V0.0.1.md) · 三维飞行导航仿真的 Rust 基线。
 

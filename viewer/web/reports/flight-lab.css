@@ -345,6 +345,57 @@ details p {
   margin-top: 3px;
   white-space: nowrap;
 }
+#flight-position {
+  padding: 10px clamp(9px, 2vw, 22px);
+  border-top: 1px solid var(--line);
+  background: #13262d;
+  font-size: 13px;
+}
+.flight-position-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+}
+.flight-position-heading h2 { font-size: 15px; }
+.flight-position-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.flight-position-values table {
+  flex: 1 1 380px;
+  max-width: 650px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(11px, 2.9vw, 13px);
+}
+.flight-position-values th,
+.flight-position-values td {
+  padding: 2px clamp(3px, 0.7vw, 8px);
+  text-align: right;
+}
+.flight-position-values td { white-space: nowrap; }
+.flight-position-values th:first-child { padding-left: 0; text-align: left; }
+.flight-position-values thead { color: var(--muted); }
+.flight-position-values th { font-weight: 500; }
+.flight-position-values tbody tr:first-child { color: var(--mint); }
+.flight-position-errors {
+  flex: 1 1 225px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+}
+.flight-position-errors dt { color: var(--muted); font-size: 12px; }
+.flight-position-errors dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 #receiver-timing {
   padding: 10px 14px;
   border: 1px solid #304b5e;

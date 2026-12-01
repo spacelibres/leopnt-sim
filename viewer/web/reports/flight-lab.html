@@ -687,6 +687,28 @@
             <option value="30">30×</option>
           </select>
         </section>
+        <section id="flight-position" hidden aria-labelledby="flight-position-title">
+          <div class="flight-position-heading">
+            <h2 id="flight-position-title">当前飞行器位置</h2>
+            <small id="flight-position-status"></small>
+          </div>
+          <div class="flight-position-values">
+            <table>
+              <thead>
+                <tr><th scope="col">机体参考点</th><th scope="col">经度</th><th scope="col">纬度</th><th scope="col">WGS84 椭球高</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">导航估计</th><td id="estimate-lon">—</td><td id="estimate-lat">—</td><td id="estimate-height">—</td></tr>
+                <tr><th scope="row">仿真真值</th><td id="truth-lon">—</td><td id="truth-lat">—</td><td id="truth-height">—</td></tr>
+              </tbody>
+            </table>
+            <dl class="flight-position-errors">
+              <div><dt>水平误差</dt><dd id="flight-error-horizontal">—</dd></div>
+              <div><dt title="估计椭球高减仿真真值椭球高">高程偏差</dt><dd id="flight-error-height">—</dd></div>
+              <div><dt>三维误差</dt><dd id="flight-error-spatial">—</dd></div>
+            </dl>
+          </div>
+        </section>
         <section id="iq-transport" hidden aria-label="解码记录回放">
           <div>
             <strong id="iq-count">等待录波</strong><small id="iq-utc"></small>

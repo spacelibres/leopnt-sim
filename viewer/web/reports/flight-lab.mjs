@@ -49,6 +49,7 @@ import { validPositionSigma } from "./pose-reception.mjs";
 import { drawPacketSpectrum } from "./packet-spectrum.mjs";
 import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
+import { calculateSimulationCore } from "./navigation-core.mjs";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -58,6 +59,7 @@ const overlapPass =
 let refreshWaterfall;
 const canvas = el("airspace"),
   orbitKey = document.querySelector(".orbit-key"),
+  flightPosition = el("flight-position"),
   form = el("settings"),
   fields = form.elements;
 for (const [k, v] of Object.entries(scenario))
@@ -304,6 +306,48 @@ let navSettings = {
 };
 const fmt = (v, places) =>
   Math.abs(v) < 0.5 * 10 ** -places ? (0).toFixed(places) : v.toFixed(places);
+
+function showFlightPosition(state, correction) {
+  if (!flightPosition) return;
+  flightPosition.hidden = !running || !heightFrame?.toECEF;
+  if (flightPosition.hidden) return;
+  const earthFixed = position => position?.length === 3 && position.every(Number.isFinite)
+    ? heightFrame.toECEF(position) : null;
+  let result;
+  try {
+    result = calculateSimulationCore("flight_position", {
+      truth_ecef_m: earthFixed(state.position),
+      estimate_ecef_m: earthFixed(state.navPosition),
+    });
+  } catch {
+    result = null;
+  }
+  const mode = !result
+    ? "当前坐标计算不可用"
+    : !result.estimate
+      ? "当前无机载导航估计"
+      : !correction
+        ? "惯性推算 · 等待首次 Starlink 校正"
+        : state.t === correction.appliedAt
+          ? "刚完成 Starlink 校正"
+          : "惯性推算 · 已接受 Starlink 校正";
+  el("flight-position-status").textContent = "飞行 " + fmt(state.t, 1) + " s · " + mode;
+  const text = (value, decimals, unit, signed = false) => {
+    if (!Number.isFinite(value)) return "—";
+    const formatted = fmt(value, decimals);
+    return (signed && Number(formatted) > 0 ? "+" : "") + formatted + unit;
+  };
+  for (const key of ["estimate", "truth"]) {
+    const position = result?.[key];
+    el(key + "-lon").textContent = text(position?.longitude_deg, 7, "°");
+    el(key + "-lat").textContent = text(position?.latitude_deg, 7, "°");
+    el(key + "-height").textContent = text(position?.ellipsoid_height_m, 2, " m");
+  }
+  const error = result?.error;
+  el("flight-error-horizontal").textContent = text(error?.horizontal_m, 2, " m");
+  el("flight-error-height").textContent = text(error?.height_difference_m, 2, " m", true);
+  el("flight-error-spatial").textContent = text(error?.spatial_m, 2, " m");
+}
 
 function showReceiverTiming() {
   const panel = el("receiver-timing");
@@ -2934,6 +2978,7 @@ function paint(now) {
     const correction = history.findLast(
       (e) => e.corrected && e.appliedAt <= time,
     );
+    showFlightPosition(s, correction);
     const showNavigationTrail =
       (!!correction || camera.dynamicTracking) &&
       !!s.navPosition &&
@@ -3058,14 +3103,6 @@ function paint(now) {
           (s.navUncertainty
             ? s.navUncertainty.axes.map((v) => fmt(v, 2)).join(" / ") + " m"
             : "不可用");
-      if (showNavigationTrail)
-        guidance.textContent +=
-          "\n飞控距模拟机体 " +
-          fmt(
-            Math.hypot(...s.navPosition.map((x, i) => x - s.position[i])),
-            2,
-          ) +
-          " m";
     }
     if (camera.mode === "orbital" && last) {
       let caption =

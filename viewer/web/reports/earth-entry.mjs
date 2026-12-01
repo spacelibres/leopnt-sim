@@ -2,7 +2,7 @@
 if (window.jointView) {
   const url = new URL("flight-lab.html", import.meta.url);
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { cache: "no-cache" });
     if (!response.ok) throw Error("无法打开地球联合导航界面");
     const source = new DOMParser().parseFromString(
       await response.text(),
