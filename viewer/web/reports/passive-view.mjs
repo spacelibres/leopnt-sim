@@ -6,7 +6,6 @@ import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 
 const maxAge = 1000;
-const decoderCount = 3;
 const c = 299792458;
 
 export function passiveFlightView(panel, refresh, jump) {
@@ -23,11 +22,11 @@ export function passiveFlightView(panel, refresh, jump) {
     panel.hidden = true;
   }
 
-  function start(base, source, aircraft, paced) {
+  function start(base, source, aircraft, paced, useHfss) {
     stop();
     panel.hidden = false;
     const producer = new Worker(new URL("./passive-producer.mjs", import.meta.url), { type: "module" });
-    const consumers = Array.from({ length: decoderCount }, () =>
+    const consumers = Array.from({ length: useHfss ? 4 : 3 }, () =>
       new Worker(new URL("./passive-consumer.mjs", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
@@ -36,7 +35,7 @@ export function passiveFlightView(panel, refresh, jump) {
     const frame = tangentFrame(base.anchor_ecef_m);
     const anchor = flightSeconds(taiNanoseconds(base.epochs[1].utc) - taiNanoseconds(base.epochs[0].utc));
     const current = run = {
-      producer, consumers, paced, anchor, q, frame, rows: [], note: "核验 OCM 锚点并准备发射机",
+      producer, consumers, paced, useHfss, anchor, q, frame, rows: [], note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
     };
     function timeOf(sample) {
@@ -72,9 +71,10 @@ export function passiveFlightView(panel, refresh, jump) {
     producer.onmessage = ({ data }) => {
       if (run !== current) return;
       if (data.kind === "ready") {
-        producer.postMessage({ base, source, windows: passiveFlightWindows, paced });
+        producer.postMessage({ base, source, windows: passiveFlightWindows, paced, useHfss });
       } else if (data.kind === "start") {
         current.clock = data.clock;
+        current.hfss = data.hfss;
         current.firstTransmitTick = data.firstTransmitTick;
         current.wallStart = data.origin + data.wallStart - performance.timeOrigin;
         current.note = paced ? "按虚拟 ADC 时钟限龄回放" : "离线采集与解码并行运行";
@@ -156,9 +156,12 @@ export function passiveFlightView(panel, refresh, jump) {
     const row = expired ? null : latest;
     const coords = row?.coordinates;
     el("status").textContent = run.note;
+    el("rf").textContent = run.hfss
+      ? run.hfss.solver + " · 11.70 GHz 轴向实现增益 " + run.hfss.boresight_dbi.toFixed(2) + " dBi · 仿真方向图"
+      : run.useHfss ? "准备 HFSS 仿真方向图" : "TE₁₀ 解析方向响应";
     const delays = published.map(r => r.latencyMs).filter(Number.isFinite);
     el("counters").textContent = [
-      "ADC 周期 " + run.captured + "/" + passiveFlightWindows, "已处理 " + run.processed, "解码工人 " + decoderCount,
+      "ADC 周期 " + run.captured + "/" + passiveFlightWindows, "已处理 " + run.processed, "解码线程 " + run.consumers.length,
       "唯一解 " + published.length, "等待 " + run.q.size, "丢弃 " + run.dropped,
       "队列峰值 " + run.highWater, "迟到解 " + run.expired, "乱序解 " + run.older,
       delays.length ? "最大发布延迟 " + Math.max(...delays).toFixed(1) + " ms" : null,

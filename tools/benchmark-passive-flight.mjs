@@ -25,10 +25,12 @@ if (!isMainThread) {
   const total = Number(process.argv[2] ?? 50), parallel = Number(process.argv[3] ?? 4);
   const output = process.argv[4];
   const mode = process.argv[5] ?? "offline";
+  const antenna = process.argv[6] ?? "te10";
   const paced = mode === "paced";
   if (!Number.isInteger(total) || total < 1 || total > 50 ||
-      !Number.isInteger(parallel) || parallel < 1 || parallel > 8 || !["paced", "offline"].includes(mode))
-    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json] [offline|paced]");
+      !Number.isInteger(parallel) || parallel < 1 || parallel > 8 ||
+      !["paced", "offline"].includes(mode) || !["te10", "hfss"].includes(antenna))
+    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json] [offline|paced] [te10|hfss]");
   const reports = new URL("../viewer/web/reports/", import.meta.url);
   const read = path => readFile(new URL(path, reports));
   const [base, log, wasm, catalogue] = await Promise.all([
@@ -37,7 +39,7 @@ if (!isMainThread) {
     read("browser-receiver.wasm"),
     loadOrbitIndex(async name => new Response(await read(name))),
   ]);
-  const trial = await preparePassiveFlight(base, catalogue, code5TransmitterInput(log), total);
+  const trial = await preparePassiveFlight(base, catalogue, code5TransmitterInput(log), total, { useHfss: antenna === "hfss" });
   const workers = Array.from({ length: parallel }, () => new Worker(new URL(import.meta.url)));
   const free = [], rows = [], jobs = passiveQueue(paced ? 1000 : null, paced ? 5 : total);
   const pending = new Map();
@@ -96,6 +98,7 @@ if (!isMainThread) {
               solved_wall_utc: group.position_ecef_m ? new Date(solved).toISOString() : null,
               published_wall_utc: disposition === "published" ? new Date(completed).toISOString() : null,
               capture_ms: paced && reference != null ? job.readyAt - reference : null,
+              observed_to_solve_ms: paced && group.position_ecef_m ? solved - reference : null,
               observed_to_publish_ms: paced && disposition === "published" ? completed - reference : null,
             };
           }),
@@ -126,6 +129,7 @@ if (!isMainThread) {
       const arrived = wall();
       rows[id] = { id, first_sample: adc.first_sample, through_sample: adc.through_sample,
         adc_sha512: adc.sha512, synthesis_ms: adc.synthesisMs, groups: [],
+        ...(adc.hfss_links && { hfss_links: adc.hfss_links }),
         reason: adc.bytes ? null : "No nonzero IQ in virtual ADC interval" };
       if (adc.bytes) jobs.add({ ...adc, id, arrived, readyAt }, arrived).dropped.forEach(recordDrop);
       pump();
@@ -146,7 +150,7 @@ if (!isMainThread) {
   }
   const percentiles = values => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: percentile(values, 1) });
   const report = {
-    diagnostic: true, provenance: "derived", mode, anchor_utc: trial.anchorUtc,
+    diagnostic: true, provenance: "derived", mode, antenna, hfss: trial.hfss, anchor_utc: trial.anchorUtc,
     adc_rate_hz: trial.clock.sample_rate_hz, replay_start_wall_utc: new Date(replayStart).toISOString(),
     preparation_ms: paced ? replayStart - preparationStart : null,
     transmit_hz: 5, emitted_intervals: total, data_duration_s: total / 5,
@@ -159,14 +163,16 @@ if (!isMainThread) {
     queue_ms: percentiles(rows.map(r => r.queue_ms)),
     receive_ms: percentiles(rows.map(r => r.receive_ms)),
     geometry_ms: percentiles(rows.map(r => r.geometry_ms)),
+    observed_to_solve_ms: percentiles(fixes.map(g => g.observed_to_solve_ms)),
     observed_to_publish_ms: percentiles(published.map(g => g.observed_to_publish_ms)),
     antenna_error_rms_m: errors.length ? Math.hypot(...errors) / Math.sqrt(errors.length) : null,
     antenna_error_p95_m: percentile(errors, 0.95),
     decoded_blocks_per_wall_second: 1000 * rows.filter(row => Number.isFinite(row.decode_ms)).length / wallMs,
     wall_ms: wallMs, decode_ms: percentiles(rows.map(r => r.decode_ms)),
     submit_to_result_ms: percentiles(rows.map(r => r.submit_to_result_ms)),
-    fixes_by_observed_deadline: Object.fromEntries([1, 3, 5].map(s => [s, rows.filter(r =>
-      r.submit_to_result_ms <= s * 1000 && r.groups.some(g => g.status === "available")).length])),
+    fixes_by_observed_deadline: Object.fromEntries([1, 3, 5].map(s => [s, paced
+      ? fixes.filter(g => g.observed_to_solve_ms <= s * 1000).length
+      : rows.filter(r => r.submit_to_result_ms <= s * 1000 && r.groups.some(g => g.status === "available")).length])),
     timing_scope: paced
       ? "Buffered virtual ADC delivered at 5 Hz. Observation-to-publication includes capture span, dispatch, waveform decoding and position solve. Virtual RF synthesis precedes the replay clock."
       : "Unpaced offline input. Submit-to-result includes queue and decode from ADC submission. Deadlines are host processing durations.",

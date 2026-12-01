@@ -210,6 +210,7 @@ export async function generateCode5Port(
     archive.epochs.find((e) => sameUtc(e.utc, snapshot.utc)) ??
     (sameUtc(template?.utc, snapshot.utc) ? template : null));
   const propagated = flight?.simulatedEmission;
+  const useHfss = Boolean(propagated && flight.useHfss);
   const anchored = propagated && archive.epochs.find(e => sameUtc(e.utc, propagated.anchor_utc));
   if (propagated && (!anchored || propagated.provenance !== "hpop_6x6_forward" ||
       !sameUtc(propagated.utc, flight.utc) ||
@@ -266,6 +267,7 @@ export async function generateCode5Port(
   start(samples);
   let snapshotTicksEquivalent = true;
   const supportRuns = new Map();
+  const hfssLinks = [];
   for (const channel of channels) {
     const name = channel.channel_id;
     if (settings.disabled?.has(name)) continue;
@@ -304,7 +306,7 @@ export async function generateCode5Port(
     if (!Number.isFinite(link.boresightVoltage) || link.boresightVoltage < 0)
       throw Error(name + " 缺少有效的端口电压标度");
     const response = {
-      ...portHarmonics(aperture, link, grid),
+      ...portHarmonics(aperture, link, grid, useHfss),
       range_rate_m_s: link.rangeRateMps,
       boresight_enu: link.boresightENU,
       incidence_rad: Math.atan2(
@@ -361,6 +363,11 @@ export async function generateCode5Port(
         throw Error("虚拟 ADC 计算区间未覆盖完整播发波形");
       mix(delay, path.range_m, link.rangeRateMps, aperture.frequencyHz,
         settings.txScaleCounts * link.boresightVoltage);
+      if (useHfss) hfssLinks.push({
+        object: name, arrival_direction_antenna: link.localDirection,
+        center_rf_hz: response.center_rf_hz,
+        relative_voltage_at_center: response.relative_voltage[-response.first_bin],
+      });
       continue;
     }
     const sources = archive.sources?.filter((s) => s.object === name);
@@ -397,7 +404,7 @@ export async function generateCode5Port(
     ));
   }
   const bytes = finish();
-  if (propagated) return { bytes };
+  if (propagated) return { bytes, hfssLinks };
   const filename = flight
     ? "airborne-code5-port-" + epoch.utc.replace(/[:.]/g, "-")
     : "airborne-code5-port";

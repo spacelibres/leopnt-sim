@@ -329,7 +329,8 @@ if (passive) {
     el("time").max = m.duration;
     motion(false);
     time = navigation[1].t;
-    passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced");
+    passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
+      el("passive-flight-antenna").value === "hfss");
     pending = true;
   };
   el("exit-passive-flight").onclick = () => {

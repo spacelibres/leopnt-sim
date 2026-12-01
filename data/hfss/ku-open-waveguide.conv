@@ -1,0 +1,20 @@
+Setup : Ku
+
+==================
+Number of Passes
+Completed : 4
+Maximum   : 8
+Minimum   : 2
+==================
+Criterion : Max Mag. Delta S
+Target    : 0.015
+Current   : 0.0025923
+Target Consecutive Passes  : 2
+Current Consecutive Passes : 2
+Converged : Yes
+==================
+Pass Number|Solved Elements|Max Mag. Delta S|
+          1|           1870|             N/A|
+          2|           2435|        0.058006|
+          3|           3170|       0.0087981|
+          4|           4124|       0.0025923|

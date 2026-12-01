@@ -23,7 +23,7 @@ export function passiveAircraft() {
   return dynamicMission(mission(scenario), body);
 }
 
-export async function preparePassiveFlight(base, catalogue, source, windows, anchorIndex = 1) {
+export async function preparePassiveFlight(base, catalogue, source, windows, { anchorIndex = 1, useHfss = false } = {}) {
   const anchor = base.epochs[anchorIndex];
   if (!catalogue || !anchor || !source?.snapshots?.[0]?.channels?.length)
     throw Error("缺少经过验证的 OCM 锚点或诊断 Code 5 波形模板");
@@ -57,6 +57,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, anc
     delay_sigma_m: code5PortSettings.sigma,
     phase_speed_bound_m_s: phaseSpeedBoundMps,
   };
+  const hfss = useHfss ? calculateSimulationCore("hfss_info", {}) : null;
   const adcSupportSamples = clock.sample_rate_hz / 50;
   const firstTransmitTick = cadence.emissions[0].transmit_sample;
   const timeOfSample = sample => elapsed + (sample - firstTransmitTick) / clock.sample_rate_hz;
@@ -64,7 +65,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, anc
   const firstSample = 0, endSample = firstTransmitTick + windows * cadence.period_samples;
   return {
     clock, anchorUtc: anchor.utc, firstSample, firstTransmitTick, endSample, timeOfSample, antennaTruth,
-    emitters: selection.assignments,
+    emitters: selection.assignments, hfss,
     async transmit(index) {
       const emission = cadence.emissions[index];
       if (!emission) return null;
@@ -88,8 +89,8 @@ export async function preparePassiveFlight(base, catalogue, source, windows, anc
           throw Error("试验超出声明的天线相位中心速度范围");
       }
       const aperture = apertureAtEpoch(modeled, frame, at(transmitTime), antenna, receive);
-      const { bytes } = await generateCode5Port(receiverModule, source, archive, code5PortSettings, {
-        utc, aperture, templateAssignments: selection.assignments, simulatedEmission: modeled, adcSupportSamples,
+      const { bytes, hfssLinks } = await generateCode5Port(receiverModule, source, archive, code5PortSettings, {
+        utc, aperture, templateAssignments: selection.assignments, simulatedEmission: modeled, adcSupportSamples, useHfss,
       });
       const bounds = passiveAdcActivity(bytes);
       return {
@@ -99,6 +100,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, anc
         bytes: bounds ? bytes.slice(4 * bounds[0], 4 * bounds[1]) : null,
         through_sample: transmit_sample + cadence.period_samples,
         activity_ready_sample: bounds ? transmit_sample + bounds[1] : transmit_sample + cadence.period_samples,
+        ...(useHfss && { hfss_links: hfssLinks }),
       };
     },
   };

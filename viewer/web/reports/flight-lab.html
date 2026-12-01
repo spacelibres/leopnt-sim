@@ -718,11 +718,18 @@
                 <option value="paced">实时限龄回放（1 秒）</option>
               </select>
             </label>
+            <label>天线方向响应
+              <select id="passive-flight-antenna">
+                <option value="te10">TE₁₀ 解析模型</option>
+                <option value="hfss">Ansys HFSS 全波仿真</option>
+              </select>
+            </label>
             <button id="start-passive-flight" type="button">运行 10 秒试验</button>
             <button id="exit-passive-flight" type="button" hidden>返回原飞行模式</button>
           </div>
           <section id="passive-flight-result" hidden aria-label="5 Hz 纯卫星试验结果">
             <p data-passive="status"></p>
+            <p data-passive="rf"></p>
             <p data-passive="counters"></p>
             <p data-passive="age"></p>
             <p data-passive="latency"></p>

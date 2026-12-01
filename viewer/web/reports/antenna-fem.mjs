@@ -369,7 +369,7 @@ export function withPssPaths(aperture, epoch, frame, model, receiveMountAt) {
 
 // Each harmonic reaches the antenna at its own Doppler-shifted RF. This
 // table applies to a single direction in the moving mount's local frame.
-export function portHarmonics(aperture, link, grid) {
+export function portHarmonics(aperture, link, grid, useHfss = false) {
   const mode = aperture.receiveMode,
     local = link.localDirection;
   if (
@@ -405,7 +405,7 @@ export function portHarmonics(aperture, link, grid) {
     throw Error("缺少播发器谐波频率网格");
   const result = calculateSimulationCore("harmonics", {
     port: mode, direction: local, range_rate: link.rangeRateMps,
-    frequency: aperture.frequencyHz, grid,
+    frequency: aperture.frequencyHz, grid, use_hfss: useHfss,
   });
   return { ...result, provenance: "derived", diagnostic: true };
 }

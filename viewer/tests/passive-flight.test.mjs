@@ -47,4 +47,12 @@ test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond trans
   assert.equal(result.sha512, reference.adc_sha512);
   assert.deepEqual(receipt(received), receipt(reference.groups[0]));
   assert.ok(scorePassiveGroup(received, trial.antennaTruth)?.error.spatial_m < 10);
+
+  const fullWave = await preparePassiveFlight(base, orbit, code5TransmitterInput(log), passiveFlightWindows, { useHfss: true });
+  const withHfss = await fullWave.transmit(1);
+  const changed = decodePassiveFlight(withHfss.bytes, withHfss.first_sample, fullWave.clock);
+  assert.notEqual(changed.sha512, result.sha512);
+  assert.equal(withHfss.hfss_links.length, 5);
+  assert.equal(changed.groups[0].status, "available");
+  assert.deepEqual(receipt(changed.groups[0]), receipt(received));
 });

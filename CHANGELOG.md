@@ -2,6 +2,8 @@
 
 ## 本地版本
 
+- [V0.0.6](docs/versions/V0.0.6.md) · 将本机 Ansys HFSS 全波方向图接入三维飞行页的 Ku 波段 IQ 和定位试验。
+- [V0.0.5](docs/versions/V0.0.5.md) · 用局部信号处理和并行解码实现亚秒级定位回放。
 - [V0.0.4](docs/versions/V0.0.4.md) · 在同一三维界面验证 5 Hz 发射与被动纯卫星定位。
 - [V0.0.3](docs/versions/V0.0.3.md) · 在三维飞行视图显示机体经纬高与同刻定位误差。
 - [V0.0.2](docs/versions/V0.0.2.md) · 使用 HPOP 6×6 重力场连续显示三维星座。

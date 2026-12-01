@@ -59,7 +59,10 @@ enum Request {
         range_rate: f64,
         frequency: f64,
         grid: antenna::HarmonicGrid,
+        #[serde(default)]
+        use_hfss: bool,
     },
+    HfssInfo,
     StationaryRange {
         satellite: [f64; 3],
         receiver: [f64; 3],
@@ -134,9 +137,11 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             range_rate,
             frequency,
             grid,
+            use_hfss,
         } => json!(antenna::harmonics(
-            port, direction, range_rate, frequency, grid
+            port, direction, range_rate, frequency, grid, use_hfss
         )?),
+        HfssInfo => json!(super::hfss::info()?),
         StationaryRange {
             satellite,
             receiver,

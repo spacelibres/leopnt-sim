@@ -120,6 +120,12 @@ queue, drops, expired solutions, and the processing times for the selected
 observation. **查看最新定位** moves the playhead to the latest published
 antenna fix. See the [V0.0.5 notes](../docs/versions/V0.0.5.md).
 
+Choose **Ansys HFSS 全波仿真** in **天线方向响应** to use the locally solved
+open-waveguide pattern for the same trial. Rust applies the pattern to each
+Doppler-shifted subcarrier at the mounted antenna's arrival angle before ADC
+quantization. This option uses four receiver workers. Model geometry, sweep
+coverage and comparison results are in the [V0.0.6 notes](../docs/versions/V0.0.6.md).
+
 ## Native
 
 ```bash

@@ -582,6 +582,7 @@ pub fn harmonics(
     range_rate: f64,
     frequency: f64,
     grid: HarmonicGrid,
+    use_hfss: bool,
 ) -> Result<Harmonics, &'static str> {
     if grid.first_bin >= 0
         || grid.last_bin <= 0
@@ -618,13 +619,18 @@ pub fn harmonics(
     if lower <= port.cutoff_hz || upper >= port.second_cutoff_hz {
         return Err("接收谐波跨过波导截止频率，当前 TE₁₀ 单模模型不可用");
     }
+    let hfss = use_hfss.then(|| super::hfss::directional(local)).transpose()?;
+    let relative_voltage = (grid.first_bin..=grid.last_bin)
+        .map(|k| match &hfss {
+            Some(field) => field.voltage(rf(k)),
+            None => Ok(port.voltage(local, rf(k))),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(Harmonics {
         lower_rf_hz: lower,
         upper_rf_hz: upper,
         center_rf_hz: rf(0),
         first_bin: grid.first_bin,
-        relative_voltage: (grid.first_bin..=grid.last_bin)
-            .map(|k| port.voltage(local, rf(k)))
-            .collect(),
+        relative_voltage,
     })
 }
