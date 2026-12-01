@@ -15,6 +15,7 @@ pub mod browser;
 pub mod code5_burst;
 pub mod flight;
 mod numerics;
+pub mod orbit_display;
 pub mod port_mixer;
 pub mod propagation;
 

@@ -210,8 +210,8 @@ H3 beam centre.
 
 ## Version
 
-The local project's package version is `0.0.1` (`Cargo.toml` and
-`starlink_downlink::VERSION`). See the [local V0.0.1 release](versions/V0.0.1.md).
+The local project's package version is `0.0.2` (`Cargo.toml` and
+`starlink_downlink::VERSION`). See the [local V0.0.2 release](versions/V0.0.2.md).
 
 The upstream unpacker history starts at `0.0.0`. Its `0.0.1`
 added the validated unpacking layers, `0.0.2` added Code 5 FEC/fields, `0.0.3`

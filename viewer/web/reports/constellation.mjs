@@ -478,6 +478,7 @@ export function constellationIndex(data) {
           : null,
         navigationRows,
         count: rows.length,
+        rowOf(name) { return rows.findIndex(([index]) => data.objects[index] === name); },
         above: undefinedDirections ? null : above,
         passes: unknown ? null : passes,
         nominalReason,

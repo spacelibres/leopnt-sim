@@ -42,7 +42,7 @@ and verified fleets. A specified attitude limit bounds threshold passes
 over a common rotation of the aircraft and antenna. Earth and local detail share the solution. Coordinate
 projections and camera changes do not refit observations. All model parameters
 are applied together. The EGM2008 globe and vertical cross-section share the
-same fix, with orthometric height derived from the bundled full 2.5′ grid. Direct launch link: `/?view=flight`. Flight starts at takeoff. The main camera follows the aircraft while the globe inset displays the last timestamped satellite observation. Starlink position updates correct the onboard navigator and affect subsequent motor thrust. Open **飞行工具** for other cameras, model settings and receiver inputs.
+same fix, with orthometric height derived from the bundled full 2.5′ grid. Direct launch link: `/?view=flight`. Flight starts at takeoff. The globe and its inset animate the catalogue at the playhead using the Rust 6×6 short-arc gravity model. Received-signal markers and rays use the last timestamped satellite observation. Add `&orbit=ocm` to show the OCM snapshots for the entire globe. Starlink position updates correct the onboard navigator and affect subsequent motor thrust. Open **飞行工具** for other cameras, model settings and receiver inputs. See the [V0.0.2 orbit model notes](../docs/versions/V0.0.2.md).
 
 Use “从 IQ 重算” on a virtual epoch to replay its SigMF file pair through the receiver worker. “选择接收通道” offers the metadata and data downloads. The same Earth also accepts original flight, antenna, OCM and hardware lock files and resolves joins and counts in Rust. See the [input and replay guide](../docs/UAV.md).
 

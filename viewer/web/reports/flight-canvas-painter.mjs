@@ -105,6 +105,7 @@ export function canvasFlightPainter(canvas) {
   return {
     software: true,
     mesh: (vertices, mode) => ({ vertices, mode, count: vertices.length / 9 }),
+    update(mesh, vertices) { mesh.vertices = vertices; },
     release() {},
     begin(x, bottom, w, h, inset) {
       left = x;

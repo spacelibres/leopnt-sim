@@ -99,6 +99,35 @@ export async function flightOrbitRows(catalogue, utc) {
   return rows;
 }
 
+// Build a separate display input from the same verified archive blocks.
+// A bracket is usable for an object only when both states share its source ID.
+export async function displayOrbitAnchors(catalogue, firstUtc, lastUtc) {
+  const first = tick(firstUtc), last = lastUtc && tick(lastUtc);
+  if (!catalogue?.epochs.has(first) || (last && !catalogue.epochs.has(last))) return null;
+  const [left, right] = await Promise.all([
+    catalogue.readEpoch(first),
+    last ? catalogue.readEpoch(last) : null,
+  ]);
+  const width = right ? 12 : 6;
+  const states = new Float64Array((left.byteLength / rowBytes) * width);
+  const names = [];
+  let j = 0;
+  for (let i = 0; i < left.byteLength; i += rowBytes) {
+    const id = left.getUint32(i, true);
+    if (right) {
+      while (j < right.byteLength && right.getUint32(j, true) < id) j += rowBytes;
+      if (j >= right.byteLength || right.getUint32(j, true) !== id) continue;
+    }
+    const offset = names.length * width;
+    for (let k = 0; k < 6; k++) {
+      states[offset + k] = left.getFloat64(i + 4 + 8 * k, true);
+      if (right) states[offset + 6 + k] = right.getFloat64(j + 4 + 8 * k, true);
+    }
+    names.push(catalogue.index.sources[id].object);
+  }
+  return names.length ? { states: states.subarray(0, names.length * width), names } : null;
+}
+
 export async function archivedReplayOrbits(dataset, flight, supplied, read = readFile) {
   const catalogue = await loadOrbitIndex(read);
   if (!catalogue)

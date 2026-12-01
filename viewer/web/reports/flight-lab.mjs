@@ -40,6 +40,7 @@ import { renderer } from "./flight-renderer.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
+import { continuousOrbits } from "./orbit-display.mjs";
 import { scheduleFlightEpoch } from "./dynamic-selection.mjs";
 import { archiveVerification, constellationIndex } from "./constellation.mjs";
 import { bindWaterfall } from "./waterfall.mjs";
@@ -56,6 +57,7 @@ const overlapPass =
   entry.get("view") === "flight" && entry.get("pass") === "overlap";
 let refreshWaterfall;
 const canvas = el("airspace"),
+  orbitKey = document.querySelector(".orbit-key"),
   form = el("settings"),
   fields = form.elements;
 for (const [k, v] of Object.entries(scenario))
@@ -280,6 +282,14 @@ let dataset,
   navigation = [],
   displayed,
   refreshPort = false;
+function orbitCatalogue() {
+  orbitIndexPromise ??= loadOrbitIndex().catch(error => {
+    orbitIndexPromise = null;
+    throw error;
+  });
+  return orbitIndexPromise;
+}
+const orbitalDisplay = continuousOrbits(orbitCatalogue, () => { pending = true; });
 const receiverTimings = new Map();
 const livePort = flightPortReceiver(() => {
   refreshPort = true;
@@ -507,8 +517,7 @@ function calculateNavigation(
     if (dynamic) {
       const selectionStarted = performance.now();
       try {
-        orbitIndexPromise ??= loadOrbitIndex().catch(err => { orbitIndexPromise = null; throw err; });
-        const catalogue = await orbitIndexPromise;
+        const catalogue = await orbitCatalogue();
         if (!catalogue) {
           orbitIndexPromise = null;
           throw Error("缺少全星座 OCM 索引");
@@ -2015,6 +2024,8 @@ function inspectSatellite(sat) {
   const evidence = orbitPacketEvidence(sat, epoch);
   el("orbit-heading").textContent = sat.name;
   const details = [["轨道快照 UTC", sat.utc]];
+  if (Number.isFinite(sat.orbitTime))
+    details.unshift(["点选的传播星位", "飞行 " + fmt(sat.orbitTime, 1) + " s · HPOP 6×6 · 画面模型"]);
   const sight = sat.sight;
   if (sight.look) {
     details.push(["模拟天线处的 OCM 来向", skyAngles(sight.look)],
@@ -2646,6 +2657,7 @@ function paint(now) {
   }
   if (iqView.active) {
     if (pending && heightFrame) {
+      if (orbitKey) orbitKey.textContent = "卫星记录位置";
       el("inspect-last-window").hidden = true;
       const record = iqView.record,
         sat = record?.satellite_position_ecef_m,
@@ -2906,8 +2918,13 @@ function paint(now) {
       camera.mode !== "orbital" ||
       time !== last?.availableAt ||
       !last?.heightColumn;
-    const labels = scene.frame(m, s, camera, history, support) || [];
     const inFlight = camera.mode === "mission";
+    const liveOrbit = code5Flight && entry.get("orbit") !== "ocm" &&
+      (inFlight || camera.mode === "orbital");
+    const display = liveOrbit ? orbitalDisplay(dataset.epochs, time, heightFrame) : null;
+    const orbitLayer = display?.layer ?? null;
+    const labels = scene.frame(m, s, { ...camera, orbitLayer }, history, support) || [];
+    if (orbitKey) orbitKey.textContent = orbitLayer ? "HPOP 传播星位" : "OCM 卫星位置";
     el("toggle-flight-globe").hidden = !last || (!inFlight && camera.mode !== "orbital");
     el("inspect-last-window").hidden =
       !inFlight ||
@@ -3127,7 +3144,7 @@ function paint(now) {
     }
     const orbital = camera.mode === "orbital";
     el("phase").textContent = camera.mode === "fix" ? "最近接收历元" : s.phase;
-    el("coord-frame").textContent = inFlight
+    const frameCaption = inFlight
       ? "虚拟飞行 · Starlink 机会信号导航"
       : orbital
         ? time === last?.availableAt
@@ -3154,6 +3171,9 @@ function paint(now) {
                   : "天线口面 · 同刻观测"
               : "天线口面 · 此刻无轨道采样"
             : "局部 ENU";
+    el("coord-frame").textContent = !display ? frameCaption : display.layer
+      ? display.layer.lastUtc ? "星座 · HPOP 6×6 连续轨道" : "星座 · HPOP 6×6 末历元短推"
+      : "星座 · OCM 快照 · " + display.reason;
     const flightReadout = el("airframe-readout"),
       shown = camera.mode === "fix" && last ? last.truth : s;
     flightReadout.hidden = !m.airframe;

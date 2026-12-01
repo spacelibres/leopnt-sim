@@ -288,11 +288,15 @@ function webglFlightPainter(canvas, gl, invalidate) {
   const modes = { lines: gl.LINES, triangles: gl.TRIANGLES, points: gl.POINTS };
   return {
     get tileReady() { return tileReady; },
-    mesh(vertices, mode) {
+    mesh(vertices, mode, dynamic = false) {
       const buffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, vertices, dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       return { buffer, mode: modes[mode], count: vertices.length / 9 };
+    },
+    update(mesh, vertices) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
     },
     release(mesh) { gl.deleteBuffer(mesh.buffer); },
     begin(left, bottom, width, height, inset) {
@@ -353,18 +357,31 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
   const painter = gl ? webglFlightPainter(canvas, gl, invalidate) : canvasFlightPainter(canvas);
   canvas.dataset.renderer = painter.software ? "software" : "webgl";
   const mesh = (shape, mode) => painter.mesh(new Float32Array(shape.vertices), mode);
-  let skyVertices, skyMesh, markerVertices, markerMesh;
-  function drawConstellation(layer, inset) {
-    if (!layer?.count) return;
-    const vertices = layer.poseThresholdBounds?.status === "available"
-      ? layer.vertices : (layer.arrivals?.vertices ?? layer.vertices);
-    if (vertices !== skyVertices) {
-      if (skyMesh) painter.release(skyMesh);
-      skyVertices = vertices;
-      skyMesh = mesh({vertices}, "points");
-    }
+  let skyVertices, skyMesh, markerVertices, markerMesh, displayedOrbit, orbitMesh;
+  function drawConstellation(layer, inset, orbit) {
     const occluded = painter.software ? earthOcclusion(globeRay.eye) : undefined;
-    drawStyled(skyMesh, { pointSize: inset ? 1.5 : 3.5, hiddenPoint: occluded });
+    const pointStyle = { pointSize: inset ? 1.5 : 3.5, hiddenPoint: occluded };
+    if (orbit?.names.length) {
+      if (displayedOrbit !== orbit) {
+        if (orbitMesh?.count === orbit.names.length) painter.update(orbitMesh, orbit.vertices);
+        else {
+          if (orbitMesh) painter.release(orbitMesh);
+          orbitMesh = painter.mesh(orbit.vertices, "points", true);
+        }
+        displayedOrbit = orbit;
+      }
+      drawStyled(orbitMesh, pointStyle);
+    } else if (layer?.count) {
+      const vertices = layer.poseThresholdBounds?.status === "available"
+        ? layer.vertices : (layer.arrivals?.vertices ?? layer.vertices);
+      if (vertices !== skyVertices) {
+        if (skyMesh) painter.release(skyMesh);
+        skyVertices = vertices;
+        skyMesh = mesh({vertices}, "points");
+      }
+      drawStyled(skyMesh, pointStyle);
+    }
+    if (!layer?.count) return;
     const markers = layer.arrivals?.flexureMarkers;
     if (markers !== markerVertices) {
       if (markerMesh) painter.release(markerMesh);
@@ -504,13 +521,14 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
   }
   function satelliteAt(x, y) {
     if (!globeRay?.layer) return null;
-    const { layer, eye, front, right, up, width, height } = globeRay;
+    const { layer, orbit, eye, front, right, up, width, height } = globeRay;
+    const vertices = orbit?.vertices ?? layer.vertices;
     const origin = normalizedEarth(eye);
     let best = null,
       radius = 4,
       nearest = Infinity;
-    for (let i = 0; i < layer.count; i++) {
-      const p = layer.vertices.subarray(9 * i, 9 * i + 3);
+    for (let i = 0; i < vertices.length / 9; i++) {
+      const p = vertices.subarray(9 * i, 9 * i + 3);
       const v = sub(p, eye),
         z = dot(v, front);
       if (z <= 0) continue;
@@ -518,13 +536,13 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
         width / 2 + (1.05 * height * dot(v, right)) / z - x,
         height / 2 - (1.05 * height * dot(v, up)) / z - y,
       );
-      if (layer.navigationRows?.includes(i)) {
+      if (!orbit && layer.navigationRows?.includes(i)) {
         const rimDistance = Math.abs(
           distance - (1.05 * height * globeRay.navigationRimRadius) / z,
         );
         if (rimDistance <= 1.5) distance = Math.min(distance, rimDistance);
       }
-      if (layer.arrivals?.changedRows?.has(i)) {
+      if (!orbit && layer.arrivals?.changedRows?.has(i)) {
         const rimDistance = Math.abs(distance - globeRay.flexureRimRadius);
         if (rimDistance <= 1.5) distance = Math.min(distance, rimDistance);
       }
@@ -536,8 +554,11 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       radius = distance;
       nearest = z;
     }
-    return best === null ? null : {
-      ...layer.record(best), sight: layer.sightAt(best), arrival: layer.arrivals?.at(best), layer,
+    if (best === null) return null;
+    const row = orbit ? layer.rowOf(orbit.names[best]) : best;
+    return row < 0 ? null : {
+      ...layer.record(row), sight: layer.sightAt(row), arrival: layer.arrivals?.at(row), layer,
+      orbitTime: orbit?.time,
     };
   }
   function drawEarth(showGeoid) {
@@ -1011,8 +1032,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
         frame(m, s, { ...cam, mode: "pursuit" }, history, support) ?? [];
       const last = history.at(-1);
       if (!last) return labels;
-      // Keep the globe at the last receiver latch. Its rays join positions
-      // from that UTC while the main camera follows the current flight state.
+      // The animated sky is evaluated at the playhead. The inset's evidence
+      // overlays remain at the last receiver latch.
       const box = {
         width: Math.min(400, Math.max(140, width * 0.3)),
         height: Math.min(255, Math.max(115, height * 0.33)),
@@ -1029,13 +1050,14 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           zoom: 0.86,
           geoid: cam.geoid,
           snapshotOnly: true,
+          orbitLayer: cam.orbitLayer,
         },
         [last],
         last.mount,
         box,
       );
       const globeLabels = painter.software
-        ? painter.snapshot(box, [last, last.constellation, cam.geoid, geoidSurface], drawSnapshot)
+        ? painter.snapshot(box, [last, last.constellation, cam.geoid, geoidSurface, cam.orbitLayer], drawSnapshot)
         : drawSnapshot();
       // The beam centre can be below the pursuit camera's field of view.
       // Its inset label stays attached to the same projected Earth point.
@@ -1444,6 +1466,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
         navigationRimRadius: distance * 0.009,
         flexureRimRadius: viewport ? 2 : 4.5,
         layer: last.constellation,
+        orbit: cam.orbitLayer,
       };
       drawEarth(cam.geoid);
       if (!last.preview) drawFlightTrails(s, 1e-6);
@@ -1467,7 +1490,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       };
       const observed =
         last.preview || last.t === s.t || last.availableAt === s.t;
-      drawConstellation(last.constellation, !!viewport);
+      drawConstellation(last.constellation, !!viewport, cam.orbitLayer);
       const selectedOrbit = cam.catalogueStar;
       const arrival = selectedOrbit?.arrival;
       if (selectedOrbit && selectedOrbit.layer === last.constellation && last.receiverPosition &&

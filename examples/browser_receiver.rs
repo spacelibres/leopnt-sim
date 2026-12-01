@@ -493,6 +493,51 @@ mod browser {
         PHYSICS_INPUT.with_borrow_mut(|input| input.as_mut_ptr())
     }
 
+    thread_local! {
+        static ORBIT_INPUT: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+        static ORBIT_OUTPUT: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+    }
+
+    #[no_mangle]
+    pub extern "C" fn reserve_orbit_input(len: usize) -> *mut f64 {
+        ORBIT_INPUT.with_borrow_mut(|values| {
+            values.resize(len, 0.0);
+            values.as_mut_ptr()
+        })
+    }
+
+    #[no_mangle]
+    pub extern "C" fn build_orbit_track(span: f64, anchored_end: u32) -> *const f64 {
+        use starlink_downlink::simulation::orbit_display::build_track;
+        let track = ORBIT_INPUT.with_borrow(|input| build_track(input, span, anchored_end != 0));
+        ORBIT_OUTPUT.with_borrow_mut(|output| match track {
+            Some(track) => {
+                *output = track;
+                output.as_ptr()
+            }
+            None => std::ptr::null(),
+        })
+    }
+
+    #[no_mangle]
+    pub extern "C" fn sample_orbit_positions(span: f64, elapsed: f64) -> *const f64 {
+        use starlink_downlink::simulation::orbit_display::positions_at;
+        ORBIT_INPUT.with_borrow(|input| {
+            ORBIT_OUTPUT.with_borrow_mut(|output| {
+                if positions_at(input, span, elapsed, output) {
+                    output.as_ptr()
+                } else {
+                    std::ptr::null()
+                }
+            })
+        })
+    }
+
+    #[no_mangle]
+    pub extern "C" fn orbit_output_len() -> usize {
+        ORBIT_OUTPUT.with_borrow(Vec::len)
+    }
+
     fn physics_output(values: &[f64]) -> *const f64 {
         PHYSICS_OUTPUT.with_borrow_mut(|out| {
             out[..values.len()].copy_from_slice(values);

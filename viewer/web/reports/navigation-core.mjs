@@ -65,3 +65,22 @@ function physicsVector(operation, values, size) {
 export const fastAirframeStep = values => physicsVector("fast_airframe_step", values, 24);
 export const fastAirframeLoads = values => physicsVector("fast_airframe_loads", values, 14);
 export const fastAntennaLoad = values => physicsVector("fast_antenna_load", values, 4);
+
+export function setOrbitTrackInput(values) {
+  const ptr = api.reserve_orbit_input(values.length);
+  new Float64Array(api.memory.buffer, ptr, values.length).set(values);
+}
+
+function orbitOutput(ptr) {
+  if (!ptr) return null;
+  return new Float64Array(api.memory.buffer, ptr, api.orbit_output_len());
+}
+
+export function buildOrbitTrack(states, span, anchoredEnd) {
+  setOrbitTrackInput(states);
+  return orbitOutput(api.build_orbit_track(span, anchoredEnd ? 1 : 0))?.slice() ?? null;
+}
+
+export function sampleOrbitPositions(span, elapsed) {
+  return orbitOutput(api.sample_orbit_positions(span, elapsed));
+}
