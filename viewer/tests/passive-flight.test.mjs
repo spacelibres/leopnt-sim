@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { loadOrbitIndex } from "../web/reports/archived-replay.mjs";
 import { code5TransmitterInput } from "../web/reports/code5-port.mjs";
-import { preparePassiveFlight, scorePassiveGroup } from "../web/reports/passive-flight.mjs";
+import { passiveFlightWindows, preparePassiveFlight, scorePassiveGroup } from "../web/reports/passive-flight.mjs";
 import { passiveQueue } from "../web/reports/passive-queue.mjs";
 import { decodePassiveFlight } from "../web/reports/passive-receive.mjs";
 
@@ -30,7 +30,7 @@ test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond trans
     read("four-code5-diagnostic.json").then(JSON.parse),
     loadOrbitIndex(async name => new Response(await read(name))),
   ]);
-  const trial = await preparePassiveFlight(base, orbit, code5TransmitterInput(log), 2);
+  const trial = await preparePassiveFlight(base, orbit, code5TransmitterInput(log), passiveFlightWindows);
   const first = await trial.transmit(0);
   const second = await trial.transmit(1);
   assert.equal(second.through_sample - first.through_sample, 50_000_000);
@@ -41,5 +41,10 @@ test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond trans
   assert.equal(received.observations.length, 5);
   assert.equal(received.rank, 4);
   assert.equal(received.status, "available");
+  const reference = JSON.parse(await readFile(new URL("../../docs/PASSIVE_FLIGHT_V0.0.4.json", import.meta.url))).epochs[1];
+  const receipt = group => group.observations.map(o =>
+    [o.fleet_number, o.receive_sample, o.allocation_sha256]).sort((a, b) => a[0] - b[0]);
+  assert.equal(result.sha512, reference.adc_sha512);
+  assert.deepEqual(receipt(received), receipt(reference.groups[0]));
   assert.ok(scorePassiveGroup(received, trial.antennaTruth)?.error.spatial_m < 10);
 });

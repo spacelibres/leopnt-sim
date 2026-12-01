@@ -16,7 +16,7 @@ use sha2::{Digest, Sha512};
 use super::{COMPLEX_SAMPLES, SAMPLE_RATE_HZ};
 use crate::ephemeris::ocm::Epoch;
 use crate::receiver::{
-    capture::{CaptureOptions, CaptureReport},
+    capture::{CaptureOptions, CaptureReport, FrameReport},
     resample,
 };
 use crate::simulation::DOWNLINK_BAND_HZ;
@@ -322,7 +322,6 @@ fn decode_lane(
     owned: usize,
     segment: Option<&Segment>,
 ) -> Result<LaneScan> {
-    let mut scan = LaneScan::default();
     let samples = context
         .chunks_exact(stride)
         .map(|tick| super::ci16_le(&tick[4 * channel_index..]))
@@ -334,7 +333,28 @@ fn decode_lane(
             ..CaptureOptions::default()
         },
     );
-    for f in report.candidates {
+    collect_lane_records(
+        report.candidates,
+        &samples,
+        channel_index,
+        sample_start,
+        left,
+        owned,
+        segment,
+    )
+}
+
+fn collect_lane_records(
+    frames: Vec<FrameReport>,
+    samples: &[crate::complex::Complex32],
+    channel_index: usize,
+    sample_start: u64,
+    left: usize,
+    owned: usize,
+    segment: Option<&Segment>,
+) -> Result<LaneScan> {
+    let mut scan = LaneScan::default();
+    for f in frames {
         let Some(epoch) = f.pss_epoch else {
             continue;
         };
@@ -391,7 +411,7 @@ fn decode_lane(
             window_sample_start: sample_start,
             pss_sample_offset: relative,
             pilot_symbol_interval: PilotSymbolInterval::from_tracking(f.sampling_scale),
-            pss_spectrum: PssSpectrum::at(&samples, left + relative.floor() as usize),
+            pss_spectrum: PssSpectrum::at(samples, left + relative.floor() as usize),
             pss_sample: PssSample::from_storage(
                 sample_start
                     .checked_add(relative.floor() as u64)

@@ -286,6 +286,7 @@ impl CaptureReport {
                 &pn,
                 code,
                 &known_signs,
+                true,
             ) {
                 on_grid(&frame, &grid);
                 frames[index] = frame;
@@ -728,7 +729,7 @@ fn header_report(decode: &PduDecode) -> HeaderReport {
     }
 }
 
-fn known_prefix_signs() -> Vec<f64> {
+pub(super) fn known_prefix_signs() -> Vec<f64> {
     let mut bits = vec![0u8; 32];
     let prefix = 0x3048u32;
     for (index, slot) in bits.iter_mut().take(16).enumerate() {

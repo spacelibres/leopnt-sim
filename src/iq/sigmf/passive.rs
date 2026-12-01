@@ -1,9 +1,10 @@
 //! Receive a contiguous region of a virtual single-channel ADC stream.
 //! Headers and PSS peaks come from IQ. There is no transmit schedule input.
 
-use super::{decode_lane, invalid, ReceivedRecord};
+use super::{collect_lane_records, decode_lane, invalid, ReceivedRecord};
 use crate::doppler::SPEED_OF_LIGHT_M_S as C;
 use crate::iq::SAMPLE_RATE_HZ;
+use crate::receiver::focus;
 use crate::Result;
 use serde_json::{json, Value};
 use sha2::Digest;
@@ -46,10 +47,24 @@ pub fn decode_passive_adc(
     let end = first_sample
         .checked_add((bytes.len() / 4) as u64)
         .ok_or_else(|| invalid("ADC span index overflow"))?;
-    let records = decode_lane(bytes, 4, 0, first_sample, 0, bytes.len() / 4, None)?.records;
+    let samples: Vec<_> = bytes.chunks_exact(4).map(crate::iq::ci16_le).collect();
+    let frames = focus::decode(&samples);
+    let (path, records) = if frames.iter().filter(|f| f.record.is_some()).count() < 4 {
+        (
+            "full_blind",
+            decode_lane(bytes, 4, 0, first_sample, 0, samples.len(), None)?.records,
+        )
+    } else {
+        (
+            "focused",
+            collect_lane_records(frames, &samples, 0, first_sample, 0, samples.len(), None)?
+                .records,
+        )
+    };
     let hash = format!("{:x}", sha2::Sha512::digest(bytes));
     Ok(json!({
         "event": "passive_adc",
+        "decoder_path": path,
         "first_sample": first_sample,
         "end_sample": end,
         "sha512": hash,

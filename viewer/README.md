@@ -114,10 +114,11 @@ compilation and orbit index loading, and apply to the diagnostic run.
 Open **5 Hz 纯卫星定位试验** in the Code 5 flight page. The trial uses the
 standard diagnostic flight at the second OCM epoch. Choose full offline
 evaluation or a paced replay that discards positions more than one second old.
-The UI reports ADC progress, the decoder queue, drops, expired solutions, and
-the latest position for the playhead with its observation age. **查看最新定位**
-moves the current timeline to the latest published antenna fix. See the
-[V0.0.4 notes](../docs/versions/V0.0.4.md).
+The paced trial prepares the virtual ADC samples, then delivers them to three
+independent decoder workers on the 5 Hz clock. The UI reports capture progress,
+queue, drops, expired solutions, and the processing times for the selected
+observation. **查看最新定位** moves the playhead to the latest published
+antenna fix. See the [V0.0.5 notes](../docs/versions/V0.0.5.md).
 
 ## Native
 

@@ -1,28 +1,34 @@
-// Offline replay of the diagnostic 5 Hz ADC stream through independent workers.
+// Replay the diagnostic 5 Hz ADC stream through independent workers.
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { Worker, isMainThread, parentPort } from "node:worker_threads";
 import { loadOrbitIndex } from "../viewer/web/reports/archived-replay.mjs";
 import { code5TransmitterInput } from "../viewer/web/reports/code5-port.mjs";
 import { preparePassiveFlight, scorePassiveGroup } from "../viewer/web/reports/passive-flight.mjs";
 import { decodePassiveFlight } from "../viewer/web/reports/passive-receive.mjs";
+import { passiveQueue } from "../viewer/web/reports/passive-queue.mjs";
+const wall = () => performance.timeOrigin + performance.now();
 
 if (!isMainThread) {
   parentPort.on("message", ({ id, bytes, firstSample, clock }) => {
-    const start = performance.now();
+    const started = wall();
     try {
       const report = decodePassiveFlight(bytes, firstSample, clock);
-      parentPort.postMessage({ id, report, decode_ms: performance.now() - start });
+      parentPort.postMessage({ id, report, started, solved: wall() });
     } catch (err) {
       parentPort.postMessage({ id, reason: err.message });
     }
   });
+  parentPort.postMessage({ ready: true });
 } else {
   const total = Number(process.argv[2] ?? 50), parallel = Number(process.argv[3] ?? 4);
   const output = process.argv[4];
+  const mode = process.argv[5] ?? "offline";
+  const paced = mode === "paced";
   if (!Number.isInteger(total) || total < 1 || total > 50 ||
-      !Number.isInteger(parallel) || parallel < 1 || parallel > 8)
-    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json]");
+      !Number.isInteger(parallel) || parallel < 1 || parallel > 8 || !["paced", "offline"].includes(mode))
+    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json] [offline|paced]");
   const reports = new URL("../viewer/web/reports/", import.meta.url);
   const read = path => readFile(new URL(path, reports));
   const [base, log, wasm, catalogue] = await Promise.all([
@@ -33,37 +39,66 @@ if (!isMainThread) {
   ]);
   const trial = await preparePassiveFlight(base, catalogue, code5TransmitterInput(log), total);
   const workers = Array.from({ length: parallel }, () => new Worker(new URL(import.meta.url)));
-  const free = [...workers], jobs = [], rows = [];
+  const free = [], rows = [], jobs = passiveQueue(paced ? 1000 : null, paced ? 5 : total);
   const pending = new Map();
-  let sent = false, accept, reject;
+  let sent = false, accept, reject, ready, replayStart;
+  const initialization = new Promise(resolve => { ready = resolve; });
   const complete = new Promise((resolve, refuse) => { accept = resolve; reject = refuse; });
-  const start = performance.now();
+  // Keep worker startup failures observable while preparing virtual ADC input.
+  void complete.catch(() => {});
+  const preparationStart = wall();
+  const buffered = [];
+  function recordDrop(job) {
+    rows[job.id].reason = "ADC interval expired or exceeded queue capacity";
+  }
   function pump() {
-    while (free.length && jobs.length) {
-      const worker = free.pop(), job = jobs.shift();
-      job.decodeStarted = performance.now();
+    while (free.length) {
+      const { job, expired } = jobs.take(wall());
+      expired.forEach(recordDrop);
+      if (!job) break;
+      const worker = free.pop();
       pending.set(worker, job);
       worker.postMessage({ id: job.id, bytes: job.bytes, firstSample: job.first_sample, clock: trial.clock }, [job.bytes.buffer]);
     }
-    if (sent && !jobs.length && !pending.size) accept();
+    if (sent && !jobs.size && !pending.size) accept();
   }
   for (const worker of workers) {
     worker.on("error", reject);
-    worker.on("message", ({ id, report, decode_ms, reason }) => {
+    worker.on("message", ({ id, report, started, solved, reason, ready: workerReady }) => {
       try {
+        if (workerReady) {
+          free.push(worker);
+          if (free.length === parallel) ready();
+          return;
+        }
         const job = pending.get(worker);
         if (job?.id !== id) throw Error("Unexpected passive receiver completion");
-        const completed = performance.now();
+        const completed = wall();
+        if (paced && report && report.sha512 !== job.sha512) throw Error("ADC digest changed in transit");
         rows[id] = {
-          id, first_sample: job.first_sample, through_sample: job.through_sample,
-          adc_sha512: report?.sha512 ?? null, verified_packets: report?.verified_packets ?? 0,
-          synthesis_ms: job.synthesisMs, queue_ms: job.decodeStarted - job.arrived,
-          decode_ms: decode_ms ?? null, submit_to_result_ms: completed - job.arrived,
+          ...rows[id], adc_sha512: report?.sha512 ?? rows[id].adc_sha512,
+          verified_packets: report?.verified_packets ?? 0, decoder_path: report?.decoder_path ?? null,
+          queue_ms: started == null ? null : started - job.arrived,
+          receive_ms: report?.receive_ms ?? null, geometry_ms: report?.geometry_ms ?? null,
+          decode_ms: solved == null ? null : solved - started, submit_to_result_ms: completed - job.arrived,
           reason: reason ?? null,
-          groups: (report?.groups ?? []).map(group => ({
-            ...group, flight_s: group.reference_sample == null ? null : trial.timeOfSample(group.reference_sample),
-            virtual_error: scorePassiveGroup(group, trial.antennaTruth)?.error ?? null,
-          })),
+          groups: (report?.groups ?? []).map(group => {
+            const reference = group.reference_sample == null ? null
+              : replayStart + group.reference_sample * 1000 / trial.clock.sample_rate_hz;
+            let disposition = group.status;
+            if (group.position_ecef_m) disposition = paced
+              ? jobs.admit(group.reference_sample, reference, completed) : "published";
+            return {
+              ...group, disposition,
+              flight_s: group.reference_sample == null ? null : trial.timeOfSample(group.reference_sample),
+              virtual_error: scorePassiveGroup(group, trial.antennaTruth)?.error ?? null,
+              observed_wall_utc: paced && reference != null ? new Date(reference).toISOString() : null,
+              solved_wall_utc: group.position_ecef_m ? new Date(solved).toISOString() : null,
+              published_wall_utc: disposition === "published" ? new Date(completed).toISOString() : null,
+              capture_ms: paced && reference != null ? job.readyAt - reference : null,
+              observed_to_publish_ms: paced && disposition === "published" ? completed - reference : null,
+            };
+          }),
         };
         pending.delete(worker);
         free.push(worker);
@@ -72,13 +107,27 @@ if (!isMainThread) {
       } catch (e) { reject(e); }
     });
   }
+  async function generate(id) {
+    const before = wall(), adc = await trial.transmit(id);
+    return { ...adc, synthesisMs: wall() - before,
+      sha512: paced && adc.bytes ? createHash("sha512").update(adc.bytes).digest("hex") : null };
+  }
   try {
+    if (paced) {
+      for (let id = 0; id < total; id++) buffered.push(await generate(id));
+    }
+    await Promise.race([initialization, complete]);
+    replayStart = wall();
     for (let id = 0; id < total; id++) {
-      const before = performance.now(), adc = await trial.transmit(id);
-      const arrived = performance.now(), synthesisMs = arrived - before;
-      if (adc.bytes) jobs.push({ ...adc, id, arrived, synthesisMs });
-      else rows[id] = { id, through_sample: adc.through_sample, synthesis_ms: synthesisMs,
-        reason: "No nonzero IQ in virtual ADC interval", groups: [] };
+      const adc = paced ? buffered[id] : await generate(id);
+      const readyAt = paced ? replayStart + adc.activity_ready_sample * 1000 / trial.clock.sample_rate_hz : wall();
+      const wait = readyAt - wall();
+      if (wait > 0) await delay(wait);
+      const arrived = wall();
+      rows[id] = { id, first_sample: adc.first_sample, through_sample: adc.through_sample,
+        adc_sha512: adc.sha512, synthesis_ms: adc.synthesisMs, groups: [],
+        reason: adc.bytes ? null : "No nonzero IQ in virtual ADC interval" };
+      if (adc.bytes) jobs.add({ ...adc, id, arrived, readyAt }, arrived).dropped.forEach(recordDrop);
       pump();
     }
     sent = true;
@@ -87,21 +136,30 @@ if (!isMainThread) {
   } finally {
     await Promise.all(workers.map(w => w.terminate()));
   }
-  const wallMs = performance.now() - start;
+  const wallMs = wall() - replayStart;
   const fixes = rows.flatMap(row => row.groups.filter(group => group.status === "available"));
+  const published = fixes.filter(fix => fix.disposition === "published");
   const errors = fixes.map(fix => fix.virtual_error?.spatial_m).filter(Number.isFinite);
   function percentile(values, fraction) {
     const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
     return sorted[Math.ceil(sorted.length * fraction) - 1] ?? null;
   }
-  const percentiles = values => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95) });
+  const percentiles = values => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: percentile(values, 1) });
   const report = {
-    diagnostic: true, provenance: "derived", anchor_utc: trial.anchorUtc,
+    diagnostic: true, provenance: "derived", mode, anchor_utc: trial.anchorUtc,
+    adc_rate_hz: trial.clock.sample_rate_hz, replay_start_wall_utc: new Date(replayStart).toISOString(),
+    preparation_ms: paced ? replayStart - preparationStart : null,
     transmit_hz: 5, emitted_intervals: total, data_duration_s: total / 5,
     workers: parallel, wasm_sha256: createHash("sha256").update(wasm).digest("hex"),
     configured_emitters: trial.emitters, verified_intervals: rows.filter(row => row.groups.length).length,
     fix_intervals: rows.filter(row => row.groups.some(group => group.status === "available")).length,
     unique_satellite_fixes: fixes.length,
+    published_satellite_fixes: published.length,
+    capture_ms: percentiles(published.map(g => g.capture_ms)),
+    queue_ms: percentiles(rows.map(r => r.queue_ms)),
+    receive_ms: percentiles(rows.map(r => r.receive_ms)),
+    geometry_ms: percentiles(rows.map(r => r.geometry_ms)),
+    observed_to_publish_ms: percentiles(published.map(g => g.observed_to_publish_ms)),
     antenna_error_rms_m: errors.length ? Math.hypot(...errors) / Math.sqrt(errors.length) : null,
     antenna_error_p95_m: percentile(errors, 0.95),
     decoded_blocks_per_wall_second: 1000 * rows.filter(row => Number.isFinite(row.decode_ms)).length / wallMs,
@@ -109,7 +167,9 @@ if (!isMainThread) {
     submit_to_result_ms: percentiles(rows.map(r => r.submit_to_result_ms)),
     fixes_by_observed_deadline: Object.fromEntries([1, 3, 5].map(s => [s, rows.filter(r =>
       r.submit_to_result_ms <= s * 1000 && r.groups.some(g => g.status === "available")).length])),
-    timing_scope: "Unpaced offline input. Submit-to-result starts when generated ADC bytes enter the work queue. Includes queue and decode. The deadlines are host processing times, not virtual flight time or paced receiver latency.",
+    timing_scope: paced
+      ? "Buffered virtual ADC delivered at 5 Hz. Observation-to-publication includes capture span, dispatch, waveform decoding and position solve. Virtual RF synthesis precedes the replay clock."
+      : "Unpaced offline input. Submit-to-result includes queue and decode from ADC submission. Deadlines are host processing durations.",
     epochs: rows,
   };
   if (output) await writeFile(output, JSON.stringify(report, null, 2) + "\n");

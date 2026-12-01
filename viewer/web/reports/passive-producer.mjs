@@ -7,6 +7,15 @@ self.onmessage = async ({ data: { base, source, windows, paced } }) => {
     const catalogue = await loadOrbitIndex();
     self.postMessage({ kind: "stage", note: "核对接收几何并初始化 HPOP 播发" });
     const trial = await preparePassiveFlight(base, catalogue, source, windows);
+    // Prepare virtual RF before starting the real-time replay clock. The
+    // receiver still receives only one ADC span at each scheduled arrival.
+    const buffered = [];
+    if (paced) {
+      for (let id = 0; id < windows; id++) {
+        if (id % 5 === 0) self.postMessage({ kind: "stage", note: `准备虚拟 ADC ${id}/${windows}` });
+        buffered.push(await trial.transmit(id));
+      }
+    }
     const wallStart = performance.now();
     self.postMessage({
       kind: "start", wallStart, origin: performance.timeOrigin,
@@ -14,7 +23,7 @@ self.onmessage = async ({ data: { base, source, windows, paced } }) => {
       anchorUtc: trial.anchorUtc, emitters: trial.emitters,
     });
     for (let id = 0; id < windows; id++) {
-      const adc = await trial.transmit(id);
+      const adc = paced ? buffered[id] : await trial.transmit(id);
       if (paced) {
         const wait = wallStart + adc.activity_ready_sample * 1000 / trial.clock.sample_rate_hz - performance.now();
         if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));

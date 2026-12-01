@@ -18,6 +18,7 @@ pub(super) fn recover(
     pn: &crate::pn::Pn15,
     code: &crate::code5::fec::Code5Code,
     known_signs: &[f64],
+    raw_grid_required: bool,
 ) -> Option<(FrameReport, super::ofdm::Grid)> {
     use super::capture::{decode_grid_allocation, Cancellation};
     use super::ofdm::capture_grid;
@@ -58,7 +59,11 @@ pub(super) fn recover(
     }
     // Keep the original H1, arrival, tracking, pilot metrics and untouched
     // H2. The spectral callback also receives the original ADC grid.
-    let raw_grid = capture_grid(values, timing.epoch, timing.scale, raw.cfo_hz, fft).ok()?;
+    let observed_grid = if raw_grid_required {
+        capture_grid(values, timing.epoch, timing.scale, raw.cfo_hz, fft).ok()?
+    } else {
+        grid
+    };
     let mut frame = raw.clone();
     frame.code5 = retry.code5;
     frame.record = retry.record;
@@ -75,7 +80,7 @@ pub(super) fn recover(
         initial_failed_words: failed,
         checked_words: raw.code5.len(),
     });
-    Some((frame, raw_grid))
+    Some((frame, observed_grid))
 }
 
 struct Residual {

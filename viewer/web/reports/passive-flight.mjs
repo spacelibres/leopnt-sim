@@ -1,4 +1,4 @@
-// V0.0.4 diagnostic. The environment and receiver have separate inputs and clocks.
+// The environment and receiver have separate inputs and clocks.
 import { mountedModel, mountTrajectory, apertureAtEpoch } from "./antenna-fem.mjs";
 import { scheduleFlightEpoch } from "./dynamic-selection.mjs";
 import { dynamicMission } from "./airframe.mjs";

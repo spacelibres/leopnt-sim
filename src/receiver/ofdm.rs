@@ -89,13 +89,24 @@ pub fn capture_grid(
     frequency: f64,
     fft: &Fft,
 ) -> Result<Grid> {
+    capture_slots(values, epoch, scale, frequency, fft, 1..=301)
+}
+
+pub(super) fn capture_slots(
+    values: &[Complex32],
+    epoch: f64,
+    scale: f64,
+    frequency: f64,
+    fft: &Fft,
+    wanted: impl IntoIterator<Item = u16>,
+) -> Result<Grid> {
     debug_assert_eq!(fft.size(), FFT_SIZE);
     let mut spectra = Vec::with_capacity(302);
     let mut slots = Vec::with_capacity(302);
     let mut data = vec![Complex64::ZERO; FFT_SIZE];
     let mut positions = vec![0.0f64; FFT_SIZE];
 
-    for slot in 1..=301u16 {
+    for slot in wanted {
         let start = epoch + f64::from(slot) * SYMBOL_SAMPLES as f64 * scale;
         let first = start + CP_SAMPLES as f64 * scale;
         let last = first + (FFT_SIZE - 1) as f64 * scale;

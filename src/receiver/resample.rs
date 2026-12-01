@@ -36,6 +36,16 @@ pub fn resample(input: &[Complex32]) -> Vec<Complex32> {
     resample_with(input, filter(), UP, DOWN)
 }
 
+/// Fill a slice of the exact rational receive grid, with the same phase and
+/// filter context as a full capture. The caller supplies ownership of the
+/// range and retains the ADC samples on both sides of it.
+pub(super) fn receive_range(input: &[Complex32], start: usize, output: &mut [Complex32]) {
+    let taps = filter();
+    for (index, value) in (start..).zip(output) {
+        *value = rational_sample(input, taps, UP as isize, DOWN, index);
+    }
+}
+
 pub(crate) fn transmit_250(input: &[Complex32]) -> Vec<Complex32> {
     resample_with(input, transmit_filter(), DOWN, UP)
 }
@@ -104,28 +114,33 @@ fn resample_with(input: &[Complex32], taps: &[f32], up: usize, down: usize) -> V
     if input.is_empty() {
         return output;
     }
-    let center = (taps.len() / 2) as isize;
     let up = up as isize;
-    let taps_len = taps.len() as isize;
-
     for index in 0..output_length {
-        let base = index as isize * down as isize + center;
-        let n_max = (base / up).min(input.len() as isize - 1);
-        let n_min = ((base + 1 - taps_len + up - 1) / up).max(0);
-        let mut accumulator = (0.0f64, 0.0f64);
-        let mut sample = n_max;
-        while sample >= n_min {
-            let tap_index = base - sample * up;
-            debug_assert!((0..taps_len).contains(&tap_index));
-            let weight = f64::from(taps[tap_index as usize]);
-            let value = input[sample as usize];
-            accumulator.0 += f64::from(value.re) * weight;
-            accumulator.1 += f64::from(value.im) * weight;
-            sample -= 1;
-        }
-        output.push(Complex32::new(accumulator.0 as f32, accumulator.1 as f32));
+        output.push(rational_sample(input, taps, up, down, index));
     }
     output
+}
+
+#[inline]
+fn rational_sample(
+    input: &[Complex32],
+    taps: &[f32],
+    up: isize,
+    down: usize,
+    index: usize,
+) -> Complex32 {
+    let base = (index * down + taps.len() / 2) as isize;
+    let n_max = (base / up).min(input.len() as isize - 1);
+    let n_min = ((base + 1 - taps.len() as isize + up - 1) / up).max(0);
+    let mut re = 0.0f64;
+    let mut im = 0.0f64;
+    for sample in (n_min..=n_max).rev() {
+        let weight = f64::from(taps[(base - sample * up) as usize]);
+        let value = input[sample as usize];
+        re += f64::from(value.re) * weight;
+        im += f64::from(value.im) * weight;
+    }
+    Complex32::new(re as f32, im as f32)
 }
 
 fn design_filter() -> Vec<f32> {

@@ -14,6 +14,7 @@ pub mod acquisition;
 mod cancellation;
 pub mod capture;
 pub mod equalize;
+pub(crate) mod focus;
 pub mod explain;
 pub mod header;
 pub mod locks;

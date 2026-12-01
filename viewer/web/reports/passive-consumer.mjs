@@ -4,7 +4,7 @@ self.onmessage = ({ data: { id, bytes, firstSample, clock } }) => {
   try {
     const started = performance.now();
     const report = decodePassiveFlight(bytes, firstSample, clock);
-    self.postMessage({ kind: "decoded", id, report, decodeMs: performance.now() - started });
+    self.postMessage({ kind: "decoded", id, report, startedAt: performance.timeOrigin + started });
   } catch (error) {
     self.postMessage({ kind: "error", id, reason: error.message || String(error) });
   }

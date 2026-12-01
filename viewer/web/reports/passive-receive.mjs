@@ -3,8 +3,10 @@ import { solveEarthEpoch } from "./navigation.mjs";
 
 // The worker has no transmitter, OCM catalogue, or trajectory input.
 export function decodePassiveFlight(bytes, firstSample, clock) {
+  const started = performance.now();
   const result = receivePassiveAdc(bytes, firstSample, clock.gps_origin_ns,
     clock.delay_sigma_m, clock.phase_speed_bound_m_s);
+  const decoded = performance.now();
   const groups = result.groups.map(group => {
     const solve = solveEarthEpoch(group.utc, group.observations, null, true);
     return {
@@ -18,5 +20,5 @@ export function decodePassiveFlight(bytes, firstSample, clock) {
       clock_bias_m: solve.status === "available" ? solve.clock_bias_m : null,
     };
   });
-  return { ...result, groups };
+  return { ...result, groups, receive_ms: decoded - started, geometry_ms: performance.now() - decoded };
 }
