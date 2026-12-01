@@ -1,0 +1,190 @@
+{
+  "schema": "leopnt-receiver-locks/v1",
+  "source": "diagnostic receiver-format fixture from matched virtual ADC windows",
+  "receiver_id": "test-only receiver",
+  "clock_id": "test-only clock",
+  "snapshot_mode": "single_hardware_latch",
+  "channel_inventory_complete": true,
+  "channel_ids": [
+    "STARLINK-31548",
+    "STARLINK-35223",
+    "STARLINK-36616",
+    "STARLINK-38117",
+    "STARLINK-38128"
+  ],
+  "snapshots": [
+    {
+      "tick": 9007199254740995,
+      "utc": "2026-11-29T13:42:42.000000Z",
+      "channels": [
+        {
+          "channel_id": "STARLINK-31548",
+          "tracking": true,
+          "lock_start_tick": 1,
+          "allocation": {
+            "first_tick": 1,
+            "last_tick": 2,
+            "h1_hex": "3048A020000000AD",
+            "codewords_hex": [
+              "d86f9023fc7195c193e9eb66cd145a5f1bcc216dd7b0cce6fb430359c1f6de5efeb697b4e45236e5efe5b3102769f71a6763d43d98bbd05eda9fcb98f6fb1fd4ee1c023539f479c1b2a875b134f6ba94233337bc3fb7706e754b1b6b5d66b72876871bf482cde316d0724a2c5b9f7af19e9261c52ad0440e380067e2c1d991dc419a25c74211d605a0896152b5407b35176b4aa94c9854e9dc4cc17e58b9f6507480c2e5bf35a162c4fce4dce859675f398eb8888e3a4fef107c96b198e3d7a87be2c0804ae9d79106147a9e3e5b65f98f6c8e8e0f40a316ccd63b45b0bf043f24533472afe9663e74651a9feae95f80f3158384771ec93dc8a34abff884cb27",
+              "eea5244f867946db7da84ffd26bed6456ad415fafe1ed853bb63075dc5fed4471811c9d456df7ed8205a983b2a935f2df81d8289a1a6f87ac2a311a9767ad5e328928807ac92b8670531d5be53387a94a3d116c73ad9d36b644b0c2dc73c170c768de1ff05b9c786c267b0326bab73fa643330a976515414c4d3ad1bd9808c4ecb22daa471d9249b3b47da2c72c69589c42dd889922dceff9fc290166a6cdea5f6265ce79861ec56c51293064b66fdbd5cd685602ef646e9d426cb9c77061efe16b12dfaecf9b719773369d4cdac46a1cd0d8469bec5d3e7ce2f9b8f06a7ba1e94421bfd18acf42cb4a20348c1c3cd3375a2b24bbc37cee1ea0141f6fb085ae6",
+              "769236546475d5bfffc3d0d84b1d5f69ca2a58f9b05637ef4aac8575c06966be5e68ab140fe91208e6d4b438bea5a26a29ff42f003ca2bbcc20f10210ac7980c95cb71c177a7d9e91eabecc8441ddb1ee356d8b2efc5d2b6dc5daf6a3d7fadcc2f4f8a3508c06b154fc868e20021ba8a7d693eca8eb3c4c65d9ad71bc7a81901da9646f533a427ea2c524a532435d6a88634a8141911dc198e996aabe11cde6bd1e31e79b002326584316770fce9981154e5e92baffcc1868faa3b04d11849cf3813d25958414851aa083bceff70501a4b90c8d48bb3754d043aeb28b780a82680b740eb080eae078b74c49e5afee4cff469e11bead6afd6b34ec03fbabe0d14",
+              "ae5fe9a46e115c1f7e3d1c48ecb98d85993c257dd9917e17f9925599986ebb166c3ca5d7c239b3d5d18c584260ff8d67faf58379377ff83acaa3f95b4668d3b3318b28075e82b861b2a875bea7307a94232f59dc3ad9d31addcb19974aeeb70c7685e6e30ac9c716d28edda459bb7af36305e9c30ed1c45c5379fde2c18990669ffab538bc84bbec3850a313ba44aeef41d34effcfc770dc9a3e2e6417d63471af05e7651972e9da7d6102a5db36747ef3f26a8b059cbb68cb838e51eeb9e1225753b8f61da56af21755bbcaf3bc1a0063d5ca1e9825ce5755bdfd4d6d81d41add8b40778e5f19ac6dec1d4520ea265c3757d71c6b2c0afc8b116dd8f4e88156"
+            ]
+          },
+          "rf_bounds_hz": [
+            12700000000,
+            12700000000
+          ],
+          "rf_measurement_source": "diagnostic antenna frequency input",
+          "corrected_range": {
+            "tick": 9007199254740995,
+            "value_m": 532119.62125168,
+            "sigma_m": 1.539426524336766,
+            "model": "decoded_code5_state_range_plus_receiver_clock",
+            "fleet_number": 0,
+            "correction_source": "diagnostic same-epoch Cartesian propagation to the encoded coordinates",
+            "uncertainty_model": "independent_one_sigma",
+            "uncertainty_source": "independent virtual channel noise and ADC quantization",
+            "code5_allocation_sha256": "a0ce1e0ef8c9b15c859872f294e78c4410bd8d15c4ae6cc36c2acf56bb59d1e1",
+            "code5_state_gps_ns": "1479994980000000000",
+            "timing_reference_source": "test transmitter clock and state vector at the diagnostic geometry epoch"
+          }
+        },
+        {
+          "channel_id": "STARLINK-35223",
+          "tracking": true,
+          "lock_start_tick": 1,
+          "allocation": {
+            "first_tick": 1,
+            "last_tick": 2,
+            "h1_hex": "3048A020000000AD",
+            "codewords_hex": [
+              "d86f9023fc7195c193e9eb66cd145a5f1bcc216dd7b0cce6fb530359c1f6de5a2ad61612d6d0b6e9e942b804a65bf71bf0071e3b765e5050a7a3ab9d574239c0fe03022539f479c1b2a875b134f6ba94233337bc3fb7706e754b1b6b5d66b72876871bf482cde316d0724a2c5b9f7af19e9261c52ad0440e380067e2c1d991dcfcec0686a297beffba7e4ad29b92cbfeb16a813783346e16922ba9ad5a1d577ec9dc84caa5cb3dd8857b397df87c6ca9fb65d0b48f9295d4c6c5977233ebe2834e54258e837f0996816d856ccbda618b6c424877c0440dd906511b8927350da85dab01ffc9907a3eaca0ad4976858f1e37844cee61fd8003c0f8615a6a4829ce",
+              "eea5244f867946db7da84ffd26bed6456ad415fafe1ed853bb63075dc5fed4471811c9d456df7ed8205a983b2a935f2df81d8289a1a6f87ac2a311a9767ad5e328928807ac92b8670531d5be53387a94a3d116c73ad9d36b644b0c2dc73c170c768de1ff05b9c786c267b0326bab73fa643330a976515414c4d3ad1bd9808c4ecb22daa471d9249b3b47da2c72c69589c42dd889922dceff9fc290166a6cdea5f6265ce79861ec56c51293064b66fdbd5cd685602ef646e9d426cb9c77061efe16b12dfaecf9b719773369d4cdac46a1cd0d8469bec5d3e7ce2f9b8f06a7ba1e94421bfd18acf42cb4a20348c1c3cd3375a2b24bbc37cee1ea0141f6fb085ae6",
+              "769236546475d5bfffc3d0d84b1d5f69ca2a58f9b05637ef4aac8575c06966be5e68ab140fe91208e6d4b438bea5a26a29ff42f003ca2bbcc20f10210ac7980c95cb71c177a7d9e91eabecc8441ddb1ee356d8b2efc5d2b6dc5daf6a3d7fadcc2f4f8a3508c06b154fc868e20021ba8a7d693eca8eb3c4c65d9ad71bc7a81901da9646f533a427ea2c524a532435d6a88634a8141911dc198e996aabe11cde6bd1e31e79b002326584316770fce9981154e5e92baffcc1868faa3b04d11849cf3813d25958414851aa083bceff70501a4b90c8d48bb3754d043aeb28b780a82680b740eb080eae078b74c49e5afee4cff469e11bead6afd6b34ec03fbabe0d14",
+              "ae5fe9a46e115c1f7e3d1c48ecb98d85993c257dd9917e17f9925599986ebb166c3ca5d7c239b3d5d18c584260ff8d67faf58379377ff83acaa3f95b4668d3b3318b28075e82b861b2a875bea7307a94232f59dc3ad9d31addcb19974aeeb70c7685e6e30ac9c716d28edda459bb7af36305e9c30ed1c45c5379fde2c18990669ffab538bc84bbec3850a313ba44aeef41d34effcfc770dc9a3e2e6417d63471af05e7651972e9da7d6102a5db36747ef3f26a8b059cbb68cb838e51eeb9e1225753b8f61da56af21755bbcaf3bc1a0063d5ca1e9825ce5755bdfd4d6d81d41add8b40778e5f19ac6dec1d4520ea265c3757d71c6b2c0afc8b116dd8f4e88156"
+            ]
+          },
+          "rf_bounds_hz": [
+            12700000000,
+            12700000000
+          ],
+          "rf_measurement_source": "diagnostic antenna frequency input",
+          "corrected_range": {
+            "tick": 9007199254740995,
+            "value_m": 2216544.318298968,
+            "sigma_m": 1.539426524336766,
+            "model": "decoded_code5_state_range_plus_receiver_clock",
+            "fleet_number": 1,
+            "correction_source": "diagnostic same-epoch Cartesian propagation to the encoded coordinates",
+            "uncertainty_model": "independent_one_sigma",
+            "uncertainty_source": "independent virtual channel noise and ADC quantization",
+            "code5_allocation_sha256": "2d2516846af75cc83d18d7876f821712d7b7cf9a14a53c802751544379a72958",
+            "code5_state_gps_ns": "1479994980000000000",
+            "timing_reference_source": "test transmitter clock and state vector at the diagnostic geometry epoch"
+          }
+        },
+        {
+          "channel_id": "STARLINK-36616",
+          "tracking": true,
+          "lock_start_tick": 1,
+          "allocation": {
+            "first_tick": 1,
+            "last_tick": 2,
+            "h1_hex": "3048A020000000AD",
+            "codewords_hex": [
+              "d86f9023fc7195c193e9eb66cd145a5f1bcc216dd7b0cce6fb4b0359c1f6de5968ce4d5d400ff6f1c92cd0560222f713f0071e8ff526d05deb584388db885fd702bb523539f479c1b2a875b134f6ba94233337bc3fb7706e754b1b6b5d66b72876871bf482cde316d0724a2c5b9f7af19e9261c52ad0440e380067e2c1d991dcfd70b631d2b806b6cd0ff7cea551c6c19807b09d9c06c6a96fd79efd2d38450ffcbf9fa613824a14046ad0633afcc5b7e52139c9da7ff8fb1abd85ba30b50b69a0608344f9bb853f5eef7a7d6960dbf9cf3fbe501b3bfe671d5f812433b6df5efa7735695800e8fc4670388c940c50d922c3c045d0c567c9ff630e23589eb6de",
+              "eea5244f867946db7da84ffd26bed6456ad415fafe1ed853bb63075dc5fed4471811c9d456df7ed8205a983b2a935f2df81d8289a1a6f87ac2a311a9767ad5e328928807ac92b8670531d5be53387a94a3d116c73ad9d36b644b0c2dc73c170c768de1ff05b9c786c267b0326bab73fa643330a976515414c4d3ad1bd9808c4ecb22daa471d9249b3b47da2c72c69589c42dd889922dceff9fc290166a6cdea5f6265ce79861ec56c51293064b66fdbd5cd685602ef646e9d426cb9c77061efe16b12dfaecf9b719773369d4cdac46a1cd0d8469bec5d3e7ce2f9b8f06a7ba1e94421bfd18acf42cb4a20348c1c3cd3375a2b24bbc37cee1ea0141f6fb085ae6",
+              "769236546475d5bfffc3d0d84b1d5f69ca2a58f9b05637ef4aac8575c06966be5e68ab140fe91208e6d4b438bea5a26a29ff42f003ca2bbcc20f10210ac7980c95cb71c177a7d9e91eabecc8441ddb1ee356d8b2efc5d2b6dc5daf6a3d7fadcc2f4f8a3508c06b154fc868e20021ba8a7d693eca8eb3c4c65d9ad71bc7a81901da9646f533a427ea2c524a532435d6a88634a8141911dc198e996aabe11cde6bd1e31e79b002326584316770fce9981154e5e92baffcc1868faa3b04d11849cf3813d25958414851aa083bceff70501a4b90c8d48bb3754d043aeb28b780a82680b740eb080eae078b74c49e5afee4cff469e11bead6afd6b34ec03fbabe0d14",
+              "ae5fe9a46e115c1f7e3d1c48ecb98d85993c257dd9917e17f9925599986ebb166c3ca5d7c239b3d5d18c584260ff8d67faf58379377ff83acaa3f95b4668d3b3318b28075e82b861b2a875bea7307a94232f59dc3ad9d31addcb19974aeeb70c7685e6e30ac9c716d28edda459bb7af36305e9c30ed1c45c5379fde2c18990669ffab538bc84bbec3850a313ba44aeef41d34effcfc770dc9a3e2e6417d63471af05e7651972e9da7d6102a5db36747ef3f26a8b059cbb68cb838e51eeb9e1225753b8f61da56af21755bbcaf3bc1a0063d5ca1e9825ce5755bdfd4d6d81d41add8b40778e5f19ac6dec1d4520ea265c3757d71c6b2c0afc8b116dd8f4e88156"
+            ]
+          },
+          "rf_bounds_hz": [
+            12700000000,
+            12700000000
+          ],
+          "rf_measurement_source": "diagnostic antenna frequency input",
+          "corrected_range": {
+            "tick": 9007199254740995,
+            "value_m": 1812637.537145064,
+            "sigma_m": 1.539426524336766,
+            "model": "decoded_code5_state_range_plus_receiver_clock",
+            "fleet_number": 2,
+            "correction_source": "diagnostic same-epoch Cartesian propagation to the encoded coordinates",
+            "uncertainty_model": "independent_one_sigma",
+            "uncertainty_source": "independent virtual channel noise and ADC quantization",
+            "code5_allocation_sha256": "9fcadde14f39edf26fb7478b3f0a6efbd9b8f26a4e84bc14f78d02ef2edb68fe",
+            "code5_state_gps_ns": "1479994980000000000",
+            "timing_reference_source": "test transmitter clock and state vector at the diagnostic geometry epoch"
+          }
+        },
+        {
+          "channel_id": "STARLINK-38117",
+          "tracking": true,
+          "lock_start_tick": 1,
+          "allocation": {
+            "first_tick": 1,
+            "last_tick": 2,
+            "h1_hex": "3048A020000000AD",
+            "codewords_hex": [
+              "d86f9023fc7195c193e9eb66cd145a5f1bcc216dd7b0cce6fb5b0359c1f6de58d93f75fc28b836e116bd47072019f715cd25d874515dd05549d0e39fd8abcfd6ede3f23539f479c1b2a875b134f6ba94233337bc3fb7706e754b1b6b5d66b72876871bf482cde316d0724a2c5b9f7af19e9261c52ad0440e380067e2c1d991dcd887b6f269ba046f5827280269cd3d5d556652ffb1a1b373387a299dde0b70e3dcb39bbade970e35a63a34cb50f30c2fb302c3252ab6be712adedb9e55a08137f7e8718a6a4d30f774ef1e40a45ec786712815e31fa360fb3e75865fb6e2ceeb07f5c17d082ceb65193f3b130cac42a9046a6aabccdc709635611ad3bdede00f",
+              "eea5244f867946db7da84ffd26bed6456ad415fafe1ed853bb63075dc5fed4471811c9d456df7ed8205a983b2a935f2df81d8289a1a6f87ac2a311a9767ad5e328928807ac92b8670531d5be53387a94a3d116c73ad9d36b644b0c2dc73c170c768de1ff05b9c786c267b0326bab73fa643330a976515414c4d3ad1bd9808c4ecb22daa471d9249b3b47da2c72c69589c42dd889922dceff9fc290166a6cdea5f6265ce79861ec56c51293064b66fdbd5cd685602ef646e9d426cb9c77061efe16b12dfaecf9b719773369d4cdac46a1cd0d8469bec5d3e7ce2f9b8f06a7ba1e94421bfd18acf42cb4a20348c1c3cd3375a2b24bbc37cee1ea0141f6fb085ae6",
+              "769236546475d5bfffc3d0d84b1d5f69ca2a58f9b05637ef4aac8575c06966be5e68ab140fe91208e6d4b438bea5a26a29ff42f003ca2bbcc20f10210ac7980c95cb71c177a7d9e91eabecc8441ddb1ee356d8b2efc5d2b6dc5daf6a3d7fadcc2f4f8a3508c06b154fc868e20021ba8a7d693eca8eb3c4c65d9ad71bc7a81901da9646f533a427ea2c524a532435d6a88634a8141911dc198e996aabe11cde6bd1e31e79b002326584316770fce9981154e5e92baffcc1868faa3b04d11849cf3813d25958414851aa083bceff70501a4b90c8d48bb3754d043aeb28b780a82680b740eb080eae078b74c49e5afee4cff469e11bead6afd6b34ec03fbabe0d14",
+              "ae5fe9a46e115c1f7e3d1c48ecb98d85993c257dd9917e17f9925599986ebb166c3ca5d7c239b3d5d18c584260ff8d67faf58379377ff83acaa3f95b4668d3b3318b28075e82b861b2a875bea7307a94232f59dc3ad9d31addcb19974aeeb70c7685e6e30ac9c716d28edda459bb7af36305e9c30ed1c45c5379fde2c18990669ffab538bc84bbec3850a313ba44aeef41d34effcfc770dc9a3e2e6417d63471af05e7651972e9da7d6102a5db36747ef3f26a8b059cbb68cb838e51eeb9e1225753b8f61da56af21755bbcaf3bc1a0063d5ca1e9825ce5755bdfd4d6d81d41add8b40778e5f19ac6dec1d4520ea265c3757d71c6b2c0afc8b116dd8f4e88156"
+            ]
+          },
+          "rf_bounds_hz": [
+            12700000000,
+            12700000000
+          ],
+          "rf_measurement_source": "diagnostic antenna frequency input",
+          "corrected_range": {
+            "tick": 9007199254740995,
+            "value_m": 776436.0844836959,
+            "sigma_m": 1.539426524336766,
+            "model": "decoded_code5_state_range_plus_receiver_clock",
+            "fleet_number": 3,
+            "correction_source": "diagnostic same-epoch Cartesian propagation to the encoded coordinates",
+            "uncertainty_model": "independent_one_sigma",
+            "uncertainty_source": "independent virtual channel noise and ADC quantization",
+            "code5_allocation_sha256": "8837382fe3f51197c066885c57d0f4a4a789a3a54f10927b11c535dceb036a46",
+            "code5_state_gps_ns": "1479994980000000000",
+            "timing_reference_source": "test transmitter clock and state vector at the diagnostic geometry epoch"
+          }
+        },
+        {
+          "channel_id": "STARLINK-38128",
+          "tracking": true,
+          "lock_start_tick": 1,
+          "allocation": {
+            "first_tick": 1,
+            "last_tick": 2,
+            "h1_hex": "3048A020000000AD",
+            "codewords_hex": [
+              "d86f9023fc7195c193e9eb66cd145a5f1bcc216dd7b0cce6fb470359c1f6de50279ce8ee847ef6e03ac6b4d0fc32f716e68ae63ba712d050860d1b95b07b9fd5f5bc123539f479c1b2a875b134f6ba94233337bc3fb7706e754b1b6b5d66b72876871bf482cde316d0724a2c5b9f7af19e9261c52ad0440e380067e2c1d991dc12b74428e8930d1c20d12e2989b65017e13d2b8ea8ce60fd637754dd08ee50ca8a64cd38aea76634c83d5f1c8b1f9a4a01331b82544c0c14d6ea0abd99db4797dbe5d4ee6a5a66ef0acd91faf8171a01e08a075cacc1e9667fd15dcfbff34589d262d512cbf22f70af710b84b427d2dfb405bab31991891ead2333aaeaa6b898",
+              "eea5244f867946db7da84ffd26bed6456ad415fafe1ed853bb63075dc5fed4471811c9d456df7ed8205a983b2a935f2df81d8289a1a6f87ac2a311a9767ad5e328928807ac92b8670531d5be53387a94a3d116c73ad9d36b644b0c2dc73c170c768de1ff05b9c786c267b0326bab73fa643330a976515414c4d3ad1bd9808c4ecb22daa471d9249b3b47da2c72c69589c42dd889922dceff9fc290166a6cdea5f6265ce79861ec56c51293064b66fdbd5cd685602ef646e9d426cb9c77061efe16b12dfaecf9b719773369d4cdac46a1cd0d8469bec5d3e7ce2f9b8f06a7ba1e94421bfd18acf42cb4a20348c1c3cd3375a2b24bbc37cee1ea0141f6fb085ae6",
+              "769236546475d5bfffc3d0d84b1d5f69ca2a58f9b05637ef4aac8575c06966be5e68ab140fe91208e6d4b438bea5a26a29ff42f003ca2bbcc20f10210ac7980c95cb71c177a7d9e91eabecc8441ddb1ee356d8b2efc5d2b6dc5daf6a3d7fadcc2f4f8a3508c06b154fc868e20021ba8a7d693eca8eb3c4c65d9ad71bc7a81901da9646f533a427ea2c524a532435d6a88634a8141911dc198e996aabe11cde6bd1e31e79b002326584316770fce9981154e5e92baffcc1868faa3b04d11849cf3813d25958414851aa083bceff70501a4b90c8d48bb3754d043aeb28b780a82680b740eb080eae078b74c49e5afee4cff469e11bead6afd6b34ec03fbabe0d14",
+              "ae5fe9a46e115c1f7e3d1c48ecb98d85993c257dd9917e17f9925599986ebb166c3ca5d7c239b3d5d18c584260ff8d67faf58379377ff83acaa3f95b4668d3b3318b28075e82b861b2a875bea7307a94232f59dc3ad9d31addcb19974aeeb70c7685e6e30ac9c716d28edda459bb7af36305e9c30ed1c45c5379fde2c18990669ffab538bc84bbec3850a313ba44aeef41d34effcfc770dc9a3e2e6417d63471af05e7651972e9da7d6102a5db36747ef3f26a8b059cbb68cb838e51eeb9e1225753b8f61da56af21755bbcaf3bc1a0063d5ca1e9825ce5755bdfd4d6d81d41add8b40778e5f19ac6dec1d4520ea265c3757d71c6b2c0afc8b116dd8f4e88156"
+            ]
+          },
+          "rf_bounds_hz": [
+            12700000000,
+            12700000000
+          ],
+          "rf_measurement_source": "diagnostic antenna frequency input"
+        }
+      ],
+      "height_constraint": {
+        "tick": 9007199254740995,
+        "datum": "WGS84_ellipsoid",
+        "bounds_m": [
+          -1000,
+          1000
+        ],
+        "source": "Explicit diagnostic scenario height interval, independent of these pseudoranges. No airborne altimeter data."
+      }
+    }
+  ],
+  "diagnostic": true
+}

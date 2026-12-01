@@ -1,0 +1,26 @@
+Starlink_Downlink_IQ.csv
+*.tmp
+
+# Downloaded datasets (large binaries)
+/data/*.bin
+/data/*.zip
+
+# Public OCM ephemerides fetched from starlink.com (about 5 MB each)
+/data/ephemerides/
+
+# Runtime-only TLE snapshots (display-only layer; never used for a fix)
+/data/tle/
+
+# Bevy viewer build artifacts
+/viewer/target/
+/viewer/web/dist/
+
+# Runtime OCM/TLE files copied into the wasm static root for local debugging
+/viewer/web/ephemerides/
+/viewer/web/starlink.tle
+
+# Rust build artifacts
+/target/
+
+# Python caches from the flight data tools
+__pycache__/

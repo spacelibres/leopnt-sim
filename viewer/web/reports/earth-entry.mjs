@@ -1,0 +1,43 @@
+// One document and one WebGL canvas own the entire live simulation.
+if (window.jointView) {
+  const url = new URL("flight-lab.html", import.meta.url);
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw Error("无法打开地球联合导航界面");
+    const source = new DOMParser().parseFromString(
+      await response.text(),
+      "text/html",
+    );
+    source.querySelectorAll("script").forEach((script) => script.remove());
+    for (const a of source.body.querySelectorAll("a[href]"))
+      a.href = new URL(a.getAttribute("href"), url).href;
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = new URL("flight-lab.css", url);
+    const styles = new Promise((done, fail) => {
+      css.onload = done;
+      css.onerror = () => fail(Error("无法载入场景样式"));
+    });
+    document.head.append(css);
+    await styles;
+    document.getElementById("archive-style").remove();
+    document.getElementById("archive-layout").remove();
+    document.title = source.title;
+    document.body.replaceChildren(...source.body.childNodes);
+    await import("./flight-lab.mjs");
+  } catch (error) {
+    const status = document.createElement("section");
+    status.style.cssText = "padding: 24px; color: #e3eeee; background: #13232a;";
+    status.setAttribute("role", "alert");
+    const title = document.createElement("h1");
+    title.textContent = "三维飞行界面加载失败";
+    const reason = document.createElement("p");
+    reason.textContent = error.message;
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "重新加载飞行界面";
+    retry.onclick = () => location.reload();
+    status.append(title, reason, retry);
+    document.body.replaceChildren(status);
+  }
+}

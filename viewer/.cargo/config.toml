@@ -1,0 +1,5 @@
+[build]
+# Hard safety limit for this 3.2 GiB machine.  Do not raise without checking
+# `free -h`; Bevy can otherwise exhaust RAM and freeze the desktop.
+jobs = 1
+incremental = false

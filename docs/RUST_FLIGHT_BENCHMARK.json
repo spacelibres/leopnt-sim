@@ -1,0 +1,2663 @@
+{
+  "diagnostic": true,
+  "provenance": "derived",
+  "scenario": "overlap-flight.json with dynamic selection and whole-window Code 5 reception",
+  "wasm_sha256": "e27820f11a42412cbd1dd7fc42e1d3c48944a246ed81b524f72d5a9583b78e58",
+  "source_epoch_gap_min_s": 60,
+  "window_policy": "Anchored at each exact supplied OCM epoch. No second OCM epoch in any 1/3/5 s window. Missing fleets are unavailable.",
+  "subset_policy": "Keep the first N independently verified ranges ordered by decoded fleet ID. RF and IQ stages are shared for a given capture.",
+  "wall_timing_policy": "Node wall clock, after module compilation and orbit index load. Includes selection, synthesis, decoding, evidence checks and trajectory update. No real receiver, browser drawing or hardware availability inferred.",
+  "environment": {
+    "node": "v24.18.0",
+    "platform": "win32",
+    "cpu": "AMD Ryzen 9 9900X 12-Core Processor            "
+  },
+  "stages_p50_p95_ms": {
+    "selected_ms": {
+      "p50": 2559.340799999998,
+      "p95": 2652.1164999999964
+    },
+    "synthesized_ms": {
+      "p50": 356.4497999999985,
+      "p95": 530.8828000000003
+    },
+    "decoded_ms": {
+      "p50": 5092.071800000005,
+      "p95": 5957.780599999999
+    },
+    "validated_and_applied_ms": {
+      "p50": 131.89160000000265,
+      "p95": 300.306700000001
+    },
+    "wall_total_ms": {
+      "p50": 8251.177299999996,
+      "p95": 8989.3552
+    }
+  },
+  "epochs": [
+    {
+      "utc": "2026-11-30T13:08:42.000000Z",
+      "flight_s": 0,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 0.01195909993077144,
+      "simulated_flight_controller_update_s": null,
+      "antenna_position_error_m": 4.355577091333873,
+      "dataset_sha512": "de4e60e044f6f4a446a16aaa2151f4b6c0323d8bf34e7670548bc2970c05d3e7da715ffae2fe7ae664e7ca72171af322a05f7e0d54a8eb51a398493c847b8123",
+      "metadata_sha256": "5a989c4fd53886279952284a064cc8b35a73156c9513da6870b100c8b7ed0761",
+      "selected_ms": 2469.0276999999996,
+      "synthesized_ms": 530.8828000000003,
+      "decoded_ms": 5957.780599999999,
+      "validated_and_applied_ms": 31.664099999999962,
+      "wall_total_ms": 8989.3552
+    },
+    {
+      "utc": "2026-11-30T13:09:42.000000Z",
+      "flight_s": 60,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 60.01195909993077,
+      "simulated_flight_controller_update_s": 60.01195909993077,
+      "antenna_position_error_m": 4.251761397447275,
+      "dataset_sha512": "86eaf65707435e6e9c5e66f6bf2d8e40315da2089880833297fe6737952821561836941a426dfd08405f817f0e7e0d1005fe60607f49081f4c18b4f423dc3453",
+      "metadata_sha256": "815f710241e5cfdada2f6c58e61e7729b66bcc5655d5c74e4d3cb50a7f072847",
+      "selected_ms": 2633.1898,
+      "synthesized_ms": 356.4497999999985,
+      "decoded_ms": 5347.344999999999,
+      "validated_and_applied_ms": 300.306700000001,
+      "wall_total_ms": 8637.291299999999
+    },
+    {
+      "utc": "2026-11-30T13:10:42.000000Z",
+      "flight_s": 120,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 120.01195909993078,
+      "simulated_flight_controller_update_s": 120.01195909993078,
+      "antenna_position_error_m": 1.3240794204487454,
+      "dataset_sha512": "d0b51e0c8b6740730bc78077fccfcc03f4ad01047e48e165d4abb4991747e3653d7a5cd7498e74d68e44746c88aa5d6f1c454a154c38c598a43c56966969dace",
+      "metadata_sha256": "1f7c51e78e7635b4f25dd22ad620b378777357c8f44fea7577dafa079ad53b92",
+      "selected_ms": 2624.2872000000025,
+      "synthesized_ms": 355.4035999999978,
+      "decoded_ms": 4906.971700000002,
+      "validated_and_applied_ms": 255.20609999999942,
+      "wall_total_ms": 8141.868600000002
+    },
+    {
+      "utc": "2026-11-30T13:11:42.000000Z",
+      "flight_s": 180,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 180.01195909993078,
+      "simulated_flight_controller_update_s": 180.01195909993078,
+      "antenna_position_error_m": 4.122912394786603,
+      "dataset_sha512": "eebc87e81fbac1383d541c65aa65beb6841240daa4fb252722d464c138a13acb940889a10991d796bb9228def26431e758ec3f497ff9e4ef7c598e21f672aca7",
+      "metadata_sha256": "00ce81357d4c494451e5fcc375d31dca18ff95a4c47f901919002e3b79a0a826",
+      "selected_ms": 2548.255000000001,
+      "synthesized_ms": 350.4988000000012,
+      "decoded_ms": 4977.962999999996,
+      "validated_and_applied_ms": 224.6111000000019,
+      "wall_total_ms": 8101.3279
+    },
+    {
+      "utc": "2026-11-30T13:12:42.000000Z",
+      "flight_s": 240,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 240.01195909993078,
+      "simulated_flight_controller_update_s": 240.01195909993078,
+      "antenna_position_error_m": 2.028732361246422,
+      "dataset_sha512": "0f542765e50a44d613321436351287ebc43f1fe28afe7f568313472e2f5b3a59434551c0decf6e656455a46110b6805b31fae3ad81fe5cc5a48a008d808e420a",
+      "metadata_sha256": "3df4410299dd5b2f4895078f5d6138bdd650c5ee4225d55331a8f21522c1e659",
+      "selected_ms": 2652.1164999999964,
+      "synthesized_ms": 331.7508999999991,
+      "decoded_ms": 5092.071800000005,
+      "validated_and_applied_ms": 175.23809999999503,
+      "wall_total_ms": 8251.177299999996
+    },
+    {
+      "utc": "2026-11-30T13:13:42.000000Z",
+      "flight_s": 300,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 300.0119590999308,
+      "simulated_flight_controller_update_s": 300.0119590999308,
+      "antenna_position_error_m": 3.1945289150071834,
+      "dataset_sha512": "819e44c06040bcee69500f1bb555861097dabb5aaf1bbfd891679d7596a7e891805294be8f3d71570fbce3e4d5b6340bbd0b03832dfac4f10d2dadf65162186f",
+      "metadata_sha256": "3cc32bad05bb198e2276dbfb6d46130a48d78ef32c70af056f8a55b808582396",
+      "selected_ms": 2559.340799999998,
+      "synthesized_ms": 362.72179999999935,
+      "decoded_ms": 5393.849500000004,
+      "validated_and_applied_ms": 166.86539999999513,
+      "wall_total_ms": 8482.777499999997
+    },
+    {
+      "utc": "2026-11-30T13:14:42.000000Z",
+      "flight_s": 360,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 360.0119590999308,
+      "simulated_flight_controller_update_s": 360.0119590999308,
+      "antenna_position_error_m": 2.366312167591753,
+      "dataset_sha512": "3e644b8e270ae58c1d24aeae565c2f595a035406fe12f38430bfc5fee52e5c798cad44eede634028c11e8c0501f77c9cb9e4ccba0502206b536338350658f3ba",
+      "metadata_sha256": "24be130fb07f250bc39f2c42b88bf1709918881f047ac1dddf84ae60c299026a",
+      "selected_ms": 2594.2711000000054,
+      "synthesized_ms": 358.20969999999943,
+      "decoded_ms": 4785.723399999995,
+      "validated_and_applied_ms": 131.89160000000265,
+      "wall_total_ms": 7870.095800000003
+    },
+    {
+      "utc": "2026-11-30T13:15:42.000000Z",
+      "flight_s": 420,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 420.0119590999308,
+      "simulated_flight_controller_update_s": 420.0119590999308,
+      "antenna_position_error_m": 3.4889167124622626,
+      "dataset_sha512": "bc39521515c652f79c8e04975a954510ceed86e0f03cc9e9bdb096feb274ed6bd809025b0cbfa38ba61e4617d88a612c67ac516dc2545b1b4de995c234c2f9b9",
+      "metadata_sha256": "cba059a2bcdffbef86a8092dc33b0a1cfb6aa0b0782aef7d31aa76537e22b630",
+      "selected_ms": 2605.256300000001,
+      "synthesized_ms": 349.89300000000367,
+      "decoded_ms": 4799.736799999999,
+      "validated_and_applied_ms": 101.64089999999851,
+      "wall_total_ms": 7856.527000000002
+    },
+    {
+      "utc": "2026-11-30T13:16:42.000000Z",
+      "flight_s": 480,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 480.0119590999308,
+      "simulated_flight_controller_update_s": 480.0119590999308,
+      "antenna_position_error_m": 1.5233314955997923,
+      "dataset_sha512": "2d8d8f02749b14e870df5b083721076706f8722255793018688c4aee2c90aec8dc888fb86eb8e77379ce52aa9cb4ffc00e6db3aa9fa2f84d8c54226e40fe4b7a",
+      "metadata_sha256": "8336205af106b18712d038900f7be9bd923e56586cb5d9e0df35ca33088aa19b",
+      "selected_ms": 2527.4045999999944,
+      "synthesized_ms": 366.66990000000806,
+      "decoded_ms": 5569.813399999999,
+      "validated_and_applied_ms": 72.48339999999735,
+      "wall_total_ms": 8536.371299999999
+    },
+    {
+      "utc": "2026-11-30T13:17:42.000000Z",
+      "flight_s": 540,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 540.0119590999308,
+      "simulated_flight_controller_update_s": 540.0119590999308,
+      "antenna_position_error_m": 0.70641322427696,
+      "dataset_sha512": "f91cc64fde964df7587a949b0f6051665a90934ea418b6609dde249bc7214baddcffe5b1a43b50182a246783f880c0f834317a80dc09847ba989f5bee04bbae6",
+      "metadata_sha256": "f7c081061b1f92515b5ab36713174bce850b3b338f1e9087778d25a5a56ca268",
+      "selected_ms": 2532.1756000000023,
+      "synthesized_ms": 349.9403999999922,
+      "decoded_ms": 5524.778399999996,
+      "validated_and_applied_ms": 42.20020000000659,
+      "wall_total_ms": 8449.094599999997
+    },
+    {
+      "utc": "2026-11-30T13:18:42.000000Z",
+      "flight_s": 600,
+      "simulated": true,
+      "emitted_fleets": 5,
+      "independently_ranged_fleets": 5,
+      "solution_status": "available",
+      "rank": 4,
+      "simulated_window_closed_s": 600.0119590999308,
+      "simulated_flight_controller_update_s": 600.0119590999308,
+      "antenna_position_error_m": 4.1534759994564485,
+      "dataset_sha512": "9751d09380eaffbe15d0a143eb0b754d3e7d2a31ba7705a5b5b3fbeb89283d6bc6fad2e0ecca06f95ac9fc7eb9b481deed9d9db017cb93b96b1f5234f2cb8e95",
+      "metadata_sha256": "f1d98062060c4922d238e33cd0da0b7e0189c8aa8eecf8cf8debe13864fc7aa5",
+      "selected_ms": 2448.9919999999984,
+      "synthesized_ms": 364.8975999999966,
+      "decoded_ms": 5035.760500000004,
+      "validated_and_applied_ms": 6.577399999994668,
+      "wall_total_ms": 7856.227499999994
+    }
+  ],
+  "subsets": [
+    {
+      "utc": "2026-11-30T13:08:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.516197908338386,
+            0.4273412879467896,
+            -0.22565366026182704,
+            0.7071064761784424
+          ],
+          "sigma_m": 1.0885384649593979
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.651400000002468
+    },
+    {
+      "utc": "2026-11-30T13:08:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 3.0084850928265277,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.23158807727532787,
+            0.968272268000683,
+            -0.0938923718128377,
+            2.9964350851590333e-7
+          ],
+          "sigma_m": 2.440242548381152
+        },
+        {
+          "direction_ecef_clock": [
+            0.6209454411908727,
+            0.12848318845169535,
+            -0.20658365406726806,
+            0.7451456389336075
+          ],
+          "sigma_m": 0.8111200398498564
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.111799999998766
+    },
+    {
+      "utc": "2026-11-30T13:08:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 4.022640158973423,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.7802070475092782,
+            -0.5121648297902047,
+            -0.22579590639555347,
+            -0.27924963526894103
+          ],
+          "sigma_m": 1.1167585378618408
+        },
+        {
+          "direction_ecef_clock": [
+            0.28441382482171024,
+            0.8011442546962516,
+            -0.295102178204623,
+            -0.4361093484853994
+          ],
+          "sigma_m": 3.151445161956222
+        },
+        {
+          "direction_ecef_clock": [
+            0.4303724216535461,
+            0.25643822819011164,
+            -0.148948595490197,
+            0.8525452068390721
+          ],
+          "sigma_m": 0.78342706218109
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.08229999999457505
+    },
+    {
+      "utc": "2026-11-30T13:08:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 5.665202982986719,
+      "observable_condition_number": 5.665202982986719,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.7351489193107935,
+            -0.5398110445999071,
+            -0.15512147538772214,
+            -0.37960167338628237
+          ],
+          "sigma_m": 1.100000598881577
+        },
+        {
+          "direction_ecef_clock": [
+            0.36463621643534105,
+            0.5422689795049529,
+            0.6757461913545328,
+            -0.3411038967825186
+          ],
+          "sigma_m": 3.6860810389079353
+        },
+        {
+          "direction_ecef_clock": [
+            -0.15030937127851846,
+            -0.6140158598722122,
+            0.7192844966547085,
+            0.28813439503715416
+          ],
+          "sigma_m": 2.966877458677587
+        },
+        {
+          "direction_ecef_clock": [
+            0.5513652047470422,
+            0.19373413178890744,
+            -0.04397983191830032,
+            0.8102649391147859
+          ],
+          "sigma_m": 0.6506529510024048
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.1260000000038417
+    },
+    {
+      "utc": "2026-11-30T13:08:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 4.69061899718763,
+      "observable_condition_number": 4.69061899718763,
+      "uncertainty_axes_m": [
+        2.9649841766101535,
+        1.9926079472175346,
+        0.8107536642433644
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 4.355577091333873,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 8959.132199999996,
+      "solver_ms": 0.1585999999952037
+    },
+    {
+      "utc": "2026-11-30T13:09:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.3949966624760908,
+            0.5043432757865981,
+            -0.29935898944541794,
+            0.7071065635671971
+          ],
+          "sigma_m": 1.088538599487965
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.06729999999515712
+    },
+    {
+      "utc": "2026-11-30T13:09:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 2.5578908239418805,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.42242034280159596,
+            0.7558981676215822,
+            -0.5001789821388866,
+            4.7348483208962935e-7
+          ],
+          "sigma_m": 2.1139524369997176
+        },
+        {
+          "direction_ecef_clock": [
+            0.5892534939188908,
+            0.24599893551036953,
+            -0.12587925737980363,
+            0.7592227974670244
+          ],
+          "sigma_m": 0.8264435750005842
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07200000000011642
+    },
+    {
+      "utc": "2026-11-30T13:09:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 3.154723029887196,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.9142055241957597,
+            -0.2975572157915507,
+            -0.04799650862114441,
+            -0.27089536360099786
+          ],
+          "sigma_m": 1.1129799670527505
+        },
+        {
+          "direction_ecef_clock": [
+            0.07846154858696533,
+            0.6709796338050611,
+            -0.6445498653287024,
+            -0.3580301488937946
+          ],
+          "sigma_m": 2.520086253750595
+        },
+        {
+          "direction_ecef_clock": [
+            0.35752180255903127,
+            0.3229813654582626,
+            -0.10358863560619574,
+            0.8701325145257496
+          ],
+          "sigma_m": 0.79882963730122
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07699999999022111
+    },
+    {
+      "utc": "2026-11-30T13:09:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 3.9793237764852325,
+      "observable_condition_number": 3.9793237764852325,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.9883536628420725,
+            0.024774245503525964,
+            0.03799848600069125,
+            0.14525628718938313
+          ],
+          "sigma_m": 0.9235646295785885
+        },
+        {
+          "direction_ecef_clock": [
+            0.04759193989725305,
+            0.8269569285107762,
+            -0.4370334146414995,
+            -0.35054106768199117
+          ],
+          "sigma_m": 2.4938408150884808
+        },
+        {
+          "direction_ecef_clock": [
+            -0.04956941677740022,
+            0.4774714276816871,
+            0.8768486273215025,
+            0.026464947238876897
+          ],
+          "sigma_m": 2.870880406620994
+        },
+        {
+          "direction_ecef_clock": [
+            -0.13577524562239943,
+            0.29588766600749905,
+            -0.19670890755846118,
+            0.924835757022818
+          ],
+          "sigma_m": 0.72144931347022
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.06909999999334104
+    },
+    {
+      "utc": "2026-11-30T13:09:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 4.027066020549034,
+      "observable_condition_number": 4.027066020549034,
+      "uncertainty_axes_m": [
+        2.4963172339610957,
+        1.9892430431559773,
+        0.824257095614151
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 4.251761397447275,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 8338.250699999995,
+      "solver_ms": 0.18589999999676365
+    },
+    {
+      "utc": "2026-11-30T13:10:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.06593355380233559,
+            0.30091868880276307,
+            -0.6364751443674007,
+            0.7071068517662072
+          ],
+          "sigma_m": 1.088539043149165
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07150000000547152
+    },
+    {
+      "utc": "2026-11-30T13:10:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 2.1145582158707747,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.814183457750022,
+            -0.014652449954322645,
+            0.5804227793908702,
+            -8.548015320333139e-7
+          ],
+          "sigma_m": 1.8004305563523213
+        },
+        {
+          "direction_ecef_clock": [
+            0.31210280503144017,
+            0.3259425472686015,
+            -0.42957034828271545,
+            0.7821909043499731
+          ],
+          "sigma_m": 0.8514452535944508
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.12400000001071021
+    },
+    {
+      "utc": "2026-11-30T13:10:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 3.5676405046509805,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.9821560027586702,
+            0.1861623243155607,
+            -0.025416765410052587,
+            -0.008195321020504761
+          ],
+          "sigma_m": 1.1376414226777256
+        },
+        {
+          "direction_ecef_clock": [
+            0.05513101706140115,
+            -0.15133169236097319,
+            0.8743620591019129,
+            0.4577666211597366
+          ],
+          "sigma_m": 2.7935197877463946
+        },
+        {
+          "direction_ecef_clock": [
+            -0.054202285023921395,
+            0.26884920796721185,
+            -0.40636126505563247,
+            0.8715805974985755
+          ],
+          "sigma_m": 0.7830160533564416
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.09440000000176951
+    },
+    {
+      "utc": "2026-11-30T13:10:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 8.135293743600867,
+      "observable_condition_number": 8.135293743600867,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.8915831472738782,
+            0.1339302380829153,
+            -0.41679386143468283,
+            0.11586656072666794
+          ],
+          "sigma_m": 1.0562983987606558
+        },
+        {
+          "direction_ecef_clock": [
+            -0.14819217468759802,
+            0.9054485706447141,
+            -0.13050315871676643,
+            -0.37572714946321356
+          ],
+          "sigma_m": 5.722984623843248
+        },
+        {
+          "direction_ecef_clock": [
+            0.35747642828127785,
+            0.24941618752356287,
+            0.887081540277985,
+            0.15194903593807071
+          ],
+          "sigma_m": 1.5280301798615086
+        },
+        {
+          "direction_ecef_clock": [
+            -0.2352215425547314,
+            0.3162548697580951,
+            -0.14945950466046234,
+            0.9068161554246335
+          ],
+          "sigma_m": 0.7034760887822747
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07300000000395812
+    },
+    {
+      "utc": "2026-11-30T13:10:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 4.468943738416746,
+      "observable_condition_number": 4.468943738416746,
+      "uncertainty_axes_m": [
+        2.7848394789022994,
+        1.5106287075405755,
+        0.8710801674508816
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 1.3240794204487454,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 7887.416200000007,
+      "solver_ms": 0.10090000000491273
+    },
+    {
+      "utc": "2026-11-30T13:11:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.45276869252635527,
+            0.5286455040337339,
+            -0.12463526844262698,
+            0.7071071290781393
+          ],
+          "sigma_m": 1.0885394700505093
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.046900000001187436
+    },
+    {
+      "utc": "2026-11-30T13:11:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 4.913938367129799,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.2458775140590823,
+            0.7364034375699351,
+            0.6302810684252679,
+            -1.0634458951430539e-7
+          ],
+          "sigma_m": 3.859850421834634
+        },
+        {
+          "direction_ecef_clock": [
+            -0.512085672471338,
+            0.38962083399048697,
+            -0.25545379782848293,
+            0.7216004621292448
+          ],
+          "sigma_m": 0.7854901981786858
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.05610000000160653
+    },
+    {
+      "utc": "2026-11-30T13:11:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 5.587284876591156,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.7641290632436226,
+            -0.4241640796862377,
+            -0.40235533261360185,
+            0.2725835551308049
+          ],
+          "sigma_m": 1.2210727985737666
+        },
+        {
+          "direction_ecef_clock": [
+            0.5473750454633554,
+            0.6558726664880604,
+            0.48124550288359735,
+            0.19650539664890698
+          ],
+          "sigma_m": 4.1606209897476605
+        },
+        {
+          "direction_ecef_clock": [
+            -0.3232837292749775,
+            0.29434269092015136,
+            -0.36844404030076444,
+            0.8204261087110744
+          ],
+          "sigma_m": 0.7446588247503296
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.05779999999504071
+    },
+    {
+      "utc": "2026-11-30T13:11:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 12.323366842146378,
+      "observable_condition_number": 12.323366842146378,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.8229551126008309,
+            -0.009543805351311042,
+            0.4764844406692554,
+            0.3092189777870642
+          ],
+          "sigma_m": 1.3032035186489734
+        },
+        {
+          "direction_ecef_clock": [
+            0.34793262942637737,
+            0.7970416386758501,
+            -0.3823560829661637,
+            -0.3122039996799124
+          ],
+          "sigma_m": 8.575195057530214
+        },
+        {
+          "direction_ecef_clock": [
+            -0.38221367532639944,
+            0.4749606382879034,
+            0.7756561025306874,
+            -0.16334842845138445
+          ],
+          "sigma_m": 1.1883624159925088
+        },
+        {
+          "direction_ecef_clock": [
+            -0.23579752843930885,
+            0.37288863494812907,
+            -0.15850556528331408,
+            0.8833060496128459
+          ],
+          "sigma_m": 0.6958483965763905
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07870000001275912
+    },
+    {
+      "utc": "2026-11-30T13:11:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 6.87923718242241,
+      "observable_condition_number": 6.87923718242241,
+      "uncertainty_axes_m": [
+        4.042976966123237,
+        1.255849170826601,
+        1.0124629905521707
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 4.122912394786603,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 7877.373399999986,
+      "solver_ms": 0.10449999998672865
+    },
+    {
+      "utc": "2026-11-30T13:12:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.1929474376258481,
+            0.37503240781823655,
+            0.5675577071095719,
+            0.7071069427605706
+          ],
+          "sigma_m": 1.0885391832283018
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.034999999988940544
+    },
+    {
+      "utc": "2026-11-30T13:12:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 2.20923380698748,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.5317735821275055,
+            0.10056904629604656,
+            0.8408940029980664,
+            -5.21929078334837e-7
+          ],
+          "sigma_m": 1.8665695889815765
+        },
+        {
+          "direction_ecef_clock": [
+            -0.452498184791449,
+            0.3661411437176184,
+            0.24236648065029862,
+            0.7761730120886617
+          ],
+          "sigma_m": 0.8448945435643311
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.03930000000400469
+    },
+    {
+      "utc": "2026-11-30T13:12:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 3.082025469850995,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.8533260328202881,
+            0.340535014704215,
+            0.39192372247949014,
+            -0.04760652507175972
+          ],
+          "sigma_m": 1.6927856053459212
+        },
+        {
+          "direction_ecef_clock": [
+            -0.2572153724005267,
+            -0.3817913746144589,
+            0.8867945249189257,
+            -0.040878711387186274
+          ],
+          "sigma_m": 2.1931081417686404
+        },
+        {
+          "direction_ecef_clock": [
+            -0.2462025126309216,
+            0.5139090193408711,
+            0.18673151359389445,
+            0.8002581986117092
+          ],
+          "sigma_m": 0.7115801485815332
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.043399999995017424
+    },
+    {
+      "utc": "2026-11-30T13:12:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 44.45883341948673,
+      "observable_condition_number": 44.45883341948673,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.5164724770372322,
+            0.5200466858921893,
+            -0.6785221623698783,
+            0.049145703052050065
+          ],
+          "sigma_m": 2.029634471498134
+        },
+        {
+          "direction_ecef_clock": [
+            -0.371569597151753,
+            0.6878988346248394,
+            0.20167326025027651,
+            -0.5899653582154599
+          ],
+          "sigma_m": 27.1435059658153
+        },
+        {
+          "direction_ecef_clock": [
+            0.7550019454091096,
+            0.08757417054817995,
+            0.6303692228062373,
+            -0.15791602204943625
+          ],
+          "sigma_m": 1.4925749289967805
+        },
+        {
+          "direction_ecef_clock": [
+            -0.158632523033484,
+            0.4986756485604014,
+            0.31870082242063413,
+            0.7903088674419048
+          ],
+          "sigma_m": 0.6105312235637305
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.05730000000039581
+    },
+    {
+      "utc": "2026-11-30T13:12:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 4.9629191050310215,
+      "observable_condition_number": 4.9629191050310215,
+      "uncertainty_axes_m": [
+        2.6994202612830867,
+        1.9041557120528803,
+        0.94230253169362
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 2.028732361246422,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 8076.514500000005,
+      "solver_ms": 0.1215000000083819
+    },
+    {
+      "utc": "2026-11-30T13:13:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.07990405614916302,
+            0.6632265330239414,
+            -0.23183161856495693,
+            0.7071067870820549
+          ],
+          "sigma_m": 1.0885389435726653
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.05860000000393484
+    },
+    {
+      "utc": "2026-11-30T13:13:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 1.9193286245864398,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.42856585865858976,
+            -0.4809632272604994,
+            0.76485663938745,
+            -5.71672714069496e-7
+          ],
+          "sigma_m": 1.6658238986487728
+        },
+        {
+          "direction_ecef_clock": [
+            0.3133885870971757,
+            0.49725763384218624,
+            0.13709162977639225,
+            0.7973257327517776
+          ],
+          "sigma_m": 0.8679201035766921
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.053599999999278225
+    },
+    {
+      "utc": "2026-11-30T13:13:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 3.031283508167171,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.8186004925175457,
+            0.051898412191712,
+            0.5710184848133428,
+            0.03372948952304094
+          ],
+          "sigma_m": 1.1475243355759093
+        },
+        {
+          "direction_ecef_clock": [
+            0.3494413717738989,
+            0.6677733787913473,
+            -0.5394683311244394,
+            -0.3754242426697775
+          ],
+          "sigma_m": 2.397598852155575
+        },
+        {
+          "direction_ecef_clock": [
+            -0.030125396058328847,
+            0.4694230461179527,
+            -0.05151460194911804,
+            0.8809544313253072
+          ],
+          "sigma_m": 0.7909517027014257
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07080000000132713
+    },
+    {
+      "utc": "2026-11-30T13:13:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 6.270270173259004,
+      "observable_condition_number": 6.270270173259004,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.8685501192047717,
+            0.15283975646202036,
+            0.43658420214289756,
+            0.17791833439321908
+          ],
+          "sigma_m": 1.1094213415208323
+        },
+        {
+          "direction_ecef_clock": [
+            -0.22925605981717137,
+            0.7649234370402674,
+            0.3789088305996813,
+            -0.467719886895128
+          ],
+          "sigma_m": 4.2033890547848305
+        },
+        {
+          "direction_ecef_clock": [
+            -0.35063238868139185,
+            -0.4499347656696117,
+            0.815627742344229,
+            0.09678336927318164
+          ],
+          "sigma_m": 1.8848699217613003
+        },
+        {
+          "direction_ecef_clock": [
+            -0.26480044840231,
+            0.4348457783547698,
+            0.023952420572621546,
+            0.8603581539810513
+          ],
+          "sigma_m": 0.6703680923847813
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.06389999999373686
+    },
+    {
+      "utc": "2026-11-30T13:13:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 3.700556069451772,
+      "observable_condition_number": 3.700556069451772,
+      "uncertainty_axes_m": [
+        2.2013124288485835,
+        1.798062067565929,
+        0.8803981925117129
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 3.1945289150071834,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 8316.412399999994,
+      "solver_ms": 0.07959999999729916
+    },
+    {
+      "utc": "2026-11-30T13:14:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.36338035906789107,
+            0.43232498314922807,
+            -0.42549903374213144,
+            0.7071070611111323
+          ],
+          "sigma_m": 1.0885393654202957
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.043000000005122274
+    },
+    {
+      "utc": "2026-11-30T13:14:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 1.6668797010676888,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.6342589674818747,
+            0.7652363308776944,
+            0.11013137642192738,
+            0.0000010400487134920336
+          ],
+          "sigma_m": 1.4961943377247995
+        },
+        {
+          "direction_ecef_clock": [
+            -0.04324919293736698,
+            0.045072569220531024,
+            -0.5622667724623195,
+            0.8245932617957371
+          ],
+          "sigma_m": 0.8976018705887654
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.19439999999303836
+    },
+    {
+      "utc": "2026-11-30T13:14:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 2.382199418087656,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.2125288982494612,
+            0.6761087897044429,
+            0.7015959201990065,
+            -0.07396983610481542
+          ],
+          "sigma_m": 1.1368024348961936
+        },
+        {
+          "direction_ecef_clock": [
+            0.732863289536255,
+            -0.2916827231425836,
+            0.5349979877266291,
+            0.302671011163416
+          ],
+          "sigma_m": 1.9485411580421284
+        },
+        {
+          "direction_ecef_clock": [
+            -0.06768605920415553,
+            0.32971855267471406,
+            -0.24230862468431852,
+            0.9099400001181934
+          ],
+          "sigma_m": 0.8179588758385086
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07279999999445863
+    },
+    {
+      "utc": "2026-11-30T13:14:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 4.477746934232393,
+      "observable_condition_number": 4.477746934232393,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.5235629234924735,
+            0.756597956128803,
+            -0.335827075194103,
+            -0.2016471509650115
+          ],
+          "sigma_m": 3.1104352276949725
+        },
+        {
+          "direction_ecef_clock": [
+            -0.2767921725805587,
+            0.44243116219112955,
+            0.7768319032781438,
+            -0.35238182979489485
+          ],
+          "sigma_m": 1.034540107332254
+        },
+        {
+          "direction_ecef_clock": [
+            0.7638121367262856,
+            -0.21325444515636274,
+            0.5299189267721973,
+            0.3004987395302697
+          ],
+          "sigma_m": 1.9402100795028656
+        },
+        {
+          "direction_ecef_clock": [
+            -0.25663004136650636,
+            0.43166739641183927,
+            0.0542060943477235,
+            0.8630561859339262
+          ],
+          "sigma_m": 0.6946429249754343
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.060299999997369014
+    },
+    {
+      "utc": "2026-11-30T13:14:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 4.398721357452034,
+      "observable_condition_number": 4.398721357452034,
+      "uncertainty_axes_m": [
+        2.6033126672424856,
+        1.8545776329803372,
+        0.9113137496103011
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 2.366312167591753,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 7738.677600000003,
+      "solver_ms": 0.09249999999883585
+    },
+    {
+      "utc": "2026-11-30T13:15:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.5247172590039915,
+            0.203820434023738,
+            -0.42793517035920486,
+            0.7071071479962224
+          ],
+          "sigma_m": 1.0885394991735078
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.04809999999997672
+    },
+    {
+      "utc": "2026-11-30T13:15:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 5.842659612303151,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.573366984269084,
+            0.815426556337345,
+            0.07956024490842414,
+            -3.2709651529594645e-7
+          ],
+          "sigma_m": 4.562569269934189
+        },
+        {
+          "direction_ecef_clock": [
+            -0.4342127206472028,
+            0.3463485424630497,
+            -0.4205407674058949,
+            0.7173893387216849
+          ],
+          "sigma_m": 0.7809062263915876
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.055099999997764826
+    },
+    {
+      "utc": "2026-11-30T13:15:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 7.312781666090471,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.5728666116648421,
+            0.7040443901523652,
+            -0.3699084050374077,
+            -0.19827534848615938
+          ],
+          "sigma_m": 5.167445479787344
+        },
+        {
+          "direction_ecef_clock": [
+            0.25515912332823953,
+            0.31128477081091116,
+            0.9010644811352357,
+            0.16148812365016577
+          ],
+          "sigma_m": 1.426124607137787
+        },
+        {
+          "direction_ecef_clock": [
+            -0.38504011040422104,
+            0.4390855251547712,
+            -0.18433583692957062,
+            0.7905493749304587
+          ],
+          "sigma_m": 0.7066319925492787
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.06130000000121072
+    },
+    {
+      "utc": "2026-11-30T13:15:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 7.801929591627558,
+      "observable_condition_number": 7.801929591627558,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.7035399785422636,
+            0.02248410488351527,
+            0.6742684274689504,
+            0.2233563326590182
+          ],
+          "sigma_m": 1.0073007340559104
+        },
+        {
+          "direction_ecef_clock": [
+            -0.5626963052603768,
+            0.39540758751831734,
+            0.6680568006910255,
+            -0.28412289388526096
+          ],
+          "sigma_m": 2.141236497386261
+        },
+        {
+          "direction_ecef_clock": [
+            -0.374124302657046,
+            -0.8084931307420721,
+            0.30614808421813205,
+            0.33562361989858336
+          ],
+          "sigma_m": 5.337042593706176
+        },
+        {
+          "direction_ecef_clock": [
+            -0.2200803780450465,
+            0.4353000830500879,
+            -0.07304484443536144,
+            0.869909716923285
+          ],
+          "sigma_m": 0.6840670030441556
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.07959999999729916
+    },
+    {
+      "utc": "2026-11-30T13:15:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 5.254711869551105,
+      "observable_condition_number": 5.254711869551105,
+      "uncertainty_axes_m": [
+        3.224483587066483,
+        1.574428821420511,
+        0.8895725072235663
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 3.4889167124622626,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 7755.453100000013,
+      "solver_ms": 0.09690000000409782
+    },
+    {
+      "utc": "2026-11-30T13:16:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.6090375207393522,
+            0.3050499402036889,
+            0.18978505286265873,
+            0.707106403607906
+          ],
+          "sigma_m": 1.0885383532423893
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.0341000000044005
+    },
+    {
+      "utc": "2026-11-30T13:16:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 1.3466316390327848,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.977172251961103,
+            -0.10972702886327447,
+            0.18191857829509173,
+            -0.0000022796770022263206
+          ],
+          "sigma_m": 1.2910587784399157
+        },
+        {
+          "direction_ecef_clock": [
+            0.03295892798537448,
+            0.46144288018591767,
+            0.10129924250802672,
+            0.8807511798794708
+          ],
+          "sigma_m": 0.958731950904715
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.037299999996321276
+    },
+    {
+      "utc": "2026-11-30T13:16:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 3.702286149170838,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.8089282494074218,
+            0.2936645785515241,
+            0.2984326579182629,
+            0.4127155816087407
+          ],
+          "sigma_m": 1.1034876547192416
+        },
+        {
+          "direction_ecef_clock": [
+            -0.29344174864335754,
+            0.7702849212787947,
+            0.4712997425506133,
+            -0.3137349723498731
+          ],
+          "sigma_m": 2.9321606657515074
+        },
+        {
+          "direction_ecef_clock": [
+            -0.46459546868831114,
+            0.2526581432182457,
+            -0.14561341958729696,
+            0.8361289644402299
+          ],
+          "sigma_m": 0.7919865044489315
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.043099999995320104
+    },
+    {
+      "utc": "2026-11-30T13:16:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 8.155932833696793,
+      "observable_condition_number": 8.155932833696793,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.9085336473559791,
+            0.01502613998773274,
+            0.3843264969858668,
+            -0.16319917418198832
+          ],
+          "sigma_m": 0.8593166025084327
+        },
+        {
+          "direction_ecef_clock": [
+            -0.247045573441143,
+            0.8173887615589197,
+            0.42376270223971535,
+            -0.30210804244641776
+          ],
+          "sigma_m": 2.9074741541782285
+        },
+        {
+          "direction_ecef_clock": [
+            -0.3194032097401135,
+            -0.485302638839957,
+            0.8095973432128148,
+            0.08375607563299058
+          ],
+          "sigma_m": 5.956177380556236
+        },
+        {
+          "direction_ecef_clock": [
+            0.10731582303132758,
+            0.31005028032436793,
+            0.13141711367937753,
+            0.9354580054871898
+          ],
+          "sigma_m": 0.7302876938794644
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.054700000007869676
+    },
+    {
+      "utc": "2026-11-30T13:16:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 8.557437713690106,
+      "observable_condition_number": 8.557437713690106,
+      "uncertainty_axes_m": [
+        5.553387739807268,
+        2.02797052576298,
+        0.7661113076710354
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 1.5233314955997923,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 8464.68299999999,
+      "solver_ms": 0.08139999999548309
+    },
+    {
+      "utc": "2026-11-30T13:17:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.05669773893209785,
+            0.6214413094303147,
+            -0.33255982987104704,
+            0.7071067987861973
+          ],
+          "sigma_m": 1.0885389615903327
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.035700000007636845
+    },
+    {
+      "utc": "2026-11-30T13:17:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 2.161096397002029,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.7730843600973566,
+            0.30870080796471294,
+            -0.5541158573206771,
+            -7.512343836187344e-7
+          ],
+          "sigma_m": 1.832878029862728
+        },
+        {
+          "direction_ecef_clock": [
+            -0.29525400502623605,
+            0.5419029605794174,
+            -0.11003286818765257,
+            0.7791399243715008
+          ],
+          "sigma_m": 0.8481241430994839
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.04200000000128057
+    },
+    {
+      "utc": "2026-11-30T13:17:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 3.48579809498575,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.6956997867155295,
+            0.6968252761682977,
+            -0.15694685434872266,
+            0.07618415955422556
+          ],
+          "sigma_m": 1.5267566077527697
+        },
+        {
+          "direction_ecef_clock": [
+            -0.23131853584537804,
+            0.4369411046139722,
+            0.8626158427299159,
+            -0.10708928024984334
+          ],
+          "sigma_m": 2.50077760416618
+        },
+        {
+          "direction_ecef_clock": [
+            -0.45724070599440586,
+            0.32611289683584077,
+            -0.1877625863976914,
+            0.8058079960191032
+          ],
+          "sigma_m": 0.7174189485511218
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.0415999999968335
+    },
+    {
+      "utc": "2026-11-30T13:17:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 3.7301736458128576,
+      "observable_condition_number": 3.7301736458128576,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.8981492282745943,
+            0.26030007472456196,
+            0.2805273155668876,
+            0.2165092609311991
+          ],
+          "sigma_m": 1.0371671381225496
+        },
+        {
+          "direction_ecef_clock": [
+            0.13756627495721097,
+            0.575388030522319,
+            -0.7539794449027077,
+            -0.28551555297435033
+          ],
+          "sigma_m": 2.076648282525175
+        },
+        {
+          "direction_ecef_clock": [
+            -0.30866745141114754,
+            0.687971020353775,
+            0.5831520178776276,
+            -0.30224824836214337
+          ],
+          "sigma_m": 2.5952863625712026
+        },
+        {
+          "direction_ecef_clock": [
+            -0.28129679732178725,
+            0.3575868573975007,
+            -0.1129298274606497,
+            0.8833179525532092
+          ],
+          "sigma_m": 0.6957548385138658
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.054799999998067506
+    },
+    {
+      "utc": "2026-11-30T13:17:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 3.1544599086184424,
+      "observable_condition_number": 3.1544599086184424,
+      "uncertainty_axes_m": [
+        2.008758801950162,
+        1.5882557207268966,
+        0.8788516331389397
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 0.70641322427696,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 8407.809800000003,
+      "solver_ms": 0.10420000000158325
+    },
+    {
+      "utc": "2026-11-30T13:18:42.000000Z",
+      "target": 1,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 1,
+      "condition_number": null,
+      "observable_condition_number": 1,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.1438102738451603,
+            0.4903548479834245,
+            -0.4887438300031265,
+            0.7071069203660842
+          ],
+          "sigma_m": 1.0885391487536356
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.030599999998230487
+    },
+    {
+      "utc": "2026-11-30T13:18:42.000000Z",
+      "target": 2,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 2,
+      "condition_number": null,
+      "observable_condition_number": 1.8451432044535891,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.8116179386305151,
+            0.17962169643474643,
+            -0.5558888089015848,
+            0.0000010171849958763586
+          ],
+          "sigma_m": 1.6153990924014865
+        },
+        {
+          "direction_ecef_clock": [
+            0.27629504941299793,
+            0.46039107874708063,
+            -0.25463540820574404,
+            0.8042772588901556
+          ],
+          "sigma_m": 0.8754871104326355
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.03960000000370201
+    },
+    {
+      "utc": "2026-11-30T13:18:42.000000Z",
+      "target": 3,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 3,
+      "condition_number": null,
+      "observable_condition_number": 4.274530911924819,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            -0.7692761282333259,
+            0.4437188968524637,
+            -0.4356862424363804,
+            0.1466467771826021
+          ],
+          "sigma_m": 1.4596676694126174
+        },
+        {
+          "direction_ecef_clock": [
+            0.008333697411851249,
+            0.7096008066188082,
+            0.70447830931973,
+            -0.010370941683348752
+          ],
+          "sigma_m": 3.0567801921597195
+        },
+        {
+          "direction_ecef_clock": [
+            0.4609361831795882,
+            0.27174189232077683,
+            -0.26737307218023454,
+            0.801377451184309
+          ],
+          "sigma_m": 0.7151147705195219
+        }
+      ],
+      "missing_inputs": [
+        "independent_pseudorange_geometry"
+      ],
+      "reason": "三维位置与接收机钟差尚未满秩",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.04169999998703133
+    },
+    {
+      "utc": "2026-11-30T13:18:42.000000Z",
+      "target": 4,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "underdetermined",
+      "rank": 4,
+      "condition_number": 4.704930357270002,
+      "observable_condition_number": 4.704930357270002,
+      "uncertainty_axes_m": [],
+      "observable_modes": [
+        {
+          "direction_ecef_clock": [
+            0.9509798859608406,
+            -0.19503742894380752,
+            -0.03645077742959856,
+            -0.23721087376777947
+          ],
+          "sigma_m": 0.9905056233442237
+        },
+        {
+          "direction_ecef_clock": [
+            -0.05921792191334853,
+            0.26852156359080176,
+            -0.9070574357083168,
+            -0.31880435369873417
+          ],
+          "sigma_m": 2.2299246838327362
+        },
+        {
+          "direction_ecef_clock": [
+            0.13331712619766736,
+            0.893843978722116,
+            0.34499443453237627,
+            -0.253472534421974
+          ],
+          "sigma_m": 3.2763014076647274
+        },
+        {
+          "direction_ecef_clock": [
+            0.27268486955562105,
+            0.3014954608281156,
+            -0.23853089798329277,
+            0.8819560418313148
+          ],
+          "sigma_m": 0.696354921088731
+        }
+      ],
+      "missing_inputs": [
+        "independent_observation_or_position_constraint"
+      ],
+      "reason": "伪距支持多个正传播距离的位置分支",
+      "error_m": null,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": null,
+      "solver_ms": 0.054400000008172356
+    },
+    {
+      "utc": "2026-11-30T13:18:42.000000Z",
+      "target": 5,
+      "eligible": true,
+      "diagnostic": true,
+      "status": "available",
+      "rank": 4,
+      "condition_number": 4.714485716522185,
+      "observable_condition_number": 4.714485716522185,
+      "uncertainty_axes_m": [
+        2.8182801547187557,
+        2.0628910718477584,
+        0.8761847856278436
+      ],
+      "observable_modes": [],
+      "missing_inputs": [],
+      "reason": "同刻加权伪距三维位置与钟差解",
+      "error_m": 4.1534759994564485,
+      "simulated_capture_s": 0.0119592,
+      "result_wall_ms": 7850.535299999989,
+      "solver_ms": 0.13779999999678694
+    }
+  ],
+  "window_comparison": [
+    {
+      "observation_window_s": 1,
+      "target_fleets": 1,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.046900000001187436,
+        "p95": 0.651400000002468
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 1,
+      "target_fleets": 2,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.055099999997764826,
+        "p95": 0.19439999999303836
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 1,
+      "target_fleets": 3,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.06130000000121072,
+        "p95": 0.09440000000176951
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 1,
+      "target_fleets": 4,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.06389999999373686,
+        "p95": 0.1260000000038417
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 1,
+      "target_fleets": 5,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 11,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": 8076.514500000005,
+        "p95": 8959.132199999996
+      },
+      "solver_wall_ms": {
+        "p50": 0.10420000000158325,
+        "p95": 0.18589999999676365
+      },
+      "error_rms_m": 3.1328723990565424
+    },
+    {
+      "observation_window_s": 3,
+      "target_fleets": 1,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.046900000001187436,
+        "p95": 0.651400000002468
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 3,
+      "target_fleets": 2,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.055099999997764826,
+        "p95": 0.19439999999303836
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 3,
+      "target_fleets": 3,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.06130000000121072,
+        "p95": 0.09440000000176951
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 3,
+      "target_fleets": 4,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.06389999999373686,
+        "p95": 0.1260000000038417
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 3,
+      "target_fleets": 5,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 11,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": 8076.514500000005,
+        "p95": 8959.132199999996
+      },
+      "solver_wall_ms": {
+        "p50": 0.10420000000158325,
+        "p95": 0.18589999999676365
+      },
+      "error_rms_m": 3.1328723990565424
+    },
+    {
+      "observation_window_s": 5,
+      "target_fleets": 1,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.046900000001187436,
+        "p95": 0.651400000002468
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 5,
+      "target_fleets": 2,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.055099999997764826,
+        "p95": 0.19439999999303836
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 5,
+      "target_fleets": 3,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.06130000000121072,
+        "p95": 0.09440000000176951
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 5,
+      "target_fleets": 4,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 0,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": null,
+        "p95": null
+      },
+      "solver_wall_ms": {
+        "p50": 0.06389999999373686,
+        "p95": 0.1260000000038417
+      },
+      "error_rms_m": null
+    },
+    {
+      "observation_window_s": 5,
+      "target_fleets": 5,
+      "tests": 11,
+      "eligible": 11,
+      "unique_fixes": 11,
+      "fixes_within_wall_deadline": 0,
+      "first_fix_wall_ms": {
+        "p50": 8076.514500000005,
+        "p95": 8959.132199999996
+      },
+      "solver_wall_ms": {
+        "p50": 0.10420000000158325,
+        "p95": 0.18589999999676365
+      },
+      "error_rms_m": 3.1328723990565424
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+// Reuse the receiver build and its request/output ABI. One instance owns
+// the synchronous numerical calls in each realm and never reads IQ samples.
+const url = new URL("./browser-receiver.wasm", import.meta.url);
+const bytes = url.protocol === "file:" && typeof process !== "undefined" && process.versions?.node
+  ? await (await import("node:fs/promises")).readFile(url)
+  : await fetch(url).then(response => {
+      if (!response.ok) throw Error("无法载入 Rust 导航模块");
+      return response.arrayBuffer();
+    });
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+let event;
+const { instance } = await WebAssembly.instantiate(bytes, {
+  receiver: {
+    read_iq: () => -1,
+    output_line(ptr, len) {
+      event = JSON.parse(decoder.decode(new Uint8Array(api.memory.buffer, ptr, len)));
+    },
+  },
+});
+const api = instance.exports;
+if (typeof api.calculate_navigation !== "function" || typeof api.physics_input !== "function")
+  throw Error("接收机 WASM 缺少当前 Rust 导航和仿真接口，需要重新构建");
+
+function calculate(entry, kind, operation, input) {
+  const request = encoder.encode(JSON.stringify({ ...input, operation }));
+  const ptr = api.reserve_request(request.length);
+  new Uint8Array(api.memory.buffer, ptr, request.length).set(request);
+  event = null;
+  const result = api[entry]();
+  if (result !== 0 || event?.event !== kind)
+    throw Error(event?.reason ?? "Rust 导航模块未返回计算结果");
+  return event.value;
+}
+
+export function calculateNavigationCore(operation, input) {
+  return calculate("calculate_navigation", "navigation", operation, input);
+}
+
+export function calculateSimulationCore(operation, input) {
+  return calculate("calculate_simulation", "simulation", operation, input);
+}
+
+function resultVector(ptr, count) {
+  return ptr ? Array.from(new Float64Array(api.memory.buffer, ptr, count)) : null;
+}
+
+export const lightTimeStep = (satellite, receiver, transit) =>
+  resultVector(api.light_time_step(...satellite, ...receiver, transit), 4);
+
+export const lightTimeRate = (emitted, receiver, range, transit, sourceVelocity, antennaVelocity) =>
+  api.light_time_rate(...emitted, ...receiver, range, transit, ...sourceVelocity, ...antennaVelocity);
+
+export const beamStep = (bend, velocity, prior, next, dt, omega, damping) =>
+  resultVector(api.antenna_beam_step(
+    bend, velocity, prior.base, prior.spin, next.base, next.spin, dt, omega, damping,
+  ), 2);
+
+const physicsInput = api.physics_input();
+function physicsVector(operation, values, size) {
+  new Float64Array(api.memory.buffer, physicsInput, values.length).set(values);
+  return resultVector(api[operation](), size);
+}
+
+export const fastAirframeStep = values => physicsVector("fast_airframe_step", values, 24);
+export const fastAirframeLoads = values => physicsVector("fast_airframe_loads", values, 14);
+export const fastAntennaLoad = values => physicsVector("fast_antenna_load", values, 4);

@@ -1,0 +1,173 @@
+{
+  "scope": "Downloaded SpaceX orbit predictions, verified for the fixed diagnostic flight epochs.",
+  "source": "https://space-safety.starlink.com/docs/space-safety-articles/starlink_cola_conops/",
+  "public_ocm_url": "https://www.starlink.com/public-files/ephemerides/STARLINK-<id>.txt",
+  "completed_utc": "2026-11-29T07:41:01.433880+00:00",
+  "original_manifest_sha256": "6ed3277f14477f5d37df5b9da54875c5ed685c39fccdf782bb346b54255f7347",
+  "official_manifest_sha256": "869ea70717e196c4b444d379d92029a0b2897d4cb70408e8f2bd40311b9d1d0a",
+  "requested_objects": 11187,
+  "listed_in_frozen_official_manifest": 11183,
+  "downloaded_objects": 11187,
+  "bytes_in_complete_ocm_files": 56185989606,
+  "verified_message_metadata_count": 11187,
+  "missing_downloads": [],
+  "missing_or_rejected_catalog_messages": {},
+  "ccsds_ocm_version": "3.0",
+  "earliest_fetched_message_creation_utc": "2026-11-27T20:07:07.802717Z",
+  "latest_fetched_message_creation_utc": "2026-11-29T07:26:30.536104Z",
+  "not_in_frozen_official_manifest": {
+    "STARLINK-1048": {
+      "source": {
+        "message_id": "STARLINK-1048_1795919982",
+        "sha256": "82caeaf6bd939ff1ef72386ec6d6caa81da4ebdac6f4e7804fecd6271dcc71bf",
+        "creation_utc": "2026-11-29T03:07:32.568326Z",
+        "start_utc": "2026-11-29T02:39:42.000000Z",
+        "stop_utc": "2026-11-29T04:50:42.000000Z"
+      },
+      "exact_epochs": []
+    },
+    "STARLINK-1371": {
+      "source": {
+        "message_id": "STARLINK-1371_1795837962",
+        "sha256": "80bf4d5b2fe90d499feab3b6bedd0bc61c0f42dce70afce401bee50a4e1506ad",
+        "creation_utc": "2026-11-28T05:58:08.046868Z",
+        "start_utc": "2026-11-28T03:52:42.000000Z",
+        "stop_utc": "2026-11-28T06:24:42.000000Z"
+      },
+      "exact_epochs": []
+    },
+    "STARLINK-30235": {
+      "source": {
+        "message_id": "STARLINK-30235_1795809822",
+        "sha256": "6f0cd57de70e50a9a6ad21d75f2a18b9b7585360afcd3f73416b8b6de9e49bb0",
+        "creation_utc": "2026-11-27T20:07:07.802717Z",
+        "start_utc": "2026-11-27T20:03:42.000000Z",
+        "stop_utc": "2026-11-27T20:40:42.000000Z"
+      },
+      "exact_epochs": []
+    },
+    "STARLINK-4110": {
+      "source": {
+        "message_id": "STARLINK-4110_1795852602",
+        "sha256": "c99e4983015b84751ee48a74e104e5bc1f68815c89c8175d4e10550c7c5c3a63",
+        "creation_utc": "2026-11-28T07:59:08.880348Z",
+        "start_utc": "2026-11-28T07:56:42.000000Z",
+        "stop_utc": "2026-11-28T08:20:42.000000Z"
+      },
+      "exact_epochs": []
+    }
+  },
+  "different_revisions_for_pinned_navigation_objects": 11,
+  "exact_epoch_coverage": [
+    {
+      "utc": "2026-11-29T13:41:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:42:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:43:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:44:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:45:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:46:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:47:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:48:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:49:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:50:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    },
+    {
+      "utc": "2026-11-29T13:51:42.000000Z",
+      "exact_objects": 11183,
+      "unavailable_objects": 0
+    }
+  ],
+  "rust_independent_check": {
+    "objects": [
+      "STARLINK-11118",
+      "STARLINK-11425",
+      "STARLINK-11640",
+      "STARLINK-2144",
+      "STARLINK-30111",
+      "STARLINK-30449",
+      "STARLINK-3049",
+      "STARLINK-30782",
+      "STARLINK-31003",
+      "STARLINK-31516",
+      "STARLINK-31548",
+      "STARLINK-32234",
+      "STARLINK-32773",
+      "STARLINK-34116",
+      "STARLINK-34195",
+      "STARLINK-34408",
+      "STARLINK-34686",
+      "STARLINK-35194",
+      "STARLINK-35223",
+      "STARLINK-35417",
+      "STARLINK-35495",
+      "STARLINK-35646",
+      "STARLINK-36526",
+      "STARLINK-36616",
+      "STARLINK-36911",
+      "STARLINK-37186",
+      "STARLINK-3733",
+      "STARLINK-37768",
+      "STARLINK-38045",
+      "STARLINK-38051",
+      "STARLINK-38117",
+      "STARLINK-38128",
+      "STARLINK-38423",
+      "STARLINK-4344",
+      "STARLINK-4729",
+      "STARLINK-4794",
+      "STARLINK-5578",
+      "STARLINK-6154"
+    ],
+    "epoch_comparisons": 418,
+    "result": "matched"
+  },
+  "provenance": {
+    "message_identifiers_and_utc": "decoded",
+    "counts_hashes_and_unit_conversions": "derived",
+    "hardware_receiver_observations": "unavailable"
+  },
+  "limits": "Only exact source epochs are indexed. The global catalogue supplies orbit predictions. Signals, lock counts and fixes require independent receiver evidence. No nuisance parameter was fitted.",
+  "downloaded_file_inventory": {
+    "path": "ocm-inventory.jsonl",
+    "sha256": "02ddc3bd97d0eb7de733c1370c46b60bcc378d89a6530c9450ed50909adaaa2b",
+    "fields": "Each row records the downloaded revision, creation and coverage UTC, exact flight epochs, and SHA-256 of the original bytes; bytes are derived file sizes."
+  }
+}

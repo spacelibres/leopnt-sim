@@ -1,0 +1,73 @@
+[package]
+name = "starlink-viewer"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.97.1"
+description = "Bevy 0.20 viewer for OCM-derived Starlink geometry"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "starlink-viewer"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+starlink-downlink = { path = ".." }
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "std",
+    "async_executor",
+    "bevy_asset",
+    "bevy_log",
+    "bevy_state",
+    "reflect_auto_register",
+    "bevy_winit",
+    "default_font",
+    "multi_threaded",
+    "web",
+    "webgl2",
+    "x11",
+    "bevy_camera",
+    "bevy_color",
+    "bevy_gizmos",
+    "bevy_image",
+    "bevy_mesh",
+    "bevy_shader",
+    "bevy_material",
+    "bevy_text",
+    "bevy_window",
+    "bevy_render",
+    "bevy_core_pipeline",
+    "bevy_light",
+    "bevy_pbr",
+    "bevy_gizmos_render",
+    "bevy_mikktspace",
+    "bevy_ui",
+    "bevy_ui_render",
+    "bevy_input_focus",
+    "hdr",
+    "png",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq = "=2.12.1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { version = "0.3", features = ["Window", "Location"] }
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+gloo-net = { version = "0.6.0", default-features = false, features = ["http"] }
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+
+# This machine has 3.2 GiB RAM.  Bevy must be compiled one crate at a time.
+# These settings reduce memory use; they do not make a full Bevy link cheap.
+[profile.dev]
+debug = 0
+incremental = false
+codegen-units = 16
+
+[profile.release]
+debug = 0
+lto = false
+codegen-units = 16
