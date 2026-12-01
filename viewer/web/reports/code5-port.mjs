@@ -118,6 +118,7 @@ async function modulator(module) {
   }
   return { grid, modulate, start, mix, finish };
 }
+const passiveModulators = new WeakMap();
 
 const hex = (bytes) =>
   [...new Uint8Array(bytes)]
@@ -208,11 +209,18 @@ export async function generateCode5Port(
   const origin = !replay && (
     archive.epochs.find((e) => sameUtc(e.utc, snapshot.utc)) ??
     (sameUtc(template?.utc, snapshot.utc) ? template : null));
-  const epoch = archive.epochs.find((e) =>
+  const propagated = flight?.simulatedEmission;
+  const anchored = propagated && archive.epochs.find(e => sameUtc(e.utc, propagated.anchor_utc));
+  if (propagated && (!anchored || propagated.provenance !== "hpop_6x6_forward" ||
+      !sameUtc(propagated.utc, flight.utc) ||
+      taiNanoseconds(propagated.utc) < taiNanoseconds(anchored.utc) ||
+      taiNanoseconds(propagated.utc) - taiNanoseconds(anchored.utc) > 60_000_000_000n))
+    throw Error("短弧播发缺少经过验证的 OCM 起始历元");
+  const epoch = propagated ?? archive.epochs.find((e) =>
     sameUtc(e.utc, flight ? flight.utc : snapshot.utc),
   );
   if ((!replay && !origin) || !epoch) throw Error("缺少与播发消息一致的 OCM 原文历元");
-  const samples = archive.broadcast.sample_count;
+  const samples = propagated ? flight.adcSupportSamples : archive.broadcast.sample_count;
   if (
     !Number.isSafeInteger(samples) ||
     samples <= 0 ||
@@ -249,7 +257,9 @@ export async function generateCode5Port(
   if (!validVector(aperture.position))
     throw Error("缺少传播时延所需的模拟天线相位中心");
   const receiverECEF = frame.toECEF(aperture.position);
-  const { grid, modulate, start, mix, finish } = await modulator(module),
+  if (propagated && !passiveModulators.has(module))
+    passiveModulators.set(module, modulator(module));
+  const { grid, modulate, start, mix, finish } = await (propagated ? passiveModulators.get(module) : modulator(module)),
     portResponses = new Map(),
     pssSchedule = new Map(),
     broadcastOrbits = [];
@@ -302,18 +312,16 @@ export async function generateCode5Port(
         link.localDirection[2],
       ),
     };
-    const stationary = vacuumPath(xyz, () => receiverECEF);
-    if (stationary.range_m === null)
-      throw Error(name + " 的固定参考光路不可用");
     const delay = virtualDelayTicks(path.range_m, settings, name, epoch.utc);
-    const stationaryDelay = virtualDelayTicks(
-      stationary.range_m,
-      settings,
-      name,
-      epoch.utc,
-    );
-    if (delay !== stationaryDelay && Math.min(delay, stationaryDelay) < samples)
-      snapshotTicksEquivalent = false;
+    let stationaryDelay;
+    if (!propagated) {
+      const stationary = vacuumPath(xyz, () => receiverECEF);
+      if (stationary.range_m === null)
+        throw Error(name + " 的固定参考光路不可用");
+      stationaryDelay = virtualDelayTicks(stationary.range_m, settings, name, epoch.utc);
+      if (delay !== stationaryDelay && Math.min(delay, stationaryDelay) < samples)
+        snapshotTicksEquivalent = false;
+    }
     if (!Number.isSafeInteger(delay) || delay < 0)
       throw Error("虚拟传播时延超出采样范围");
     const tx = modulate(
@@ -347,7 +355,14 @@ export async function generateCode5Port(
             Math.abs(v - tx.position_ecef_m[i]) <= Math.abs(v) * Number.EPSILON,
       )
     )
-      throw Error(name + " 的播发星位或消息历元与 OCM 不符");
+      throw Error(name + " 的播发星位或消息历元与输入轨道状态不符");
+    if (propagated) {
+      if (tx.sample_count >= samples - delay)
+        throw Error("虚拟 ADC 计算区间未覆盖完整播发波形");
+      mix(delay, path.range_m, link.rangeRateMps, aperture.frequencyHz,
+        settings.txScaleCounts * link.boresightVoltage);
+      continue;
+    }
     const sources = archive.sources?.filter((s) => s.object === name);
     const source =
       sources?.length === 1 &&
@@ -382,6 +397,7 @@ export async function generateCode5Port(
     ));
   }
   const bytes = finish();
+  if (propagated) return { bytes };
   const filename = flight
     ? "airborne-code5-port-" + epoch.utc.replace(/[:.]/g, "-")
     : "airborne-code5-port";

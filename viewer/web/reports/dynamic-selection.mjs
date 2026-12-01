@@ -80,7 +80,8 @@ export function selectTrackingChannels(candidates, capacity, span, tracked = new
 }
 
 export async function scheduleFlightEpoch({catalogue, base, raw, frame, mount, model, mountAt,
-    templates, previous = [], previousDecoded, disabled, cancelled = () => false}) {
+    templates, previous = [], previousDecoded, disabled, cancelled = () => false,
+    yieldToPage = true}) {
   if (!model || !mount || !mountAt || !templates?.length) throw Error("缺少动态选星所需的姿态、端口或已验证模板");
   const rate = base.broadcast.sample_rate_hz, samples = base.broadcast.sample_count;
   const spans = base.broadcast.source_spans?.map(s => s.sample_count);
@@ -121,7 +122,8 @@ export async function scheduleFlightEpoch({catalogue, base, raw, frame, mount, m
       candidates.push({...r, tick, power: rx.amplitude ** 2, direction: rx.direction});
       selectedLinks.set(name, link);
     }
-    if (start + block.length < rows.length) await new Promise(resolve => setTimeout(resolve, 0));
+    if (yieldToPage && start + block.length < rows.length)
+      await new Promise(resolve => setTimeout(resolve, 0));
   }
   if (!assessed) throw Error("当前 OCM 历元缺少可核对的抵达姿态或门限");
   const missed = new Set(previous.filter(p => previousDecoded && !previousDecoded.has(p.object)).map(p => p.object));

@@ -1,0 +1,29 @@
+import { loadOrbitIndex } from "./archived-replay.mjs";
+import { preparePassiveFlight } from "./passive-flight.mjs";
+
+self.onmessage = async ({ data: { base, source, windows, paced } }) => {
+  try {
+    self.postMessage({ kind: "stage", note: "读取并校验 OCM 档案" });
+    const catalogue = await loadOrbitIndex();
+    self.postMessage({ kind: "stage", note: "核对接收几何并初始化 HPOP 播发" });
+    const trial = await preparePassiveFlight(base, catalogue, source, windows);
+    const wallStart = performance.now();
+    self.postMessage({
+      kind: "start", wallStart, origin: performance.timeOrigin,
+      clock: trial.clock, firstTransmitTick: trial.firstTransmitTick,
+      anchorUtc: trial.anchorUtc, emitters: trial.emitters,
+    });
+    for (let id = 0; id < windows; id++) {
+      const adc = await trial.transmit(id);
+      if (paced) {
+        const wait = wallStart + adc.activity_ready_sample * 1000 / trial.clock.sample_rate_hz - performance.now();
+        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+      }
+      self.postMessage({ kind: "adc", id, ...adc }, adc.bytes ? [adc.bytes.buffer] : []);
+    }
+    self.postMessage({ kind: "end" });
+  } catch (error) {
+    self.postMessage({ kind: "error", reason: error.message || String(error) });
+  }
+};
+self.postMessage({ kind: "ready" });

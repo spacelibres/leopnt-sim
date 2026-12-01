@@ -1051,13 +1051,14 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           geoid: cam.geoid,
           snapshotOnly: true,
           orbitLayer: cam.orbitLayer,
+          passiveFix: cam.passiveFix,
         },
         [last],
         last.mount,
         box,
       );
       const globeLabels = painter.software
-        ? painter.snapshot(box, [last, last.constellation, cam.geoid, geoidSurface, cam.orbitLayer], drawSnapshot)
+        ? painter.snapshot(box, [last, last.constellation, cam.geoid, geoidSurface, cam.orbitLayer, cam.passiveFix], drawSnapshot)
         : drawSnapshot();
       // The beam centre can be below the pursuit camera's field of view.
       // Its inset label stays attached to the same projected Earth point.
@@ -1508,6 +1509,11 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           : (support?.position ?? (last.code5Mode ? null : s.position));
       const size = distance * 0.003,
         receiver = receiverPosition ? scale(receiverPosition, 1e-6) : null;
+      if (cam.passiveFix) {
+        const p = scale(cam.passiveFix.position, 1e-6);
+        draw(fixMark, p, I, [size, size, size]);
+        label(cam.passiveFix.historical ? "最近纯卫星解" : "纯卫星定位", p);
+      }
       const hits = new Map(
         last.observations.map((o) => [o.display_object ?? o.name, o]),
       );
@@ -1747,6 +1753,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     if (!fixView && s.sigma.every((v) => v !== null))
       draw(ellipse, s.position, I, s.sigma);
     const markerSize = overview ? distance * 0.006 : 0.23;
+    if (cam.passiveFix)
+      draw(fixMark, cam.passiveFix.position, I, [markerSize, markerSize, markerSize]);
     for (const e of fixView ? [last] : history) {
       const point = e.solution.position_enu_m;
       if (point) draw(fixMark, point, I, [markerSize, markerSize, markerSize]);
@@ -1754,6 +1762,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     if (cam.mode === "pursuit") {
       const labels = [];
       labelPoint(labels, "无人机", s.position);
+      if (cam.passiveFix)
+        labelPoint(labels, cam.passiveFix.historical ? "最近纯卫星解" : "纯卫星定位", cam.passiveFix.position);
       if (support && portFace && m.airframe) {
         // The camera enlarges the aircraft. Apply the same body scale and
         // origin to the bracket and port; measured epoch rays stay in ENU.

@@ -444,6 +444,34 @@ mod browser {
         }))
     }
 
+    #[no_mangle]
+    pub extern "C" fn receive_passive_adc(
+        first_sample: u64,
+        adc_gps_origin_ns: u64,
+        sigma_m: f64,
+        phase_speed_bound_m_s: f64,
+    ) -> i32 {
+        status(REQUEST.with_borrow(|bytes| {
+            let event = starlink_downlink::iq::sigmf::decode_passive_adc(
+                bytes,
+                first_sample,
+                adc_gps_origin_ns,
+                sigma_m,
+                phase_speed_bound_m_s,
+            )
+            .map_err(|e| e.to_string())?;
+            writeln!(Events::default(), "{event}").map_err(|e| e.to_string())
+        }))
+    }
+
+    #[no_mangle]
+    pub extern "C" fn passive_active_adc() -> u64 {
+        REQUEST.with_borrow(|b| {
+            starlink_downlink::iq::sigmf::active_adc_samples(b)
+                .map_or(0, |(first, end)| ((end as u64) << 32) | first as u64)
+        })
+    }
+
     // A waterfall worker owns one instance for one verified capture window.
     // Hash all interleaved bytes, even lanes and short tails excluded from the spectrum.
     thread_local! {
@@ -521,10 +549,30 @@ mod browser {
 
     #[no_mangle]
     pub extern "C" fn sample_orbit_positions(span: f64, elapsed: f64) -> *const f64 {
-        use starlink_downlink::simulation::orbit_display::positions_at;
+        sample_orbit(
+            span,
+            elapsed,
+            starlink_downlink::simulation::orbit_display::positions_at,
+        )
+    }
+
+    #[no_mangle]
+    pub extern "C" fn sample_orbit_states(span: f64, elapsed: f64) -> *const f64 {
+        sample_orbit(
+            span,
+            elapsed,
+            starlink_downlink::simulation::orbit_display::states_at,
+        )
+    }
+
+    fn sample_orbit(
+        span: f64,
+        elapsed: f64,
+        sample: fn(&[f64], f64, f64, &mut Vec<f64>) -> bool,
+    ) -> *const f64 {
         ORBIT_INPUT.with_borrow(|input| {
             ORBIT_OUTPUT.with_borrow_mut(|output| {
-                if positions_at(input, span, elapsed, output) {
+                if sample(input, span, elapsed, output) {
                     output.as_ptr()
                 } else {
                     std::ptr::null()

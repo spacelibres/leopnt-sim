@@ -709,6 +709,31 @@
             </dl>
           </div>
         </section>
+        <details id="passive-flight-tools" hidden>
+          <summary>5 Hz 纯卫星定位试验</summary>
+          <div class="passive-flight-actions">
+            <label>试验方式
+              <select id="passive-flight-mode">
+                <option value="offline">完整离线评估</option>
+                <option value="paced">实时限龄回放（1 秒）</option>
+              </select>
+            </label>
+            <button id="start-passive-flight" type="button">运行 10 秒试验</button>
+            <button id="exit-passive-flight" type="button" hidden>返回原飞行模式</button>
+          </div>
+          <section id="passive-flight-result" hidden aria-label="5 Hz 纯卫星试验结果">
+            <p data-passive="status"></p>
+            <p data-passive="counters"></p>
+            <p data-passive="age"></p>
+            <dl>
+              <div><dt>天线估计经度 / 纬度 / WGS84 椭球高</dt><dd data-passive="estimate">—</dd></div>
+              <div><dt>同刻天线真值经度 / 纬度 / 椭球高</dt><dd data-passive="truth">—</dd></div>
+              <div><dt>同刻三维误差</dt><dd data-passive="error">—</dd></div>
+            </dl>
+            <small data-passive="quality"></small>
+            <button data-passive="jump" type="button" disabled>查看最新定位</button>
+          </section>
+        </details>
         <section id="iq-transport" hidden aria-label="解码记录回放">
           <div>
             <strong id="iq-count">等待录波</strong><small id="iq-utc"></small>

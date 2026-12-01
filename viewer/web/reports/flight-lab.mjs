@@ -50,6 +50,8 @@ import { drawPacketSpectrum } from "./packet-spectrum.mjs";
 import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
+import { passiveAircraft } from "./passive-flight.mjs";
+import { passiveFlightView } from "./passive-view.mjs";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -293,6 +295,48 @@ function orbitCatalogue() {
 }
 const orbitalDisplay = continuousOrbits(orbitCatalogue, () => { pending = true; });
 const receiverTimings = new Map();
+let passiveMode = false;
+const passive = passiveFlightView(el("passive-flight-result"), () => {
+  if (passiveMode) passive.inspect(time);
+  pending = true;
+}, seconds => {
+  motion(false);
+  time = seconds;
+  pending = true;
+});
+function stopPassiveFlight() {
+  if (!passiveMode) return;
+  passiveMode = false;
+  passive.stop();
+  document.body.classList.remove("passive-flight-active");
+  el("exit-passive-flight").hidden = true;
+}
+if (passive) {
+  el("start-passive-flight").onclick = () => {
+    if (!running || !code5Source?.snapshots || !dataset?.epochs[1]) return;
+    code5Worker?.terminate();
+    code5Worker = null;
+    receiverTimings.clear();
+    passiveMode = true;
+    document.body.classList.add("passive-flight-active");
+    el("exit-passive-flight").hidden = false;
+    m = passiveAircraft();
+    activeModel = mountedModel(code5PortSettings.antenna);
+    camera.dynamicTracking = false;
+    publishNavigation(runEarthFlight(dataset, m, activeModel, navSettings, new Map()));
+    scene.route(m, false);
+    scene.portPattern(activeModel);
+    el("time").max = m.duration;
+    motion(false);
+    time = navigation[1].t;
+    passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced");
+    pending = true;
+  };
+  el("exit-passive-flight").onclick = () => {
+    stopPassiveFlight();
+    applyJoint();
+  };
+}
 const livePort = flightPortReceiver(() => {
   refreshPort = true;
   pending = true;
@@ -1832,6 +1876,8 @@ function configuredMission() {
 const femForm = el("fem-settings");
 let appliedFlightInputs = null;
 function applyJoint() {
+  const wasPassive = passiveMode;
+  stopPassiveFlight();
   const boundDeg =
     fields.attitudeBoundDeg.value === "" || fields.attitudeBoundDeg.disabled
       ? null
@@ -1852,6 +1898,7 @@ function applyJoint() {
       ]),
   ]);
   if (
+    !wasPassive &&
     navigation.length &&
     flightInputs === appliedFlightInputs &&
     boundDeg !== navSettings.attitudeBoundDeg
@@ -2603,6 +2650,7 @@ function showEvidenceWave(frame) {
 }
 const iqView = receiverView({
   changeMode(open) {
+    if (open && passiveMode) applyJoint();
     el("range-inspector").hidePopover();
     closeArrival();
     livePort.stop();
@@ -2932,7 +2980,7 @@ function paint(now) {
       s.navUncertainty = m.navigationUncertaintyAt(time);
     const last = history.at(-1),
       currentMount = camera.mode === "mount";
-    showConstellation(last);
+    if (!passiveMode) showConstellation(last);
     let support = last?.mount;
     const activePacket =
       currentMount && last?.code5Mode && time === last.availableAt
@@ -2967,7 +3015,8 @@ function paint(now) {
       (inFlight || camera.mode === "orbital");
     const display = liveOrbit ? orbitalDisplay(dataset.epochs, time, heightFrame) : null;
     const orbitLayer = display?.layer ?? null;
-    const labels = scene.frame(m, s, { ...camera, orbitLayer }, history, support) || [];
+    const passiveFix = passiveMode ? passive.inspect(time) : null;
+    const labels = scene.frame(m, s, { ...camera, orbitLayer, passiveFix }, history, support) || [];
     if (orbitKey) orbitKey.textContent = orbitLayer ? "HPOP 传播星位" : "OCM 卫星位置";
     el("toggle-flight-globe").hidden = !last || (!inFlight && camera.mode !== "orbital");
     el("inspect-last-window").hidden =
@@ -2978,7 +3027,7 @@ function paint(now) {
     const correction = history.findLast(
       (e) => e.corrected && e.appliedAt <= time,
     );
-    showFlightPosition(s, correction);
+    if (!passiveMode) showFlightPosition(s, correction);
     const showNavigationTrail =
       (!!correction || camera.dynamicTracking) &&
       !!s.navPosition &&
@@ -3487,6 +3536,7 @@ function startJoint(query) {
   }
   el("fem-panel").open = mode === "mount";
   running = true;
+  if (passive) el("passive-flight-tools").hidden = !code5Flight || !code5Source?.snapshots;
   setCamera(
     [
       "mission",

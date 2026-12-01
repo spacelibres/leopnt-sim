@@ -68,6 +68,10 @@ enum Request {
         truth_ecef_m: Option<[f64; 3]>,
         estimate_ecef_m: Option<[f64; 3]>,
     },
+    PassiveCadence {
+        anchor_utc: String,
+        windows: u32,
+    },
     VirtualDelay {
         range: f64,
         bias: f64,
@@ -142,6 +146,10 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             truth_ecef_m,
             estimate_ecef_m,
         } => flight_position(truth_ecef_m, estimate_ecef_m),
+        PassiveCadence {
+            anchor_utc,
+            windows,
+        } => passive_cadence(&anchor_utc, windows)?,
         VirtualDelay {
             range,
             bias,
@@ -149,6 +157,40 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             key,
         } => json!(port_mixer::virtual_delay_ticks(range, bias, sigma, &key)),
     })
+}
+
+fn passive_cadence(anchor_utc: &str, windows: u32) -> Result<Value, String> {
+    use crate::{ephemeris::ocm::Epoch, gps::calibrate, iq::SAMPLE_RATE_HZ};
+    if !(1..=300).contains(&windows) {
+        return Err("5 Hz 试验长度须在一个 60 秒传播弧内".into());
+    }
+    let (_, tai) = Epoch::parse_with_tai(anchor_utc, 0).map_err(|e| e.to_string())?;
+    let tai = tai.ok_or("发射锚点缺少可转换的 UTC")?;
+    let anchor_seconds = u64::try_from(tai.sec() - stkcraft_time::convert::gps_to_tai(0.).sec())
+        .map_err(|e| e.to_string())?;
+    let anchor_ns = anchor_seconds * 1_000_000_000 + u64::from(tai.nanos());
+    let rate = u64::from(SAMPLE_RATE_HZ);
+    let period_samples = rate / 5;
+    let pre_roll = rate / 50;
+    let ns_per_sample = 1_000_000_000 / rate;
+    let origin = anchor_ns
+        .checked_sub(pre_roll * ns_per_sample)
+        .ok_or("无效 ADC 时钟起点")?;
+    let emissions = (0..u64::from(windows))
+        .map(|i| {
+            let tick = pre_roll + i * period_samples;
+            let gps = origin + tick * ns_per_sample;
+            let seconds = u32::try_from(gps / 1_000_000_000).map_err(|e| e.to_string())?;
+            let utc = calibrate(seconds, (gps % 1_000_000_000) as u32)?.utc_string;
+            Ok(json!({"utc":utc,"transmit_sample":tick,"offset_s":i as f64 / 5.0}))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(json!({
+        "adc_gps_origin_ns": origin.to_string(),
+        "sample_rate_hz": rate,
+        "period_samples": period_samples,
+        "emissions": emissions,
+    }))
 }
 
 fn flight_position(truth: Option<[f64; 3]>, estimate: Option<[f64; 3]>) -> Value {

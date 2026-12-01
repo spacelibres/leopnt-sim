@@ -208,6 +208,20 @@ pub fn build_track(input: &[f64], span: f64, anchored_end: bool) -> Option<Vec<f
 
 /// Cubic dense output evaluates the rendering trajectory at the animation time.
 pub fn positions_at(knots: &[f64], span: f64, elapsed: f64, output: &mut Vec<f64>) -> bool {
+    sample_track(knots, span, elapsed, false, output)
+}
+
+pub fn states_at(knots: &[f64], span: f64, elapsed: f64, output: &mut Vec<f64>) -> bool {
+    sample_track(knots, span, elapsed, true, output)
+}
+
+fn sample_track(
+    knots: &[f64],
+    span: f64,
+    elapsed: f64,
+    velocity: bool,
+    output: &mut Vec<f64>,
+) -> bool {
     let Some(steps) = step_count(span) else {
         return false;
     };
@@ -230,7 +244,7 @@ pub fn positions_at(knots: &[f64], span: f64, elapsed: f64, output: &mut Vec<f64
     let start = &knots[k * stride..(k + 1) * stride];
     let finish = &knots[(k + 1) * stride..(k + 2) * stride];
     output.clear();
-    output.reserve(stride / 2);
+    output.reserve(if velocity { stride } else { stride / 2 });
     for (a, b) in start.chunks_exact(6).zip(finish.chunks_exact(6)) {
         for axis in 0..3 {
             output.push(
@@ -239,6 +253,16 @@ pub fn positions_at(knots: &[f64], span: f64, elapsed: f64, output: &mut Vec<f64
                     + left_slope * a[axis + 3]
                     + right_slope * b[axis + 3],
             );
+        }
+        if velocity {
+            let rate = 6.0 * u * (1.0 - u) / step;
+            let left_rate = (1.0 - u) * (1.0 - 3.0 * u);
+            let right_rate = u * (3.0 * u - 2.0);
+            for axis in 0..3 {
+                output.push(
+                    rate * (b[axis] - a[axis]) + left_rate * a[axis + 3] + right_rate * b[axis + 3],
+                );
+            }
         }
     }
     true

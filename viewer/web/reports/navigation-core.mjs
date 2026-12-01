@@ -10,7 +10,8 @@ const bytes = url.protocol === "file:" && typeof process !== "undefined" && proc
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 let event;
-const { instance } = await WebAssembly.instantiate(bytes, {
+const module = await WebAssembly.compile(bytes);
+const instance = await WebAssembly.instantiate(module, {
   receiver: {
     read_iq: () => -1,
     output_line(ptr, len) {
@@ -18,6 +19,7 @@ const { instance } = await WebAssembly.instantiate(bytes, {
     },
   },
 });
+export const receiverModule = module;
 const api = instance.exports;
 if (typeof api.calculate_navigation !== "function" || typeof api.physics_input !== "function")
   throw Error("接收机 WASM 缺少当前 Rust 导航和仿真接口，需要重新构建");
@@ -83,4 +85,28 @@ export function buildOrbitTrack(states, span, anchoredEnd) {
 
 export function sampleOrbitPositions(span, elapsed) {
   return orbitOutput(api.sample_orbit_positions(span, elapsed));
+}
+
+export function sampleOrbitStates(span, elapsed) {
+  return orbitOutput(api.sample_orbit_states(span, elapsed));
+}
+
+function writeAdc(bytes) {
+  const ptr = api.reserve_request(bytes.byteLength);
+  new Uint8Array(api.memory.buffer, ptr, bytes.byteLength).set(bytes);
+}
+
+export function passiveAdcActivity(bytes) {
+  writeAdc(bytes);
+  const span = api.passive_active_adc();
+  return span === 0n ? null : [Number(span & 0xffffffffn), Number(span >> 32n)];
+}
+
+export function receivePassiveAdc(bytes, firstSample, clock, sigma, motionBound) {
+  writeAdc(bytes);
+  event = null;
+  const status = api.receive_passive_adc(BigInt(firstSample), BigInt(clock), sigma ?? NaN, motionBound ?? NaN);
+  if (status !== 0 || event?.event !== "passive_adc")
+    throw Error(event?.reason ?? "被动接收未获得完整的 ADC 结果");
+  return event;
 }

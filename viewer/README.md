@@ -109,6 +109,16 @@ from the same I/Q capture. The 1, 3 and 5 s windows each contain one supplied
 epoch because the archive cadence is 60 s. The host timings start after module
 compilation and orbit index loading, and apply to the diagnostic run.
 
+### 5 Hz passive flight trial
+
+Open **5 Hz 纯卫星定位试验** in the Code 5 flight page. The trial uses the
+standard diagnostic flight at the second OCM epoch. Choose full offline
+evaluation or a paced replay that discards positions more than one second old.
+The UI reports ADC progress, the decoder queue, drops, expired solutions, and
+the latest position for the playhead with its observation age. **查看最新定位**
+moves the current timeline to the latest published antenna fix. See the
+[V0.0.4 notes](../docs/versions/V0.0.4.md).
+
 ## Native
 
 ```bash

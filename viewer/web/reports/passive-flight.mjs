@@ -1,0 +1,114 @@
+// V0.0.4 diagnostic. The environment and receiver have separate inputs and clocks.
+import { mountedModel, mountTrajectory, apertureAtEpoch } from "./antenna-fem.mjs";
+import { scheduleFlightEpoch } from "./dynamic-selection.mjs";
+import { dynamicMission } from "./airframe.mjs";
+import { mission, scenario } from "./flight-model.mjs";
+import { code5PortSettings, generateCode5Port } from "./code5-port.mjs";
+import { mountAtDelay } from "./light-time.mjs";
+import { calculateSimulationCore, buildOrbitTrack, setOrbitTrackInput, sampleOrbitStates,
+  passiveAdcActivity, receiverModule } from "./navigation-core.mjs";
+import { tangentFrame } from "./navigation.mjs";
+import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
+
+export const phaseSpeedBoundMps = 15;
+export const passiveFlightWindows = 50;
+const speedOfLight = 299792458;
+const body = {
+  hubKg: 1, hubSideM: 0.2, armKg: 0.08, armM: 0.36, motorKg: 0.06, maxThrustN: 9,
+  yawMomentM: 0.025, positionRate: 1, attitudeRate: 7, gustStartS: 59,
+  gustDurationS: 4, gustPeakN: 3,
+};
+
+export function passiveAircraft() {
+  return dynamicMission(mission(scenario), body);
+}
+
+export async function preparePassiveFlight(base, catalogue, source, windows, anchorIndex = 1) {
+  const anchor = base.epochs[anchorIndex];
+  if (!catalogue || !anchor || !source?.snapshots?.[0]?.channels?.length)
+    throw Error("缺少经过验证的 OCM 锚点或诊断 Code 5 波形模板");
+  const elapsed = flightSeconds(taiNanoseconds(anchor.utc) - taiNanoseconds(base.epochs[0].utc));
+  const frame = tangentFrame(base.anchor_ecef_m);
+  const aircraft = passiveAircraft();
+  const antenna = mountedModel(code5PortSettings.antenna);
+  const at = mountTrajectory(aircraft, antenna);
+  const cadence = calculateSimulationCore("passive_cadence", { anchor_utc: anchor.utc, windows });
+  const last = cadence.emissions.at(-1)?.offset_s;
+  if (elapsed < 0 || elapsed + last + 0.2 > aircraft.duration)
+    throw Error("5 Hz 短弧超出当前仿真航线覆盖");
+  const selection = await scheduleFlightEpoch({
+    catalogue, base, raw: anchor, frame, mount: at(elapsed), model: antenna,
+    mountAt: mountAtDelay(at, elapsed, aircraft.duration), templates: source.snapshots[0].channels,
+    yieldToPage: false,
+  });
+  if (!selection.selected.length) throw Error("锚点处缺少可播发的诊断卫星");
+  const seeds = Float64Array.from(selection.selected.flatMap(s => [...s.position, ...s.velocity]));
+  const span = Math.max(0.2, last);
+  const track = buildOrbitTrack(seeds, span, false);
+  if (!track) throw Error("HPOP 6×6 向前传播不可用");
+  const archive = {
+    ...base,
+    sources: [...base.sources, ...selection.selected.map(s => s.source)
+      .filter(s => !base.sources.some(p => p.object === s.object))],
+  };
+  const clock = {
+    gps_origin_ns: cadence.adc_gps_origin_ns,
+    sample_rate_hz: cadence.sample_rate_hz,
+    delay_sigma_m: code5PortSettings.sigma,
+    phase_speed_bound_m_s: phaseSpeedBoundMps,
+  };
+  const adcSupportSamples = clock.sample_rate_hz / 50;
+  const firstTransmitTick = cadence.emissions[0].transmit_sample;
+  const timeOfSample = sample => elapsed + (sample - firstTransmitTick) / clock.sample_rate_hz;
+  const antennaTruth = sample => frame.toECEF(at(timeOfSample(sample) - code5PortSettings.bias / speedOfLight).position);
+  const firstSample = 0, endSample = firstTransmitTick + windows * cadence.period_samples;
+  return {
+    clock, anchorUtc: anchor.utc, firstSample, firstTransmitTick, endSample, timeOfSample, antennaTruth,
+    emitters: selection.assignments,
+    async transmit(index) {
+      const emission = cadence.emissions[index];
+      if (!emission) return null;
+      const { utc, offset_s, transmit_sample } = emission;
+      setOrbitTrackInput(track);
+      const states = sampleOrbitStates(span, offset_s);
+      if (!states || states.length !== seeds.length) throw Error("HPOP 未返回本播发时刻的卫星状态");
+      const positions_ecef_m = {}, velocities_ecef_m_s = {};
+      selection.selected.forEach(({ source: { object } }, i) => {
+        positions_ecef_m[object] = Array.from(states.subarray(i * 6, i * 6 + 3));
+        velocities_ecef_m_s[object] = Array.from(states.subarray(i * 6 + 3, i * 6 + 6));
+      });
+      const modeled = {
+        utc, positions_ecef_m, velocities_ecef_m_s, anchor_utc: anchor.utc, provenance: "hpop_6x6_forward",
+      };
+      const transmitTime = elapsed + offset_s;
+      const receive = mountAtDelay(at, transmitTime, aircraft.duration);
+      for (const delay of [0, adcSupportSamples / clock.sample_rate_hz]) {
+        const speed = Math.hypot(...receive(delay).velocity);
+        if (!Number.isFinite(speed) || speed > phaseSpeedBoundMps)
+          throw Error("试验超出声明的天线相位中心速度范围");
+      }
+      const aperture = apertureAtEpoch(modeled, frame, at(transmitTime), antenna, receive);
+      const { bytes } = await generateCode5Port(receiverModule, source, archive, code5PortSettings, {
+        utc, aperture, templateAssignments: selection.assignments, simulatedEmission: modeled, adcSupportSamples,
+      });
+      const bounds = passiveAdcActivity(bytes);
+      return {
+        // A sparse IQ transport represents all skipped ADC samples as exact
+        // zeros. Cropping is driven by IQ activity, not by a receive schedule.
+        first_sample: bounds ? transmit_sample + bounds[0] : null,
+        bytes: bounds ? bytes.slice(4 * bounds[0], 4 * bounds[1]) : null,
+        through_sample: transmit_sample + cadence.period_samples,
+        activity_ready_sample: bounds ? transmit_sample + bounds[1] : transmit_sample + cadence.period_samples,
+      };
+    },
+  };
+}
+
+export function scorePassiveGroup(group, antennaTruth) {
+  return group.position_ecef_m && group.reference_sample != null
+    ? calculateSimulationCore("flight_position", {
+        truth_ecef_m: antennaTruth(group.reference_sample),
+        estimate_ecef_m: group.position_ecef_m,
+      })
+    : null;
+}
