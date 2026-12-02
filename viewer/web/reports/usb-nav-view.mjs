@@ -1,0 +1,166 @@
+import { calculateSimulationCore } from "./navigation-core.mjs";
+import { levelNorth, usbPose } from "./usb-attitude.mjs";
+import { skyplot } from "./skyplot.mjs";
+
+const base = "http://127.0.0.1:8772";
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+const number = (value, places, suffix = "") =>
+  Number.isFinite(value) ? value.toFixed(places) + suffix : "—";
+
+async function request(path) {
+  const response = await fetch(base + path, { cache: "no-store", signal: AbortSignal.timeout(2500) });
+  if (!response.ok) throw Error("USB 串口服务不可用");
+  return response.json();
+}
+
+export function usbNavigation(panel, refresh) {
+  const el = id => panel.querySelector("#usb-" + id);
+  const filter = el("sky-system");
+  const chart = skyplot(el("sky"), el("sky-rows"), el("sky-selection"));
+  let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver;
+  let latestPointAt = -Infinity;
+
+  const selectSky = () => {
+    const rows = filter.value === "STARLINK" ? starlink ?? []
+      : (gnss?.satellites ?? []).filter(row => filter.value === "GNSS" || row.system === filter.value);
+    const plotted = chart.draw(rows, filter.value);
+    const active = rows.filter(row => row.used).length;
+    el("sky-note").textContent = filter.value === "STARLINK"
+      ? starlink == null ? "等待当前仿真历元的 HPOP 或 OCM 星位"
+        : (skyState === "hpop" ? "HPOP" : "OCM") + " 仿真 · 地平线以上 " + plotted + " 颗 · " + skyObserver
+      : gnss?.status !== "available" ? "等待 GPS／北斗模块输出卫星观测"
+        : "模块实测 · 图中 " + plotted + " / " + rows.length + " 颗 · GSA 标记参与 " + active + " 颗";
+  };
+  filter.onchange = () => {
+    latestPointAt = -Infinity;
+    selectSky();
+    refresh();
+  };
+  el("live").onchange = () => {
+    origin = null;
+    refresh();
+  };
+  el("align").onclick = () => {
+    if (!attitude?.sample) return;
+    reference = attitude.sample.slice(1);
+    refresh();
+  };
+
+  async function readAttitude() {
+    try {
+      const result = await request("/attitude");
+      if (result.session !== attitude?.session || !result.sample) reference = null;
+      attitude = result;
+      if (attitude.sample) reference ??= attitude.sample.slice(1);
+      el("attitude-status").textContent = attitude.sample
+        ? "姿态已接收 · 相对对准 · 样本龄 " + number((attitude.now_us - attitude.sample[0]) / 1000, 0, " ms")
+        : "姿态不可用 · 等待有效串口四元数";
+    } catch {
+      attitude = null;
+      reference = null;
+      el("attitude-status").textContent = "姿态未连接 · 等待本机 USB 服务";
+    } finally {
+      el("align").disabled = !attitude?.sample;
+      if (el("live").value !== "off") refresh();
+      setTimeout(readAttitude, el("live").value !== "off" ? 65 : 250);
+    }
+  }
+
+  async function readGnss() {
+    try {
+      gnss = await request("/gnss");
+    } catch {
+      gnss = null;
+    }
+    const fix = gnss?.fix;
+    gnssEcef = null;
+    if (fix?.status === "available" && Number.isFinite(fix.ellipsoid_m))
+      gnssEcef = calculateSimulationCore("gnss_ecef", fix);
+    el("gnss-status").textContent = fix?.status === "available"
+      ? ["GPS／北斗模块定位", fix.dimension ? fix.dimension + "D" : null,
+        fix.used_count != null ? fix.used_count + " 颗 · GGA" : null,
+        fix.hdop != null ? "HDOP " + number(fix.hdop, 1) : null].filter(Boolean).join(" · ")
+      : gnss?.status === "available" ? "模块已连接 · 当前无定位解" : "GPS／北斗未连接";
+    el("lon").textContent = number(fix?.longitude_deg, 7, "°");
+    el("lat").textContent = number(fix?.latitude_deg, 7, "°");
+    el("height").textContent = number(fix?.ellipsoid_m, 2, " m");
+    el("msl").textContent = number(fix?.msl_m, 2, " m");
+    const utc = fix?.utc_hhmmss;
+    el("utc").textContent = utc ? utc.slice(0, 2) + ":" + utc.slice(2, 4) + ":" + utc.slice(4) : "—";
+    if (filter.value !== "STARLINK") selectSky();
+    if (el("live").value !== "off") refresh();
+    setTimeout(readGnss, 500);
+  }
+
+  void readAttitude();
+  void readGnss();
+  return {
+    get live() { return el("live").value !== "off"; },
+    get usingGnss() { return el("live").value === "gnss"; },
+    get starlinkRequested() { return panel.open && filter.value === "STARLINK"; },
+    clearLive() {
+      el("live").value = "off";
+      origin = null;
+    },
+    livePose(frameFor, model, simulatedPosition) {
+      if (!attitude?.sample || !reference) return null;
+      let position = simulatedPosition;
+      if (el("live").value === "gnss") {
+        if (!gnssEcef) return null;
+        origin ??= frameFor(gnssEcef);
+        position = origin(gnssEcef);
+      }
+      const q = attitude.sample.slice(1);
+      const pose = usbPose(reference, q, q, 0, null, levelNorth, model, {
+        position, velocity: null,
+      });
+      return { ...pose, position };
+    },
+    updateStarlink(time, layer, frame, observer, archive, flying) {
+      if (filter.value !== "STARLINK") return;
+      const state = layer ? "hpop" : archive ? "ocm" : null;
+      if (state === skyState && Math.abs(time - latestPointAt) < 1) return;
+      latestPointAt = time;
+      skyState = state;
+      skyObserver = flying ? "观测点为模拟无人机" : "观测点为算例锚点";
+      const names = layer?.names ?? Object.keys(archive ?? {});
+      const positions = layer
+        ? names.map((_, i) => [layer.ecef[3 * i], layer.ecef[3 * i + 1], layer.ecef[3 * i + 2]])
+        : names.map(name => archive[name]);
+      starlink = !frame || !state ? null : calculateSimulationCore("sky_directions", {
+        observer_ecef_m: frame.toECEF(observer), satellites_ecef_m: positions,
+      }).map(([i, azimuth_deg, elevation_deg]) => ({
+        id: names[i], system: "STARLINK", azimuth_deg, elevation_deg,
+      }));
+      selectSky();
+    },
+    async record(duration, signal, progress) {
+      const first = await request("/attitude");
+      if (!first.sample) throw Error("开始录制前需要有效的 USB 姿态数据");
+      const aligned = first.session === attitude?.session && reference ? reference : first.sample.slice(1);
+      const start = first.sample[0] + 100_000;
+      const through = start + duration * 1e6 + 50_000;
+      const deadline = performance.now() + (duration + 5) * 1000;
+      for (;;) {
+        signal.throwIfAborted();
+        const now = await request("/attitude");
+        if (now.session !== first.session) throw Error("USB 服务已重启，录制中断");
+        if (!now.sample) throw Error("USB 姿态中断，录制已停止");
+        progress(Math.max(0, Math.min(duration, (now.sample[0] - start) / 1e6)));
+        if (now.sample[0] >= through) break;
+        if (performance.now() > deadline) throw Error("USB 姿态录制超时");
+        await pause(200);
+      }
+      const result = await request("/capture?from_us=" + (start - 50_000) + "&through_us=" + through);
+      signal.throwIfAborted();
+      const samples = result.samples;
+      if (result.session !== first.session || !samples?.length)
+        throw Error("驱动没有保留完整的实测姿态");
+      for (let i = 1; i < samples.length; i++) {
+        const gap = samples[i][0] - samples[i - 1][0];
+        if (!(gap > 0 && gap <= 150_000)) throw Error("实测姿态间隔超过 150 ms，试验未启动");
+      }
+      return { start_us: start, reference: aligned, samples, duration };
+    },
+  };
+}

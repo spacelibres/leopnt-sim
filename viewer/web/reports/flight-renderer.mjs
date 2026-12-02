@@ -1077,7 +1077,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       box.x = width - box.width - 12;
       const drawSnapshot = () => frame(
         m,
-        cam.passiveScene ? s : last.truth,
+        cam.passiveScene || cam.usbAttitude ? s : last.truth,
         {
           mode: "orbital",
           yaw: -1.04,
@@ -1089,7 +1089,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           passiveScene: cam.passiveScene,
         },
         [last],
-        cam.passiveScene ? support : last.mount,
+        cam.passiveScene || cam.usbAttitude ? support : last.mount,
         box,
       );
       const globeLabels = painter.software
@@ -1730,7 +1730,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       drawStyled(floorMesh, { depthOffset: true }, centre);
       draw(floorLines, centre);
     } else draw(grid);
-    if (!fixView) {
+    if (!fixView && !cam.hardware) {
       drawFlightTrails(s, 1, !cam.passiveScene);
       if (cam.dynamicTracking) drawVerifiedFlightFixes(history, 1, overview ? distance * 0.012 : 0.42);
     }
@@ -1767,7 +1767,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
         ];
         draw(rotor, hub, axes, [size, size, size]);
         draw(disk, hub, s.basis, [size, size, size]);
-        if (m.airframe && !overview) {
+        if (m.airframe && !overview && !cam.hardware) {
           const i = m.airframe.rotors.findIndex(
             ([x, y]) => Math.sign(x) === end && Math.sign(y) === side,
           );
@@ -1792,10 +1792,10 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     }
     if (cam.mode === "pursuit") {
       const labels = [];
-      labelPoint(labels, "无人机", s.position);
+      labelPoint(labels, cam.hardware ? "无人机 · " + cam.hardware : "无人机", s.position);
       drawPassiveScene(cam.passiveScene, 1, markerSize,
         (name, point) => labelPoint(labels, name, point), distance * 0.33);
-      if (support && portFace && m.airframe) {
+      if (support && portFace && (m.airframe || cam.hardware)) {
         // The camera enlarges the aircraft. Apply the same body scale and
         // origin to the bracket and port; measured epoch rays stay in ENU.
         const enlargement = size / nominalSize;

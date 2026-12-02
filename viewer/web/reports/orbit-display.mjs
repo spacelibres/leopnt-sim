@@ -59,7 +59,7 @@ export function continuousOrbits(readCatalogue, invalidate) {
     return arc;
   }
 
-  return (epochs, time, frame) => {
+  return (epochs, time, frame, includeEcef = false) => {
     if (!epochs?.length) return unavailable("缺少飞行历元");
     if (series !== epochs) {
       const origin = taiNanoseconds(epochs[0].utc);
@@ -94,6 +94,7 @@ export function continuousOrbits(readCatalogue, invalidate) {
       reason: null,
       layer: {
         time, vertices: arc.vertices, names: arc.names, firstUtc: arc.firstUtc, lastUtc: arc.lastUtc,
+        ecef: includeEcef ? positions.slice() : null,
         provenance: "derived", diagnostic: true,
       },
     };

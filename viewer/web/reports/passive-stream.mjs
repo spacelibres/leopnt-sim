@@ -1,5 +1,5 @@
 import { code5PortSettings } from "./code5-port.mjs";
-import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.1.2";
+import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.1.3";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
 const lookAhead = 45;
@@ -32,7 +32,7 @@ function synthesisPool(input, plan) {
   }
   try {
     for (let i = 0; i < poolSize; i++) {
-      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.1.2", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.1.3", import.meta.url), { type: "module" });
       workers.push(worker);
       worker.onerror = event => onError(event.message || "虚拟 IQ 合成线程不可用");
       worker.onmessage = ({ data }) => {
@@ -79,9 +79,9 @@ function synthesisPool(input, plan) {
   };
 }
 
-export async function streamPassiveFlight({ base, source, useHfss, timing, plan }, send) {
+export async function streamPassiveFlight({ base, source, useHfss, timing, plan, recording }, send) {
   const hfss = useHfss ? calculateSimulationCore("hfss_info", {}) : null;
-  const pool = synthesisPool({ base, source, useHfss, timing }, plan);
+  const pool = synthesisPool({ base, source, useHfss, timing, recording }, plan);
   try {
     for (let id = 0; id < prefill; id++) {
       if (id % 5 === 0) send({ kind: "stage", note: `准备滚动 IQ 缓冲 ${id}/${prefill}` });

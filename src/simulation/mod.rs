@@ -11,6 +11,7 @@
 pub const DOWNLINK_BAND_HZ: [u64; 2] = [10_700_000_000, 12_700_000_000];
 pub mod airframe;
 pub mod antenna;
+mod attitude;
 mod hfss;
 pub mod browser;
 pub mod code5_burst;

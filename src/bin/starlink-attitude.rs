@@ -1,0 +1,227 @@
+//! Local read-only bridge for the observed COM3 attitude protocol.
+#[path = "starlink-attitude/codec.rs"]
+mod codec;
+#[path = "starlink-attitude/gnss.rs"]
+mod gnss;
+#[path = "starlink-attitude/serial.rs"]
+mod serial;
+
+use std::collections::VecDeque;
+use std::fmt::Write as _;
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+const MAX_AGE_US: u64 = 150_000;
+const HISTORY_US: u64 = 660_000_000;
+
+#[derive(Clone, Copy)]
+struct Sample {
+    tick: u64,
+    quaternion: [f32; 4],
+}
+
+#[derive(Default)]
+struct History {
+    samples: VecDeque<Sample>,
+    ready: bool,
+}
+
+fn tick(clock: Instant) -> u64 {
+    clock.elapsed().as_micros() as u64
+}
+
+fn acquire(port: &str, history: &Mutex<History>, clock: Instant) -> ! {
+    loop {
+        match serial::open(port, 115_200) {
+            Ok(mut file) => {
+                let mut decoder = codec::Decoder::default();
+                let mut buffer = [0; 1024];
+                loop {
+                    match file.read(&mut buffer) {
+                        Ok(0) => continue,
+                        Ok(length) => {
+                            let received = tick(clock);
+                            // A read can coalesce packets. Only its last quaternion has
+                            // a distinct host receive timestamp within this batch.
+                            if let Some(quaternion) = decoder.push(&buffer[..length]).pop() {
+                                let mut state = history.lock().unwrap();
+                                state.ready = true;
+                                while state
+                                    .samples
+                                    .front()
+                                    .is_some_and(|s| received.saturating_sub(s.tick) > HISTORY_US)
+                                {
+                                    state.samples.pop_front();
+                                }
+                                if state.samples.back().map_or(true, |s| s.tick < received) {
+                                    state.samples.push_back(Sample {
+                                        tick: received,
+                                        quaternion,
+                                    });
+                                }
+                            }
+                        }
+                        Err(error) => {
+                            eprintln!("{port}: {error}");
+                            break;
+                        }
+                    }
+                }
+            }
+            Err(error) => eprintln!("{port}: {error}"),
+        }
+        *history.lock().unwrap() = History::default();
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+fn encode_sample(out: &mut String, sample: Sample) {
+    let [w, x, y, z] = sample.quaternion;
+    write!(out, "[{},{w},{x},{y},{z}]", sample.tick).unwrap();
+}
+
+fn capture(path: &str, state: &History) -> Option<String> {
+    let (from, through) = path
+        .strip_prefix("/capture?from_us=")?
+        .split_once("&through_us=")?;
+    let from: u64 = from.parse().ok()?;
+    let through: u64 = through.parse().ok()?;
+    if through <= from || through - from > 602_000_000 || !state.ready {
+        return None;
+    }
+    let begin = state
+        .samples
+        .iter()
+        .rposition(|sample| sample.tick <= from)?;
+    let end = state
+        .samples
+        .iter()
+        .position(|sample| sample.tick >= through)?;
+    let mut result = String::from("{\"status\":\"available\",\"samples\":[");
+    for (i, &sample) in state.samples.range(begin..=end).enumerate() {
+        if i != 0 {
+            result.push(',');
+        }
+        encode_sample(&mut result, sample);
+    }
+    result.push_str("]}");
+    Some(result)
+}
+
+fn response(
+    mut stream: TcpStream,
+    history: &Mutex<History>,
+    gnss: &Mutex<gnss::State>,
+    clock: Instant,
+    session: u128,
+) -> io::Result<()> {
+    const ALLOWED_ORIGINS: [&str; 2] = ["http://127.0.0.1:8769", "http://localhost:8769"];
+    stream.set_read_timeout(Some(Duration::from_millis(250)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    let mut request = BufReader::new((&stream).take(4096));
+    let mut line = String::new();
+    request.read_line(&mut line)?;
+    let first = line.trim_end().to_owned();
+    let mut cors = String::new();
+    loop {
+        line.clear();
+        if request.read_line(&mut line)? == 0 || line.trim().is_empty() {
+            break;
+        }
+        if let Some((key, value)) = line.trim_end().split_once(':') {
+            if key.eq_ignore_ascii_case("origin") {
+                let origin = value.trim();
+                if !ALLOWED_ORIGINS.contains(&origin) {
+                    return Ok(());
+                }
+                cors = format!("Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n");
+            }
+        }
+    }
+    let mut parts = first.split_ascii_whitespace();
+    if parts.next() != Some("GET") {
+        return Ok(());
+    }
+    let path = parts.next().unwrap_or_default();
+    let now = tick(clock);
+    let body = if path == "/gnss" {
+        gnss.lock().unwrap().snapshot(now)
+    } else {
+        let state = history.lock().unwrap();
+        match path {
+            "/attitude" => {
+                let mut out = format!("{{\"session\":\"{session}\",\"now_us\":{now},\"sample\":");
+                match state.samples.back().filter(|s| now.saturating_sub(s.tick) <= MAX_AGE_US) {
+                    Some(&sample) => {
+                        encode_sample(&mut out, sample);
+                        out.push_str(",\"status\":\"available\"}");
+                    }
+                    None => out.push_str("null,\"status\":\"unavailable\",\"reason\":\"no_fresh_valid_quaternion\"}"),
+                }
+                out
+            }
+            _ => capture(path, &state).map(|mut out| {
+                out.pop();
+                write!(out, ",\"session\":\"{session}\"}}").unwrap();
+                out
+            }).unwrap_or_else(|| {
+                format!("{{\"session\":\"{session}\",\"status\":\"unavailable\",\"samples\":null,\"reason\":\"capture_outside_history\"}}")
+            }),
+        }
+    };
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n{cors}\r\n{body}",
+        body.len(),
+    )
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    match args.as_slice() {
+        [flag, path] if flag == "--probe" => {
+            let samples = codec::Decoder::default().push(&std::fs::read(path)?);
+            println!(
+                "valid_quaternions={} first_wxyz={:?}",
+                samples.len(),
+                samples.first()
+            );
+            if samples.is_empty() {
+                return Err("capture has no valid quaternion".into());
+            }
+        }
+        [flag, port, rest @ ..] if flag == "--port" => {
+            let gnss_port = match rest {
+                [] => None,
+                [flag, device] if flag == "--gnss" && !port.eq_ignore_ascii_case(device) => {
+                    Some(device.clone())
+                }
+                _ => return Err("expected a separate --gnss COM port".into()),
+            };
+            let listener = TcpListener::bind("127.0.0.1:8772")?;
+            let clock = Instant::now();
+            let session = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+            let history = Arc::new(Mutex::new(History::default()));
+            let port = port.clone();
+            let shared = Arc::clone(&history);
+            std::thread::spawn(move || acquire(&port, &shared, clock));
+            let gnss = Arc::new(Mutex::new(gnss::State::default()));
+            if let Some(port) = gnss_port {
+                let shared = Arc::clone(&gnss);
+                std::thread::spawn(move || gnss::acquire(&port, &shared, clock));
+            }
+            println!("USB navigation listening on http://127.0.0.1:8772");
+            for stream in listener.incoming().flatten() {
+                let _ = response(stream, &history, &gnss, clock, session);
+            }
+        }
+        _ => {
+            return Err(
+                "usage: starlink-attitude --port COM3 [--gnss COM4] | --probe CAPTURE.bin".into(),
+            )
+        }
+    }
+    Ok(())
+}

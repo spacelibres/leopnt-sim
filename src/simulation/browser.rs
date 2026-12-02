@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{airframe, antenna, port_mixer, propagation};
-use crate::geodesy::{Geodetic, ecef_to_geodetic, local_enu};
+use crate::geodesy::{Geodetic, ecef_to_geodetic, geodetic_to_ecef, local_enu};
 
 #[derive(Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
@@ -49,6 +49,18 @@ enum Request {
     },
     MountPose {
         input: antenna::PoseInput,
+    },
+    UsbAttitude {
+        input: super::attitude::Input,
+    },
+    GnssEcef {
+        latitude_deg: f64,
+        longitude_deg: f64,
+        ellipsoid_m: f64,
+    },
+    SkyDirections {
+        observer_ecef_m: [f64; 3],
+        satellites_ecef_m: Vec<[f64; 3]>,
     },
     ApertureLink {
         input: antenna::LinkInput,
@@ -135,6 +147,42 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             frequency,
         } => json!(port.front_bounds(direction, chord, frequency)),
         MountPose { input } => json!(antenna::mount_pose(input)?),
+        UsbAttitude { input } => json!(super::attitude::pose(input)?),
+        GnssEcef {
+            latitude_deg,
+            longitude_deg,
+            ellipsoid_m,
+        } => {
+            if !(-90.0..=90.0).contains(&latitude_deg)
+                || !(-180.0..=180.0).contains(&longitude_deg)
+                || !ellipsoid_m.is_finite()
+            {
+                return Err("GNSS 坐标或椭球高无效".into());
+            }
+            json!(geodetic_to_ecef(Geodetic {
+                latitude_deg,
+                longitude_deg,
+                height_m: ellipsoid_m
+            }))
+        }
+        SkyDirections {
+            observer_ecef_m,
+            satellites_ecef_m,
+        } => {
+            let visible: Vec<_> = satellites_ecef_m
+                .iter()
+                .enumerate()
+                .filter_map(|(index, &target)| {
+                    let local = local_enu(observer_ecef_m, target);
+                    if !(local.elevation_deg >= 0.0 && local.range_m > 0.0) {
+                        return None;
+                    }
+                    let azimuth = local.azimuth_deg(observer_ecef_m);
+                    Some((index, azimuth, local.elevation_deg))
+                })
+                .collect();
+            json!(visible)
+        }
         ApertureLink { input } => json!(antenna::aperture_link(input)?),
         Harmonics {
             port,

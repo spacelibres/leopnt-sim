@@ -3,7 +3,7 @@
 const url = new URL("./browser-receiver.wasm", import.meta.url);
 const bytes = url.protocol === "file:" && typeof process !== "undefined" && process.versions?.node
   ? await (await import("node:fs/promises")).readFile(url)
-  : await fetch(url).then(response => {
+  : await fetch(url, { cache: "no-cache" }).then(response => {
       if (!response.ok) throw Error("无法载入 Rust 导航模块");
       return response.arrayBuffer();
     });

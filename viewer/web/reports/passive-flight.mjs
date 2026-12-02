@@ -1,6 +1,7 @@
 // The environment and receiver have separate inputs and clocks.
-import { mountedModel, mountTrajectory, apertureAtEpoch } from "./antenna-fem.mjs";
-import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.2";
+import { mountedModel, apertureAtEpoch } from "./antenna-fem.mjs";
+import { passiveRig } from "./usb-attitude.mjs";
+import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.3";
 import { flightOrbitRows } from "./archived-replay.mjs";
 import { dynamicMission } from "./airframe.mjs";
 import { mission, scenario } from "./flight-model.mjs";
@@ -25,7 +26,7 @@ export function passiveAircraft() {
 }
 
 export async function preparePassiveFlight(base, catalogue, source, windows, {
-  anchorIndex = 1, useHfss = false, timing = "integer", reselectWindows = null,
+  anchorIndex = 1, useHfss = false, timing = "integer", reselectWindows = null, recording = null,
 } = {}) {
   if (!["integer", "receive", "fractional"].includes(timing)) throw Error("未知的 ADC 测距方式");
   const anchor = base.epochs[anchorIndex];
@@ -35,7 +36,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
   const frame = tangentFrame(base.anchor_ecef_m);
   const aircraft = passiveAircraft();
   const antenna = mountedModel(code5PortSettings.antenna);
-  const at = mountTrajectory(aircraft, antenna);
+  const { mount: at } = passiveRig(aircraft, antenna, recording, reselectWindows === null ? elapsed : 0);
   const cadence = calculateSimulationCore("passive_cadence", { anchor_utc: anchor.utc, windows });
   const last = cadence.emissions.at(-1)?.offset_s;
   if (elapsed < 0 || elapsed + last + 0.2 > aircraft.duration)

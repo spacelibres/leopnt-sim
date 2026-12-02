@@ -1,6 +1,6 @@
 [package]
 name = "starlink-downlink"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 default-run = "starlink-unpack"
 rust-version = "1.75"
@@ -27,6 +27,10 @@ path = "src/bin/starlink-scenario.rs"
 [[bin]]
 name = "starlink-simulate"
 path = "src/bin/starlink-simulate.rs"
+
+[[bin]]
+name = "starlink-attitude"
+path = "src/bin/starlink-attitude.rs"
 
 [[example]]
 name = "browser-receiver"

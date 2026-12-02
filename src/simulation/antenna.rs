@@ -405,6 +405,37 @@ pub struct PoseInput {
     motion: Option<LeverMotion>,
 }
 
+pub(super) fn rigid_attitude_mount(
+    position: Vector,
+    velocity: Option<Vector>,
+    basis: Axes,
+    mount_axes: Axes,
+    height: f64,
+    span: f64,
+    omega: Vector,
+) -> Result<Pose, &'static str> {
+    use super::numerics::cross;
+
+    let mut pose = mount_pose(PoseInput {
+        position,
+        basis,
+        mount_axes,
+        height,
+        span,
+        nodes: Vec::new(),
+        bend: 0.0,
+        bend_rate: 0.0,
+        velocity,
+        motion: Some(LeverMotion {
+            forward_rate: cross(omega, basis[0]),
+            down_rate: cross(omega, basis[2]),
+            forward_acceleration_down: 0.0,
+        }),
+    })?;
+    pose.points = vec![pose.base, pose.position];
+    Ok(pose)
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pose {

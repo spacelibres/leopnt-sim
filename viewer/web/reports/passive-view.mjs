@@ -1,6 +1,7 @@
-import { mountedModel, mountTrajectory } from "./antenna-fem.mjs";
+import { mountedModel } from "./antenna-fem.mjs";
+import { passiveRig } from "./usb-attitude.mjs";
 import { code5PortSettings } from "./code5-port.mjs";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.1.2";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.1.3";
 import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
@@ -31,18 +32,18 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     inset.hidden = true;
   }
 
-  function start(base, source, aircraft, paced, useHfss, timing, plan) {
+  function start(base, source, aircraft, paced, useHfss, timing, plan, recording) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.1.2", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.1.3", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
       new Worker(new URL("./passive-consumer.mjs", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);
-    const at = mountTrajectory(aircraft, mountedModel(code5PortSettings.antenna));
     const frame = tangentFrame(base.anchor_ecef_m);
     const anchor = plan ? 0 : flightSeconds(taiNanoseconds(base.epochs[1].utc) - taiNanoseconds(base.epochs[0].utc));
+    const { mount: at, attitude } = passiveRig(aircraft, mountedModel(code5PortSettings.antenna), recording, anchor);
     const windows = Array(plan?.windows ?? passiveFlightWindows).fill(null);
     const options = windows.map((_, id) => {
       const option = new Option((id + 1) + " · 等待", String(id));
@@ -53,7 +54,7 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     select.replaceChildren(new Option("选择接收窗", ""), ...options);
     select.disabled = true;
     const current = run = {
-      producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows,
+      producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows, attitude, recording,
       following: paced, selected: null, note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
       missingAdc: 0, completed: 0, publishedWindows: 0, rmsCount: 0, squaredError: 0,
@@ -123,7 +124,7 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     producer.onmessage = ({ data }) => {
       if (run !== current || current.failed) return;
       if (data.kind === "ready") {
-        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan });
+        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan, recording });
       } else if (data.kind === "start") {
         current.clock = data.clock;
         current.hfss = data.hfss;
@@ -309,7 +310,10 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     showErrorInset(inset, row);
     return { fix: row, segments: result.segments };
   }
-  return { start, stop, inspect, playback, setFollowing };
+  return { start, stop, inspect, playback, setFollowing,
+    attitude: time => run?.attitude?.(time),
+    get recording() { return run?.recording ?? null; },
+  };
 }
 
 function showErrorInset(inset, fix) {

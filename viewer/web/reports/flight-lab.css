@@ -981,6 +981,7 @@ details a {
 .preview aside {
   opacity: 0.55;
 }
+.preview.usb-preview .telemetry { display: flex; }
 #start-joint {
   background: #80e8c9;
   color: #09382d;
@@ -1467,3 +1468,22 @@ body:is(.preview, .tools-open, .iq-open) #toggle-flight-globe {
 #sc-cursor { stroke: #abc0c5; stroke-dasharray: 3 3; }
 #sc-series b { color: var(--mint); }
 #sc-series em { color: #f4bf73; font-style: normal; }
+.usb-gnss-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1.25rem;
+}
+.usb-gnss-values dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+.usb-sky-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+#usb-sky { display: block; width: 100%; height: auto; border-radius: .45rem; cursor: crosshair; }
+.usb-sky-table { overflow: auto; max-height: 15rem; }
+.usb-sky-table th, .usb-sky-table td { padding: .3rem; text-align: left; }
+.usb-sky-table td { font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) {
+  .usb-sky-layout { grid-template-columns: minmax(0, 1fr); }
+}
