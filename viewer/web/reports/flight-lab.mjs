@@ -296,8 +296,7 @@ function orbitCatalogue() {
 const orbitalDisplay = continuousOrbits(orbitCatalogue, () => { pending = true; });
 const receiverTimings = new Map();
 let passiveMode = false;
-const passive = passiveFlightView(el("passive-flight-result"), () => {
-  if (passiveMode) passive.inspect(time);
+const passive = passiveFlightView(el("passive-flight-result"), el("passive-error-inset"), () => {
   pending = true;
 }, seconds => {
   motion(false);
@@ -310,6 +309,9 @@ function stopPassiveFlight() {
   passive.stop();
   document.body.classList.remove("passive-flight-active");
   el("exit-passive-flight").hidden = true;
+  el("time").min = 0;
+  el("time").disabled = false;
+  el("rate").disabled = false;
 }
 if (passive) {
   el("capture-timing").addEventListener("toggle", async ({ currentTarget }) => {
@@ -354,12 +356,16 @@ if (passive) {
     m = passiveAircraft();
     activeModel = mountedModel(code5PortSettings.antenna);
     camera.dynamicTracking = false;
+    if (camera.mode === "fix" || camera.mode === "height") setCamera("mission");
     publishNavigation(runEarthFlight(dataset, m, activeModel, navSettings, new Map()));
     scene.route(m, false);
     scene.portPattern(activeModel);
-    el("time").max = m.duration;
     motion(false);
     time = navigation[1].t;
+    el("time").min = time;
+    el("time").max = time;
+    el("time").disabled = true;
+    el("rate").disabled = true;
     passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
       el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value);
     pending = true;
@@ -1851,6 +1857,12 @@ el("close-arrival").onclick = () => {
   canvas.focus({ preventScroll: true });
 };
 function motion(value) {
+  if (passiveMode) {
+    playing = false;
+    passive.setFollowing(value);
+    pending = true;
+    return;
+  }
   playing = value;
   before = performance.now();
   const play = el("play");
@@ -2067,12 +2079,23 @@ el("next-fix").onclick = () => {
   }
 };
 el("play").onclick = () => {
+  if (passiveMode) {
+    const playback = passive.playback(performance.now());
+    motion(!playback.following);
+    return;
+  }
   if (time >= m.duration) time = 0;
   pending = true;
   motion(!playing);
 };
 el("time").oninput = () => {
   const slider = el("time");
+  if (passiveMode) {
+    passive.setFollowing(false, true);
+    time = slider.valueAsNumber;
+    pending = true;
+    return;
+  }
   // A range control serializes fewer decimal digits than a JS double. Recover
   // an actual latch only when it serializes to exactly the selected value.
   const formatted = slider.cloneNode(false);
@@ -2993,7 +3016,12 @@ function paint(now) {
     requestAnimationFrame(paint);
     return;
   }
-  if (playing && !document.hidden) {
+  const passiveClock = passiveMode ? passive.playback(now) : null;
+  if (passiveClock?.following && !document.hidden &&
+      (pending || Math.abs(passiveClock.time - time) >= 0.025 || passiveClock.atEnd && passiveClock.time !== time)) {
+    pending ||= passiveClock.time !== time;
+    time = passiveClock.time;
+  } else if (playing && !document.hidden) {
     time = Math.min(
       m.duration,
       time + Math.max(0, (now - before) / 1000) * Number(el("rate").value),
@@ -3047,8 +3075,8 @@ function paint(now) {
       (inFlight || camera.mode === "orbital");
     const display = liveOrbit ? orbitalDisplay(dataset.epochs, time, heightFrame) : null;
     const orbitLayer = display?.layer ?? null;
-    const passiveFix = passiveMode ? passive.inspect(time) : null;
-    const labels = scene.frame(m, s, { ...camera, orbitLayer, passiveFix }, history, support) || [];
+    const passiveScene = passiveMode ? passive.inspect(time) : null;
+    const labels = scene.frame(m, s, { ...camera, orbitLayer, passiveScene }, history, support) || [];
     if (orbitKey) orbitKey.textContent = orbitLayer ? "HPOP 传播星位" : "OCM 卫星位置";
     el("toggle-flight-globe").hidden = !last || (!inFlight && camera.mode !== "orbital");
     el("inspect-last-window").hidden =
@@ -3061,6 +3089,7 @@ function paint(now) {
     );
     if (!passiveMode) showFlightPosition(s, correction);
     const showNavigationTrail =
+      !passiveMode &&
       (!!correction || camera.dynamicTracking) &&
       !!s.navPosition &&
       ["mission", "route", "follow", "orbital"].includes(camera.mode);
@@ -3128,7 +3157,7 @@ function paint(now) {
     }
     const guidance = el("guidance-state");
     const guidanceDetails = el("guidance-details");
-    guidanceDetails.hidden = !code5Flight || !m.airframe;
+    guidanceDetails.hidden = passiveMode || !code5Flight || !m.airframe;
     if (!guidanceDetails.hidden && guidanceDetails.parentElement.open) {
       const update = correction?.guidanceUpdate;
       const v = (row) => row.map((n) => fmt(n, 4)).join(" / ");
@@ -3155,7 +3184,7 @@ function paint(now) {
           : ["飞控联合协方差不可用 · 缺少完整的先验或有效的更新协方差"]),
       ].join("\n");
     }
-    guidance.hidden = !(inFlight || (camera.dynamicTracking && camera.mode === "orbital")) || !last;
+    guidance.hidden = passiveMode || !(inFlight || (camera.dynamicTracking && camera.mode === "orbital")) || !last;
     if (!guidance.hidden) {
       const elapsed = correction
         ? Math.floor(time - correction.appliedAt)
@@ -3306,8 +3335,18 @@ function paint(now) {
         " kg · 主惯量 " +
         m.airframe.inertia.map((v) => fmt(v, 4)).join(" / ") +
         " kg·m²";
+    if (passiveClock) {
+      const play = el("play");
+      play.disabled = !passiveClock.ready || !passiveClock.playable || passiveClock.following && passiveClock.atEnd;
+      play.textContent = !passiveClock.ready ? "准备回放"
+        : passiveClock.following ? passiveClock.atEnd ? "回放结束" : "暂停画面" : "跟随实时";
+      el("time").disabled = !passiveClock.ready;
+      el("time").min = passiveClock.anchor;
+      el("time").max = passiveClock.playable ? passiveClock.time : passiveClock.end;
+    }
     el("time").value = time;
-    el("clock").textContent = fmt(time, 1) + " / " + fmt(m.duration, 1) + " s";
+    el("clock").textContent = passiveClock ? "飞行 " + fmt(time, 2) + " s"
+      : fmt(time, 1) + " / " + fmt(m.duration, 1) + " s";
     showReceiverTiming();
     el("alt").textContent = fmt(shown.position[2], 1) + " m";
     el("vel").textContent =

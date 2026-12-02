@@ -131,6 +131,13 @@ waveform with a fractional arrival offset and retains the fractional
 synchronization peak when deriving the range. The comparison and the
 limitations of absolute timing are in the [V0.0.7 notes](../docs/versions/V0.0.7.md).
 
+The real-time replay drives the three-dimensional playhead at 1× from the
+virtual ADC clock after preparation. **暂停画面** freezes the view for
+inspection while reception proceeds. **跟随实时** returns to the current
+replay time. Use **回看接收窗** to inspect a specific window, its fit or
+withholding reason, and the estimated-versus-true antenna position at the
+observation epoch. See the [V0.0.8 notes](../docs/versions/V0.0.8.md).
+
 ## Native
 
 ```bash

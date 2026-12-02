@@ -608,6 +608,12 @@
           <span id="local-inset" hidden><span id="inset-caption">同刻局部放大 · 导航解与 1σ</span>
             <button type="button" id="inspect-last-window" hidden>回看接收报文</button>
           </span>
+          <figure id="passive-error-inset" hidden>
+            <figcaption>同历元天线误差 · 场景 ENU</figcaption>
+            <canvas width="190" height="105" aria-label="天线位置的东向和北向偏差"></canvas>
+            <div><span class="truth-key">天线真值</span> <span class="estimate-key">卫星解</span></div>
+            <output></output>
+          </figure>
           <div id="sat-labels"></div>
           <button id="toggle-flight-globe" type="button" aria-controls="airspace" hidden>展开星座</button>
           <section id="orbit-inspector" popover="auto" aria-labelledby="orbit-heading">
@@ -714,8 +720,8 @@
           <div class="passive-flight-actions">
             <label>试验方式
               <select id="passive-flight-mode">
+                <option value="paced" selected>实时限龄回放（1 秒）</option>
                 <option value="offline">完整离线评估</option>
-                <option value="paced">实时限龄回放（1 秒）</option>
               </select>
             </label>
             <label>天线方向响应
@@ -746,7 +752,10 @@
               <div><dt>同刻三维误差</dt><dd data-passive="error">—</dd></div>
             </dl>
             <small data-passive="quality"></small>
-            <button data-passive="jump" type="button" disabled>查看最新定位</button>
+            <div class="passive-flight-actions">
+              <label>回看接收窗 <select data-passive="window" disabled></select></label>
+              <button data-passive="jump" type="button" disabled>查看最新定位</button>
+            </div>
           </section>
           <details id="capture-timing">
             <summary>公开 Ku 实录时序对照</summary>

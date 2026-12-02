@@ -446,6 +446,9 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
   ray.line([0, 0, 0], [0, 0, 1], [0.48, 0.7, 1]);
   const fixMark = lineMesh(mark),
     sightRay = lineMesh(ray);
+  const truthCross = new Shape();
+  for (const axis of I) truthCross.line(scale(axis, -1), axis, TEAL);
+  const truthMark = lineMesh(truthCross);
   let earth,
     mapSurface,
     graticule,
@@ -762,14 +765,37 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
   for (let i = 0; i < 10; i++)
     dashedRay.line([0, 0, i / 10], [0, 0, (i + 0.6) / 10], [0.9, 0.79, 0.55]);
   const modelOnlyRay = lineMesh(dashedRay);
-  function drawFlightTrails(state, metresToScene = 1) {
+  function drawPassiveScene(passive, metresToScene, size, label, rayLength = null, drawLinks = true) {
+    if (!passive) return;
+    for (const [start, end] of passive.segments) {
+      draw(supportLine, scale(start, metresToScene), [I[0], I[1], scale(sub(end, start), metresToScene)]);
+    }
+    const fix = passive.fix;
+    if (!fix) return;
+    const position = scale(fix.position, metresToScene), truth = scale(fix.truth, metresToScene);
+    draw(truthMark, truth, I, Array(3).fill(size * 0.75));
+    draw(fixMark, position, I, Array(3).fill(size));
+    draw(rangeDifferenceLine, truth, [I[0], I[1], sub(position, truth)]);
+    label?.("纯卫星定位 · " + fix.time.toFixed(3) + " s", position);
+    if (!drawLinks) return;
+    for (const link of fix.links) {
+      const origin = scale(link.antenna, metresToScene);
+      const delta = sub(link.satellite, link.antenna);
+      const span = rayLength == null ? scale(delta, metresToScene) : scale(unit(delta), rayLength);
+      const end = add(origin, span);
+      draw(sightRay, origin, [I[0], I[1], span]);
+      if (rayLength == null) draw(fixMark, end, I, Array(3).fill(size * 0.65));
+      label?.("采用 fleet " + link.fleet, end);
+    }
+  }
+  function drawFlightTrails(state, metresToScene = 1, showNavigation = true) {
     if (!path) return;
     const index = routePoints.findLastIndex((k) => k.t <= state.t);
     const start = routePoints[index];
     if (!start) return;
     const stretch = Array(3).fill(metresToScene);
     draw(path, undefined, I, stretch, index * 2);
-    if (start.navSegments)
+    if (showNavigation && start.navSegments)
       draw(navigationPath, undefined, I, stretch, start.navSegments * 2);
     if (state.t > start.t) {
       const partial = (line, a, b) =>
@@ -779,7 +805,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           scale(sub(b, a), metresToScene),
         ]);
       partial(trailHead, start.position, state.position);
-      if (start.navigation && state.navPosition)
+      if (showNavigation && start.navigation && state.navPosition)
         partial(navigationHead, start.navigation, state.navPosition);
     }
   }
@@ -1042,7 +1068,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       box.x = width - box.width - 12;
       const drawSnapshot = () => frame(
         m,
-        last.truth,
+        cam.passiveScene ? s : last.truth,
         {
           mode: "orbital",
           yaw: -1.04,
@@ -1051,14 +1077,14 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           geoid: cam.geoid,
           snapshotOnly: true,
           orbitLayer: cam.orbitLayer,
-          passiveFix: cam.passiveFix,
+          passiveScene: cam.passiveScene,
         },
         [last],
-        last.mount,
+        cam.passiveScene ? support : last.mount,
         box,
       );
       const globeLabels = painter.software
-        ? painter.snapshot(box, [last, last.constellation, cam.geoid, geoidSurface, cam.orbitLayer, cam.passiveFix], drawSnapshot)
+        ? painter.snapshot(box, [last, last.constellation, cam.geoid, geoidSurface, cam.orbitLayer, cam.passiveScene], drawSnapshot)
         : drawSnapshot();
       // The beam centre can be below the pursuit camera's field of view.
       // Its inset label stays attached to the same projected Earth point.
@@ -1470,7 +1496,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
         orbit: cam.orbitLayer,
       };
       drawEarth(cam.geoid);
-      if (!last.preview) drawFlightTrails(s, 1e-6);
+      if (!last.preview) drawFlightTrails(s, 1e-6, !cam.passiveScene);
       if (cam.dynamicTracking && !last.preview) drawVerifiedFlightFixes(history, 1e-6, distance * 0.002);
       const labels = [];
       const label = (name, p, packet, rangeEvidence) => {
@@ -1490,7 +1516,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
         });
       };
       const observed =
-        last.preview || last.t === s.t || last.availableAt === s.t;
+        !cam.passiveScene && (last.preview || last.t === s.t || last.availableAt === s.t);
       drawConstellation(last.constellation, !!viewport, cam.orbitLayer);
       const selectedOrbit = cam.catalogueStar;
       const arrival = selectedOrbit?.arrival;
@@ -1509,15 +1535,11 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           : (support?.position ?? (last.code5Mode ? null : s.position));
       const size = distance * 0.003,
         receiver = receiverPosition ? scale(receiverPosition, 1e-6) : null;
-      if (cam.passiveFix) {
-        const p = scale(cam.passiveFix.position, 1e-6);
-        draw(fixMark, p, I, [size, size, size]);
-        label(cam.passiveFix.historical ? "最近纯卫星解" : "纯卫星定位", p);
-      }
+      drawPassiveScene(cam.passiveScene, 1e-6, size, label);
       const hits = new Map(
         last.observations.map((o) => [o.display_object ?? o.name, o]),
       );
-      for (const i of last.constellation?.navigationRows ?? []) {
+      for (const i of cam.passiveScene ? [] : last.constellation?.navigationRows ?? []) {
         const point = last.constellation.vertices.subarray(9 * i, 9 * i + 3);
         draw(
           attitudeRim,
@@ -1655,7 +1677,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           last.sourcePose.antenna);
       const detail = cam.heightInset && observed && !!last.heightColumn;
       const routeInset = cam.dynamicTracking && !last.preview && !detail;
-      if (!cam.snapshotOnly && (receiver || sourceInset || detail)) {
+      if (!cam.passiveScene && !cam.snapshotOnly && (receiver || sourceInset || detail)) {
         const box = {
           width: Math.min(320, Math.max(140, width * 0.3)),
           height: Math.min(205, Math.max(115, height * 0.31)),
@@ -1700,7 +1722,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       draw(floorLines, centre);
     } else draw(grid);
     if (!fixView) {
-      drawFlightTrails(s);
+      drawFlightTrails(s, 1, !cam.passiveScene);
       if (cam.dynamicTracking) drawVerifiedFlightFixes(history, 1, overview ? distance * 0.012 : 0.42);
     }
     // The mesh is a schematic centred on the simulated reference point. Its
@@ -1753,8 +1775,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     if (!fixView && s.sigma.every((v) => v !== null))
       draw(ellipse, s.position, I, s.sigma);
     const markerSize = overview ? distance * 0.006 : 0.23;
-    if (cam.passiveFix)
-      draw(fixMark, cam.passiveFix.position, I, [markerSize, markerSize, markerSize]);
+    if (cam.mode !== "pursuit")
+      drawPassiveScene(cam.passiveScene, 1, markerSize, null, null, false);
     for (const e of fixView ? [last] : history) {
       const point = e.solution.position_enu_m;
       if (point) draw(fixMark, point, I, [markerSize, markerSize, markerSize]);
@@ -1762,8 +1784,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     if (cam.mode === "pursuit") {
       const labels = [];
       labelPoint(labels, "无人机", s.position);
-      if (cam.passiveFix)
-        labelPoint(labels, cam.passiveFix.historical ? "最近纯卫星解" : "纯卫星定位", cam.passiveFix.position);
+      drawPassiveScene(cam.passiveScene, 1, markerSize,
+        (name, point) => labelPoint(labels, name, point), distance * 0.33);
       if (support && portFace && m.airframe) {
         // The camera enlarges the aircraft. Apply the same body scale and
         // origin to the bracket and port; measured epoch rays stay in ENU.
@@ -1789,7 +1811,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       // in the reception ECEF basis. Its local display length is shortened.
       // A source may contribute voltage at the first overlap peak without
       // yielding a verified packet. Show its modeled PSS direction separately.
-      if (last?.firstPeak?.sources.length >= 4 && s.t === last.availableAt) {
+      if (!cam.passiveScene && last?.firstPeak?.sources.length >= 4 && s.t === last.availableAt) {
         for (const name of last.firstPeak.sources) {
           if (last.decodedObjects.has(name)) continue;
           const ray = vacuumRay(
@@ -1813,7 +1835,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       }
       let highest = null,
         highestPacket;
-      for (const observation of last?.receiverPosition &&
+      for (const observation of !cam.passiveScene && last?.receiverPosition &&
       s.t === last.availableAt
         ? last.code5Mode
           ? last.packets

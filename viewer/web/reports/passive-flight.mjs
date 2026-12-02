@@ -68,7 +68,8 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
   const antennaTruth = sample => frame.toECEF(at(timeOfSample(sample) - code5PortSettings.bias / speedOfLight).position);
   const firstSample = 0, endSample = firstTransmitTick + windows * cadence.period_samples;
   return {
-    clock, anchorUtc: anchor.utc, firstSample, firstTransmitTick, endSample, timeOfSample, antennaTruth,
+    clock, anchorUtc: anchor.utc, firstSample, firstTransmitTick, endSample,
+    periodSamples: cadence.period_samples, timeOfSample, antennaTruth,
     emitters: selection.assignments, hfss,
     async transmit(index) {
       const emission = cadence.emissions[index];

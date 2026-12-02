@@ -18,6 +18,7 @@ export function decodePassiveFlight(bytes, firstSample, clock) {
       reason: group.reason ?? solve.reason,
       position_ecef_m: solve.status === "available" ? solve.position_ecef_m : null,
       clock_bias_m: solve.status === "available" ? solve.clock_bias_m : null,
+      used: solve.status === "available" ? solve.used : [],
     };
   });
   return { ...result, groups, receive_ms: decoded - started, geometry_ms: performance.now() - decoded };

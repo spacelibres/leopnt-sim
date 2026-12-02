@@ -4,11 +4,19 @@ import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs";
 import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
+import { inReceiveFrame } from "./light-time.mjs";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs";
 
 const maxAge = 1000;
 const c = 299792458;
 
-export function passiveFlightView(panel, refresh, jump) {
+const windowStatus = {
+  published: "已发布", underdetermined: "无唯一解", unavailable: "定位不可用",
+  expired: "结果超时", older: "结果乱序", dropped: "采样窗丢弃",
+  empty: "无有效报文", error: "解码异常",
+};
+
+export function passiveFlightView(panel, inset, refresh, jump) {
   if (!panel) return null;
   const el = name => panel.querySelector("[data-passive=" + name + "]");
   let run;
@@ -20,6 +28,7 @@ export function passiveFlightView(panel, refresh, jump) {
     if (run) close(run);
     run = null;
     panel.hidden = true;
+    inset.hidden = true;
   }
 
   function start(base, source, aircraft, paced, useHfss, timing) {
@@ -34,8 +43,18 @@ export function passiveFlightView(panel, refresh, jump) {
     const at = mountTrajectory(aircraft, mountedModel(code5PortSettings.antenna));
     const frame = tangentFrame(base.anchor_ecef_m);
     const anchor = flightSeconds(taiNanoseconds(base.epochs[1].utc) - taiNanoseconds(base.epochs[0].utc));
+    const windows = Array(passiveFlightWindows).fill(null);
+    const options = windows.map((_, id) => {
+      const option = new Option((id + 1) + " · 等待", String(id));
+      option.disabled = true;
+      return option;
+    });
+    const select = el("window");
+    select.replaceChildren(new Option("选择接收窗", ""), ...options);
+    select.disabled = true;
     const current = run = {
-      producer, consumers, paced, useHfss, timing, anchor, q, frame, rows: [], note: "核验 OCM 锚点并准备发射机",
+      producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows,
+      following: paced, selected: null, note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
     };
     function timeOf(sample) {
@@ -45,15 +64,33 @@ export function passiveFlightView(panel, refresh, jump) {
     function wallOf(sample) {
       return current.wallStart + sample * 1000 / current.clock.sample_rate_hz;
     }
+    const timeAtWall = stamp => anchor + (stamp - current.wallAnchor) / 1000;
+    const truthAt = sample => at(timeOf(sample) - code5PortSettings.bias / c).position;
+    function completeWindow(id, status, stamp, row = null) {
+      const time = row?.time ?? anchor + id * current.period;
+      windows[id] = {
+        id, status, time, row,
+        availableAt: paced ? Math.max(time, timeAtWall(stamp)) : time,
+        fix: status === "published" ? row : null,
+      };
+      options[id].textContent = (id + 1) + " · " + (windowStatus[status] ?? "定位不可用");
+      options[id].disabled = false;
+    }
+    function drop(jobs, stamp) {
+      current.dropped += jobs.length;
+      for (const job of jobs) completeWindow(job.id, "dropped", stamp);
+    }
     function finishWhenIdle() {
-      if (!current.inputDone || active.size || q.size) return;
+      if (!current.inputDone || active.size || q.size || current.finishedAt != null) return;
+      current.finishedAt = performance.now();
       current.note = "试验完成";
       close(current);
     }
     function pump() {
       while (idle.length) {
-        const { job, expired } = q.take(performance.now());
-        current.dropped += expired.length;
+        const now = performance.now();
+        const { job, expired } = q.take(now);
+        drop(expired, now);
         if (!job) break;
         const worker = idle.pop();
         active.set(worker, job);
@@ -64,6 +101,8 @@ export function passiveFlightView(panel, refresh, jump) {
     }
     function fail(reason) {
       current.note = reason;
+      current.finishedAt = performance.now();
+      current.following = false;
       close(current);
       refresh();
     }
@@ -77,15 +116,22 @@ export function passiveFlightView(panel, refresh, jump) {
         current.hfss = data.hfss;
         current.firstTransmitTick = data.firstTransmitTick;
         current.wallStart = data.origin + data.wallStart - performance.timeOrigin;
+        current.wallAnchor = wallOf(current.firstTransmitTick);
+        current.period = data.periodSamples / data.clock.sample_rate_hz;
+        current.end = timeOf(data.endSample);
+        select.disabled = false;
         current.note = paced ? "按虚拟 ADC 时钟限龄回放" : "离线采集与解码并行运行";
       } else if (data.kind === "adc") {
         current.captured++;
-        if (!data.bytes) current.empty++;
+        if (!data.bytes) {
+          current.empty++;
+          completeWindow(data.id, "empty", performance.now());
+        }
         else {
           const readyAt = wallOf(data.activity_ready_sample);
           const ingestedAt = performance.now();
           const { dropped } = q.add({ ...data, readyAt, ingestedAt }, ingestedAt);
-          current.dropped += dropped.length;
+          drop(dropped, ingestedAt);
           current.highWater = Math.max(current.highWater, q.size);
           pump();
         }
@@ -112,16 +158,29 @@ export function passiveFlightView(panel, refresh, jump) {
         current.processed++;
         if (data.kind === "decoded") {
           const publishedAt = performance.now();
+          let instant = null;
           for (const group of data.report.groups) {
             let disposition = group.status;
             if (group.position_ecef_m) disposition = paced
               ? q.admit(group.reference_sample, wallOf(group.reference_sample), publishedAt) : "published";
             if (disposition === "expired") current.expired++;
             if (disposition === "older") current.older++;
+            const truth = group.reference_sample == null ? null : truthAt(group.reference_sample);
+            const geometry = disposition === "published" && truth ? {
+              position: frame(group.position_ecef_m),
+              truth,
+              links: group.observations.filter(o => group.used.includes(o.name)).map(o => ({
+                fleet: o.fleet_number,
+                antenna: truthAt(o.receive_sample + (timing === "fractional" ? o.receive_sample_fraction : 0)),
+                satellite: frame(inReceiveFrame(o.satellite_ecef_m, (o.pseudorange_m - group.clock_bias_m) / c)),
+              })),
+            } : null;
             const row = {
               ...group,
+              ...geometry,
               time: group.reference_sample == null ? null : timeOf(group.reference_sample),
-              coordinates: scorePassiveGroup(group, s => frame.toECEF(at(timeOf(s) - code5PortSettings.bias / c).position)),
+              coordinates: geometry ? scorePassiveGroup(group, () => frame.toECEF(truth)) : null,
+              publishedAt: paced && disposition === "published" ? timeAtWall(publishedAt) : null,
               disposition,
               latencyMs: paced && group.reference_sample != null ? publishedAt - wallOf(group.reference_sample) : null,
               queueMs: Math.max(0, data.startedAt - performance.timeOrigin - job.ingestedAt),
@@ -129,31 +188,60 @@ export function passiveFlightView(panel, refresh, jump) {
               geometryMs: data.report.geometry_ms,
             };
             current.rows.push(row);
+            if (!instant || (row.time ?? -Infinity) >= (instant.time ?? -Infinity)) instant = row;
           }
-          current.rows.sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
-          if (!data.report.groups.length) current.empty++;
+          if (!instant) current.empty++;
+          completeWindow(job.id, instant?.disposition ?? "empty", publishedAt, instant);
         } else {
           current.errors++;
           current.lastError = data.reason;
+          completeWindow(job.id, "error", performance.now());
         }
         pump();
         refresh();
       };
     }
+    function openWindow(id) {
+      current.selected = id;
+      select.value = String(id);
+      jump(windows[id]?.time ?? anchor + id * current.period);
+    }
+    select.onchange = () => {
+      if (select.value !== "") openWindow(Number(select.value));
+      else current.selected = null;
+      refresh();
+    };
     el("jump").onclick = () => {
-      const latest = run?.rows.findLast(r => r.disposition === "published");
-      if (latest) jump(latest.time);
+      const id = windows.findLastIndex(window => window?.fix);
+      if (id >= 0) openWindow(id);
+    };
+  }
+
+  function setFollowing(value, clearSelection = false) {
+    if (!run) return;
+    run.following = value && run.paced;
+    if (value || clearSelection) {
+      run.selected = null;
+      el("window").value = "";
+    }
+  }
+
+  function playback(now) {
+    if (!run) return null;
+    return {
+      ...passivePlaybackTime(run.anchor, run.end, run.wallAnchor, now, run.finishedAt, maxAge),
+      anchor: run.anchor, end: run.end ?? run.anchor,
+      following: run.following, ready: run.wallAnchor != null,
+      playable: run.paced,
     };
   }
 
   function inspect(time) {
     if (!run) return null;
     const published = run.rows.filter(r => r.disposition === "published");
-    const latest = published.findLast(r => r.time <= time);
-    const snapshot = run.rows.findLast(r => r.time != null && r.time <= time);
-    const age = latest ? Math.max(0, time - latest.time) : null;
-    const expired = run.paced && age > maxAge / 1000;
-    const row = expired ? null : latest;
+    const result = passiveTimelineFrame(run.windows, time, run.selected, run.paced ? maxAge / 1000 : null);
+    const { current, fix: row, age, expired, historical } = result;
+    const snapshot = current?.row;
     const coords = row?.coordinates;
     el("status").textContent = run.note;
     el("timing").textContent = run.timing === "fractional" ? "亚样点传播与测距" : "整数样点传播与测距";
@@ -169,9 +257,13 @@ export function passiveFlightView(panel, refresh, jump) {
       "无有效报文 " + run.empty, "处理异常 " + run.errors,
     ].filter(Boolean).join(" · ");
     el("jump").disabled = !published.length;
-    el("age").textContent = !latest ? "当前时刻暂无已发布卫星解"
-      : (expired ? "已超时 · " : "最近卫星解 · ") + "飞行 " + latest.time.toFixed(3) + " s · 数据龄 " + age.toFixed(3) + " s";
     const show = (value, decimals, suffix) => Number.isFinite(value) ? value.toFixed(decimals) + suffix : "—";
+    el("age").textContent = [
+      historical ? "回看第 " + (run.selected + 1) + " 窗" : run.following ? "跟随实时回放" : "时间轴检查",
+      expired ? "最新解已超时" : row ? "观测飞行 " + show(row.time, 3, " s") : "当前窗暂无卫星解",
+      row && row.publishedAt != null ? "发布飞行 " + show(row.publishedAt, 3, " s") : null,
+      row && !historical ? "数据龄 " + show(age, 3, " s") : null,
+    ].filter(Boolean).join(" · ");
     el("latency").textContent = row ? [
       row.latencyMs == null ? null : "观测至发布 " + show(row.latencyMs, 1, " ms"),
       "排队与派发 " + show(row.queueMs, 1, " ms"),
@@ -184,11 +276,48 @@ export function passiveFlightView(panel, refresh, jump) {
         show(p?.ellipsoid_height_m, 2, " m")].join(" / ");
     }
     el("error").textContent = show(coords?.error?.spatial_m, 2, " m");
-    el("quality").textContent = snapshot ? (snapshot.utc ?? "") + " · " +
+    el("quality").textContent = snapshot ? "第 " + (current.id + 1) + " 窗 · " + (snapshot.utc ?? "") + " · " +
       snapshot.observations.length + " 条独立伪距 · 秩 " + (snapshot.rank ?? "—") + "/4 · " +
-      (snapshot.disposition === "expired" ? "结果超时" : snapshot.reason ?? snapshot.disposition)
-      : (run.lastError ?? "");
-    return row ? { position: run.frame(row.position_ecef_m), historical: age > 0.025 } : null;
+      ([windowStatus[snapshot.disposition], snapshot.reason].filter(Boolean).join(" · ")) +
+      (row?.links.length ? " · 采用 fleet " + row.links.map(link => link.fleet).join("、") : "")
+      : (current ? "第 " + (current.id + 1) + " 窗 · " + windowStatus[current.status] : run.lastError ?? "");
+    showErrorInset(inset, row);
+    return { fix: row, segments: result.segments };
   }
-  return { start, stop, inspect };
+  return { start, stop, inspect, playback, setFollowing };
+}
+
+function showErrorInset(inset, fix) {
+  inset.hidden = !fix;
+  if (!fix || inset.reference === fix) return;
+  inset.reference = fix;
+  const canvas = inset.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const [east, north, up] = fix.position.map((x, i) => x - fix.truth[i]);
+  const range = Math.max(1, Math.ceil(Math.max(Math.abs(east), Math.abs(north))));
+  const scale = 41 / range, x = 100, y = 51;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = "11px system-ui";
+  ctx.strokeStyle = "#598086";
+  ctx.fillStyle = "#c9dedb";
+  ctx.beginPath();
+  ctx.moveTo(x - 46, y); ctx.lineTo(x + 46, y);
+  ctx.moveTo(x, y + 46); ctx.lineTo(x, y - 46);
+  ctx.stroke();
+  ctx.fillText("东", x + 50, y + 3);
+  ctx.fillText("北", x + 7, y + 2 - 41);
+  ctx.fillText(range + " m", x + 32, y + 16);
+  ctx.strokeStyle = "#ffc968";
+  ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x + east * scale, y - north * scale);
+  ctx.stroke();
+  for (const [px, py, color] of [[x, y, "#6de5cc"], [x + east * scale, y - north * scale, "#ffc968"]]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(px, py, 3.3, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  inset.querySelector("output").textContent =
+    "东 " + east.toFixed(2) + " · 北 " + north.toFixed(2) + " · 上 " + up.toFixed(2) + " m";
 }

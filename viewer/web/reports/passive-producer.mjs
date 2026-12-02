@@ -20,6 +20,7 @@ self.onmessage = async ({ data: { base, source, windows, paced, useHfss, timing 
     self.postMessage({
       kind: "start", wallStart, origin: performance.timeOrigin,
       clock: trial.clock, firstTransmitTick: trial.firstTransmitTick,
+      periodSamples: trial.periodSamples, endSample: trial.endSample,
       anchorUtc: trial.anchorUtc, emitters: trial.emitters,
       hfss: trial.hfss,
     });

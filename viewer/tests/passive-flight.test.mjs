@@ -6,6 +6,34 @@ import { code5TransmitterInput } from "../web/reports/code5-port.mjs";
 import { passiveFlightWindows, preparePassiveFlight, scorePassiveGroup } from "../web/reports/passive-flight.mjs";
 import { passiveQueue } from "../web/reports/passive-queue.mjs";
 import { decodePassiveFlight } from "../web/reports/passive-receive.mjs";
+import { passivePlaybackTime, passiveTimelineFrame } from "../web/reports/passive-timeline.mjs";
+
+test("the passive playhead follows the ADC clock through the final deadline", () => {
+  assert.deepEqual(passivePlaybackTime(60, 70, null, 500, null, 1000), { time: 60, atEnd: false });
+  assert.deepEqual(passivePlaybackTime(60, 70, 1000, 3500, null, 1000), { time: 62.5, atEnd: false });
+  assert.deepEqual(passivePlaybackTime(60, 70, 1000, 12500, 11400, 1000), { time: 70.4, atEnd: true });
+});
+
+test("live replay withholds future fixes and leaves gaps for windows without a publishable result", () => {
+  const a = { time: 60.0, position: [0, 0, 0] };
+  const b = { time: 60.2, position: [1, 0, 0] };
+  const d = { time: 60.6, position: [3, 0, 0] };
+  const windows = [
+    { id: 0, fix: a, availableAt: 60.4 },
+    { id: 1, fix: b, availableAt: 60.7 },
+    { id: 2, status: "underdetermined", availableAt: 60.9 },
+    { id: 3, fix: d, availableAt: 61.1 },
+  ];
+  const view = time => passiveTimelineFrame(windows, time, null, 1);
+  assert.equal(view(60.3).fix, null);
+  assert.equal(view(60.4).fix, a);
+  assert.equal(view(60.75).fix, b);
+  assert.equal(view(60.95).fix, null);
+  assert.equal(view(60.95).current.status, "underdetermined");
+  assert.deepEqual(view(61.2).segments, [[a.position, b.position]]);
+  assert.equal(view(61.7).fix, null);
+  assert.equal(passiveTimelineFrame(windows, 60, 0, 1).fix, a);
+});
 
 test("passive acquisition advances with a busy decoder and stale results stay unpublished", () => {
   const queue = passiveQueue(1000, 2);
@@ -41,6 +69,7 @@ test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond trans
   assert.equal(received.observations.length, 5);
   assert.equal(received.rank, 4);
   assert.equal(received.status, "available");
+  assert.deepEqual(received.used.toSorted(), received.observations.map(o => o.name).toSorted());
   const reference = JSON.parse(await readFile(new URL("../../docs/PASSIVE_FLIGHT_V0.0.4.json", import.meta.url))).epochs[1];
   const receipt = group => group.observations.map(o =>
     [o.fleet_number, o.receive_sample, o.allocation_sha256]).sort((a, b) => a[0] - b[0]);

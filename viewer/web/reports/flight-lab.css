@@ -204,7 +204,7 @@ details p {
   );
   overflow: hidden;
 }
-.scene canvas {
+.scene > canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -213,7 +213,7 @@ details p {
   touch-action: none;
   cursor: grab;
 }
-.scene canvas:active {
+.scene > canvas:active {
   cursor: grabbing;
 }
 .workspace.scene-resized {
@@ -418,7 +418,27 @@ details p {
 #passive-flight-result dt { color: var(--muted); font-size: 12px; }
 #passive-flight-result dd { margin: 0; font-variant-numeric: tabular-nums; }
 #passive-flight-result button { margin-top: 6px; }
-body.passive-flight-active :is(#flight-position, .nav-result, #receiver-timing) { display: none; }
+body.passive-flight-active :is(#flight-position, .nav-result, #receiver-timing, #local-inset) { display: none; }
+#passive-error-inset {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 60px;
+  width: min(190px, 42%);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #52747b;
+  border-radius: 6px;
+  background: #0c2027ec;
+  color: #d7ece4;
+  font-size: 11px;
+  pointer-events: none;
+}
+#passive-error-inset canvas { display: block; width: 100%; height: auto; }
+#passive-error-inset output { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+#passive-error-inset .truth-key { color: #6de5cc; margin-right: 6px; }
+#passive-error-inset .estimate-key { color: #ffc968; }
 #receiver-timing {
   padding: 10px 14px;
   border: 1px solid #304b5e;
