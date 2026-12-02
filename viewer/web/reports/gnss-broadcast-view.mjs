@@ -94,11 +94,12 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     }
     el("epoch").textContent = "飞行 " + signal.elapsed_s.toFixed(1) + " s · " + signal.links.length
       + " 路信号 · 秩 " + position.rank + "/4 · 处理 " + processingMs.toFixed(0) + " ms";
-    const { estimate, truth } = calculateSimulationCore("flight_position", {
+    const { estimate, truth, error: coordinateError } = calculateSimulationCore("flight_position", {
       truth_ecef_m: reference_ecef_m, estimate_ecef_m: position.position_ecef_m,
     });
     const coordinate = value => value ? value.longitude_deg.toFixed(7) + "° / "
       + value.latitude_deg.toFixed(7) + "° / " + value.ellipsoid_height_m.toFixed(2) + " m" : "—";
+    const heightDifference = value => (value > 0 ? "+" : "") + value.toFixed(2) + " m";
     el("reference").textContent = "仿真天线真值 " + coordinate(truth);
     el("position").textContent = "IQ 解算 " + coordinate(estimate);
     if (run.stationary) {
@@ -111,13 +112,16 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
         ? "COM4 对照 " + coordinate(comparison.truth) + " · 模块 UTC " + new Date(module.utc).toISOString()
           + " · IQ 历元 " + new Date(utc).toISOString() + " · 历元间隔 "
           + ((utc - module.utc) / 1000).toFixed(1) + " s · 水平差 "
-          + comparison.error.horizontal_m.toFixed(2) + " m · 三维差 " + comparison.error.spatial_m.toFixed(2) + " m"
+          + comparison.error.horizontal_m.toFixed(2) + " m · 三维差 " + comparison.error.spatial_m.toFixed(2)
+          + " m · 高度差 " + heightDifference(comparison.error.height_difference_m)
         : "COM4 对照暂不可用 · 需要有效 IQ 定位及不超过 2 s 的模块三维解";
     }
     if (estimate) {
+      run.heightSquares += coordinateError.height_difference_m ** 2;
       el("solution").textContent = "IQ 伪距定位 · " + position.pseudoranges.filter(p => p.used).length
         + " 颗参与 · 同刻仿真天线三维误差 " + error.spatial_m.toFixed(2)
-        + " m · 水平 " + error.horizontal_m.toFixed(2) + " m";
+        + " m · 水平 " + error.horizontal_m.toFixed(2) + " m · 高度差 "
+        + heightDifference(coordinateError.height_difference_m);
     } else {
       el("solution").textContent = position.reason;
       el("position").textContent = "—";
@@ -151,6 +155,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       + run.missed + " 缺测或未及时处理";
     el("rms").textContent = run.unique
       ? "已解算三维 RMSE " + Math.sqrt(run.squares / run.unique).toFixed(2) + " m"
+        + " · 高度 RMSE " + Math.sqrt(run.heightSquares / run.unique).toFixed(2) + " m"
       : "—";
   }
   el("band").onchange = showBand;
@@ -176,7 +181,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
         utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
       }});
-      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.1.6", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.1.7", import.meta.url), { type: "module" });
       try {
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -197,7 +202,8 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       }
       run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary,
         signal: null, initial, worker, step: -1,
-        windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0, busy: false };
+        windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
+        heightSquares: 0, busy: false };
       const current = run;
       worker.onmessage = ({ data }) => {
         if (run !== current) return;

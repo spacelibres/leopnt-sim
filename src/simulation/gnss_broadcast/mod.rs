@@ -1,5 +1,6 @@
 //! Diagnostic GNSS ranging signals driven by a hardware fix and broadcast orbits.
 mod code;
+mod interference;
 mod receiver;
 mod rinex;
 

@@ -4,8 +4,9 @@
 //! It only gets a 10 km grid of the starting position to resolve the integer
 //! millisecond ambiguity of the repeating ranging codes.
 use super::{
-    carrier, code, light_path, orbit, propagation, rinex::System, scale, sub, Band, Track, Vector,
-    C,
+    carrier, code, interference, light_path, orbit, propagation,
+    rinex::{Ephemeris, System},
+    scale, sub, Band, Track, Vector, C,
 };
 use crate::{
     complex::Complex64,
@@ -176,6 +177,54 @@ fn match_code(
     ratio.is_finite().then_some((delay, ratio))
 }
 
+struct Detection {
+    ephemeris: Ephemeris,
+    clock_correction_s: f64,
+    peak_ratio: f64,
+}
+
+fn acquire(
+    band: &Band,
+    e: Ephemeris,
+    gps_s: f64,
+    reference_s: f64,
+    coarse: Vector,
+) -> Option<interference::Acquired<Detection>> {
+    if e.system != band.system || !e.available(gps_s - 0.15, gps_s) {
+        return None;
+    }
+    let (state, point, transit) = light_path(e, gps_s, coarse);
+    let left = orbit(e, gps_s - transit - 0.25);
+    let right = orbit(e, gps_s - transit + 0.25);
+    let velocity = scale(sub(right.position, left.position), 2.0);
+    let range_rate =
+        propagation::range_rate(point, coarse, C * transit, transit, velocity, [0.0; 3])?;
+    let doppler =
+        carrier(e.system) as f64 * ((right.clock_s - left.clock_s) * 2.0 - range_rate / C);
+    let clock_correction_s = state.clock_s - e.tgd;
+    let (delay, peak_ratio) = match_code(
+        &band.iq,
+        e.system,
+        e.prn,
+        reference_s,
+        transit - clock_correction_s,
+        doppler,
+    )?;
+    interference::Acquired::new(
+        Detection {
+            ephemeris: e,
+            clock_correction_s,
+            peak_ratio,
+        },
+        e.system,
+        e.prn,
+        reference_s,
+        delay,
+        doppler,
+        N,
+    )
+}
+
 pub(super) fn position<'a>(
     tracks: impl IntoIterator<Item = &'a Track>,
     bands: &[Band],
@@ -196,55 +245,36 @@ pub(super) fn position<'a>(
         clock_bias_m: None,
         clock_provenance: "unavailable",
     };
+    let tracks: Vec<_> = tracks.into_iter().collect();
     let mut ranges = Vec::new();
-    for track in tracks {
-        let e = track.eph;
-        let Some(band) = bands
+    for band in bands.iter().filter(|band| band.sample_rate_hz == ADC_RATE) {
+        let mut channels: Vec<_> = tracks
             .iter()
-            .find(|b| b.system == e.system && b.sample_rate_hz == ADC_RATE)
-        else {
-            continue;
-        };
-        if !e.available(gps_s - 0.15, gps_s) {
-            continue;
+            .filter_map(|t| acquire(band, t.eph, gps_s, reference_s, coarse))
+            .collect();
+        interference::refine(&band.iq, &mut channels);
+        for channel in channels {
+            let Detection {
+                ephemeris: e,
+                clock_correction_s,
+                peak_ratio,
+            } = channel.metadata;
+            let corrected_time = channel.delay_s + clock_correction_s;
+            let emitted = orbit(e, gps_s - corrected_time);
+            let raw_pseudorange_m = C * channel.delay_s;
+            ranges.push(RangeObservation {
+                satellite_m: emitted.position,
+                pseudorange_m: raw_pseudorange_m + C * (emitted.clock_s - e.tgd),
+                sigma_m: SAMPLE_SIGMA_M,
+            });
+            result.pseudoranges.push(Observation {
+                id: e.id(),
+                raw_pseudorange_m,
+                psr_peak_ratio: peak_ratio,
+                used: false,
+                provenance: "measured",
+            });
         }
-        let (state, point, transit) = light_path(e, gps_s, coarse);
-        let left = orbit(e, gps_s - transit - 0.25);
-        let right = orbit(e, gps_s - transit + 0.25);
-        let velocity = scale(sub(right.position, left.position), 2.0);
-        let Some(range_rate) =
-            propagation::range_rate(point, coarse, C * transit, transit, velocity, [0.0; 3])
-        else {
-            continue;
-        };
-        let doppler =
-            carrier(e.system) as f64 * ((right.clock_s - left.clock_s) * 2.0 - range_rate / C);
-        let predicted_delay = transit - (state.clock_s - e.tgd);
-        let Some((delay, peak_ratio)) = match_code(
-            &band.iq,
-            e.system,
-            e.prn,
-            reference_s,
-            predicted_delay,
-            doppler,
-        ) else {
-            continue;
-        };
-        let corrected_time = delay + state.clock_s - e.tgd;
-        let emitted = orbit(e, gps_s - corrected_time);
-        let raw_pseudorange_m = C * delay;
-        ranges.push(RangeObservation {
-            satellite_m: emitted.position,
-            pseudorange_m: raw_pseudorange_m + C * (emitted.clock_s - e.tgd),
-            sigma_m: SAMPLE_SIGMA_M,
-        });
-        result.pseudoranges.push(Observation {
-            id: e.id(),
-            raw_pseudorange_m,
-            psr_peak_ratio: peak_ratio,
-            used: false,
-            provenance: "measured",
-        });
     }
     if ranges.is_empty() {
         result.status = "unavailable";
@@ -342,5 +372,59 @@ mod tests {
         let absent = position([], &[], 0.0, 0.0, [6_380_000.0, 0.0, 0.0]);
         assert_eq!(absent.status, "unavailable");
         assert!(absent.position_ecef_m.is_none());
+    }
+
+    #[test]
+    fn removes_overlapping_codes_from_the_same_adc_slice() {
+        let reference = 0.117;
+        let signals = [
+            (1, 0.071_234_531, -1441.0, 1.0, 0.24),
+            (6, 0.069_132_852, 2317.0, 0.46, 0.55),
+            (7, 0.074_632_914, -1311.0, 0.20, 0.83),
+            (9, 0.077_343_787, -4987.0, 0.52, 0.17),
+        ];
+        for system in [System::Gps, System::Bds] {
+            let mut signal = vec![[0.0; 2]; N];
+            for (prn, delay, doppler, amplitude, phase) in signals {
+                code::accumulate(
+                    &mut signal,
+                    &code::chips(system, prn).unwrap(),
+                    reference - delay,
+                    doppler / carrier(system) as f64,
+                    phase,
+                    doppler,
+                    amplitude,
+                    system == System::Bds && !code::bds_geo(prn),
+                    Some(ADC_RATE),
+                );
+            }
+            let adc: Vec<_> = signal
+                .into_iter()
+                .flat_map(|pair| pair.map(|v| (8191.0 * v).round() as i16))
+                .collect();
+            let mut channels: Vec<_> = signals
+                .iter()
+                .map(|&(prn, delay, doppler, _, _)| {
+                    let (estimate, _) =
+                        match_code(&adc, system, prn, reference, delay + 0.000_017, doppler)
+                            .unwrap();
+                    interference::Acquired::new(delay, system, prn, reference, estimate, doppler, N)
+                        .unwrap()
+                })
+                .collect();
+            let largest_error_m = |channels: &[interference::Acquired<f64>]| {
+                channels
+                    .iter()
+                    .map(|c| C * (c.delay_s - c.metadata).abs())
+                    .fold(0.0, f64::max)
+            };
+            let before = largest_error_m(&channels);
+            interference::refine(&adc, &mut channels);
+            let after = largest_error_m(&channels);
+            assert!(
+                after < 0.3 && after < before,
+                "{system:?} errors {before} m and {after} m"
+            );
+        }
     }
 }
