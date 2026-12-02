@@ -3158,6 +3158,39 @@ test("the 600-second trial reports a missing OCM endpoint without starting the A
   }
 });
 
+test("the 600-second receiver crosses its first reselection using versioned assets", async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_BIN,
+    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  });
+  try {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    let unversionedRequests = 0;
+    await context.route(url => url.pathname.endsWith("/dynamic-selection.mjs") && !url.search, route => {
+      unversionedRequests++;
+      return route.abort();
+    });
+    const url = new URL(
+      "?view=flight&pass=overlap&render=software&receive=5hz&duration=600&antenna=hfss&timing=fractional",
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+    );
+    await page.goto(url.href);
+    const windows = page.locator("[data-passive=window]");
+    await page.waitForFunction(() => {
+      const option = document.querySelector("[data-passive=window]")?.options[51];
+      return option && !option.disabled;
+    }, null, { timeout: 45000 });
+    assert.equal(unversionedRequests, 0);
+    await windows.selectOption("50");
+    const quality = page.locator("[data-passive=quality]");
+    await quality.filter({ hasText: /第 51 窗/ }).waitFor();
+    assert.match(await quality.textContent(), /2026-11-30T13:08:52\.000000000Z/);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("a flight time link between windows retains the historical IQ on the inset", async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_BIN,

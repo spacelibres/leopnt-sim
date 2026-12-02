@@ -41,7 +41,7 @@ import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
 import { continuousOrbits } from "./orbit-display.mjs";
-import { scheduleFlightEpoch } from "./dynamic-selection.mjs";
+import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.2";
 import { archiveVerification, constellationIndex } from "./constellation.mjs";
 import { bindWaterfall } from "./waterfall.mjs";
 import { h3SeedSource } from "./code5-h3.mjs";
@@ -50,8 +50,9 @@ import { drawPacketSpectrum } from "./packet-spectrum.mjs";
 import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
-import { passiveAircraft } from "./passive-flight.mjs";
-import { passiveFlightView } from "./passive-view.mjs";
+// The page and its nested workers load the same modeled-orbit selection API.
+import { passiveAircraft } from "./passive-flight.mjs?v=0.1.2";
+import { passiveFlightView } from "./passive-view.mjs?v=0.1.2";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
