@@ -727,11 +727,21 @@
                 <option value="off">仿真</option>
                 <option value="attitude">仿真位置 · 实测姿态</option>
                 <option value="gnss">GPS／北斗位置 · 实测姿态</option>
+                <option value="hybrid" disabled hidden>GPS／北斗混合信号仿真</option>
               </select>
             </label>
             <button id="usb-align" type="button" disabled>将当前姿态设为基准</button>
           </div>
           <p id="usb-attitude-status">正在连接 USB 姿态驱动</p>
+          <section class="usb-attitude-history" aria-labelledby="usb-attitude-history-title">
+            <h3 id="usb-attitude-history-title">IMU 实时姿态 · 最近 30 秒</h3>
+            <div class="usb-attitude-values">
+              <span>滚转 <output id="usb-history-roll">—</output></span>
+              <span>俯仰 <output id="usb-history-pitch">—</output></span>
+              <span>相对航向 <output id="usb-history-yaw">—</output></span>
+            </div>
+            <canvas id="usb-attitude-chart" width="720" height="250" aria-label="实测滚转、俯仰和相对航向随时间变化"></canvas>
+          </section>
           <p id="usb-gnss-status">正在连接 USB 定位模块</p>
           <dl class="usb-gnss-values">
             <div><dt>实测经度</dt><dd id="usb-lon">—</dd></div>
@@ -740,12 +750,42 @@
             <div><dt>海拔高（模块）</dt><dd id="usb-msl">—</dd></div>
             <div><dt>定位时分秒（UTC）</dt><dd id="usb-utc">—</dd></div>
           </dl>
+          <details id="usb-hybrid">
+            <summary>GPS／北斗混合信号仿真</summary>
+            <div class="passive-flight-actions">
+              <button id="usb-hybrid-start" type="button">以当前实测位置起飞</button>
+              <button id="usb-hybrid-stop" type="button" hidden>结束混合仿真</button>
+              <label>本地广播星历（可选）
+                <input id="usb-hybrid-file" type="file" accept=".rnx,.nav,.gz" multiple>
+              </label>
+            </div>
+            <p id="usb-hybrid-source" role="status"></p>
+            <div id="usb-hybrid-report" hidden>
+              <p id="usb-hybrid-matched"></p>
+              <p id="usb-hybrid-missing"></p>
+              <p id="usb-hybrid-epoch"></p>
+              <label>基带
+                <select id="usb-hybrid-band"><option value="GPS">GPS L1 C/A</option><option value="BDS">北斗 B1I</option></select>
+              </label>
+              <button id="usb-hybrid-export" type="button" disabled>导出当前 IQ</button>
+              <p id="usb-hybrid-band-status"></p>
+              <canvas id="usb-hybrid-iq" width="720" height="115" aria-label="虚拟基带 IQ 段的前一百个采样"></canvas>
+              <details>
+                <summary>虚拟下行链路</summary>
+                <div class="usb-sky-table"><table>
+                  <thead><tr><th>卫星</th><th>仰角（°）</th><th>传播（ms）</th><th>多普勒（Hz）</th></tr></thead>
+                  <tbody id="usb-hybrid-rows"></tbody>
+                </table></div>
+              </details>
+            </div>
+          </details>
           <label>天空图
             <select id="usb-sky-system">
               <option value="GNSS">实测全部星座</option>
               <option value="GPS">GPS</option>
               <option value="BDS">北斗</option>
               <option value="QZSS">QZSS</option>
+              <option value="HYBRID">GPS／北斗混合仿真</option>
               <option value="STARLINK">Starlink 仿真</option>
             </select>
           </label>
@@ -969,6 +1009,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.1.3"></script>
+    <script type="module" src="flight-lab.mjs?v=0.1.4"></script>
   </body>
 </html>

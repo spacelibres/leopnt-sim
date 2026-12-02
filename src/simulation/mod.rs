@@ -16,6 +16,7 @@ mod hfss;
 pub mod browser;
 pub mod code5_burst;
 pub mod flight;
+mod gnss_broadcast;
 mod numerics;
 pub mod orbit_display;
 pub mod port_mixer;

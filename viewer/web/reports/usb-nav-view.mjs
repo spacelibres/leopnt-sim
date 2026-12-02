@@ -1,6 +1,7 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
 import { skyplot } from "./skyplot.mjs";
+import { attitudeHistory } from "./attitude-history.mjs";
 
 const base = "http://127.0.0.1:8772";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -17,17 +18,24 @@ export function usbNavigation(panel, refresh) {
   const el = id => panel.querySelector("#usb-" + id);
   const filter = el("sky-system");
   const chart = skyplot(el("sky"), el("sky-rows"), el("sky-selection"));
-  let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver;
+  const history = attitudeHistory(el("attitude-chart"), {
+    roll: el("history-roll"), pitch: el("history-pitch"), yaw: el("history-yaw"),
+  });
+  let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver, hybridSky;
   let latestPointAt = -Infinity;
 
   const selectSky = () => {
     const rows = filter.value === "STARLINK" ? starlink ?? []
+      : filter.value === "HYBRID" ? hybridSky ?? []
       : (gnss?.satellites ?? []).filter(row => filter.value === "GNSS" || row.system === filter.value);
     const plotted = chart.draw(rows, filter.value);
     const active = rows.filter(row => row.used).length;
     el("sky-note").textContent = filter.value === "STARLINK"
       ? starlink == null ? "等待当前仿真历元的 HPOP 或 OCM 星位"
         : (skyState === "hpop" ? "HPOP" : "OCM") + " 仿真 · 地平线以上 " + plotted + " 颗 · " + skyObserver
+      : filter.value === "HYBRID" ? (hybridSky?.length
+        ? "广播星历仿真 · 以模拟无人机为观测点 · " + plotted + " 路下行"
+        : "等待 GPS／北斗混合仿真生成链路")
       : gnss?.status !== "available" ? "等待 GPS／北斗模块输出卫星观测"
         : "模块实测 · 图中 " + plotted + " / " + rows.length + " 颗 · GSA 标记参与 " + active + " 颗";
   };
@@ -43,26 +51,33 @@ export function usbNavigation(panel, refresh) {
   el("align").onclick = () => {
     if (!attitude?.sample) return;
     reference = attitude.sample.slice(1);
+    history.clear();
     refresh();
   };
 
   async function readAttitude() {
     try {
       const result = await request("/attitude");
+      if (attitude?.session && result.session !== attitude.session) history.clear();
       if (result.session !== attitude?.session || !result.sample) reference = null;
       attitude = result;
       if (attitude.sample) reference ??= attitude.sample.slice(1);
+      if (attitude.sample) {
+        const [tick, ...q] = attitude.sample;
+        history.push(tick, usbPose(reference, q, q, 0, null, levelNorth, null, null));
+      } else history.unavailable();
       el("attitude-status").textContent = attitude.sample
         ? "姿态已接收 · 相对对准 · 样本龄 " + number((attitude.now_us - attitude.sample[0]) / 1000, 0, " ms")
         : "姿态不可用 · 等待有效串口四元数";
     } catch {
       attitude = null;
       reference = null;
+      history.unavailable();
       el("attitude-status").textContent = "姿态未连接 · 等待本机 USB 服务";
     } finally {
       el("align").disabled = !attitude?.sample;
       if (el("live").value !== "off") refresh();
-      setTimeout(readAttitude, el("live").value !== "off" ? 65 : 250);
+      setTimeout(readAttitude, panel.open || el("live").value !== "off" ? 65 : 250);
     }
   }
 
@@ -87,7 +102,7 @@ export function usbNavigation(panel, refresh) {
     el("msl").textContent = number(fix?.msl_m, 2, " m");
     const utc = fix?.utc_hhmmss;
     el("utc").textContent = utc ? utc.slice(0, 2) + ":" + utc.slice(2, 4) + ":" + utc.slice(4) : "—";
-    if (filter.value !== "STARLINK") selectSky();
+    if (!["STARLINK", "HYBRID"].includes(filter.value)) selectSky();
     if (el("live").value !== "off") refresh();
     setTimeout(readGnss, 500);
   }
@@ -98,9 +113,26 @@ export function usbNavigation(panel, refresh) {
     get live() { return el("live").value !== "off"; },
     get usingGnss() { return el("live").value === "gnss"; },
     get starlinkRequested() { return panel.open && filter.value === "STARLINK"; },
+    updateHybridSky(links) {
+      if (links === hybridSky) return;
+      hybridSky = links;
+      if (filter.value === "HYBRID") selectSky();
+    },
     clearLive() {
       el("live").value = "off";
       origin = null;
+    },
+    async liveFix() {
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const result = await request("/gnss");
+        const fix = result.fix;
+        if (fix?.status === "available" && fix.utc && Number.isFinite(fix.ellipsoid_m)
+          && result.satellites?.some(row => row.system === "GPS" || row.system === "BDS")) {
+          return { fix, satellites: result.satellites, ecef: calculateSimulationCore("gnss_ecef", fix) };
+        }
+        await pause(250);
+      }
+      throw Error("缺少同一历元的 COM4 三维定位、ZDA UTC 或 GPS／北斗观测");
     },
     livePose(frameFor, model, simulatedPosition) {
       if (!attitude?.sample || !reference) return null;

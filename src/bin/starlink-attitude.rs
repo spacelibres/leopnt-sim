@@ -1,4 +1,6 @@
 //! Local read-only bridge for the observed COM3 attitude protocol.
+#[path = "starlink-attitude/broadcast.rs"]
+mod broadcast;
 #[path = "starlink-attitude/codec.rs"]
 mod codec;
 #[path = "starlink-attitude/gnss.rs"]
@@ -114,6 +116,7 @@ fn response(
     mut stream: TcpStream,
     history: &Mutex<History>,
     gnss: &Mutex<gnss::State>,
+    archives: &broadcast::Store,
     clock: Instant,
     session: u128,
 ) -> io::Result<()> {
@@ -145,6 +148,15 @@ fn response(
         return Ok(());
     }
     let path = parts.next().unwrap_or_default();
+    if let Some(day) = path.strip_prefix(broadcast::PREFIX) {
+        return match archives.get(day) {
+            Ok(data) => {
+                write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/gzip\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n{cors}\r\n", data.len())?;
+                stream.write_all(&data)
+            }
+            Err(_) => write!(stream, "HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n{cors}\r\n"),
+        };
+    }
     let now = tick(clock);
     let body = if path == "/gnss" {
         gnss.lock().unwrap().snapshot(now)
@@ -213,8 +225,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 std::thread::spawn(move || gnss::acquire(&port, &shared, clock));
             }
             println!("USB navigation listening on http://127.0.0.1:8772");
+            let archives = Arc::new(broadcast::Store::default());
+            let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
             for stream in listener.incoming().flatten() {
-                let _ = response(stream, &history, &gnss, clock, session);
+                use std::sync::atomic::Ordering::Relaxed;
+                if active.load(Relaxed) >= 16 {
+                    continue;
+                }
+                active.fetch_add(1, Relaxed);
+                let (history, gnss, archives, active) = (
+                    Arc::clone(&history),
+                    Arc::clone(&gnss),
+                    Arc::clone(&archives),
+                    Arc::clone(&active),
+                );
+                std::thread::spawn(move || {
+                    let _ = response(stream, &history, &gnss, &archives, clock, session);
+                    active.fetch_sub(1, Relaxed);
+                });
             }
         }
         _ => {

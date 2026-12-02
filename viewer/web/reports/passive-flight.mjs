@@ -1,7 +1,7 @@
 // The environment and receiver have separate inputs and clocks.
 import { mountedModel, apertureAtEpoch } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.3";
+import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.4";
 import { flightOrbitRows } from "./archived-replay.mjs";
 import { dynamicMission } from "./airframe.mjs";
 import { mission, scenario } from "./flight-model.mjs";

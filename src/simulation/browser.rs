@@ -58,6 +58,12 @@ enum Request {
         longitude_deg: f64,
         ellipsoid_m: f64,
     },
+    PrepareGnssBroadcast {
+        input: super::gnss_broadcast::Setup,
+    },
+    GnssBroadcastBurst {
+        input: super::gnss_broadcast::Burst,
+    },
     SkyDirections {
         observer_ecef_m: [f64; 3],
         satellites_ecef_m: Vec<[f64; 3]>,
@@ -165,6 +171,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
                 height_m: ellipsoid_m
             }))
         }
+        PrepareGnssBroadcast { input } => json!(super::gnss_broadcast::prepare(input)?),
+        GnssBroadcastBurst { input } => json!(super::gnss_broadcast::burst(input)?),
         SkyDirections {
             observer_ecef_m,
             satellites_ecef_m,

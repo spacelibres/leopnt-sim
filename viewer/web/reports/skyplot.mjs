@@ -10,7 +10,8 @@ export function skyplot(canvas, table, selection) {
   const key = row => row.system + ":" + row.id;
   const detail = row => [
     label(row), "方位 " + value(row.azimuth_deg, "°"), "仰角 " + value(row.elevation_deg, "°"),
-    row.system === "STARLINK" ? "HPOP／OCM 几何" : "C/N₀ " + value(row.cn0_db_hz, " dB·Hz"),
+    row.system === "STARLINK" ? "HPOP／OCM 几何" : row.position_ecef_m
+      ? "GNSS 广播星历几何" : "C/N₀ " + value(row.cn0_db_hz, " dB·Hz"),
     row.used ? "参与定位（GSA）" : null,
   ].filter(Boolean).join(" · ");
   function draw(rows, filter) {
@@ -53,7 +54,7 @@ export function skyplot(canvas, table, selection) {
       ctx.fillStyle = ctx.strokeStyle = colors[row.system] ?? "#c5d7e0";
       ctx.beginPath();
       ctx.arc(x, y, highlight ? 6 : filter === "STARLINK" ? 2.6 : 3.8, 0, 2 * Math.PI);
-      if (row.used || filter === "STARLINK") ctx.fill();
+      if (row.used || filter === "STARLINK" || filter === "HYBRID") ctx.fill();
       else ctx.stroke();
       if (highlight || (filter !== "STARLINK" && rows.length <= 40)) {
         ctx.font = highlight ? "bold 12px sans-serif" : "10px sans-serif";
@@ -66,7 +67,7 @@ export function skyplot(canvas, table, selection) {
       table.replaceChildren(...rows.map(row => {
         const tr = document.createElement("tr");
         for (const text of [label(row), value(row.azimuth_deg, "°"), value(row.elevation_deg, "°"),
-          value(row.cn0_db_hz, ""), row.used ? "参与" : row.system === "STARLINK" ? "模型" : "—"]) {
+          value(row.cn0_db_hz, ""), row.used ? "参与" : ["HYBRID", "STARLINK"].includes(filter) ? "模型" : "—"]) {
           const cell = document.createElement("td");
           cell.textContent = text;
           tr.append(cell);

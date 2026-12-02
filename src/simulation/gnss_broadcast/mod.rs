@@ -1,0 +1,378 @@
+//! Diagnostic GNSS ranging signals driven by a hardware fix and broadcast orbits.
+mod code;
+mod rinex;
+
+use super::{
+    numerics::{dot, scale, sub, Vector},
+    propagation,
+};
+use crate::doppler::SPEED_OF_LIGHT_M_S as C;
+use crate::ephemeris::ocm::Epoch;
+use crate::geodesy::local_enu;
+use rinex::{Ephemeris, System};
+use serde::{Deserialize, Serialize};
+
+const SAMPLE_RATE: u32 = 4_092_000;
+const SAMPLES: usize = 4092;
+const MAX_SKY_RESIDUAL_DEG: f64 = 4.0;
+
+#[derive(Deserialize)]
+pub(super) struct Setup {
+    utc: String,
+    origin_ecef_m: Vector,
+    duration_s: f64,
+    observed: Vec<Observation>,
+    rinex: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct Observation {
+    system: System,
+    id: u8,
+    elevation_deg: Option<f64>,
+    azimuth_deg: Option<f64>,
+    cn0_db_hz: Option<f64>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub(super) struct Plan {
+    utc: String,
+    origin_ecef_m: Vector,
+    duration_s: f64,
+    gps_seconds: f64,
+    subsecond_s: f64,
+    tracks: Vec<Track>,
+    missing: Vec<Missing>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Missing {
+    id: String,
+    reason: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Track {
+    eph: Ephemeris,
+    reference_range_m: f64,
+    angular_residual_deg: f64,
+    observed_cn0_db_hz: f64,
+}
+
+#[derive(Deserialize)]
+pub(super) struct Burst {
+    plan: Plan,
+    elapsed_s: f64,
+    receiver_ecef_m: Vector,
+    receiver_velocity_ecef_m_s: Vector,
+}
+
+#[derive(Serialize)]
+pub(super) struct Signal {
+    elapsed_s: f64,
+    links: Vec<Link>,
+    bands: Vec<Band>,
+}
+
+#[derive(Serialize)]
+struct Band {
+    system: System,
+    center_hz: u64,
+    sample_rate_hz: u32,
+    /// Normalized signed 16-bit I/Q interleaved by sample.
+    iq: Vec<i16>,
+}
+
+#[derive(Serialize)]
+struct Link {
+    id: String,
+    system: System,
+    position_ecef_m: Vector,
+    elevation_deg: f64,
+    azimuth_deg: Option<f64>,
+    propagation_ms: f64,
+    broadcast_clock_ns: f64,
+    modeled_code_range_m: f64,
+    doppler_hz: f64,
+}
+
+struct Orbit {
+    position: Vector,
+    clock_s: f64,
+}
+
+fn carrier(system: System) -> u64 {
+    match system {
+        System::Gps => 1_575_420_000,
+        System::Bds => 1_561_098_000,
+        System::Other => unreachable!("only supported signals are planned"),
+    }
+}
+
+fn orbit(e: Ephemeris, gps: f64) -> Orbit {
+    let t = gps - e.system.epoch_in_gps();
+    let bds = e.system == System::Bds;
+    let (mu, earth_rate): (f64, f64) = if bds {
+        (3.986004418e14, 7.292115e-5)
+    } else {
+        (3.986005e14, 7.2921151467e-5)
+    };
+    let geo = bds && code::bds_geo(e.prn);
+    let tk = t - e.toe;
+    let a = e.sqrt_a.powi(2);
+    let m = e.m0 + ((mu / a.powi(3)).sqrt() + e.dn) * tk;
+    let mut eccentric = m;
+    for _ in 0..12 {
+        eccentric -= (eccentric - e.ecc * eccentric.sin() - m) / (1.0 - e.ecc * eccentric.cos());
+    }
+    let (sin_e, cos_e) = eccentric.sin_cos();
+    let anomaly = ((1.0 - e.ecc * e.ecc).sqrt() * sin_e).atan2(cos_e - e.ecc);
+    let phi = anomaly + e.argument;
+    let (s2, c2) = (2.0 * phi).sin_cos();
+    let u = phi + e.cus * s2 + e.cuc * c2;
+    let r = a * (1.0 - e.ecc * cos_e) + e.crs * s2 + e.crc * c2;
+    let i = e.i0 + e.idot * tk + e.cis * s2 + e.cic * c2;
+    let rotation = if geo {
+        e.omega_dot
+    } else {
+        e.omega_dot - earth_rate
+    };
+    let (so, co) = (e.omega0 + rotation * tk - earth_rate * e.toe.rem_euclid(604_800.0)).sin_cos();
+    let (x, y) = (r * u.cos(), r * u.sin());
+    let yg = y * i.cos();
+    let [x, y, z] = [x * co - yg * so, x * so + yg * co, y * i.sin()];
+    let position = if geo {
+        let (s, c) = (earth_rate * tk).sin_cos();
+        let (sr, cr) = (-5.0_f64).to_radians().sin_cos();
+        [
+            x * c + (y * cr + z * sr) * s,
+            -x * s + (y * cr + z * sr) * c,
+            -y * sr + z * cr,
+        ]
+    } else {
+        [x, y, z]
+    };
+    let tc = t - e.toc;
+    let relativistic = -2.0 * mu.sqrt() / (C * C) * e.ecc * e.sqrt_a * sin_e;
+    Orbit {
+        position,
+        clock_s: e.clock[0] + tc * (e.clock[1] + tc * e.clock[2]) + relativistic,
+    }
+}
+
+fn checked_ecef(position: Vector) -> bool {
+    position.iter().all(|v| v.is_finite())
+        && (6.3e6..6.5e6).contains(&dot(position, position).sqrt())
+}
+
+fn light_path(e: Ephemeris, gps_s: f64, rx: Vector) -> (Orbit, Vector, f64) {
+    let mut transit = 0.0;
+    for _ in 0..5 {
+        let state = orbit(e, gps_s - transit);
+        transit = propagation::light_step(state.position, rx, transit)[3] / C;
+    }
+    let state = orbit(e, gps_s - transit);
+    let received = propagation::rotate_to_receive(state.position, transit);
+    (state, received, transit)
+}
+
+fn sky_residual(computed_az: f64, computed_el: f64, az: f64, el: f64) -> f64 {
+    let (s, c) = computed_el.to_radians().sin_cos();
+    let (obs_s, obs_c) = el.to_radians().sin_cos();
+    (s * obs_s + c * obs_c * (computed_az - az).to_radians().cos())
+        .clamp(-1.0, 1.0)
+        .acos()
+        .to_degrees()
+}
+
+pub(super) fn prepare(input: Setup) -> Result<Plan, String> {
+    if !checked_ecef(input.origin_ecef_m)
+        || !input.duration_s.is_finite()
+        || input.duration_s <= 0.0
+    {
+        return Err("缺少有效的实测定位或模拟航线时长".into());
+    }
+    let (epoch, tai) = Epoch::parse_with_tai(&input.utc, 0).map_err(|e| e.to_string())?;
+    let tai = tai.ok_or("GNSS UTC 无法换算为 GPS 时标")?;
+    let origin = stkcraft_time::convert::gps_to_tai(0.0);
+    let subsecond_s = tai.nanos() as f64 * 1e-9;
+    let gps_seconds = (tai.sec() - origin.sec()) as f64 + subsecond_s;
+    let records = input
+        .rinex
+        .iter()
+        .map(|text| rinex::read(text))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>();
+    if records.is_empty() {
+        return Err("RINEX 文件缺少可用 GPS／北斗广播记录".into());
+    }
+    let mut tracks = Vec::new();
+    let mut missing = Vec::new();
+    for obs in input
+        .observed
+        .iter()
+        .filter(|o| matches!(o.system, System::Gps | System::Bds))
+    {
+        let id = format!("{}{:02}", obs.system.code(), obs.id);
+        let match_observation = || {
+            let (Some(az), Some(el), Some(cn0)) =
+                (obs.azimuth_deg, obs.elevation_deg, obs.cn0_db_hz)
+            else {
+                return Err("缺少有效的实测方位、仰角或载噪比");
+            };
+            if !(0.0..360.0).contains(&az)
+                || !(0.0..=90.0).contains(&el)
+                || !(0.0 < cn0 && cn0 <= 99.0)
+            {
+                return Err("实测天空数据超出范围");
+            }
+            if !code::supported(obs.system, obs.id) {
+                return Err("该 PRN 的测距码尚不支持");
+            }
+            let aim = gps_seconds - 0.15; // Require the ephemeris at emission as well as reception.
+            let eph = records
+                .iter()
+                .filter(|e| e.system == obs.system && e.prn == obs.id)
+                .filter(|e| e.available(aim, gps_seconds + input.duration_s))
+                .max_by(|a, b| a.recency().total_cmp(&b.recency()))
+                .copied()
+                .ok_or("缺少同历元健康广播星历")?;
+            let (_, point, transit) = light_path(eph, gps_seconds, input.origin_ecef_m);
+            let enu = local_enu(input.origin_ecef_m, point);
+            let azimuth = enu
+                .azimuth_deg(input.origin_ecef_m)
+                .ok_or("星位方位不可核对")?;
+            let residual = sky_residual(azimuth, enu.elevation_deg, az, el);
+            if residual > MAX_SKY_RESIDUAL_DEG || enu.elevation_deg < 0.0 {
+                return Err("广播星位与模块天空方向不吻合");
+            }
+            Ok(Track {
+                eph,
+                reference_range_m: C * transit,
+                angular_residual_deg: residual,
+                observed_cn0_db_hz: cn0,
+            })
+        };
+        match match_observation() {
+            Ok(track) => tracks.push(track),
+            Err(reason) => missing.push(Missing {
+                id,
+                reason: reason.into(),
+            }),
+        }
+    }
+    if tracks.is_empty() {
+        let report = missing
+            .iter()
+            .take(12)
+            .map(|m| format!("{} {}", m.id, m.reason))
+            .collect::<Vec<_>>()
+            .join("；");
+        return Err(format!(
+            "当前实测卫星没有可用的广播轨道与测距码匹配。{report}"
+        ));
+    }
+    Ok(Plan {
+        utc: epoch.canonical_utc,
+        origin_ecef_m: input.origin_ecef_m,
+        duration_s: input.duration_s,
+        gps_seconds,
+        subsecond_s,
+        tracks,
+        missing,
+    })
+}
+
+pub(super) fn burst(input: Burst) -> Result<Signal, &'static str> {
+    let at = input.elapsed_s;
+    let rx = input.receiver_ecef_m;
+    let rv = input.receiver_velocity_ecef_m_s;
+    if !checked_ecef(rx)
+        || !rv.iter().all(|v| v.is_finite())
+        || !(0.0..=input.plan.duration_s).contains(&at)
+    {
+        return Err("模拟接收机状态或历元无效");
+    }
+    let gps = input.plan.gps_seconds + at;
+    let mut links = Vec::new();
+    let mut bands = Vec::new();
+    for system in [System::Gps, System::Bds] {
+        let center = carrier(system);
+        let mut iq = vec![[0.0; 2]; SAMPLES];
+        let mut weight_sum = 0.0;
+        let max_cn0 = input
+            .plan
+            .tracks
+            .iter()
+            .filter(|t| t.eph.system == system)
+            .map(|t| t.observed_cn0_db_hz)
+            .fold(f64::NEG_INFINITY, f64::max);
+        for track in input.plan.tracks.iter().filter(|t| t.eph.system == system) {
+            let e = track.eph;
+            if !e.available(gps - 0.15, gps) {
+                continue;
+            }
+            let (sat, point, transit) = light_path(e, gps, rx);
+            let enu = local_enu(rx, point);
+            if enu.elevation_deg < 0.0 {
+                continue;
+            }
+            let tx = gps - transit;
+            let left = orbit(e, tx - 0.25);
+            let right = orbit(e, tx + 0.25);
+            let sv = scale(sub(right.position, left.position), 2.0);
+            let clock_rate = (right.clock_s - left.clock_s) * 2.0;
+            let range_rate = propagation::range_rate(point, rx, C * transit, transit, sv, rv)
+                .ok_or("光路距离率无效")?;
+            let code_delay = transit - (sat.clock_s - e.tgd);
+            let doppler_hz = center as f64 * (clock_rate - range_rate / C);
+            let spread = code::chips(system, e.prn).ok_or("缺少测距码")?;
+            let weight = 10.0_f64.powf((track.observed_cn0_db_hz - max_cn0) / 20.0)
+                * track.reference_range_m
+                / (C * transit);
+            let code_time = input.plan.subsecond_s + at - code_delay;
+            let phase = -(center as f64) * (transit - sat.clock_s);
+            code::accumulate(
+                &mut iq,
+                &spread,
+                code_time,
+                doppler_hz / center as f64,
+                phase,
+                doppler_hz,
+                weight,
+                system == System::Bds && !code::bds_geo(e.prn),
+            );
+            weight_sum += weight;
+            links.push(Link {
+                id: e.id(),
+                system,
+                position_ecef_m: sat.position,
+                elevation_deg: enu.elevation_deg,
+                azimuth_deg: enu.azimuth_deg(rx),
+                propagation_ms: transit * 1e3,
+                broadcast_clock_ns: sat.clock_s * 1e9,
+                modeled_code_range_m: C * code_delay,
+                doppler_hz,
+            });
+        }
+        if weight_sum > 0.0 {
+            let iq = iq
+                .into_iter()
+                .flat_map(|pair| pair.map(|v| (v / weight_sum * 32767.0).round() as i16))
+                .collect();
+            bands.push(Band {
+                system,
+                center_hz: center,
+                sample_rate_hz: SAMPLE_RATE,
+                iq,
+            });
+        }
+    }
+    Ok(Signal {
+        elapsed_s: at,
+        links,
+        bands,
+    })
+}

@@ -1,5 +1,5 @@
 //! NMEA observations from the UAV's USB GNSS receiver.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::fmt::{Display, Write};
 use std::io::Read;
 use std::sync::Mutex;
@@ -43,7 +43,8 @@ struct Active {
 #[derive(Default)]
 pub struct State {
     last_nmea: Option<u64>,
-    fix: Option<(u64, Fix)>,
+    fixes: VecDeque<(u64, Fix)>,
+    utc_dates: VecDeque<(u64, String, String)>,
     active: BTreeMap<&'static str, Active>,
     assembling: BTreeMap<Key, Gsv>,
     complete: BTreeMap<Key, Gsv>,
@@ -122,6 +123,41 @@ fn metric(fields: &[&str], index: usize) -> Option<f64> {
         .flatten()
 }
 
+fn zda(fields: &[&str]) -> Option<(String, String)> {
+    let time = get(fields, 1);
+    let (day, month, year) = (
+        get(fields, 2).parse::<u8>().ok()?,
+        get(fields, 3).parse::<u8>().ok()?,
+        get(fields, 4).parse::<u16>().ok()?,
+    );
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let days = [
+        31,
+        if leap { 29 } else { 28 },
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    ];
+    if !valid_utc(time)
+        || !(1..=12).contains(&month)
+        || !(1980..=2099).contains(&year)
+        || !(1..=days[usize::from(month - 1)]).contains(&day)
+    {
+        return None;
+    }
+    Some((
+        time[..6].to_owned(),
+        format!("{year:04}-{month:02}-{day:02}"),
+    ))
+}
+
 impl State {
     fn ingest(&mut self, sentence: &str, now: u64) {
         let Some((data, checksum)) = sentence
@@ -156,7 +192,10 @@ impl State {
                 } else {
                     None
                 };
-                self.fix = Some((
+                if self.fixes.len() == 4 {
+                    self.fixes.pop_front();
+                }
+                self.fixes.push_back((
                     now,
                     Fix {
                         time: if valid_utc(time) {
@@ -192,6 +231,14 @@ impl State {
             "GSV" => {
                 if let Some(name) = talker(talker_id) {
                     self.ingest_gsv(name, &fields, now);
+                }
+            }
+            "ZDA" => {
+                if let Some((clock, date)) = zda(&fields) {
+                    if self.utc_dates.len() == 4 {
+                        self.utc_dates.pop_front();
+                    }
+                    self.utc_dates.push_back((now, clock, date));
                 }
             }
             _ => {}
@@ -277,14 +324,33 @@ impl State {
         );
         let mut used = BTreeMap::new();
         let mut dimension = None;
-        let fix_age = self
-            .fix
-            .as_ref()
-            .map(|(stamp, _)| now.saturating_sub(*stamp));
-        let fix = self
-            .fix
-            .as_ref()
+        let date_of = |fix: &Fix| {
+            fix.time.get(..6).and_then(|time| {
+                self.utc_dates
+                    .iter()
+                    .rev()
+                    .find(|(tick, clock, _)| fresh(now, *tick) && time == clock)
+                    .map(|(_, _, date)| date)
+            })
+        };
+        let latest = self
+            .fixes
+            .back()
             .filter(|(stamp, _)| connected && fresh(now, *stamp));
+        let fix = match latest {
+            Some((_, fix)) if fix.coordinates.is_some() && date_of(fix).is_none() => self
+                .fixes
+                .iter()
+                .rev()
+                .find(|(stamp, prior)| {
+                    now.saturating_sub(*stamp) <= 1_500_000
+                        && prior.coordinates.is_some()
+                        && date_of(prior).is_some()
+                })
+                .or(latest),
+            _ => latest,
+        };
+        let fix_age = fix.map(|(stamp, _)| now.saturating_sub(*stamp));
         for (&system, entry) in &self.active {
             if connected && fresh(now, entry.tick) && entry.mode >= 2 {
                 dimension = Some(dimension.map_or(entry.mode, |v: u8| v.max(entry.mode)));
@@ -304,13 +370,24 @@ impl State {
             } else {
                 format!("\"{}\"", fix.time)
             };
+            let utc = date_of(fix).map_or_else(
+                || "null".to_owned(),
+                |date| {
+                    format!(
+                        "\"{date}T{}:{}:{}Z\"",
+                        &fix.time[..2],
+                        &fix.time[2..4],
+                        &fix.time[4..]
+                    )
+                },
+            );
             let (status, reason, provenance) = if latitude.is_some() {
                 ("available", "gnss_module_gga_fix", "decoded")
             } else {
                 ("unavailable", "no_valid_gga_position", "unavailable")
             };
             write!(out, concat!(
-                "{{\"status\":\"{status}\",\"utc_hhmmss\":{time},\"age_us\":{},\"quality\":{},\"dimension\":{},",
+                "{{\"status\":\"{status}\",\"utc_hhmmss\":{time},\"utc\":{utc},\"age_us\":{},\"quality\":{},\"dimension\":{},",
                 "\"latitude_deg\":{},\"longitude_deg\":{},\"msl_m\":{},\"ellipsoid_m\":{},",
                 "\"ellipsoid_height_provenance\":\"{}\",\"used_count\":{},\"hdop\":{},",
                 "\"rank\":null,\"identifiable_2d\":null,\"uncertainty\":{{\"axes\":[]}},",
@@ -319,7 +396,7 @@ impl State {
                 nullable(fix_age), fix.quality, nullable(dimension), nullable(latitude), nullable(longitude),
                 nullable(msl), nullable(ellipsoid), if ellipsoid.is_some() { "derived" } else { "unavailable" },
                 nullable(fix.used_count), nullable(fix.hdop),
-                status = status, time = time, reason = reason, provenance = provenance).unwrap();
+                status = status, time = time, utc = utc, reason = reason, provenance = provenance).unwrap();
         } else {
             out.push_str("null");
         }
@@ -409,6 +486,26 @@ mod tests {
         format!("${sentence}*{checksum:02X}")
     }
 
+    #[test]
+    fn date_is_joined_to_the_matching_position_second() {
+        let mut state = State::default();
+        state.ingest(&with_checksum("GNZDA,123459.00,31,12,2025,00,00"), 1);
+        state.ingest(
+            &with_checksum("GNGGA,123500.00,2200.0,N,11400.0,E,1,09,0.7,17.0,M,-4.0,M,,"),
+            2,
+        );
+        assert!(state.snapshot(2).contains("\"utc\":null"));
+        state.ingest(&with_checksum("GNZDA,123500.00,31,12,2025,00,00"), 3);
+        assert!(state
+            .snapshot(3)
+            .contains("\"utc\":\"2025-12-31T12:35:00.00Z\""));
+        state.ingest(
+            &with_checksum("GNGGA,123501.00,2300.0,N,11400.0,E,1,09,0.7,17.0,M,-4.0,M,,"),
+            1_000_002,
+        );
+        assert!(state.snapshot(1_000_003).contains("\"latitude_deg\":22"));
+        assert!(state.snapshot(1_600_003).contains("\"utc\":null"));
+    }
     #[test]
     fn invalid_fix_clears_coordinates_without_clearing_the_receiver() {
         let mut state = State::default();

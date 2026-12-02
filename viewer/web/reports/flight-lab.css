@@ -1474,6 +1474,15 @@ body:is(.preview, .tools-open, .iq-open) #toggle-flight-globe {
   gap: .55rem 1.25rem;
 }
 .usb-gnss-values dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+.usb-attitude-history { max-width: 740px; }
+.usb-attitude-history h3 { font-size: 1rem; margin: .65rem 0 .3rem; }
+.usb-attitude-values { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: .35rem 0; }
+.usb-attitude-values span:nth-child(1) { color: #5ad9ff; }
+.usb-attitude-values span:nth-child(2) { color: #ffc470; }
+.usb-attitude-values span:nth-child(3) { color: #9ee394; }
+#usb-attitude-chart { display: block; width: 100%; height: auto; border-radius: .45rem; }
+#usb-hybrid-iq { display: block; max-width: 720px; width: 100%; height: auto; border-radius: .45rem; }
+.preview.usb-preview .transport { display: flex; }
 .usb-sky-layout {
   display: grid;
   grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
