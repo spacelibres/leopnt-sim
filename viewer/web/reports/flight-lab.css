@@ -490,8 +490,13 @@ body.passive-flight-active :is(#flight-position, .nav-result, #receiver-timing, 
 #exit-passive-flight {
   white-space: nowrap;
 }
+.transport:has(#flight-receive-mode:not([hidden])) {
+  flex-wrap: wrap;
+}
 #flight-receive-mode {
+  flex: 0 0 100%;
   color: #b2f8e4;
+  font-weight: 600;
 }
 .transport select {
   padding: 7px 4px;
@@ -1320,7 +1325,7 @@ body:not(.tools-open):not(.iq-open) .nav-result {
   color: #ffd166;
 }
 @media (max-width: 600px) {
-  .scene-top:has(#flight-trail-key:not([hidden]), #flight-receive-mode:not([hidden])) {
+  .scene-top:has(#flight-trail-key:not([hidden])) {
     max-width: calc(100% - 20px);
     flex-wrap: wrap;
     gap: 4px 10px;

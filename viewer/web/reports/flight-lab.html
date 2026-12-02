@@ -634,7 +634,6 @@
           <div class="scene-top">
             <span id="phase">准备起飞</span
             ><span id="coord-frame">局部 ENU</span>
-            <span id="flight-receive-mode" hidden></span>
             <span id="render-mode" hidden>软件渲染</span>
             <span id="flight-trail-key" hidden><span>模拟机体航迹</span><span>飞控推算航迹</span><span id="fix-trail-symbol" hidden>联合定位点</span></span>
           </div>
@@ -677,6 +676,7 @@
           <div id="scene-resize" role="separator" aria-label="调整画面高度" aria-controls="airspace" tabindex="0" title="上下拖动调整画面高度，双击恢复默认"></div>
         </div>
         <section class="transport" aria-label="飞行时间轴">
+          <span id="flight-receive-mode" role="status" hidden></span>
           <button id="play" disabled>开始飞行</button>
           <button id="launch-passive-flight" type="button" aria-controls="passive-flight-tools" hidden>运行 5 Hz 试验</button>
           <button id="exit-passive-flight" type="button" hidden>返回归档回放</button>

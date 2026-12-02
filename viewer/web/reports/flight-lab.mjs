@@ -312,6 +312,7 @@ function stopPassiveFlight() {
   el("time").min = 0;
   el("time").disabled = false;
   el("rate").disabled = false;
+  el("rate").hidden = false;
 }
 function canStartPassiveFlight() {
   return running && code5Flight && code5Source?.snapshots && dataset?.epochs[1];
@@ -338,6 +339,7 @@ function startPassiveFlight() {
   el("time").max = time;
   el("time").disabled = true;
   el("rate").disabled = true;
+  el("rate").hidden = true;
   passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
     el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value);
   pending = true;
@@ -2087,7 +2089,8 @@ el("next-fix").onclick = () => {
 el("play").onclick = () => {
   if (passiveMode) {
     const playback = passive.playback(performance.now());
-    motion(!playback.following);
+    if (playback.following && playback.atEnd) startPassiveFlight();
+    else motion(!playback.following);
     return;
   }
   if (time >= m.duration) time = 0;
@@ -3329,11 +3332,13 @@ function paint(now) {
       : "星座 · OCM 快照 · " + display.reason;
     const receiveMode = el("flight-receive-mode");
     receiveMode.hidden = !code5Flight;
-    receiveMode.textContent = passiveClock
+    const receiveCaption = passiveClock
       ? passiveClock.period === null
-        ? "5 Hz 仿真 · 准备采样"
+        ? "5 Hz 仿真 · 正在准备虚拟 IQ"
         : "5 Hz 仿真 · 播发周期 " + fmt(passiveClock.period * 1000, 0) + " ms"
+          + (passiveClock.playable ? " · 实时回放 1×" : " · 离线评估")
       : "OCM 历元回放";
+    if (receiveMode.textContent !== receiveCaption) receiveMode.textContent = receiveCaption;
     const canStartPassive = canStartPassiveFlight();
     el("launch-passive-flight").hidden = !canStartPassive || passiveMode;
     el("passive-flight-tools").hidden = !canStartPassive;
@@ -3353,9 +3358,9 @@ function paint(now) {
         " kg·m²";
     if (passiveClock) {
       const play = el("play");
-      play.disabled = !passiveClock.ready || !passiveClock.playable || passiveClock.following && passiveClock.atEnd;
+      play.disabled = !passiveClock.ready || !passiveClock.playable;
       play.textContent = !passiveClock.ready ? "准备回放"
-        : passiveClock.following ? passiveClock.atEnd ? "回放结束" : "暂停画面" : "跟随实时";
+        : passiveClock.following ? passiveClock.atEnd ? "再运行 10 秒" : "暂停画面" : "跟随实时";
       el("time").disabled = !passiveClock.ready;
       el("time").min = passiveClock.anchor;
       el("time").max = passiveClock.playable ? passiveClock.time : passiveClock.end;

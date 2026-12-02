@@ -141,9 +141,11 @@ observation epoch. See the [V0.0.8 notes](../docs/versions/V0.0.8.md).
 Use **运行 5 Hz 试验** beside the 3D timeline to enter the trial. Add
 `receive=5hz` to a `view=flight` URL to start it directly. The optional
 `antenna=hfss&timing=fractional` selects the HFSS response and fractional
-arrival model. The scene reports the simulated transmission period from the
-virtual ADC configuration. Archive replay satellite labels report elapsed
-flight time of the observation epoch. See the [V0.0.9 notes](../docs/versions/V0.0.9.md).
+arrival model. The timeline header reports the simulated transmission period
+from the virtual ADC configuration and the fixed 1× speed for paced replay.
+When the run finishes, **再运行 10 秒** starts a fresh trial under the selected
+conditions. Archive replay satellite labels report elapsed flight time of the
+observation epoch. See the [V0.1.0 notes](../docs/versions/V0.1.0.md).
 
 ## Native
 

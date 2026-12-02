@@ -3089,7 +3089,7 @@ test("the 3D timeline labels observation epochs and offers the 5 Hz trial", asyn
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
   });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 675, height: 873 } });
     const url = new URL(
       "?view=flight&pass=overlap&camera=orbital&render=software&time=62",
       process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
@@ -3102,18 +3102,28 @@ test("the 3D timeline labels observation epochs and offers the 5 Hz trial", asyn
     const mode = page.locator("#flight-receive-mode");
     assert.equal(await mode.textContent(), "OCM 历元回放");
     assert.doesNotMatch(await page.locator("#sat-labels").textContent(), /60 s 接收窗/);
+    await page.locator("#rate").selectOption("12");
     const launch = page.locator("#launch-passive-flight");
     const exit = page.locator("#exit-passive-flight");
     await launch.click();
     await page.waitForFunction(() =>
       document.querySelector("#flight-receive-mode").textContent.startsWith("5 Hz 仿真"),
     );
+    assert.equal(await mode.isVisible(), true);
+    const statusBounds = await mode.boundingBox();
+    const sceneBounds = await page.locator("#airspace").boundingBox();
+    const playBounds = await page.locator("#play").boundingBox();
+    assert.ok(statusBounds.y >= sceneBounds.y + sceneBounds.height);
+    assert.ok(statusBounds.y + statusBounds.height <= playBounds.y);
+    assert.equal(await page.locator("#rate").isVisible(), false);
     assert.equal(await page.locator("#passive-flight-tools").evaluate(node => node.open), true);
     assert.equal(await launch.isVisible(), false);
     await exit.click();
     await launch.waitFor();
     assert.equal(await mode.textContent(), "OCM 历元回放");
     assert.equal(await page.locator("#time").getAttribute("min"), "0");
+    assert.equal(await page.locator("#rate").inputValue(), "12");
+    assert.equal(await page.locator("#rate").isVisible(), true);
   } finally {
     await browser.close();
   }
