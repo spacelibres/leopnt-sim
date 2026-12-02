@@ -1659,7 +1659,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
                 ? " · 当地仰角 " + sat.geometry.elevation_deg.toFixed(2) + "°"
                 : "") +
               (last.preview ? "" : receptionLabel(last, sat.name, hit)) +
-              (lastTrackingWindow ? " · " + last.t + " s 接收窗" : "") +
+              (lastTrackingWindow ? " · 观测历元 " + last.t + " s" : "") +
               (uncertain ? " · 界内待定" : "") +
               (selected ? " · 已选同步峰" : "") +
               (selected ? (ray?.label ?? "") : ""),

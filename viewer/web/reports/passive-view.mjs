@@ -230,7 +230,7 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     if (!run) return null;
     return {
       ...passivePlaybackTime(run.anchor, run.end, run.wallAnchor, now, run.finishedAt, maxAge),
-      anchor: run.anchor, end: run.end ?? run.anchor,
+      anchor: run.anchor, end: run.end ?? run.anchor, period: run.period ?? null,
       following: run.following, ready: run.wallAnchor != null,
       playable: run.paced,
     };

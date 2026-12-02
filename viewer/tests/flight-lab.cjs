@@ -3083,6 +3083,42 @@ test("a decoded ray opens its recorded ADC samples on the flying globe without a
   }
 });
 
+test("the 3D timeline labels observation epochs and offers the 5 Hz trial", async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_BIN,
+    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const url = new URL(
+      "?view=flight&pass=overlap&camera=orbital&render=software&time=62",
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+    );
+    await page.goto(url.href);
+    await page.waitForFunction(
+      () => document.querySelector("#sat-labels")?.textContent.includes("观测历元 60 s"),
+      null, { timeout: 100000 },
+    );
+    const mode = page.locator("#flight-receive-mode");
+    assert.equal(await mode.textContent(), "OCM 历元回放");
+    assert.doesNotMatch(await page.locator("#sat-labels").textContent(), /60 s 接收窗/);
+    const launch = page.locator("#launch-passive-flight");
+    const exit = page.locator("#exit-passive-flight");
+    await launch.click();
+    await page.waitForFunction(() =>
+      document.querySelector("#flight-receive-mode").textContent.startsWith("5 Hz 仿真"),
+    );
+    assert.equal(await page.locator("#passive-flight-tools").evaluate(node => node.open), true);
+    assert.equal(await launch.isVisible(), false);
+    await exit.click();
+    await launch.waitFor();
+    assert.equal(await mode.textContent(), "OCM 历元回放");
+    assert.equal(await page.locator("#time").getAttribute("min"), "0");
+  } finally {
+    await browser.close();
+  }
+});
+
 test("a flight time link between windows retains the historical IQ on the inset", async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_BIN,
@@ -3114,7 +3150,7 @@ test("a flight time link between windows retains the historical IQ on the inset"
     const panel = page.locator("#arrival-inspector");
     assert.match(
       await panel.locator("figcaption").textContent(),
-      /fleet 4.*飞行 60 s 接收窗/,
+      /fleet 4.*观测历元 60 s/,
     );
     assert.match(
       await panel.locator("small").textContent(),
@@ -3399,7 +3435,7 @@ test("a received ray opens its original packet on the flying canvas without movi
     await page.locator("#inspect-last-window").click();
     assert.match(
       await panel.locator("figcaption").textContent(),
-      /飞行 60 s 接收窗/,
+      /观测历元 60 s/,
     );
     assert.match(await page.locator("#clock").textContent(), /^61\.5/);
     assert.equal(await page.locator("#flight-settings").isVisible(), false);

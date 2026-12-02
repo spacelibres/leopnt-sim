@@ -313,6 +313,35 @@ function stopPassiveFlight() {
   el("time").disabled = false;
   el("rate").disabled = false;
 }
+function canStartPassiveFlight() {
+  return running && code5Flight && code5Source?.snapshots && dataset?.epochs[1];
+}
+function startPassiveFlight() {
+  if (!canStartPassiveFlight()) return;
+  code5Worker?.terminate();
+  code5Worker = null;
+  receiverTimings.clear();
+  passiveMode = true;
+  document.body.classList.add("passive-flight-active");
+  el("exit-passive-flight").hidden = false;
+  el("passive-flight-tools").open = true;
+  m = passiveAircraft();
+  activeModel = mountedModel(code5PortSettings.antenna);
+  camera.dynamicTracking = false;
+  if (camera.mode === "fix" || camera.mode === "height") setCamera("mission");
+  publishNavigation(runEarthFlight(dataset, m, activeModel, navSettings, new Map()));
+  scene.route(m, false);
+  scene.portPattern(activeModel);
+  motion(false);
+  time = navigation[1].t;
+  el("time").min = time;
+  el("time").max = time;
+  el("time").disabled = true;
+  el("rate").disabled = true;
+  passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
+    el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value);
+  pending = true;
+}
 if (passive) {
   el("capture-timing").addEventListener("toggle", async ({ currentTarget }) => {
     const table = el("capture-timing-table");
@@ -345,31 +374,8 @@ if (passive) {
       status.textContent = error.message;
     }
   });
-  el("start-passive-flight").onclick = () => {
-    if (!running || !code5Source?.snapshots || !dataset?.epochs[1]) return;
-    code5Worker?.terminate();
-    code5Worker = null;
-    receiverTimings.clear();
-    passiveMode = true;
-    document.body.classList.add("passive-flight-active");
-    el("exit-passive-flight").hidden = false;
-    m = passiveAircraft();
-    activeModel = mountedModel(code5PortSettings.antenna);
-    camera.dynamicTracking = false;
-    if (camera.mode === "fix" || camera.mode === "height") setCamera("mission");
-    publishNavigation(runEarthFlight(dataset, m, activeModel, navSettings, new Map()));
-    scene.route(m, false);
-    scene.portPattern(activeModel);
-    motion(false);
-    time = navigation[1].t;
-    el("time").min = time;
-    el("time").max = time;
-    el("time").disabled = true;
-    el("rate").disabled = true;
-    passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
-      el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value);
-    pending = true;
-  };
+  el("start-passive-flight").onclick = startPassiveFlight;
+  el("launch-passive-flight").onclick = startPassiveFlight;
   el("exit-passive-flight").onclick = () => {
     stopPassiveFlight();
     applyJoint();
@@ -954,9 +960,9 @@ function showCode5Port(last) {
   panel.querySelector("figcaption").textContent = trace
     ? "单天线端口 · fleet " +
       trace.fleet +
-      " 同步峰处的叠加 IQ · 飞行 " +
+      " 同步峰处的叠加 IQ · 观测历元 " +
       last.t +
-      " s 接收窗"
+      " s"
     : "单天线端口 · 模拟同频叠加 IQ";
   if (trace) {
     const values = trace.iq;
@@ -3321,6 +3327,16 @@ function paint(now) {
     el("coord-frame").textContent = !display ? frameCaption : display.layer
       ? display.layer.lastUtc ? "星座 · HPOP 6×6 连续轨道" : "星座 · HPOP 6×6 末历元短推"
       : "星座 · OCM 快照 · " + display.reason;
+    const receiveMode = el("flight-receive-mode");
+    receiveMode.hidden = !code5Flight;
+    receiveMode.textContent = passiveClock
+      ? passiveClock.period === null
+        ? "5 Hz 仿真 · 准备采样"
+        : "5 Hz 仿真 · 播发周期 " + fmt(passiveClock.period * 1000, 0) + " ms"
+      : "OCM 历元回放";
+    const canStartPassive = canStartPassiveFlight();
+    el("launch-passive-flight").hidden = !canStartPassive || passiveMode;
+    el("passive-flight-tools").hidden = !canStartPassive;
     const flightReadout = el("airframe-readout"),
       shown = camera.mode === "fix" && last ? last.truth : s;
     flightReadout.hidden = !m.airframe;
@@ -3607,7 +3623,6 @@ function startJoint(query) {
   }
   el("fem-panel").open = mode === "mount";
   running = true;
-  if (passive) el("passive-flight-tools").hidden = !code5Flight || !code5Source?.snapshots;
   setCamera(
     [
       "mission",
@@ -3640,6 +3655,11 @@ function startJoint(query) {
     time = seconds;
     pending = true;
     motion(false);
+  }
+  if (query.get("receive") === "5hz" && canStartPassiveFlight()) {
+    if (query.get("antenna") === "hfss") el("passive-flight-antenna").value = "hfss";
+    if (query.get("timing") === "fractional") el("passive-flight-timing").value = "fractional";
+    startPassiveFlight();
   }
 }
 el("receive-coded-port").onclick = () => {

@@ -138,6 +138,13 @@ replay time. Use **回看接收窗** to inspect a specific window, its fit or
 withholding reason, and the estimated-versus-true antenna position at the
 observation epoch. See the [V0.0.8 notes](../docs/versions/V0.0.8.md).
 
+Use **运行 5 Hz 试验** beside the 3D timeline to enter the trial. Add
+`receive=5hz` to a `view=flight` URL to start it directly. The optional
+`antenna=hfss&timing=fractional` selects the HFSS response and fractional
+arrival model. The scene reports the simulated transmission period from the
+virtual ADC configuration. Archive replay satellite labels report elapsed
+flight time of the observation epoch. See the [V0.0.9 notes](../docs/versions/V0.0.9.md).
+
 ## Native
 
 ```bash
