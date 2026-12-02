@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V0.1.5](docs/versions/V0.1.5.md) · 用 USB 模块追踪的 GPS／北斗卫星和实测 IMU 运行 5 Hz IQ 测距与定位试验。
 - [V0.1.4](docs/versions/V0.1.4.md) · 使用实测 GNSS 起点和 GPS／北斗广播星历驱动模拟航线、虚拟 IQ 与二维实时 IMU 姿态。
 - [V0.1.3](docs/versions/V0.1.3.md) · 接入无人机 USB 姿态和 GPS／北斗定位，并在三维飞行页加入卫星天空图。
 - [V0.1.2](docs/versions/V0.1.2.md) · 修复浏览器混用缓存选星脚本时，600 秒回放按短弧周期丢失仿真 IQ 的问题。

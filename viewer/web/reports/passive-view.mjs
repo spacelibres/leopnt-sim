@@ -1,7 +1,7 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
 import { code5PortSettings } from "./code5-port.mjs";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.1.4";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.1.5";
 import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
@@ -35,7 +35,7 @@ export function passiveFlightView(panel, inset, refresh, jump) {
   function start(base, source, aircraft, paced, useHfss, timing, plan, recording) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.1.4", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.1.5", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
       new Worker(new URL("./passive-consumer.mjs", import.meta.url), { type: "module" }));
     const idle = [];

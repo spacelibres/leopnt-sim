@@ -161,6 +161,33 @@ pub(super) fn chips(system: System, prn: u8) -> Option<Vec<i8>> {
     )
 }
 
+pub(super) fn secondary(clock: f64, bds_d1: bool) -> f64 {
+    if bds_d1 && b"00000100110101001110"[(clock * 1000.0).floor().rem_euclid(20.0) as usize] == b'1'
+    {
+        -1.0
+    } else {
+        1.0
+    }
+}
+
+pub(super) fn sample_chip(chips: &[i8], phase: f64, half_width: f64) -> f64 {
+    let chip = phase.floor();
+    let x = phase - chip;
+    let index = (chip as isize).rem_euclid(chips.len() as isize) as usize;
+    let centre = f64::from(chips[index]);
+    let left = (half_width - x).max(0.0);
+    let right = (x + half_width - 1.0).max(0.0);
+    if left > 0.0 {
+        let before = f64::from(chips[(index + chips.len() - 1) % chips.len()]);
+        centre + (before - centre) * left / (2.0 * half_width)
+    } else if right > 0.0 {
+        let after = f64::from(chips[(index + 1) % chips.len()]);
+        centre + (after - centre) * right / (2.0 * half_width)
+    } else {
+        centre
+    }
+}
+
 pub(super) fn accumulate(
     iq: &mut [[f64; 2]],
     chips: &[i8],
@@ -170,23 +197,23 @@ pub(super) fn accumulate(
     doppler_hz: f64,
     weight: f64,
     bds_d1: bool,
+    aperture_rate: Option<u32>,
 ) {
     let n = chips.len() as f64;
     let chip_rate = n * 1000.0;
-    let nh = b"00000100110101001110";
+    let rate = aperture_rate.unwrap_or(SAMPLE_RATE);
+    let half_width = if aperture_rate.is_some() {
+        (1.0 + fractional_rate) * chip_rate / f64::from(rate) / 2.0
+    } else {
+        0.0
+    };
+    let phase = phase_cycles.rem_euclid(1.0);
     for (i, pair) in iq.iter_mut().enumerate() {
-        let dt = i as f64 / f64::from(SAMPLE_RATE);
+        let dt = i as f64 / f64::from(rate);
         let clock = code_s + dt * (1.0 + fractional_rate);
-        let chip = (clock * chip_rate).rem_euclid(n).floor() as usize;
-        let secondary = if bds_d1 && nh[(clock * 1000.0).floor().rem_euclid(20.0) as usize] == b'1'
-        {
-            -1.0
-        } else {
-            1.0
-        };
-        let (s, c) =
-            (std::f64::consts::TAU * (phase_cycles.rem_euclid(1.0) + dt * doppler_hz)).sin_cos();
-        let symbol = weight * secondary * f64::from(chips[chip.min(chips.len() - 1)]);
+        let (s, c) = (std::f64::consts::TAU * (phase + dt * doppler_hz)).sin_cos();
+        let symbol =
+            weight * secondary(clock, bds_d1) * sample_chip(chips, clock * chip_rate, half_width);
         pair[0] += symbol * c;
         pair[1] += symbol * s;
     }

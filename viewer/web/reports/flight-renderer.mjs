@@ -1795,6 +1795,19 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       labelPoint(labels, cam.hardware ? "无人机 · " + cam.hardware : "无人机", s.position);
       drawPassiveScene(cam.passiveScene, 1, markerSize,
         (name, point) => labelPoint(labels, name, point), distance * 0.33);
+      if (cam.gnssScene) {
+        const { antenna, estimate, links } = cam.gnssScene;
+        if (estimate) {
+          draw(fixMark, estimate, I, Array(3).fill(markerSize));
+          draw(rangeDifferenceLine, antenna, [I[0], I[1], sub(estimate, antenna)]);
+          labelPoint(labels, "IQ 伪距定位", estimate);
+        }
+        for (const link of links) {
+          const span = scale(unit(sub(link.point, antenna)), distance * 0.33);
+          draw(link.used ? sightRay : missedLine, antenna, [I[0], I[1], span]);
+          labelPoint(labels, link.name + (link.used ? " · 参与" : " · 下行"), add(antenna, span));
+        }
+      }
       if (support && portFace && (m.airframe || cam.hardware)) {
         // The camera enlarges the aircraft. Apply the same body scale and
         // origin to the bracket and port; measured epoch rays stay in ENU.

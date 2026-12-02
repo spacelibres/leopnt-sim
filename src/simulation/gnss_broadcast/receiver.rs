@@ -1,0 +1,346 @@
+//! Aided GNSS acquisition and navigation from the simulated ADC bands.
+//!
+//! The receiver knows the broadcast ephemerides and nominal ADC epoch.
+//! It only gets a 10 km grid of the starting position to resolve the integer
+//! millisecond ambiguity of the repeating ranging codes.
+use super::{
+    carrier, code, light_path, orbit, propagation, rinex::System, scale, sub, Band, Track, Vector,
+    C,
+};
+use crate::{
+    complex::Complex64,
+    fft::Fft,
+    navigation::{refine_ranges, RangeObservation, RangeOutcome},
+};
+use serde::Serialize;
+use std::{cell::RefCell, collections::BTreeMap, sync::OnceLock};
+
+pub(super) const ADC_RATE: u32 = 4_096_000;
+const N: usize = (ADC_RATE / 1000) as usize;
+const COARSE_SEARCH_M: f64 = 12_000.0;
+const RESIDUAL_LIMIT_SIGMA: f64 = 5.0;
+const SAMPLE_SIGMA_M: f64 = C / (ADC_RATE as f64 * 3.464_101_615_137_754_4);
+
+type CodeSpectrum = (Vec<Complex64>, usize);
+thread_local! {
+    static SPECTRA: RefCell<BTreeMap<(char, u8), CodeSpectrum>> = RefCell::default();
+}
+
+#[derive(Serialize, Default)]
+struct Uncertainty {
+    axes: Vec<f64>,
+    condition_number: Option<f64>,
+}
+
+#[derive(Serialize)]
+pub(super) struct Solution {
+    pub(super) position_ecef_m: Option<Vector>,
+    status: &'static str,
+    reason: &'static str,
+    rank: usize,
+    identifiable_2d: bool,
+    uncertainty: Uncertainty,
+    missing_inputs: Vec<&'static str>,
+    provenance: &'static str,
+    pseudoranges: Vec<Observation>,
+    clock_bias_m: Option<f64>,
+    clock_provenance: &'static str,
+}
+
+#[derive(Serialize)]
+struct Observation {
+    id: String,
+    raw_pseudorange_m: f64,
+    psr_peak_ratio: f64,
+    used: bool,
+    provenance: &'static str,
+}
+
+fn fft() -> &'static Fft {
+    static FFT: OnceLock<Fft> = OnceLock::new();
+    FFT.get_or_init(|| Fft::new(N))
+}
+
+fn match_code(
+    iq: &[i16],
+    system: System,
+    prn: u8,
+    reference_s: f64,
+    coarse_delay_s: f64,
+    doppler_hz: f64,
+) -> Option<(f64, f64)> {
+    if iq.len() != 2 * N || iq.iter().all(|v| *v == 0) {
+        return None;
+    }
+    let d1 = system == System::Bds && !code::bds_geo(prn);
+    let start = reference_s - coarse_delay_s;
+    let step_s = 1.0 / f64::from(ADC_RATE);
+    let rotation = Complex64::from_polar(1.0, -std::f64::consts::TAU * doppler_hz * step_s);
+    let mut phase = Complex64::ONE;
+    let wiped: Vec<_> = iq
+        .chunks_exact(2)
+        .enumerate()
+        .map(|(i, pair)| {
+            let s = code::secondary(start + i as f64 * step_s, d1);
+            let value = Complex64::new(f64::from(pair[0]) * s, f64::from(pair[1]) * s) * phase;
+            phase = phase * rotation;
+            value
+        })
+        .collect();
+    let mut data = wiped.clone();
+    fft().forward(&mut data);
+    let width = SPECTRA.with(|cell| {
+        let mut spectra = cell.borrow_mut();
+        let key = (system.code(), prn);
+        if let std::collections::btree_map::Entry::Vacant(slot) = spectra.entry(key) {
+            let chips = code::chips(system, prn)?;
+            let scale = chips.len() as f64 / N as f64;
+            let mut replica = (0..N)
+                .map(|i| {
+                    Complex64::new(
+                        code::sample_chip(&chips, i as f64 * scale, scale / 2.0),
+                        0.0,
+                    )
+                })
+                .collect::<Vec<_>>();
+            fft().forward(&mut replica);
+            slot.insert((replica, (1.5 / scale).ceil() as usize));
+        }
+        let (spectrum, width) = &spectra[&key];
+        for (received, local) in data.iter_mut().zip(spectrum) {
+            *received = *received * local.conj();
+        }
+        Some(*width)
+    })?;
+    fft().inverse(&mut data);
+    let energy = |i: isize| {
+        let c = data[i.rem_euclid(N as isize) as usize];
+        c.re.hypot(c.im)
+    };
+    let nominal = ((coarse_delay_s - reference_s) * f64::from(ADC_RATE)).rem_euclid(N as f64);
+    let middle = nominal.round() as isize;
+    let radius = (COARSE_SEARCH_M / (C * step_s)).floor() as isize;
+    let candidates = middle - radius..=middle + radius;
+    let peak = candidates
+        .clone()
+        .max_by(|&a, &b| energy(a).total_cmp(&energy(b)))?;
+    if peak.abs_diff(middle) >= radius as usize {
+        return None;
+    }
+    let prompt = energy(peak);
+    let sidelobe = candidates
+        .filter(|&k| k.abs_diff(peak) > width)
+        .map(energy)
+        .fold(0.0_f64, f64::max);
+    if prompt <= 2.0 * sidelobe || prompt <= f64::MIN_POSITIVE {
+        return None;
+    }
+    // Refine the fractional sample against the ADC aperture pulse.
+    let chips = code::chips(system, prn)?;
+    let chip_per_sample = chips.len() as f64 / N as f64;
+    let rate = 1.0 + doppler_hz / carrier(system) as f64;
+    let half_aperture = rate * chip_per_sample / 2.0;
+    let matched_power = |offset: f64| {
+        let lag = peak as f64 + offset;
+        let delay = coarse_delay_s + (lag - nominal) * step_s;
+        let tx_clock = reference_s - delay;
+        let mut projection = Complex64::ZERO;
+        let mut norm = 0.0;
+        for (i, &sample) in wiped.iter().enumerate() {
+            let dt = i as f64 * step_s;
+            let sign = code::secondary(start + dt, d1) * code::secondary(tx_clock + dt * rate, d1);
+            let replica = sign
+                * code::sample_chip(
+                    &chips,
+                    (i as f64 * rate - lag) * chip_per_sample,
+                    half_aperture,
+                );
+            projection = projection + sample * replica;
+            norm += replica * replica;
+        }
+        (projection.re * projection.re + projection.im * projection.im) / norm
+    };
+    let (mut lo, mut hi) = (-0.8, 0.8);
+    for _ in 0..9 {
+        let left = (2.0 * lo + hi) / 3.0;
+        let right = (lo + 2.0 * hi) / 3.0;
+        if matched_power(left) > matched_power(right) {
+            hi = right;
+        } else {
+            lo = left;
+        }
+    }
+    let offset = (lo + hi) / 2.0;
+    let delay = coarse_delay_s + (peak as f64 + offset - nominal) * step_s;
+    let ratio = prompt / sidelobe.max(f64::MIN_POSITIVE);
+    ratio.is_finite().then_some((delay, ratio))
+}
+
+pub(super) fn position<'a>(
+    tracks: impl IntoIterator<Item = &'a Track>,
+    bands: &[Band],
+    gps_s: f64,
+    reference_s: f64,
+    coarse: Vector,
+) -> Solution {
+    let mut result = Solution {
+        position_ecef_m: None,
+        status: "underdetermined",
+        reason: "少于四条独立测距或几何秩不足",
+        rank: 0,
+        identifiable_2d: false,
+        uncertainty: Uncertainty::default(),
+        missing_inputs: vec!["four_independent_code_phase_observations"],
+        provenance: "unavailable",
+        pseudoranges: Vec::new(),
+        clock_bias_m: None,
+        clock_provenance: "unavailable",
+    };
+    let mut ranges = Vec::new();
+    for track in tracks {
+        let e = track.eph;
+        let Some(band) = bands
+            .iter()
+            .find(|b| b.system == e.system && b.sample_rate_hz == ADC_RATE)
+        else {
+            continue;
+        };
+        if !e.available(gps_s - 0.15, gps_s) {
+            continue;
+        }
+        let (state, point, transit) = light_path(e, gps_s, coarse);
+        let left = orbit(e, gps_s - transit - 0.25);
+        let right = orbit(e, gps_s - transit + 0.25);
+        let velocity = scale(sub(right.position, left.position), 2.0);
+        let Some(range_rate) =
+            propagation::range_rate(point, coarse, C * transit, transit, velocity, [0.0; 3])
+        else {
+            continue;
+        };
+        let doppler =
+            carrier(e.system) as f64 * ((right.clock_s - left.clock_s) * 2.0 - range_rate / C);
+        let predicted_delay = transit - (state.clock_s - e.tgd);
+        let Some((delay, peak_ratio)) = match_code(
+            &band.iq,
+            e.system,
+            e.prn,
+            reference_s,
+            predicted_delay,
+            doppler,
+        ) else {
+            continue;
+        };
+        let corrected_time = delay + state.clock_s - e.tgd;
+        let emitted = orbit(e, gps_s - corrected_time);
+        let raw_pseudorange_m = C * delay;
+        ranges.push(RangeObservation {
+            satellite_m: emitted.position,
+            pseudorange_m: raw_pseudorange_m + C * (emitted.clock_s - e.tgd),
+            sigma_m: SAMPLE_SIGMA_M,
+        });
+        result.pseudoranges.push(Observation {
+            id: e.id(),
+            raw_pseudorange_m,
+            psr_peak_ratio: peak_ratio,
+            used: false,
+            provenance: "measured",
+        });
+    }
+    if ranges.is_empty() {
+        result.status = "unavailable";
+        result.reason = "没有可确认的 ADC 码相位峰";
+        return result;
+    }
+    let mut selected: Vec<_> = (0..ranges.len()).collect();
+    loop {
+        let input: Vec<_> = selected.iter().map(|&index| ranges[index]).collect();
+        let fit = refine_ranges(
+            &input,
+            true,
+            [coarse[0], coarse[1], coarse[2], 0.0],
+            Some(coarse),
+            true,
+        );
+        result.rank = fit.geometry.as_ref().map_or(0, |g| g.rank);
+        result.uncertainty.condition_number =
+            fit.geometry.as_ref().and_then(|g| g.condition_number);
+        let RangeOutcome::Converged(fit) = fit.outcome else {
+            return result;
+        };
+        if let Some((i, _)) = fit
+            .normalized_residuals
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.abs() > RESIDUAL_LIMIT_SIGMA)
+            .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
+        {
+            if selected.len() <= 4 {
+                result.status = "unavailable";
+                result.reason = "码相位位置解的测距残差超限";
+                return result;
+            }
+            selected.remove(i);
+            continue;
+        }
+        if !super::checked_ecef(fit.point_m)
+            || super::dot(sub(fit.point_m, coarse), sub(fit.point_m, coarse)).sqrt()
+                > COARSE_SEARCH_M
+        {
+            result.status = "unavailable";
+            result.reason = "码相位位置解超出公里级辅助范围";
+            return result;
+        }
+        result.status = "available";
+        result.reason = "ADC 码相位测距的四状态联合解";
+        result.position_ecef_m = Some(fit.point_m);
+        result.identifiable_2d = true;
+        result.uncertainty.axes = fit.axes.to_vec();
+        result.missing_inputs.clear();
+        result.provenance = "derived";
+        result.clock_bias_m = Some(fit.clock_bias_m);
+        result.clock_provenance = "fitted_nuisance";
+        for index in selected {
+            result.pseudoranges[index].used = true;
+        }
+        return result;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn correlates_adc_slices_and_rejects_an_empty_band() {
+        let delay = 0.071_234_531;
+        let coarse = delay + 0.000_017;
+        let reference = 0.117;
+        let doppler = -1441.0;
+        for system in [System::Gps, System::Bds] {
+            let chips = code::chips(system, 6).unwrap();
+            let mut signal = vec![[0.0; 2]; N];
+            code::accumulate(
+                &mut signal,
+                &chips,
+                reference - delay,
+                0.0,
+                0.2,
+                doppler,
+                1.0,
+                system == System::Bds,
+                Some(ADC_RATE),
+            );
+            let samples: Vec<_> = signal
+                .into_iter()
+                .flat_map(|pair| pair.map(|v| (8191.0 * v) as i16))
+                .collect();
+            let (estimated, ratio) =
+                match_code(&samples, system, 6, reference, coarse, doppler).unwrap();
+            assert!((estimated - delay).abs() <= 0.5 / f64::from(ADC_RATE));
+            assert!(ratio > 2.0);
+        }
+        let absent = position([], &[], 0.0, 0.0, [6_380_000.0, 0.0, 0.0]);
+        assert_eq!(absent.status, "unavailable");
+        assert!(absent.position_ecef_m.is_none());
+    }
+}

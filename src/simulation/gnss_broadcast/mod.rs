@@ -1,5 +1,6 @@
 //! Diagnostic GNSS ranging signals driven by a hardware fix and broadcast orbits.
 mod code;
+mod receiver;
 mod rinex;
 
 use super::{
@@ -65,6 +66,10 @@ pub(super) struct Burst {
     elapsed_s: f64,
     receiver_ecef_m: Vector,
     receiver_velocity_ecef_m_s: Vector,
+    // GPS/BDS IDs currently tracked by the USB receiver. New IDs still need
+    // the observed direction and ephemeris checks performed during planning.
+    #[serde(default)]
+    observed_ids: Option<Vec<String>>,
 }
 
 #[derive(Serialize)]
@@ -88,6 +93,7 @@ struct Link {
     id: String,
     system: System,
     position_ecef_m: Vector,
+    emission_in_receive_frame_ecef_m: Vector,
     elevation_deg: f64,
     azimuth_deg: Option<f64>,
     propagation_ms: f64,
@@ -235,7 +241,7 @@ pub(super) fn prepare(input: Setup) -> Result<Plan, String> {
             let eph = records
                 .iter()
                 .filter(|e| e.system == obs.system && e.prn == obs.id)
-                .filter(|e| e.available(aim, gps_seconds + input.duration_s))
+                .filter(|e| e.available(aim, gps_seconds))
                 .max_by(|a, b| a.recency().total_cmp(&b.recency()))
                 .copied()
                 .ok_or("缺少同历元健康广播星历")?;
@@ -286,6 +292,10 @@ pub(super) fn prepare(input: Setup) -> Result<Plan, String> {
 }
 
 pub(super) fn burst(input: Burst) -> Result<Signal, &'static str> {
+    synthesize(&input, None)
+}
+
+fn synthesize(input: &Burst, aperture_rate: Option<u32>) -> Result<Signal, &'static str> {
     let at = input.elapsed_s;
     let rx = input.receiver_ecef_m;
     let rv = input.receiver_velocity_ecef_m_s;
@@ -296,20 +306,28 @@ pub(super) fn burst(input: Burst) -> Result<Signal, &'static str> {
         return Err("模拟接收机状态或历元无效");
     }
     let gps = input.plan.gps_seconds + at;
+    let samples = aperture_rate.map_or(SAMPLES, |rate| (rate / 1000) as usize);
     let mut links = Vec::new();
     let mut bands = Vec::new();
     for system in [System::Gps, System::Bds] {
         let center = carrier(system);
-        let mut iq = vec![[0.0; 2]; SAMPLES];
+        let mut iq = vec![[0.0; 2]; samples];
         let mut weight_sum = 0.0;
         let max_cn0 = input
             .plan
             .tracks
             .iter()
+            .filter(|t| input.tracks_satellite(t))
             .filter(|t| t.eph.system == system)
             .map(|t| t.observed_cn0_db_hz)
             .fold(f64::NEG_INFINITY, f64::max);
-        for track in input.plan.tracks.iter().filter(|t| t.eph.system == system) {
+        for track in input
+            .plan
+            .tracks
+            .iter()
+            .filter(|t| input.tracks_satellite(t))
+            .filter(|t| t.eph.system == system)
+        {
             let e = track.eph;
             if !e.available(gps - 0.15, gps) {
                 continue;
@@ -343,12 +361,14 @@ pub(super) fn burst(input: Burst) -> Result<Signal, &'static str> {
                 doppler_hz,
                 weight,
                 system == System::Bds && !code::bds_geo(e.prn),
+                aperture_rate,
             );
             weight_sum += weight;
             links.push(Link {
                 id: e.id(),
                 system,
                 position_ecef_m: sat.position,
+                emission_in_receive_frame_ecef_m: point,
                 elevation_deg: enu.elevation_deg,
                 azimuth_deg: enu.azimuth_deg(rx),
                 propagation_ms: transit * 1e3,
@@ -365,7 +385,7 @@ pub(super) fn burst(input: Burst) -> Result<Signal, &'static str> {
             bands.push(Band {
                 system,
                 center_hz: center,
-                sample_rate_hz: SAMPLE_RATE,
+                sample_rate_hz: aperture_rate.unwrap_or(SAMPLE_RATE),
                 iq,
             });
         }
@@ -374,5 +394,67 @@ pub(super) fn burst(input: Burst) -> Result<Signal, &'static str> {
         elapsed_s: at,
         links,
         bands,
+    })
+}
+
+impl Burst {
+    fn tracks_satellite(&self, track: &Track) -> bool {
+        self.observed_ids
+            .as_ref()
+            .map_or(true, |ids| ids.contains(&track.eph.id()))
+    }
+}
+
+#[derive(Serialize)]
+pub(super) struct TrialEpoch {
+    diagnostic: bool,
+    signal: Signal,
+    position: receiver::Solution,
+    /// Virtual phase centre used for simulation evaluation.
+    reference_ecef_m: Vector,
+    error: Option<TrialError>,
+}
+
+#[derive(Serialize)]
+struct TrialError {
+    horizontal_m: f64,
+    height_m: f64,
+    spatial_m: f64,
+}
+
+pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
+    if input.observed_ids.is_none() {
+        return Err("缺少本周期模块观测星表");
+    }
+    let signal = synthesize(&input, Some(receiver::ADC_RATE))?;
+    let coarse_position = input
+        .plan
+        .origin_ecef_m
+        .map(|v| (v / 10_000.0).round() * 10_000.0);
+    let position = receiver::position(
+        input
+            .plan
+            .tracks
+            .iter()
+            .filter(|t| input.tracks_satellite(t)),
+        &signal.bands,
+        input.plan.gps_seconds + input.elapsed_s,
+        input.plan.subsecond_s + input.elapsed_s,
+        coarse_position,
+    );
+    let error = position.position_ecef_m.map(|estimate| {
+        let delta = local_enu(input.receiver_ecef_m, estimate);
+        TrialError {
+            horizontal_m: delta.horizontal_m,
+            height_m: delta.up_m,
+            spatial_m: delta.range_m,
+        }
+    });
+    Ok(TrialEpoch {
+        diagnostic: true,
+        signal,
+        position,
+        reference_ecef_m: input.receiver_ecef_m,
+        error,
     })
 }

@@ -751,9 +751,12 @@
             <div><dt>定位时分秒（UTC）</dt><dd id="usb-utc">—</dd></div>
           </dl>
           <details id="usb-hybrid">
-            <summary>GPS／北斗混合信号仿真</summary>
+            <summary>GPS／北斗实测卫星 5 Hz 试验</summary>
             <div class="passive-flight-actions">
-              <button id="usb-hybrid-start" type="button">以当前实测位置起飞</button>
+              <label>试验时长
+                <select id="usb-hybrid-duration"><option value="10">10 秒</option><option value="600">600 秒</option></select>
+              </label>
+              <button id="usb-hybrid-start" type="button">以实测起点运行 5 Hz</button>
               <button id="usb-hybrid-stop" type="button" hidden>结束混合仿真</button>
               <label>本地广播星历（可选）
                 <input id="usb-hybrid-file" type="file" accept=".rnx,.nav,.gz" multiple>
@@ -764,6 +767,12 @@
               <p id="usb-hybrid-matched"></p>
               <p id="usb-hybrid-missing"></p>
               <p id="usb-hybrid-epoch"></p>
+              <p id="usb-hybrid-attitude"></p>
+              <p id="usb-hybrid-counters"></p>
+              <p id="usb-hybrid-solution"></p>
+              <p id="usb-hybrid-position"></p>
+              <p id="usb-hybrid-reference"></p>
+              <p id="usb-hybrid-rms"></p>
               <label>基带
                 <select id="usb-hybrid-band"><option value="GPS">GPS L1 C/A</option><option value="BDS">北斗 B1I</option></select>
               </label>
@@ -773,7 +782,7 @@
               <details>
                 <summary>虚拟下行链路</summary>
                 <div class="usb-sky-table"><table>
-                  <thead><tr><th>卫星</th><th>仰角（°）</th><th>传播（ms）</th><th>多普勒（Hz）</th></tr></thead>
+                  <thead><tr><th>卫星</th><th>仰角（°）</th><th>传播（ms）</th><th>多普勒（Hz）</th><th>IQ 定位</th></tr></thead>
                   <tbody id="usb-hybrid-rows"></tbody>
                 </table></div>
               </details>
@@ -835,6 +844,7 @@
             </label>
             <button id="start-passive-flight" type="button">运行 10 秒试验</button>
             <button id="usb-record-flight" type="button">录制实测姿态并运行</button>
+            <button id="start-gnss-trial" type="button">用模块卫星运行 5 Hz</button>
           </div>
           <p id="usb-record-status" role="status" hidden></p>
           <p id="passive-flight-error" role="alert" hidden></p>
@@ -1009,6 +1019,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.1.4"></script>
+    <script type="module" src="flight-lab.mjs?v=0.1.5"></script>
   </body>
 </html>

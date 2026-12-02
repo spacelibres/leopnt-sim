@@ -22,6 +22,7 @@ export function usbNavigation(panel, refresh) {
     roll: el("history-roll"), pitch: el("history-pitch"), yaw: el("history-yaw"),
   });
   let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver, hybridSky;
+  let priorSample, attitudeReceivedAt, gnssReceivedAt;
   let latestPointAt = -Infinity;
 
   const selectSky = () => {
@@ -59,8 +60,14 @@ export function usbNavigation(panel, refresh) {
     try {
       const result = await request("/attitude");
       if (attitude?.session && result.session !== attitude.session) history.clear();
-      if (result.session !== attitude?.session || !result.sample) reference = null;
+      if (result.session !== attitude?.session || !result.sample) {
+        reference = null;
+        priorSample = null;
+      } else if (attitude?.sample && result.sample[0] > attitude.sample[0]) {
+        priorSample = attitude.sample;
+      }
       attitude = result;
+      attitudeReceivedAt = performance.now();
       if (attitude.sample) reference ??= attitude.sample.slice(1);
       if (attitude.sample) {
         const [tick, ...q] = attitude.sample;
@@ -71,6 +78,7 @@ export function usbNavigation(panel, refresh) {
         : "姿态不可用 · 等待有效串口四元数";
     } catch {
       attitude = null;
+      priorSample = null;
       reference = null;
       history.unavailable();
       el("attitude-status").textContent = "姿态未连接 · 等待本机 USB 服务";
@@ -84,6 +92,7 @@ export function usbNavigation(panel, refresh) {
   async function readGnss() {
     try {
       gnss = await request("/gnss");
+      gnssReceivedAt = performance.now();
     } catch {
       gnss = null;
     }
@@ -134,19 +143,30 @@ export function usbNavigation(panel, refresh) {
       }
       throw Error("缺少同一历元的 COM4 三维定位、ZDA UTC 或 GPS／北斗观测");
     },
-    livePose(frameFor, model, simulatedPosition) {
+    currentSatellites() {
+      if (gnss?.status !== "available" || performance.now() - gnssReceivedAt > 1800) return null;
+      return gnss.satellites.filter(row => (row.system === "GPS" || row.system === "BDS") &&
+        Number.isInteger(row.id) && Number.isFinite(row.cn0_db_hz) && row.cn0_db_hz > 0).map(row =>
+        (row.system === "GPS" ? "G" : "C") + String(row.id).padStart(2, "0"));
+    },
+    livePose(frameFor, model, simulatedPosition, simulatedVelocity = null) {
       if (!attitude?.sample || !reference) return null;
+      const ageMs = (attitude.now_us - attitude.sample[0]) / 1000 + performance.now() - attitudeReceivedAt;
+      if (ageMs > 150) return null;
       let position = simulatedPosition;
       if (el("live").value === "gnss") {
         if (!gnssEcef) return null;
         origin ??= frameFor(gnssEcef);
         position = origin(gnssEcef);
       }
-      const q = attitude.sample.slice(1);
-      const pose = usbPose(reference, q, q, 0, null, levelNorth, model, {
-        position, velocity: null,
+      const [tick, ...q] = attitude.sample;
+      const interval = priorSample ? (tick - priorSample[0]) / 1e6 : null;
+      const useRates = simulatedVelocity && interval > 0 && interval <= 0.15;
+      const pose = usbPose(reference, useRates ? priorSample.slice(1) : q, q,
+        useRates ? 1 : 0, useRates ? interval : null, levelNorth, model, {
+        position, velocity: useRates ? simulatedVelocity : null,
       });
-      return { ...pose, position };
+      return { ...pose, position, tick, ageMs };
     },
     updateStarlink(time, layer, frame, observer, archive, flying) {
       if (filter.value !== "STARLINK") return;

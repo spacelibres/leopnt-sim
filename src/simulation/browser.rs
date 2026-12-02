@@ -64,6 +64,9 @@ enum Request {
     GnssBroadcastBurst {
         input: super::gnss_broadcast::Burst,
     },
+    GnssTrialEpoch {
+        input: super::gnss_broadcast::Burst,
+    },
     SkyDirections {
         observer_ecef_m: [f64; 3],
         satellites_ecef_m: Vec<[f64; 3]>,
@@ -173,6 +176,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         }
         PrepareGnssBroadcast { input } => json!(super::gnss_broadcast::prepare(input)?),
         GnssBroadcastBurst { input } => json!(super::gnss_broadcast::burst(input)?),
+        GnssTrialEpoch { input } => json!(super::gnss_broadcast::trial_epoch(input)?),
         SkyDirections {
             observer_ecef_m,
             satellites_ecef_m,

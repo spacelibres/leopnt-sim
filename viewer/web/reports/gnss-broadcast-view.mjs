@@ -84,6 +84,62 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
         + " MS/s · 1 ms 测距码样段 · I 蓝／Q 橙"
       : "当前频段无有效仿真链路";
   }
+  function renderResult(result, processingMs) {
+    const { signal, position, reference_ecef_m, error } = result;
+    run.signal = signal;
+    run.processed++;
+    if (error) {
+      run.unique++;
+      run.squares += error.spatial_m ** 2;
+    }
+    el("epoch").textContent = "飞行 " + signal.elapsed_s.toFixed(1) + " s · " + signal.links.length
+      + " 路信号 · 秩 " + position.rank + "/4 · 处理 " + processingMs.toFixed(0) + " ms";
+    const { estimate, truth } = calculateSimulationCore("flight_position", {
+      truth_ecef_m: reference_ecef_m, estimate_ecef_m: position.position_ecef_m,
+    });
+    const coordinate = value => value ? value.longitude_deg.toFixed(7) + "° / "
+      + value.latitude_deg.toFixed(7) + "° / " + value.ellipsoid_height_m.toFixed(2) + " m" : "—";
+    el("reference").textContent = "仿真天线真值 " + coordinate(truth);
+    el("position").textContent = "IQ 解算 " + coordinate(estimate);
+    if (estimate) {
+      el("solution").textContent = "IQ 伪距定位 · " + position.pseudoranges.filter(p => p.used).length
+        + " 颗参与 · 同刻仿真天线三维误差 " + error.spatial_m.toFixed(2)
+        + " m · 水平 " + error.horizontal_m.toFixed(2) + " m";
+    } else {
+      el("solution").textContent = position.reason;
+      el("position").textContent = "—";
+    }
+    const used = new Set(position.pseudoranges.filter(p => p.used).map(p => p.id));
+    run.scene = {
+      antenna: run.antenna,
+      estimate: position.position_ecef_m ? run.anchor(position.position_ecef_m) : null,
+      links: signal.links.map(link => ({
+        name: link.id,
+        point: run.anchor(link.emission_in_receive_frame_ecef_m),
+        used: used.has(link.id),
+      })),
+    };
+    el("rows").replaceChildren(...signal.links.map(link => {
+      const tr = document.createElement("tr");
+      for (const value of [link.id, link.elevation_deg.toFixed(1), link.propagation_ms.toFixed(3),
+        link.doppler_hz.toFixed(1), used.has(link.id) ? "参与" : "—"]) {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.append(td);
+      }
+      return tr;
+    }));
+    showBand();
+  }
+
+  function counters() {
+    el("counters").textContent = "5 Hz · " + (run.step + 1) + "/" + run.windows
+      + " 周期 · " + run.processed + " 已处理 · " + run.unique + " 唯一解 · "
+      + run.missed + " 缺测或未及时处理";
+    el("rms").textContent = run.unique
+      ? "已解算三维 RMSE " + Math.sqrt(run.squares / run.unique).toFixed(2) + " m"
+      : "—";
+  }
   el("band").onchange = showBand;
   el("export").onclick = () => {
     const band = run?.signal?.bands.find(b => b.system === el("band").value);
@@ -92,7 +148,9 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
 
   return {
     get active() { return !!run; },
+    get duration() { return run?.plan.duration_s; },
     get sky() { return run?.signal?.links ?? []; },
+    get scene() { return run?.scene; },
     async start(duration, initial) {
       el("source").textContent = "正在核验模块 UTC 和广播星历";
       const files = Array.from(el("file").files);
@@ -104,7 +162,47 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
       const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
         utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
       }});
-      run = { plan, anchor: tangentFrame(ecef), signal: null, step: null, initial };
+      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.1.5", import.meta.url), { type: "module" });
+      try {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
+          worker.onmessage = ({ data }) => {
+            if (data.loaded) worker.postMessage({ plan });
+            if (!data.ready) return;
+            clearTimeout(timer);
+            resolve();
+          };
+          worker.onerror = () => {
+            clearTimeout(timer);
+            reject(Error("5 Hz 接收机加载失败"));
+          };
+        });
+      } catch (error) {
+        worker.terminate();
+        throw error;
+      }
+      run = { plan, anchor: tangentFrame(ecef), signal: null, initial, worker, step: -1,
+        windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0, busy: false };
+      const current = run;
+      worker.onmessage = ({ data }) => {
+        if (run !== current) return;
+        run.busy = false;
+        if (data.result && data.step === run.step) renderResult(data.result, data.processingMs);
+        else {
+          run.missed++;
+          if (data.step === run.step) clearEpoch(data.step, data.failure);
+        }
+        counters();
+        invalidate();
+      };
+      worker.onerror = () => {
+        if (run !== current) return;
+        run.workerFailed = true;
+        run.missed += Number(run.busy);
+        run.busy = false;
+        clearEpoch(run.step, "接收机线程异常");
+        counters();
+      };
       el("source").textContent = "实测起点 " + fix.longitude_deg.toFixed(7) + "°, "
         + fix.latitude_deg.toFixed(7) + "° · 椭球高 " + fix.ellipsoid_m.toFixed(2)
         + " m · " + plan.utc + " · " + (files.length ? "本地 RINEX" : "BKG RINEX");
@@ -114,9 +212,18 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
       el("matched").textContent = stats.join(" · ") + " · 最大实测天空方向差 " + max.toFixed(2) + "°";
       el("missing").textContent = plan.missing.map(row => row.id + " " + row.reason).join(" · ");
       el("report").hidden = false;
+      el("solution").textContent = "等待首个有效 ADC 窗";
+      el("position").textContent = "—";
+      el("reference").textContent = "—";
+      el("epoch").textContent = "";
+      el("attitude").textContent = "";
+      el("rows").replaceChildren();
+      showBand();
+      counters();
       invalidate();
     },
     stop() {
+      run?.worker.terminate();
       run = null;
       el("report").hidden = true;
       el("source").textContent = "";
@@ -124,37 +231,46 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
     position(state) {
       return state.position.map((x, i) => x - run.initial.position[i]);
     },
-    update(time, at) {
+    update(time, at, measurePose, observedIds) {
       if (!run) return;
-      const step = Math.floor(Math.max(0, time) * 5 + 1e-8);
-      if (run.step === step) return;
+      const step = Math.min(run.windows - 1, Math.floor(Math.max(0, time) * 5 + 1e-8));
+      if (step <= run.step) return;
+      run.missed += step - run.step - 1;
       run.step = step;
       const t = step / 5;
       const state = at(t);
-      const reference = this.position(state);
-      const receiver_ecef_m = run.anchor.toECEF(reference);
-      const receiver_velocity_ecef_m_s = run.anchor.vectorToECEF(state.velocity);
-      try {
-        run.signal = calculateSimulationCore("gnss_broadcast_burst", { input: {
-          plan: run.plan, elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s,
-        }});
-      } catch (error) {
-        run.signal = null;
-        el("epoch").textContent = error.message;
+      const pose = measurePose(this.position(state), state.velocity);
+      const ids = observedIds();
+      if (run.busy || run.workerFailed || !pose?.mount?.velocity || !ids?.length) {
+        run.missed++;
+        el("attitude").textContent = run.workerFailed ? "接收机线程异常"
+          : run.busy ? "接收机仍在处理上一窗"
+          : !ids?.length ? "本周期模块可追踪星表缺失"
+          : "本周期缺少连续有效的 IMU 姿态";
+        clearEpoch(step, "本周期缺测");
+        counters();
+        return;
       }
-      if (run.signal) {
-        el("epoch").textContent = "模拟航线 " + t.toFixed(1) + " s · " + run.signal.links.length + " 路信号";
-      }
-      el("rows").replaceChildren(...(run.signal?.links ?? []).map(link => {
-        const tr = document.createElement("tr");
-        for (const value of [link.id, link.elevation_deg.toFixed(1), link.propagation_ms.toFixed(3), link.doppler_hz.toFixed(1)]) {
-          const td = document.createElement("td");
-          td.textContent = value;
-          tr.append(td);
-        }
-        return tr;
-      }));
-      showBand();
+      const receiver_ecef_m = run.anchor.toECEF(pose.mount.position);
+      const receiver_velocity_ecef_m_s = run.anchor.vectorToECEF(pose.mount.velocity);
+      run.busy = true;
+      run.antenna = pose.mount.position;
+      el("attitude").textContent = "机顶天线跟随实测 IMU · 用于本周期的样本龄 " + pose.ageMs.toFixed(0) + " ms";
+      run.worker.postMessage({ step, input: {
+        elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s, observed_ids: ids,
+      }});
+      counters();
     },
   };
+
+  function clearEpoch(step, reason) {
+    run.signal = null;
+    run.scene = null;
+    el("epoch").textContent = "飞行 " + (step / 5).toFixed(1) + " s · " + reason;
+    el("solution").textContent = "本周期无定位";
+    el("position").textContent = "—";
+    el("reference").textContent = "—";
+    el("rows").replaceChildren();
+    showBand();
+  }
 }
