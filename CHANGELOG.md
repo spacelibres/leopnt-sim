@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V0.1.8](docs/versions/V0.1.8.md) · 标明 WGS84 椭球高，静止试验使用同一个 GGA 高度基准展示海拔对照。
 - [V0.1.7](docs/versions/V0.1.7.md) · 在混合 ADC 信号中抵消同频卫星码干扰，并显示高度差和高度 RMSE。
 - [V0.1.6](docs/versions/V0.1.6.md) · 在三维页加入 5 Hz 静止定点，显示 IQ 解算与 USB 定位模块的坐标差。
 - [V0.1.5](docs/versions/V0.1.5.md) · 用 USB 模块追踪的 GPS／北斗卫星和实测 IMU 运行 5 Hz IQ 测距与定位试验。

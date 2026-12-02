@@ -1,6 +1,6 @@
 import { loadOrbitIndex } from "./archived-replay.mjs";
-import { preparePassiveFlight } from "./passive-flight.mjs?v=0.1.7";
-import { streamPassiveFlight } from "./passive-stream.mjs?v=0.1.7";
+import { preparePassiveFlight } from "./passive-flight.mjs?v=0.1.8";
+import { streamPassiveFlight } from "./passive-stream.mjs?v=0.1.8";
 
 self.onmessage = async ({ data: { base, source, windows, paced, useHfss, timing, plan, recording } }) => {
   try {

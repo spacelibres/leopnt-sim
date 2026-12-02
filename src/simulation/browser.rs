@@ -7,6 +7,12 @@ use super::{airframe, antenna, port_mixer, propagation};
 use crate::geodesy::{Geodetic, ecef_to_geodetic, geodetic_to_ecef, local_enu};
 
 #[derive(Deserialize)]
+struct GgaHeightReference {
+    ellipsoid_m: f64,
+    msl_m: f64,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
 enum Request {
     AssembleAirframe {
@@ -91,6 +97,7 @@ enum Request {
     FlightPosition {
         truth_ecef_m: Option<[f64; 3]>,
         estimate_ecef_m: Option<[f64; 3]>,
+        gga_height_reference: Option<GgaHeightReference>,
     },
     PassiveCadence {
         anchor_utc: String,
@@ -217,7 +224,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         FlightPosition {
             truth_ecef_m,
             estimate_ecef_m,
-        } => flight_position(truth_ecef_m, estimate_ecef_m),
+            gga_height_reference,
+        } => flight_position(truth_ecef_m, estimate_ecef_m, gga_height_reference),
         PassiveCadence {
             anchor_utc,
             windows,
@@ -327,7 +335,15 @@ fn passive_cadence(anchor_utc: &str, windows: u32) -> Result<Value, String> {
     }))
 }
 
-fn flight_position(truth: Option<[f64; 3]>, estimate: Option<[f64; 3]>) -> Value {
+fn flight_position(
+    truth: Option<[f64; 3]>,
+    estimate: Option<[f64; 3]>,
+    gga_height_reference: Option<GgaHeightReference>,
+) -> Value {
+    // Stationary comparisons share the starting fix's local GGA datum.
+    let undulation_m = gga_height_reference
+        .map(|reference| reference.ellipsoid_m - reference.msl_m)
+        .filter(|n| n.is_finite());
     let position = |ecef: [f64; 3]| {
         if ecef == [0.0; 3] || ecef.iter().any(|v| !v.is_finite()) {
             return None;
@@ -345,6 +361,7 @@ fn flight_position(truth: Option<[f64; 3]>, estimate: Option<[f64; 3]>) -> Value
             "longitude_deg": position.longitude_deg,
             "latitude_deg": position.latitude_deg,
             "ellipsoid_height_m": position.height_m,
+            "gga_msl_height_m": undulation_m.map(|n| position.height_m - n),
         })
     };
     let error = truth
@@ -361,6 +378,7 @@ fn flight_position(truth: Option<[f64; 3]>, estimate: Option<[f64; 3]>) -> Value
         "truth": truth.map(coords),
         "estimate": estimate.map(coords),
         "error": error,
+        "gga_geoid_undulation_m": undulation_m,
         "provenance": "derived",
         "diagnostic": true,
     })
@@ -374,17 +392,41 @@ mod tests {
     #[test]
     fn flight_positions_use_the_same_reference_point_and_preserve_missing_outputs() {
         let truth = [WGS84_A, 0.0, 0.0];
-        let output = flight_position(Some(truth), Some([WGS84_A - 3.0, 4.0, 0.0]));
+        let output = flight_position(Some(truth), Some([WGS84_A - 3.0, 4.0, 0.0]), None);
         assert_eq!(output["truth"]["ellipsoid_height_m"], 0.0);
         assert_eq!(output["error"]["horizontal_m"], 4.0);
         assert_eq!(output["error"]["spatial_m"], 5.0);
         let vertical = output["error"]["height_difference_m"].as_f64().unwrap();
         assert!((vertical + 3.0).abs() < 0.000_01);
-        let identical = flight_position(Some(truth), Some(truth));
+        let identical = flight_position(Some(truth), Some(truth), None);
         assert_eq!(identical["error"]["spatial_m"], 0.0);
-        let missing = flight_position(Some(truth), None);
+        let missing = flight_position(Some(truth), None, None);
         assert!(missing["estimate"].is_null());
         assert!(missing["error"].is_null());
         assert_eq!(missing["truth"]["longitude_deg"], 0.0);
+        assert!(missing["truth"]["gga_msl_height_m"].is_null());
+        assert!(missing["gga_geoid_undulation_m"].is_null());
+    }
+
+    #[test]
+    fn gga_height_conversion_preserves_the_sign_and_the_height_difference() {
+        let fixed = [WGS84_A + 40.0, 0.0, 0.0];
+        let estimate = [WGS84_A + 39.97, 0.0, 0.0];
+        let output = flight_position(
+            Some(fixed),
+            Some(estimate),
+            Some(GgaHeightReference {
+                ellipsoid_m: 40.1,
+                msl_m: 49.9,
+            }),
+        );
+        let n = output["gga_geoid_undulation_m"].as_f64().unwrap();
+        let truth_msl = output["truth"]["gga_msl_height_m"].as_f64().unwrap();
+        let estimate_msl = output["estimate"]["gga_msl_height_m"].as_f64().unwrap();
+        let error = output["error"]["height_difference_m"].as_f64().unwrap();
+        assert!((n + 9.8).abs() < 1e-8);
+        assert!((truth_msl - 49.8).abs() < 1e-8);
+        assert!((estimate_msl - 49.77).abs() < 1e-8);
+        assert!((estimate_msl - truth_msl - error).abs() < 1e-8);
     }
 }

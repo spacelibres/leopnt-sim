@@ -747,7 +747,7 @@
             <div><dt>实测经度</dt><dd id="usb-lon">—</dd></div>
             <div><dt>实测纬度</dt><dd id="usb-lat">—</dd></div>
             <div><dt>WGS84 椭球高</dt><dd id="usb-height">—</dd></div>
-            <div><dt>海拔高（模块）</dt><dd id="usb-msl">—</dd></div>
+            <div><dt>GGA 海拔高（模块）</dt><dd id="usb-msl">—</dd></div>
             <div><dt>定位时分秒（UTC）</dt><dd id="usb-utc">—</dd></div>
           </dl>
           <details id="usb-hybrid">
@@ -777,6 +777,7 @@
               <p id="usb-hybrid-reference"></p>
               <p id="usb-hybrid-rms"></p>
               <p id="usb-hybrid-module" hidden></p>
+              <p id="usb-hybrid-msl" hidden></p>
               <label>基带
                 <select id="usb-hybrid-band"><option value="GPS">GPS L1 C/A</option><option value="BDS">北斗 B1I</option></select>
               </label>
@@ -1023,6 +1024,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.1.7"></script>
+    <script type="module" src="flight-lab.mjs?v=0.1.8"></script>
   </body>
 </html>
