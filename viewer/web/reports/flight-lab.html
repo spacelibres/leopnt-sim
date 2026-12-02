@@ -756,6 +756,9 @@
               <label>接收端运动
                 <select id="usb-hybrid-motion"><option value="flight">仿真航线</option><option value="stationary">静止定点</option></select>
               </label>
+              <label id="usb-hybrid-window-label" hidden>静止解算窗口
+                <select id="usb-hybrid-window"><option value="0">单窗</option><option value="1">1 秒</option><option value="3" selected>3 秒</option><option value="5">5 秒</option></select>
+              </label>
               <label>试验时长
                 <select id="usb-hybrid-duration"><option value="10">10 秒</option><option value="600">600 秒</option></select>
               </label>
@@ -776,6 +779,8 @@
               <p id="usb-hybrid-position"></p>
               <p id="usb-hybrid-reference"></p>
               <p id="usb-hybrid-rms"></p>
+              <p id="usb-hybrid-joint" hidden></p>
+              <p id="usb-hybrid-joint-rms" hidden></p>
               <p id="usb-hybrid-module" hidden></p>
               <p id="usb-hybrid-msl" hidden></p>
               <label>基带
@@ -1024,6 +1029,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.1.8"></script>
+    <script type="module" src="flight-lab.mjs?v=0.1.9"></script>
   </body>
 </html>

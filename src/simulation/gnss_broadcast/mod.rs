@@ -71,6 +71,8 @@ pub(super) struct Burst {
     // the observed direction and ephemeris checks performed during planning.
     #[serde(default)]
     observed_ids: Option<Vec<String>>,
+    #[serde(default)]
+    include_corrected_ranges: bool,
 }
 
 #[derive(Serialize)]
@@ -411,6 +413,8 @@ pub(super) struct TrialEpoch {
     diagnostic: bool,
     signal: Signal,
     position: receiver::Solution,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    corrected_ranges: Option<Vec<receiver::CorrectedRange>>,
     /// Virtual phase centre used for simulation evaluation.
     reference_ecef_m: Vector,
     error: Option<TrialError>,
@@ -428,10 +432,7 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
         return Err("缺少本周期模块观测星表");
     }
     let signal = synthesize(&input, Some(receiver::ADC_RATE))?;
-    let coarse_position = input
-        .plan
-        .origin_ecef_m
-        .map(|v| (v / 10_000.0).round() * 10_000.0);
+    let coarse_position = coarse_grid(input.plan.origin_ecef_m);
     let position = receiver::position(
         input
             .plan
@@ -454,8 +455,31 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     Ok(TrialEpoch {
         diagnostic: true,
         signal,
+        corrected_ranges: input
+            .include_corrected_ranges
+            .then(|| position.corrected_ranges()),
         position,
         reference_ecef_m: input.receiver_ecef_m,
         error,
     })
+}
+
+fn coarse_grid(origin: Vector) -> Vector {
+    origin.map(|v| (v / 10_000.0).round() * 10_000.0)
+}
+
+pub(super) fn static_fit(
+    origin: Vector,
+    epochs: &[Vec<crate::navigation::RangeObservation>],
+    robust: bool,
+) -> Result<crate::navigation::stationary::Solution, &'static str> {
+    if !checked_ecef(origin) {
+        return Err("缺少有效的公里级位置辅助");
+    }
+    Ok(crate::navigation::stationary::fit(
+        epochs,
+        coarse_grid(origin),
+        receiver::COARSE_SEARCH_M,
+        robust,
+    ))
 }

@@ -36,12 +36,12 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer } from "./flight-renderer.mjs?v=0.1.8";
+import { renderer } from "./flight-renderer.mjs?v=0.1.9";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
 import { continuousOrbits } from "./orbit-display.mjs";
-import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.8";
+import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.9";
 import { archiveVerification, constellationIndex } from "./constellation.mjs";
 import { bindWaterfall } from "./waterfall.mjs";
 import { h3SeedSource } from "./code5-h3.mjs";
@@ -51,10 +51,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.1.8";
-import { passiveFlightView } from "./passive-view.mjs?v=0.1.8";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.1.8";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.1.8";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.1.9";
+import { passiveFlightView } from "./passive-view.mjs?v=0.1.9";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.1.9";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.1.9";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -310,6 +310,10 @@ if (entry.get("hardware") === "hybrid") {
   if (entry.get("duration") === "600") el("usb-hybrid-duration").value = "600";
   if (entry.get("motion") === "stationary") el("usb-hybrid-motion").value = "stationary";
 }
+el("usb-hybrid-motion").onchange = () => {
+  el("usb-hybrid-window-label").hidden = el("usb-hybrid-motion").value !== "stationary";
+};
+el("usb-hybrid-motion").onchange();
 el("open-usb-sky").onclick = () => {
   const panel = el("usb-navigation");
   panel.open = true;
@@ -333,6 +337,7 @@ function endHybrid(leaveUsb = false, resumeArchive = true) {
   el("usb-sky-system").onchange();
   el("usb-hybrid-duration").disabled = false;
   el("usb-hybrid-motion").disabled = false;
+  el("usb-hybrid-window").disabled = false;
   el("usb-hybrid-stop").hidden = true;
   el("usb-hybrid-start").disabled = false;
   el("start-gnss-trial").disabled = false;
@@ -355,8 +360,12 @@ async function startHybrid(duration) {
   el("usb-hybrid-duration").value = String(duration);
   const aircraft = running ? m : passiveAircraft();
   const stationary = el("usb-hybrid-motion").value === "stationary";
+  const windowSeconds = stationary ? Number(el("usb-hybrid-window").value) : 0;
+  el("usb-hybrid-duration").disabled = true;
+  el("usb-hybrid-motion").disabled = true;
+  el("usb-hybrid-window").disabled = true;
   try {
-    await hybrid.start(duration, sample(aircraft, 0), stationary);
+    await hybrid.start(duration, sample(aircraft, 0), stationary, windowSeconds);
     const restartArchive = running && (passiveMode || !!code5Worker);
     stopPassiveFlight();
     code5Worker?.terminate();
@@ -371,8 +380,6 @@ async function startHybrid(duration) {
     el("usb-hybrid-stop").hidden = false;
     el("rate").value = "1";
     el("rate").disabled = true;
-    el("usb-hybrid-duration").disabled = true;
-    el("usb-hybrid-motion").disabled = true;
     el("time").min = 0;
     el("time").max = duration;
     el("time").disabled = true;
@@ -383,6 +390,9 @@ async function startHybrid(duration) {
     el("usb-hybrid-source").textContent = error.message;
     button.disabled = false;
     el("start-gnss-trial").disabled = false;
+    el("usb-hybrid-duration").disabled = false;
+    el("usb-hybrid-motion").disabled = false;
+    el("usb-hybrid-window").disabled = false;
   }
 }
 el("usb-hybrid-start").onclick = () => startHybrid(Number(el("usb-hybrid-duration").value));

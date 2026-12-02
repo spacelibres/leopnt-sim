@@ -73,6 +73,11 @@ enum Request {
     GnssTrialEpoch {
         input: super::gnss_broadcast::Burst,
     },
+    GnssStaticFit {
+        origin_ecef_m: [f64; 3],
+        epochs: Vec<Vec<crate::navigation::RangeObservation>>,
+        robust: bool,
+    },
     SkyDirections {
         observer_ecef_m: [f64; 3],
         satellites_ecef_m: Vec<[f64; 3]>,
@@ -184,6 +189,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         PrepareGnssBroadcast { input } => json!(super::gnss_broadcast::prepare(input)?),
         GnssBroadcastBurst { input } => json!(super::gnss_broadcast::burst(input)?),
         GnssTrialEpoch { input } => json!(super::gnss_broadcast::trial_epoch(input)?),
+        GnssStaticFit { origin_ecef_m, epochs, robust } =>
+            json!(super::gnss_broadcast::static_fit(origin_ecef_m, &epochs, robust)?),
         SkyDirections {
             observer_ecef_m,
             satellites_ecef_m,

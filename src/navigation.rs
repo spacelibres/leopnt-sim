@@ -4,6 +4,7 @@
 //! caller may publish a fix after applying those evidence requirements.
 
 pub mod inertial;
+pub(crate) mod stationary;
 
 use crate::doppler::SPEED_OF_LIGHT_M_S;
 use crate::simulation::propagation::{rotate_to_receive as in_receive_frame, stationary_range};
@@ -132,7 +133,7 @@ impl<const N: usize> Jacobi<N> {
     }
 }
 
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 pub struct RangeObservation {
     pub satellite_m: Vector3,
     pub pseudorange_m: f64,

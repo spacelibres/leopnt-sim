@@ -18,7 +18,7 @@ use std::{cell::RefCell, collections::BTreeMap, sync::OnceLock};
 
 pub(super) const ADC_RATE: u32 = 4_096_000;
 const N: usize = (ADC_RATE / 1000) as usize;
-const COARSE_SEARCH_M: f64 = 12_000.0;
+pub(super) const COARSE_SEARCH_M: f64 = 12_000.0;
 const RESIDUAL_LIMIT_SIGMA: f64 = 5.0;
 const SAMPLE_SIGMA_M: f64 = C / (ADC_RATE as f64 * 3.464_101_615_137_754_4);
 
@@ -55,6 +55,28 @@ struct Observation {
     psr_peak_ratio: f64,
     used: bool,
     provenance: &'static str,
+    #[serde(skip)]
+    corrected: RangeObservation,
+}
+
+#[derive(Serialize)]
+pub(super) struct CorrectedRange {
+    id: String,
+    #[serde(flatten)]
+    observation: RangeObservation,
+}
+
+impl Solution {
+    pub(super) fn corrected_ranges(&self) -> Vec<CorrectedRange> {
+        self.pseudoranges
+            .iter()
+            .filter(|p| p.used || self.status == "underdetermined")
+            .map(|p| CorrectedRange {
+                id: p.id.clone(),
+                observation: p.corrected,
+            })
+            .collect()
+    }
 }
 
 fn fft() -> &'static Fft {
@@ -246,7 +268,6 @@ pub(super) fn position<'a>(
         clock_provenance: "unavailable",
     };
     let tracks: Vec<_> = tracks.into_iter().collect();
-    let mut ranges = Vec::new();
     for band in bands.iter().filter(|band| band.sample_rate_hz == ADC_RATE) {
         let mut channels: Vec<_> = tracks
             .iter()
@@ -262,28 +283,31 @@ pub(super) fn position<'a>(
             let corrected_time = channel.delay_s + clock_correction_s;
             let emitted = orbit(e, gps_s - corrected_time);
             let raw_pseudorange_m = C * channel.delay_s;
-            ranges.push(RangeObservation {
-                satellite_m: emitted.position,
-                pseudorange_m: raw_pseudorange_m + C * (emitted.clock_s - e.tgd),
-                sigma_m: SAMPLE_SIGMA_M,
-            });
             result.pseudoranges.push(Observation {
                 id: e.id(),
                 raw_pseudorange_m,
                 psr_peak_ratio: peak_ratio,
                 used: false,
                 provenance: "measured",
+                corrected: RangeObservation {
+                    satellite_m: emitted.position,
+                    pseudorange_m: raw_pseudorange_m + C * (emitted.clock_s - e.tgd),
+                    sigma_m: SAMPLE_SIGMA_M,
+                },
             });
         }
     }
-    if ranges.is_empty() {
+    if result.pseudoranges.is_empty() {
         result.status = "unavailable";
         result.reason = "没有可确认的 ADC 码相位峰";
         return result;
     }
-    let mut selected: Vec<_> = (0..ranges.len()).collect();
+    let mut selected: Vec<_> = (0..result.pseudoranges.len()).collect();
     loop {
-        let input: Vec<_> = selected.iter().map(|&index| ranges[index]).collect();
+        let input: Vec<_> = selected
+            .iter()
+            .map(|&index| result.pseudoranges[index].corrected)
+            .collect();
         let fit = refine_ranges(
             &input,
             true,
