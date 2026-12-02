@@ -7,6 +7,29 @@ import { passiveFlightWindows, preparePassiveFlight, scorePassiveGroup } from ".
 import { passiveQueue } from "../web/reports/passive-queue.mjs";
 import { decodePassiveFlight } from "../web/reports/passive-receive.mjs";
 import { passivePlaybackTime, passiveTimelineFrame } from "../web/reports/passive-timeline.mjs";
+import { calculateSimulationCore } from "../web/reports/navigation-core.mjs";
+
+test("the 600-second schedule keeps one sample clock across ten OCM arcs", async () => {
+  const file = new URL("../web/reports/overlap-flight.json", import.meta.url);
+  const base = JSON.parse(await readFile(file));
+  const anchors = base.epochs.map(e => e.utc);
+  const schedule = anchors_utc => calculateSimulationCore("passive_schedule", { anchors_utc });
+  const plan = schedule(anchors);
+  assert.equal(plan.windows, 3000);
+  assert.equal(plan.arcs.length, 10);
+  const first = calculateSimulationCore("passive_cadence", { anchor_utc: anchors[0], windows: 300 });
+  const next = calculateSimulationCore("passive_cadence", { anchor_utc: anchors[1], windows: 300 });
+  assert.equal(plan.adc_gps_origin_ns, first.adc_gps_origin_ns);
+  const join = plan.arcs[1].sample_offset + next.emissions[0].transmit_sample;
+  assert.equal(join - first.emissions.at(-1).transmit_sample, plan.period_samples);
+  const tickNs = 1_000_000_000n / BigInt(plan.sample_rate_hz);
+  assert.equal(BigInt(plan.adc_gps_origin_ns) + BigInt(join) * tickNs,
+    BigInt(next.adc_gps_origin_ns) + BigInt(next.emissions[0].transmit_sample) * tickNs);
+  assert.equal(plan.end_sample - plan.first_transmit_sample, 600 * plan.sample_rate_hz);
+  assert.throws(() => schedule(anchors.slice(0, 10)), /11 个 OCM 锚点/);
+  const skipped = anchors.with(5, anchors[6]);
+  assert.throws(() => schedule(skipped), /连续相隔 60 秒/);
+});
 
 test("the passive playhead follows the ADC clock through the final deadline", () => {
   assert.deepEqual(passivePlaybackTime(60, 70, null, 500, null, 1000), { time: 60, atEnd: false });

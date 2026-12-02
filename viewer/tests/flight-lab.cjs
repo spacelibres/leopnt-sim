@@ -3129,6 +3129,35 @@ test("the 3D timeline labels observation epochs and offers the 5 Hz trial", asyn
   }
 });
 
+test("the 600-second trial reports a missing OCM endpoint without starting the ADC", async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_BIN,
+    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  });
+  try {
+    const page = await browser.newPage();
+    await page.route("**/overlap-flight.json", async route => {
+      const response = await route.fetch();
+      const base = await response.json();
+      base.epochs.pop();
+      await route.fulfill({ response, json: base });
+    });
+    const url = new URL(
+      "?view=flight&pass=overlap&render=software&receive=5hz&duration=600",
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+    );
+    await page.goto(url.href);
+    const alert = page.locator("#passive-flight-error");
+    await alert.waitFor();
+    assert.match(await alert.textContent(), /11 个 OCM 锚点/);
+    assert.equal(await page.locator("#passive-flight-result").isVisible(), false);
+    await page.locator("#passive-flight-duration").selectOption("10");
+    assert.equal(await alert.isVisible(), false);
+  } finally {
+    await browser.close();
+  }
+});
+
 test("a flight time link between windows retains the historical IQ on the inset", async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_BIN,

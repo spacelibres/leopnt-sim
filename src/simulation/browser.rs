@@ -1,10 +1,10 @@
 //! Payloads for the browser's in-process simulation ABI.
 
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::{airframe, antenna, port_mixer, propagation};
-use crate::geodesy::{ecef_to_geodetic, local_enu, Geodetic};
+use crate::geodesy::{Geodetic, ecef_to_geodetic, local_enu};
 
 #[derive(Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
@@ -74,6 +74,9 @@ enum Request {
     PassiveCadence {
         anchor_utc: String,
         windows: u32,
+    },
+    PassiveSchedule {
+        anchors_utc: Vec<String>,
     },
     VirtualDelay {
         range: f64,
@@ -147,8 +150,10 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         StationaryRange {
             satellite,
             receiver,
-        } => json!(propagation::stationary_range(satellite, receiver, true)
-            .map(|(range, gradient)| json!({"range":range, "gradient":gradient}))),
+        } => json!(
+            propagation::stationary_range(satellite, receiver, true)
+                .map(|(range, gradient)| json!({"range":range, "gradient":gradient}))
+        ),
         FlightPosition {
             truth_ecef_m,
             estimate_ecef_m,
@@ -157,6 +162,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             anchor_utc,
             windows,
         } => passive_cadence(&anchor_utc, windows)?,
+        PassiveSchedule { anchors_utc } => passive_schedule(&anchors_utc)?,
         VirtualDelay {
             range,
             bias,
@@ -171,16 +177,72 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
     })
 }
 
-fn passive_cadence(anchor_utc: &str, windows: u32) -> Result<Value, String> {
-    use crate::{ephemeris::ocm::Epoch, gps::calibrate, iq::SAMPLE_RATE_HZ};
-    if !(1..=300).contains(&windows) {
-        return Err("5 Hz 试验长度须在一个 60 秒传播弧内".into());
-    }
+fn passive_anchor_gps_ns(anchor_utc: &str) -> Result<u64, String> {
+    use crate::ephemeris::ocm::Epoch;
     let (_, tai) = Epoch::parse_with_tai(anchor_utc, 0).map_err(|e| e.to_string())?;
     let tai = tai.ok_or("发射锚点缺少可转换的 UTC")?;
     let anchor_seconds = u64::try_from(tai.sec() - stkcraft_time::convert::gps_to_tai(0.).sec())
         .map_err(|e| e.to_string())?;
-    let anchor_ns = anchor_seconds * 1_000_000_000 + u64::from(tai.nanos());
+    anchor_seconds
+        .checked_mul(1_000_000_000)
+        .and_then(|ns| ns.checked_add(u64::from(tai.nanos())))
+        .ok_or_else(|| "发射锚点超出 ADC 时钟范围".into())
+}
+
+fn passive_schedule(anchors_utc: &[String]) -> Result<Value, String> {
+    use crate::iq::SAMPLE_RATE_HZ;
+    const ARCS: usize = 10;
+    const ARC_SECONDS: u64 = 60;
+    const WINDOWS_PER_ARC: u64 = 5 * ARC_SECONDS;
+    let anchors = anchors_utc
+        .get(..=ARCS)
+        .ok_or("600 秒试验需要覆盖全程的 11 个 OCM 锚点")?
+        .iter()
+        .map(|utc| passive_anchor_gps_ns(utc))
+        .collect::<Result<Vec<_>, _>>()?;
+    if anchors
+        .windows(2)
+        .any(|pair| pair[1].checked_sub(pair[0]) != Some(ARC_SECONDS * 1_000_000_000))
+    {
+        return Err("600 秒试验的 OCM 锚点须连续相隔 60 秒".into());
+    }
+    let rate = u64::from(SAMPLE_RATE_HZ);
+    let first_transmit_sample = rate / 50;
+    let period_samples = rate / 5;
+    let origin = anchors[0]
+        .checked_sub(first_transmit_sample * (1_000_000_000 / rate))
+        .ok_or("无效 ADC 时钟起点")?;
+    let arcs = (0..ARCS as u64)
+        .map(|index| {
+            let first_window = index * WINDOWS_PER_ARC;
+            json!({
+                "anchor_index": index,
+                "first_window": first_window,
+                "sample_offset": first_window * period_samples,
+                "windows": WINDOWS_PER_ARC,
+            })
+        })
+        .collect::<Vec<_>>();
+    let windows = ARCS as u64 * WINDOWS_PER_ARC;
+    Ok(json!({
+        "adc_gps_origin_ns": origin.to_string(),
+        "sample_rate_hz": rate,
+        "period_samples": period_samples,
+        "first_transmit_sample": first_transmit_sample,
+        "adc_support_samples": rate / 50,
+        "end_sample": first_transmit_sample + windows * period_samples,
+        "windows": windows,
+        "reselect_windows": 50,
+        "arcs": arcs,
+    }))
+}
+
+fn passive_cadence(anchor_utc: &str, windows: u32) -> Result<Value, String> {
+    use crate::{gps::calibrate, iq::SAMPLE_RATE_HZ};
+    if !(1..=300).contains(&windows) {
+        return Err("5 Hz 试验长度须在一个 60 秒传播弧内".into());
+    }
+    let anchor_ns = passive_anchor_gps_ns(anchor_utc)?;
     let rate = u64::from(SAMPLE_RATE_HZ);
     let period_samples = rate / 5;
     let pre_roll = rate / 50;

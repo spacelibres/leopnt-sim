@@ -721,6 +721,12 @@
         <details id="passive-flight-tools" hidden>
           <summary>5 Hz 纯卫星定位试验</summary>
           <div class="passive-flight-actions">
+            <label>试验时长
+              <select id="passive-flight-duration">
+                <option value="10">10 秒</option>
+                <option value="600">600 秒</option>
+              </select>
+            </label>
             <label>试验方式
               <select id="passive-flight-mode">
                 <option value="paced" selected>实时限龄回放（1 秒）</option>
@@ -741,11 +747,13 @@
             </label>
             <button id="start-passive-flight" type="button">运行 10 秒试验</button>
           </div>
+          <p id="passive-flight-error" role="alert" hidden></p>
           <section id="passive-flight-result" hidden aria-label="5 Hz 纯卫星试验结果">
             <p data-passive="status"></p>
             <p data-passive="rf"></p>
             <p data-passive="timing"></p>
             <p data-passive="counters"></p>
+            <p data-passive="coverage"></p>
             <p data-passive="age"></p>
             <p data-passive="latency"></p>
             <dl>

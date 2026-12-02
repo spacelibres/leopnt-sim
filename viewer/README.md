@@ -111,7 +111,7 @@ compilation and orbit index loading, and apply to the diagnostic run.
 
 ### 5 Hz passive flight trial
 
-Open **5 Hz 纯卫星定位试验** in the Code 5 flight page. The trial uses the
+Open **5 Hz 纯卫星定位试验** in the Code 5 flight page. The 10-second trial uses the
 standard diagnostic flight at the second OCM epoch. Choose full offline
 evaluation or a paced replay that discards positions more than one second old.
 The paced trial prepares the virtual ADC samples, then delivers them to three
@@ -143,9 +143,17 @@ Use **运行 5 Hz 试验** beside the 3D timeline to enter the trial. Add
 `antenna=hfss&timing=fractional` selects the HFSS response and fractional
 arrival model. The timeline header reports the simulated transmission period
 from the virtual ADC configuration and the fixed 1× speed for paced replay.
-When the run finishes, **再运行 10 秒** starts a fresh trial under the selected
-conditions. Archive replay satellite labels report elapsed flight time of the
-observation epoch. See the [V0.1.0 notes](../docs/versions/V0.1.0.md).
+When the run finishes, the timeline's **再运行** button starts a fresh trial
+of the same duration. Archive replay satellite labels report elapsed flight time of the
+observation epoch.
+
+Select **600 秒** in the trial panel, or add `duration=600` to a
+`receive=5hz` link, for the fixed-route ten-minute trial. It uses eleven
+consecutive 60 s OCM epochs for ten HPOP arcs and schedules 3,000 periods on a
+single virtual ADC clock. IQ synthesis runs ahead in a bounded buffer while
+receivers continue handling successive windows at 1×. Coverage counts the
+eligible published positions against the completed periods, including gaps.
+See the [V0.1.1 notes](../docs/versions/V0.1.1.md).
 
 ## Native
 

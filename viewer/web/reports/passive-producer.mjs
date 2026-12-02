@@ -1,9 +1,15 @@
 import { loadOrbitIndex } from "./archived-replay.mjs";
 import { preparePassiveFlight } from "./passive-flight.mjs";
+import { streamPassiveFlight } from "./passive-stream.mjs";
 
-self.onmessage = async ({ data: { base, source, windows, paced, useHfss, timing } }) => {
+self.onmessage = async ({ data: { base, source, windows, paced, useHfss, timing, plan } }) => {
   try {
     self.postMessage({ kind: "stage", note: "读取并校验 OCM 档案" });
+    if (plan) {
+      await streamPassiveFlight({ base, source, useHfss, timing, plan }, (data, transfer = []) =>
+        self.postMessage(data, transfer));
+      return;
+    }
     const catalogue = await loadOrbitIndex();
     self.postMessage({ kind: "stage", note: "核对接收几何并初始化 HPOP 播发" });
     const trial = await preparePassiveFlight(base, catalogue, source, windows, { useHfss, timing });

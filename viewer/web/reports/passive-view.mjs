@@ -13,7 +13,7 @@ const c = 299792458;
 const windowStatus = {
   published: "已发布", underdetermined: "无唯一解", unavailable: "定位不可用",
   expired: "结果超时", older: "结果乱序", dropped: "采样窗丢弃",
-  empty: "无有效报文", error: "解码异常",
+  empty: "无有效报文", error: "解码异常", missing_adc: "虚拟 ADC 未就绪",
 };
 
 export function passiveFlightView(panel, inset, refresh, jump) {
@@ -31,19 +31,19 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     inset.hidden = true;
   }
 
-  function start(base, source, aircraft, paced, useHfss, timing) {
+  function start(base, source, aircraft, paced, useHfss, timing, plan) {
     stop();
     panel.hidden = false;
     const producer = new Worker(new URL("./passive-producer.mjs", import.meta.url), { type: "module" });
-    const consumers = Array.from({ length: useHfss ? 4 : 3 }, () =>
+    const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
       new Worker(new URL("./passive-consumer.mjs", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);
     const at = mountTrajectory(aircraft, mountedModel(code5PortSettings.antenna));
     const frame = tangentFrame(base.anchor_ecef_m);
-    const anchor = flightSeconds(taiNanoseconds(base.epochs[1].utc) - taiNanoseconds(base.epochs[0].utc));
-    const windows = Array(passiveFlightWindows).fill(null);
+    const anchor = plan ? 0 : flightSeconds(taiNanoseconds(base.epochs[1].utc) - taiNanoseconds(base.epochs[0].utc));
+    const windows = Array(plan?.windows ?? passiveFlightWindows).fill(null);
     const options = windows.map((_, id) => {
       const option = new Option((id + 1) + " · 等待", String(id));
       option.disabled = true;
@@ -56,6 +56,8 @@ export function passiveFlightView(panel, inset, refresh, jump) {
       producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows,
       following: paced, selected: null, note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
+      missingAdc: 0, completed: 0, publishedWindows: 0, rmsCount: 0, squaredError: 0,
+      duration: plan ? (plan.end_sample - plan.first_transmit_sample) / plan.sample_rate_hz : 10,
     };
     function timeOf(sample) {
       const rate = current.clock.sample_rate_hz;
@@ -66,10 +68,19 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     }
     const timeAtWall = stamp => anchor + (stamp - current.wallAnchor) / 1000;
     const truthAt = sample => at(timeOf(sample) - code5PortSettings.bias / c).position;
-    function completeWindow(id, status, stamp, row = null) {
+    function completeWindow(id, status, stamp, row = null, detail = null) {
       const time = row?.time ?? anchor + id * current.period;
+      current.completed++;
+      if (status === "published") {
+        current.publishedWindows++;
+        const error = row.coordinates?.error?.spatial_m;
+        if (Number.isFinite(error)) {
+          current.rmsCount++;
+          current.squaredError += error * error;
+        }
+      }
       windows[id] = {
-        id, status, time, row,
+        id, status, time, row, detail,
         availableAt: paced ? Math.max(time, timeAtWall(stamp)) : time,
         fix: status === "published" ? row : null,
       };
@@ -100,17 +111,19 @@ export function passiveFlightView(panel, inset, refresh, jump) {
       finishWhenIdle();
     }
     function fail(reason) {
+      if (current.finishedAt != null) return;
       current.note = reason;
       current.finishedAt = performance.now();
+      current.failed = true;
       current.following = false;
       close(current);
       refresh();
     }
     producer.onerror = event => fail(event.message || "虚拟 ADC 未完成");
     producer.onmessage = ({ data }) => {
-      if (run !== current) return;
+      if (run !== current || current.failed) return;
       if (data.kind === "ready") {
-        producer.postMessage({ base, source, windows: passiveFlightWindows, paced, useHfss, timing });
+        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan });
       } else if (data.kind === "start") {
         current.clock = data.clock;
         current.hfss = data.hfss;
@@ -135,6 +148,9 @@ export function passiveFlightView(panel, inset, refresh, jump) {
           current.highWater = Math.max(current.highWater, q.size);
           pump();
         }
+      } else if (data.kind === "adc-unavailable") {
+        current.missingAdc++;
+        completeWindow(data.id, "missing_adc", performance.now(), null, data.reason);
       } else if (data.kind === "end") {
         current.inputDone = true;
         finishWhenIdle();
@@ -145,7 +161,7 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     for (const worker of consumers) {
       worker.onerror = event => fail(event.message || "被动解码后台任务不可用");
       worker.onmessage = ({ data }) => {
-        if (run !== current) return;
+        if (run !== current || current.failed) return;
         if (data.kind === "ready") {
           idle.push(worker);
           pump();
@@ -229,9 +245,10 @@ export function passiveFlightView(panel, inset, refresh, jump) {
   function playback(now) {
     if (!run) return null;
     return {
-      ...passivePlaybackTime(run.anchor, run.end, run.wallAnchor, now, run.finishedAt, maxAge),
+      ...passivePlaybackTime(run.anchor, run.end, run.wallAnchor, run.failed ? run.finishedAt : now, run.finishedAt, maxAge),
       anchor: run.anchor, end: run.end ?? run.anchor, period: run.period ?? null,
-      following: run.following, ready: run.wallAnchor != null,
+      duration: run.duration,
+      following: run.following, ready: run.wallAnchor != null, failed: run.failed,
       playable: run.paced,
     };
   }
@@ -250,12 +267,19 @@ export function passiveFlightView(panel, inset, refresh, jump) {
       : run.useHfss ? "准备 HFSS 仿真方向图" : "TE₁₀ 解析方向响应";
     const delays = published.map(r => r.latencyMs).filter(Number.isFinite);
     el("counters").textContent = [
-      "ADC 周期 " + run.captured + "/" + passiveFlightWindows, "已处理 " + run.processed, "解码线程 " + run.consumers.length,
+      "ADC 周期 " + (run.captured + run.missingAdc) + "/" + run.windows.length, "已处理 " + run.processed, "解码线程 " + run.consumers.length,
       "唯一解 " + published.length, "等待 " + run.q.size, "丢弃 " + run.dropped,
       "队列峰值 " + run.highWater, "迟到解 " + run.expired, "乱序解 " + run.older,
       delays.length ? "最大发布延迟 " + Math.max(...delays).toFixed(1) + " ms" : null,
-      "无有效报文 " + run.empty, "处理异常 " + run.errors,
+      "无有效报文 " + run.empty, run.duration > 10 ? "IQ 未就绪 " + run.missingAdc : null,
+      "处理异常 " + run.errors,
     ].filter(Boolean).join(" · ");
+    el("coverage").textContent = run.completed ? [
+      "定位覆盖率 " + (100 * run.publishedWindows / run.completed).toFixed(1) + "%（"
+        + run.publishedWindows + "/" + run.completed + " 已结束周期）",
+      run.rmsCount ? "已发布同历元三维误差 RMS "
+        + Math.sqrt(run.squaredError / run.rmsCount).toFixed(2) + " m" : null,
+    ].filter(Boolean).join(" · ") : "";
     el("jump").disabled = !published.length;
     const show = (value, decimals, suffix) => Number.isFinite(value) ? value.toFixed(decimals) + suffix : "—";
     el("age").textContent = [
@@ -280,7 +304,8 @@ export function passiveFlightView(panel, inset, refresh, jump) {
       snapshot.observations.length + " 条独立伪距 · 秩 " + (snapshot.rank ?? "—") + "/4 · " +
       ([windowStatus[snapshot.disposition], snapshot.reason].filter(Boolean).join(" · ")) +
       (row?.links.length ? " · 采用 fleet " + row.links.map(link => link.fleet).join("、") : "")
-      : (current ? "第 " + (current.id + 1) + " 窗 · " + windowStatus[current.status] : run.lastError ?? "");
+      : (current ? "第 " + (current.id + 1) + " 窗 · " + windowStatus[current.status]
+        + (current.detail ? " · " + current.detail : "") : run.lastError ?? "");
     showErrorInset(inset, row);
     return { fix: row, segments: result.segments };
   }

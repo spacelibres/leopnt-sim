@@ -317,15 +317,35 @@ function stopPassiveFlight() {
 function canStartPassiveFlight() {
   return running && code5Flight && code5Source?.snapshots && dataset?.epochs[1];
 }
+function passiveDurationChanged() {
+  const duration = el("passive-flight-duration").value;
+  const mode = el("passive-flight-mode");
+  mode.disabled = duration === "600";
+  if (mode.disabled) mode.value = "paced";
+  el("start-passive-flight").textContent = "运行 " + duration + " 秒试验";
+  el("passive-flight-error").hidden = true;
+}
 function startPassiveFlight() {
   if (!canStartPassiveFlight()) return;
+  const duration = Number(el("passive-flight-duration").value);
+  const long = duration === 600;
+  let plan = null;
+  const error = el("passive-flight-error");
+  el("passive-flight-tools").open = true;
+  try {
+    if (long) plan = calculateSimulationCore("passive_schedule", { anchors_utc: dataset.epochs.map(e => e.utc) });
+  } catch (err) {
+    error.textContent = err.message;
+    error.hidden = false;
+    return;
+  }
+  error.hidden = true;
   code5Worker?.terminate();
   code5Worker = null;
   receiverTimings.clear();
   passiveMode = true;
   document.body.classList.add("passive-flight-active");
   el("exit-passive-flight").hidden = false;
-  el("passive-flight-tools").open = true;
   m = passiveAircraft();
   activeModel = mountedModel(code5PortSettings.antenna);
   camera.dynamicTracking = false;
@@ -334,14 +354,14 @@ function startPassiveFlight() {
   scene.route(m, false);
   scene.portPattern(activeModel);
   motion(false);
-  time = navigation[1].t;
+  time = navigation[long ? 0 : 1].t;
   el("time").min = time;
   el("time").max = time;
   el("time").disabled = true;
   el("rate").disabled = true;
   el("rate").hidden = true;
   passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
-    el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value);
+    el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value, plan);
   pending = true;
 }
 if (passive) {
@@ -377,6 +397,7 @@ if (passive) {
     }
   });
   el("start-passive-flight").onclick = startPassiveFlight;
+  el("passive-flight-duration").onchange = passiveDurationChanged;
   el("launch-passive-flight").onclick = startPassiveFlight;
   el("exit-passive-flight").onclick = () => {
     stopPassiveFlight();
@@ -2089,8 +2110,11 @@ el("next-fix").onclick = () => {
 el("play").onclick = () => {
   if (passiveMode) {
     const playback = passive.playback(performance.now());
-    if (playback.following && playback.atEnd) startPassiveFlight();
-    else motion(!playback.following);
+    if (playback.following && playback.atEnd) {
+      el("passive-flight-duration").value = String(playback.duration);
+      passiveDurationChanged();
+      startPassiveFlight();
+    } else motion(!playback.following);
     return;
   }
   if (time >= m.duration) time = 0;
@@ -3334,9 +3358,10 @@ function paint(now) {
     receiveMode.hidden = !code5Flight;
     const receiveCaption = passiveClock
       ? passiveClock.period === null
-        ? "5 Hz 仿真 · 正在准备虚拟 IQ"
+        ? "5 Hz 仿真 · 正在准备虚拟 IQ" + (passiveClock.duration > 10 ? " · 600 秒" : "")
         : "5 Hz 仿真 · 播发周期 " + fmt(passiveClock.period * 1000, 0) + " ms"
           + (passiveClock.playable ? " · 实时回放 1×" : " · 离线评估")
+          + (passiveClock.duration > 10 ? " · 600 秒" : "")
       : "OCM 历元回放";
     if (receiveMode.textContent !== receiveCaption) receiveMode.textContent = receiveCaption;
     const canStartPassive = canStartPassiveFlight();
@@ -3358,9 +3383,9 @@ function paint(now) {
         " kg·m²";
     if (passiveClock) {
       const play = el("play");
-      play.disabled = !passiveClock.ready || !passiveClock.playable;
-      play.textContent = !passiveClock.ready ? "准备回放"
-        : passiveClock.following ? passiveClock.atEnd ? "再运行 10 秒" : "暂停画面" : "跟随实时";
+      play.disabled = passiveClock.failed || !passiveClock.ready || !passiveClock.playable;
+      play.textContent = passiveClock.failed ? "试验中止" : !passiveClock.ready ? "准备回放"
+        : passiveClock.following ? passiveClock.atEnd ? "再运行 " + passiveClock.duration + " 秒" : "暂停画面" : "跟随实时";
       el("time").disabled = !passiveClock.ready;
       el("time").min = passiveClock.anchor;
       el("time").max = passiveClock.playable ? passiveClock.time : passiveClock.end;
@@ -3662,6 +3687,10 @@ function startJoint(query) {
     motion(false);
   }
   if (query.get("receive") === "5hz" && canStartPassiveFlight()) {
+    if (query.get("duration") === "600") {
+      el("passive-flight-duration").value = "600";
+      passiveDurationChanged();
+    }
     if (query.get("antenna") === "hfss") el("passive-flight-antenna").value = "hfss";
     if (query.get("timing") === "fractional") el("passive-flight-timing").value = "fractional";
     startPassiveFlight();

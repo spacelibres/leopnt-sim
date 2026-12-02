@@ -81,7 +81,7 @@ export function selectTrackingChannels(candidates, capacity, span, tracked = new
 
 export async function scheduleFlightEpoch({catalogue, base, raw, frame, mount, model, mountAt,
     templates, previous = [], previousDecoded, disabled, cancelled = () => false,
-    yieldToPage = true}) {
+    yieldToPage = true, modeledRows = null}) {
   if (!model || !mount || !mountAt || !templates?.length) throw Error("缺少动态选星所需的姿态、端口或已验证模板");
   const rate = base.broadcast.sample_rate_hz, samples = base.broadcast.sample_count;
   const spans = base.broadcast.source_spans?.map(s => s.sample_count);
@@ -89,7 +89,7 @@ export async function scheduleFlightEpoch({catalogue, base, raw, frame, mount, m
       !spans.every(n => Number.isSafeInteger(n) && n > 0)) throw Error("缺少完整播发样点区间");
   const span = Math.max(...spans);
   const pinned = new Map(base.sources.map(s => [s.object, s]));
-  const rows = await flightOrbitRows(catalogue, raw.utc);
+  const rows = modeledRows ?? await flightOrbitRows(catalogue, raw.utc);
   const candidates = [];
   let assessed = 0, passes = 0;
   const selectedLinks = new Map();
@@ -100,7 +100,7 @@ export async function scheduleFlightEpoch({catalogue, base, raw, frame, mount, m
     for (const r of block) {
       const name = r.source.object;
       // These objects use the exact pinned revision drawn on this flight's globe.
-      if (pinned.has(name)) {
+      if (modeledRows === null && pinned.has(name)) {
         r.source = pinned.get(name);
         r.position = raw.positions_ecef_m[name];
         r.velocity = raw.velocities_ecef_m_s?.[name];

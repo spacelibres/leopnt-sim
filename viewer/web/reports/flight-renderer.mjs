@@ -765,11 +765,20 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
   for (let i = 0; i < 10; i++)
     dashedRay.line([0, 0, i / 10], [0, 0, (i + 0.6) / 10], [0.9, 0.79, 0.55]);
   const modelOnlyRay = lineMesh(dashedRay);
+  let passiveTrail, passiveSegments = [];
   function drawPassiveScene(passive, metresToScene, size, label, rayLength = null, drawLinks = true) {
     if (!passive) return;
-    for (const [start, end] of passive.segments) {
-      draw(supportLine, scale(start, metresToScene), [I[0], I[1], scale(sub(end, start), metresToScene)]);
+    const segments = passive.segments;
+    if (segments.length !== passiveSegments.length ||
+        segments.some(([start, end], index) =>
+          start !== passiveSegments[index][0] || end !== passiveSegments[index][1])) {
+      const trail = new Shape();
+      for (const [start, end] of segments) trail.line(start, end, [1, 0.73, 0.29]);
+      if (passiveTrail) painter.release(passiveTrail);
+      passiveTrail = segments.length ? lineMesh(trail) : null;
+      passiveSegments = segments;
     }
+    if (passiveTrail) draw(passiveTrail, undefined, I, Array(3).fill(metresToScene));
     const fix = passive.fix;
     if (!fix) return;
     const position = scale(fix.position, metresToScene), truth = scale(fix.truth, metresToScene);
