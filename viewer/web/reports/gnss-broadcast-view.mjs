@@ -45,7 +45,7 @@ function download(band, utc, elapsed) {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-export function gnssBroadcastView(panel, readFix, invalidate) {
+export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   const el = id => panel.querySelector("#usb-hybrid-" + id);
   let run;
   const preview = el("iq");
@@ -101,6 +101,19 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
       + value.latitude_deg.toFixed(7) + "° / " + value.ellipsoid_height_m.toFixed(2) + " m" : "—";
     el("reference").textContent = "仿真天线真值 " + coordinate(truth);
     el("position").textContent = "IQ 解算 " + coordinate(estimate);
+    if (run.stationary) {
+      const utc = run.utcMs + Math.round(signal.elapsed_s * 1000);
+      const module = moduleFixAt(utc);
+      const comparison = module && estimate ? calculateSimulationCore("flight_position", {
+        truth_ecef_m: module.ecef, estimate_ecef_m: position.position_ecef_m,
+      }) : null;
+      el("module").textContent = comparison?.error
+        ? "COM4 对照 " + coordinate(comparison.truth) + " · 模块 UTC " + new Date(module.utc).toISOString()
+          + " · IQ 历元 " + new Date(utc).toISOString() + " · 历元间隔 "
+          + ((utc - module.utc) / 1000).toFixed(1) + " s · 水平差 "
+          + comparison.error.horizontal_m.toFixed(2) + " m · 三维差 " + comparison.error.spatial_m.toFixed(2) + " m"
+        : "COM4 对照暂不可用 · 需要有效 IQ 定位及不超过 2 s 的模块三维解";
+    }
     if (estimate) {
       el("solution").textContent = "IQ 伪距定位 · " + position.pseudoranges.filter(p => p.used).length
         + " 颗参与 · 同刻仿真天线三维误差 " + error.spatial_m.toFixed(2)
@@ -148,10 +161,11 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
 
   return {
     get active() { return !!run; },
+    get stationary() { return run?.stationary === true; },
     get duration() { return run?.plan.duration_s; },
     get sky() { return run?.signal?.links ?? []; },
     get scene() { return run?.scene; },
-    async start(duration, initial) {
+    async start(duration, initial, stationary) {
       el("source").textContent = "正在核验模块 UTC 和广播星历";
       const files = Array.from(el("file").files);
       const snapshot = await readFix();
@@ -162,7 +176,7 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
       const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
         utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
       }});
-      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.1.5", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.1.6", import.meta.url), { type: "module" });
       try {
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -181,7 +195,8 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
         worker.terminate();
         throw error;
       }
-      run = { plan, anchor: tangentFrame(ecef), signal: null, initial, worker, step: -1,
+      run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary,
+        signal: null, initial, worker, step: -1,
         windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0, busy: false };
       const current = run;
       worker.onmessage = ({ data }) => {
@@ -215,6 +230,8 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
       el("solution").textContent = "等待首个有效 ADC 窗";
       el("position").textContent = "—";
       el("reference").textContent = "—";
+      el("module").hidden = !stationary;
+      el("module").textContent = "等待同一试验时段的 COM4 三维解";
       el("epoch").textContent = "";
       el("attitude").textContent = "";
       el("rows").replaceChildren();
@@ -229,7 +246,7 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
       el("source").textContent = "";
     },
     position(state) {
-      return state.position.map((x, i) => x - run.initial.position[i]);
+      return run.stationary ? [0, 0, 0] : state.position.map((x, i) => x - run.initial.position[i]);
     },
     update(time, at, measurePose, observedIds) {
       if (!run) return;
@@ -239,9 +256,10 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
       run.step = step;
       const t = step / 5;
       const state = at(t);
-      const pose = measurePose(this.position(state), state.velocity);
+      const pose = measurePose(this.position(state), run.stationary ? null : state.velocity);
       const ids = observedIds();
-      if (run.busy || run.workerFailed || !pose?.mount?.velocity || !ids?.length) {
+      const hasPose = run.stationary ? pose?.mount : pose?.mount?.velocity;
+      if (run.busy || run.workerFailed || !hasPose || !ids?.length) {
         run.missed++;
         el("attitude").textContent = run.workerFailed ? "接收机线程异常"
           : run.busy ? "接收机仍在处理上一窗"
@@ -251,10 +269,10 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
         counters();
         return;
       }
-      const receiver_ecef_m = run.anchor.toECEF(pose.mount.position);
-      const receiver_velocity_ecef_m_s = run.anchor.vectorToECEF(pose.mount.velocity);
+      run.antenna = run.stationary ? [0, 0, 0] : pose.mount.position;
+      const receiver_ecef_m = run.anchor.toECEF(run.antenna);
+      const receiver_velocity_ecef_m_s = run.stationary ? [0, 0, 0] : run.anchor.vectorToECEF(pose.mount.velocity);
       run.busy = true;
-      run.antenna = pose.mount.position;
       el("attitude").textContent = "机顶天线跟随实测 IMU · 用于本周期的样本龄 " + pose.ageMs.toFixed(0) + " ms";
       run.worker.postMessage({ step, input: {
         elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s, observed_ids: ids,
@@ -270,6 +288,7 @@ export function gnssBroadcastView(panel, readFix, invalidate) {
     el("solution").textContent = "本周期无定位";
     el("position").textContent = "—";
     el("reference").textContent = "—";
+    el("module").textContent = "COM4 对照暂不可用 · 本周期无 IQ 定位";
     el("rows").replaceChildren();
     showBand();
   }

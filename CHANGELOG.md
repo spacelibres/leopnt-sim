@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V0.1.6](docs/versions/V0.1.6.md) · 在三维页加入 5 Hz 静止定点，显示 IQ 解算与 USB 定位模块的坐标差。
 - [V0.1.5](docs/versions/V0.1.5.md) · 用 USB 模块追踪的 GPS／北斗卫星和实测 IMU 运行 5 Hz IQ 测距与定位试验。
 - [V0.1.4](docs/versions/V0.1.4.md) · 使用实测 GNSS 起点和 GPS／北斗广播星历驱动模拟航线、虚拟 IQ 与二维实时 IMU 姿态。
 - [V0.1.3](docs/versions/V0.1.3.md) · 接入无人机 USB 姿态和 GPS／北斗定位，并在三维飞行页加入卫星天空图。

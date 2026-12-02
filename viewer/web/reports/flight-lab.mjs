@@ -36,12 +36,12 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer } from "./flight-renderer.mjs?v=0.1.5";
+import { renderer } from "./flight-renderer.mjs?v=0.1.6";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
 import { continuousOrbits } from "./orbit-display.mjs";
-import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.5";
+import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.1.6";
 import { archiveVerification, constellationIndex } from "./constellation.mjs";
 import { bindWaterfall } from "./waterfall.mjs";
 import { h3SeedSource } from "./code5-h3.mjs";
@@ -51,10 +51,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.1.5";
-import { passiveFlightView } from "./passive-view.mjs?v=0.1.5";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.1.5";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.1.5";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.1.6";
+import { passiveFlightView } from "./passive-view.mjs?v=0.1.6";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.1.6";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.1.6";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -301,12 +301,14 @@ const receiverTimings = new Map();
 let passiveMode = false;
 let usbCapture, hardwareModel;
 const usbNav = usbNavigation(el("usb-navigation"), () => { pending = true; });
-const hybrid = gnssBroadcastView(el("usb-hybrid"), () => usbNav.liveFix(), () => { pending = true; });
+const hybrid = gnssBroadcastView(el("usb-hybrid"), () => usbNav.liveFix(), utc => usbNav.fixAt(utc),
+  () => { pending = true; });
 let beforeHybrid, hybridStarted;
 if (entry.get("hardware") === "1") el("usb-live").value = "gnss";
 if (entry.get("hardware") === "hybrid") {
   el("usb-hybrid").open = true;
   if (entry.get("duration") === "600") el("usb-hybrid-duration").value = "600";
+  if (entry.get("motion") === "stationary") el("usb-hybrid-motion").value = "stationary";
 }
 el("open-usb-sky").onclick = () => {
   const panel = el("usb-navigation");
@@ -330,6 +332,7 @@ function endHybrid(leaveUsb = false, resumeArchive = true) {
   el("usb-sky-system").value = skySystem;
   el("usb-sky-system").onchange();
   el("usb-hybrid-duration").disabled = false;
+  el("usb-hybrid-motion").disabled = false;
   el("usb-hybrid-stop").hidden = true;
   el("usb-hybrid-start").disabled = false;
   el("start-gnss-trial").disabled = false;
@@ -351,8 +354,9 @@ async function startHybrid(duration) {
   el("usb-hybrid").open = true;
   el("usb-hybrid-duration").value = String(duration);
   const aircraft = running ? m : passiveAircraft();
+  const stationary = el("usb-hybrid-motion").value === "stationary";
   try {
-    await hybrid.start(duration, sample(aircraft, 0));
+    await hybrid.start(duration, sample(aircraft, 0), stationary);
     const restartArchive = running && (passiveMode || !!code5Worker);
     stopPassiveFlight();
     code5Worker?.terminate();
@@ -368,6 +372,7 @@ async function startHybrid(duration) {
     el("rate").value = "1";
     el("rate").disabled = true;
     el("usb-hybrid-duration").disabled = true;
+    el("usb-hybrid-motion").disabled = true;
     el("time").min = 0;
     el("time").max = duration;
     el("time").disabled = true;
@@ -2981,8 +2986,15 @@ function usbMountModel() {
 
 function paintUsbAircraft(state) {
   const position = hybrid.active ? hybrid.position(state) : state.position;
-  const pose = usbNav.livePose(tangentFrame, usbMountModel(), position);
-  const source = hybrid.active ? "5 Hz 模块卫星 · IMU 实测姿态"
+  let pose = usbNav.livePose(tangentFrame, usbMountModel(), position);
+  if (hybrid.stationary && pose?.mount) {
+    const centre = pose.mount.position;
+    const relative = point => point.map((value, i) => value - centre[i]);
+    pose = { ...pose, position: relative(pose.position), phase: "已着陆",
+      mount: { ...pose.mount, position: relative(centre), points: pose.mount.points.map(relative) } };
+  }
+  const source = hybrid.stationary ? "静止定点 · 5 Hz 模块卫星 · IMU 实测姿态"
+    : hybrid.active ? "5 Hz 模块卫星 · IMU 实测姿态"
     : usbNav.usingGnss ? "GPS／北斗位置 · 实测姿态" : "仿真位置 · 实测姿态";
   document.body.classList.add("usb-preview");
   el("phase").textContent = pose ? source : "等待有效的 USB 数据";
@@ -2992,12 +3004,13 @@ function paintUsbAircraft(state) {
   el("alt-label").textContent = usbNav.usingGnss ? "WGS84 椭球高" : "相对高度";
   el("yaw-label").textContent = "基准相对航向";
   el("alt").textContent = usbNav.usingGnss ? el("usb-height").textContent : fmt(position[2], 1) + " m";
-  el("vel").textContent = hybrid.active ? fmt(Math.hypot(...state.velocity.slice(0, 2)), 1) + " m/s" : "—";
+  el("vel").textContent = hybrid.stationary ? "0.0 m/s"
+    : hybrid.active ? fmt(Math.hypot(...state.velocity.slice(0, 2)), 1) + " m/s" : "—";
   for (const k of ["roll", "pitch", "yaw"])
     el(k).textContent = pose ? fmt(pose[k], 1) + "°" : "—";
   canvas.style.visibility = pose ? "" : "hidden";
   placeLabels(pose ? scene.frame(m, { ...state, ...pose, sigma: [null, null, null], navPosition: null },
-    { ...camera, mode: "pursuit", hardware: source, hybrid: hybrid.active, gnssScene: hybrid.scene,
+    { ...camera, mode: "pursuit", hardware: source, hybrid: hybrid.active && !hybrid.stationary, gnssScene: hybrid.scene,
       dynamicTracking: false }, [], pose.mount) ?? [] : []);
   flightPosition.hidden = true;
   for (const id of ["airframe-readout", "flight-receive-mode", "local-inset", "inspect-last-window", "inspect-height"])

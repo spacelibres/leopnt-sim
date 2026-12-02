@@ -753,6 +753,9 @@
           <details id="usb-hybrid">
             <summary>GPS／北斗实测卫星 5 Hz 试验</summary>
             <div class="passive-flight-actions">
+              <label>接收端运动
+                <select id="usb-hybrid-motion"><option value="flight">仿真航线</option><option value="stationary">静止定点</option></select>
+              </label>
               <label>试验时长
                 <select id="usb-hybrid-duration"><option value="10">10 秒</option><option value="600">600 秒</option></select>
               </label>
@@ -773,6 +776,7 @@
               <p id="usb-hybrid-position"></p>
               <p id="usb-hybrid-reference"></p>
               <p id="usb-hybrid-rms"></p>
+              <p id="usb-hybrid-module" hidden></p>
               <label>基带
                 <select id="usb-hybrid-band"><option value="GPS">GPS L1 C/A</option><option value="BDS">北斗 B1I</option></select>
               </label>
@@ -1019,6 +1023,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.1.5"></script>
+    <script type="module" src="flight-lab.mjs?v=0.1.6"></script>
   </body>
 </html>

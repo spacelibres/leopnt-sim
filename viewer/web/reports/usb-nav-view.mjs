@@ -23,6 +23,7 @@ export function usbNavigation(panel, refresh) {
   });
   let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver, hybridSky;
   let priorSample, attitudeReceivedAt, gnssReceivedAt;
+  const recentFixes = [];
   let latestPointAt = -Infinity;
 
   const selectSky = () => {
@@ -98,8 +99,14 @@ export function usbNavigation(panel, refresh) {
     }
     const fix = gnss?.fix;
     gnssEcef = null;
-    if (fix?.status === "available" && Number.isFinite(fix.ellipsoid_m))
+    if (fix?.status === "available" && Number.isFinite(fix.ellipsoid_m)) {
       gnssEcef = calculateSimulationCore("gnss_ecef", fix);
+      const utc = Date.parse(fix.utc);
+      if (Number.isFinite(utc) && utc !== recentFixes.at(-1)?.utc) {
+        recentFixes.push({ utc, ecef: gnssEcef });
+        if (recentFixes.length > 8) recentFixes.shift();
+      }
+    }
     el("gnss-status").textContent = fix?.status === "available"
       ? ["GPS／北斗模块定位", fix.dimension ? fix.dimension + "D" : null,
         fix.used_count != null ? fix.used_count + " 颗 · GGA" : null,
@@ -148,6 +155,10 @@ export function usbNavigation(panel, refresh) {
       return gnss.satellites.filter(row => (row.system === "GPS" || row.system === "BDS") &&
         Number.isInteger(row.id) && Number.isFinite(row.cn0_db_hz) && row.cn0_db_hz > 0).map(row =>
         (row.system === "GPS" ? "G" : "C") + String(row.id).padStart(2, "0"));
+    },
+    fixAt(utc) {
+      if (gnss?.status !== "available" || performance.now() - gnssReceivedAt > 1800) return null;
+      return recentFixes.findLast(fix => fix.utc <= utc && utc - fix.utc <= 2000) ?? null;
     },
     livePose(frameFor, model, simulatedPosition, simulatedVelocity = null) {
       if (!attitude?.sample || !reference) return null;
