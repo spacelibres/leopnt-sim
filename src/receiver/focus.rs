@@ -17,7 +17,18 @@ const MAX_PROBES: usize = 24;
 // The virtual transmitter allocates its control record at the frame start.
 // Keep a margin beyond the first allocation and observe later pilot slopes.
 const PREFIX: u16 = 24;
+const WARM_PREFIX: u16 = 12;
 const PILOTS: Range<u16> = 52..92;
+
+// Provide the requested OFDM rows plus stencil and clock-error margin.
+pub(super) const WARM_TAIL_SAMPLES: u64 =
+    (WARM_PREFIX as u64 + 3) * SYMBOL_SAMPLES as u64 * resample::DOWN as u64 / resample::UP as u64;
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PilotFit {
+    pub scale: f64,
+    pub cfo_hz: f64,
+}
 
 fn product(samples: &[Complex32], i: usize) -> (Complex64, f64, f64) {
     let a = Complex64::from(samples[i]);
@@ -96,9 +107,20 @@ pub(crate) fn decode(input: &[Complex32]) -> Vec<FrameReport> {
 }
 
 pub(super) fn decode_near(input: &[Complex32], search: Range<usize>) -> Vec<FrameReport> {
+    decode_with_fit(input, search, None)
+}
+
+pub(super) fn decode_with_fit(
+    input: &[Complex32],
+    search: Range<usize>,
+    fit: Option<PilotFit>,
+) -> Vec<FrameReport> {
+    let mut peaks = raw_peaks(input, search);
+    if peaks.is_empty() {
+        return Vec::new();
+    }
     let length = resample::output_length(input.len());
     let mut values = vec![Complex32::ZERO; length];
-    let mut peaks = raw_peaks(input, search);
     peaks.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
     let fft = Fft::new(FFT_SIZE);
     let pn = Pn15::new();
@@ -154,57 +176,88 @@ pub(super) fn decode_near(input: &[Complex32], search: Range<usize>) -> Vec<Fram
                 continue;
             }
             found.push(origin as i64);
+            let prefix = if fit.is_some() { WARM_PREFIX } else { PREFIX };
             fill(
                 input,
                 &mut values,
                 origin.saturating_sub(32),
-                origin + (PREFIX as usize + 1) * SYMBOL_SAMPLES + 96,
-            );
-            fill(
-                input,
-                &mut values,
-                (origin + PILOTS.start as usize * SYMBOL_SAMPLES).saturating_sub(480),
-                origin + PILOTS.end as usize * SYMBOL_SAMPLES + 480,
+                origin + (prefix as usize + 1) * SYMBOL_SAMPLES + 96,
             );
             let mut frame = FrameReport::new(frames.len(), &candidate);
             frame.pss_epoch = Some(pss.epoch);
             frame.pss_score = Some(pss.score);
-            let (mut scale, mut frequency) = (1.0, pss.cfo_hz);
-            for _ in 0..2 {
-                let Ok(pilots) = capture_slots(
-                    &values,
-                    pss.epoch,
-                    scale,
-                    frequency,
-                    &fft,
-                    std::iter::once(1).chain(PILOTS),
-                ) else {
-                    break;
-                };
-                let Ok(residual) = pilot_ratios(&pilots)
-                    .and_then(|ratios| pilot_residual(&ratios, pilots.data_slots()))
-                else {
-                    break;
-                };
-                frequency += residual.frequency_hz;
-                scale *= 1.0 + residual.clock_fraction;
-                if !scale.is_finite() || (scale - 1.0).abs() > 0.001 {
-                    break;
+            let retained = if let Some(fit) = fit {
+                // Beyond the adjacent-symbol unambiguous interval, a
+                // pilot estimate from the preceding frame is too stale.
+                if (fit.cfo_hz - pss.cfo_hz).abs() > 0.5 / super::SLOT_SECONDS {
+                    frame.status = "prior_cfo_outside_interval".into();
+                    candidates.push(candidate);
+                    frames.push(frame);
+                    continue;
                 }
-                frame.sampling_scale = Some(scale);
-            }
-            if !scale.is_finite() || (scale - 1.0).abs() > 0.001 {
+                frame.sampling_scale = Some(fit.scale);
+                fit
+            } else {
+                fill(
+                    input,
+                    &mut values,
+                    (origin + PILOTS.start as usize * SYMBOL_SAMPLES).saturating_sub(480),
+                    origin + PILOTS.end as usize * SYMBOL_SAMPLES + 480,
+                );
+                let (mut scale, mut frequency) = (1.0, pss.cfo_hz);
+                for _ in 0..2 {
+                    let Ok(pilots) = capture_slots(
+                        &values,
+                        pss.epoch,
+                        scale,
+                        frequency,
+                        &fft,
+                        std::iter::once(1).chain(PILOTS),
+                    ) else {
+                        break;
+                    };
+                    let Ok(residual) = pilot_ratios(&pilots)
+                        .and_then(|ratios| pilot_residual(&ratios, pilots.data_slots()))
+                    else {
+                        break;
+                    };
+                    frequency += residual.frequency_hz;
+                    scale *= 1.0 + residual.clock_fraction;
+                    if !scale.is_finite() || (scale - 1.0).abs() > 0.001 {
+                        break;
+                    }
+                    frame.sampling_scale = Some(scale);
+                }
+                PilotFit {
+                    scale,
+                    cfo_hz: frequency,
+                }
+            };
+            if !retained.scale.is_finite() || (retained.scale - 1.0).abs() > 0.001 {
                 continue;
             }
-            frame.cfo_hz = frequency;
-            let Ok(grid) = capture_slots(&values, pss.epoch, scale, frequency, &fft, 1..=PREFIX)
-            else {
+            frame.cfo_hz = retained.cfo_hz;
+            let Ok(grid) = capture_slots(
+                &values,
+                pss.epoch,
+                retained.scale,
+                retained.cfo_hz,
+                &fft,
+                1..=prefix,
+            ) else {
+                candidates.push(candidate);
+                frames.push(frame);
                 continue;
             };
             frame.last_observed_slot = grid.slots.last().copied();
             candidates.push(candidate);
             frames.push(decode_grid_allocation(frame, &grid, &signs, code, &pn));
         }
+    }
+    // The prefix-only attempt does not observe enough context for
+    // decision-directed cancellation. A cold retry can still perform it.
+    if fit.is_some() {
+        return frames;
     }
     for index in 0..frames.len() {
         if let Some((frame, _)) = super::cancellation::recover(

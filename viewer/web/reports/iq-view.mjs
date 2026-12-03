@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.4.6";
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.4.6";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.4.6";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.4.7";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.4.7";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.4.7";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -1168,7 +1168,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.6", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.7", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1192,7 +1192,9 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
           return;
         }
         if (data.kind === "tracking") {
-          el("iq-status").textContent = "正在对照单星预测窗和实测同步峰…";
+          el("iq-status").textContent = data.reuse
+            ? "正在核验复用导频估计的短窗解码…"
+            : "正在对照单星预测窗和实测同步峰…";
           return;
         }
         if (data.kind === "progress") {
@@ -1248,6 +1250,20 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
               " 条 · 同步峰最大差 " + arrival + " · " +
               (comparison.blind_decode_ms / 1000).toFixed(2) + " s → " +
               (comparison.tracked_decode_ms / 1000).toFixed(2) + " s";
+            const reuse = comparison.reuse;
+            if (reuse?.status === "available") {
+              const counts = reuse.tracked.segments.reduce((total, s) => ({
+                reused: total.reused + s.tracking.reused_pilot_packets,
+                retries: total.retries + s.tracking.full_pilot_retries,
+              }), {reused: 0, retries: 0});
+              const maxDelta = reuse.max_abs_difference_ns?.toFixed(3);
+              output.textContent += " · 复用模式 " + (reuse.tracked_decode_ms / 1000).toFixed(2) +
+                " s，匹配 " + reuse.pairs.length + "/" + reuse.blind_count + " 条，复用 " +
+                counts.reused + " 条，回退重估 " + counts.retries + " 次" +
+                (maxDelta == null ? "" : "，同步峰最大差 " + maxDelta + " ns");
+            } else if (reuse) {
+              output.textContent += " · 复用模式 " + reuse.reason;
+            }
             exports.push([new File([JSON.stringify(comparison, null, 2)], "ku-frame-tracking.json",
               {type: "application/json"}), "保存帧跟踪对照"]);
           } else {
@@ -1264,7 +1280,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.4.6",
+            viewer_version: "0.4.7",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],

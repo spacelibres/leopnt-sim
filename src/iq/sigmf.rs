@@ -826,6 +826,15 @@ impl Recording {
     /// Independent single-lane tracking experiment on the same SigMF data.
     /// The tracker never projects its lock across a declared capture boundary.
     pub fn track_code5(&self, input: impl Read) -> Result<Value> {
+        self.track_code5_impl(input, false)
+    }
+
+    pub fn track_code5_reusing(&self, input: impl Read) -> Result<Value> {
+        self.track_code5_impl(input, true)
+    }
+
+    fn track_code5_impl(&self, input: impl Read, reuse_pilots: bool) -> Result<Value> {
+        use crate::receiver::tracking::{track, track_reusing};
         if self.bytes_per_tick != 4 {
             return Err(invalid("frame tracking requires one ci16 ADC lane"));
         }
@@ -841,9 +850,8 @@ impl Recording {
                     count.checked_mul(4).ok_or_else(|| invalid("segment size overflow"))
                 })
                 .transpose()?;
-            let report = crate::receiver::tracking::track(
-                (&mut input).take(bytes.unwrap_or(u64::MAX)),
-            )?;
+            let segment = (&mut input).take(bytes.unwrap_or(u64::MAX));
+            let report = if reuse_pilots { track_reusing(segment) } else { track(segment) }?;
             if report.source_samples == 0
                 || declared_count.is_some_and(|count| count != report.source_samples)
             {
@@ -861,18 +869,20 @@ impl Recording {
         Ok(json!({
             "event": "code5_tracking",
             "schema": "leopnt-ku-tracking/v1",
+            "pilot_mode": if reuse_pilots { "reuse_or_refit" } else { "refit_each_frame" },
             "dataset_sha512": digest,
             "metadata_sha256": self.metadata_sha256,
             "sample_count": start - self.metadata.global.offset,
             "sample_rate_hz": SAMPLE_RATE_HZ,
             "segments": reports,
             "provenance": {
-                "decoded": ["fleet_number", "counter", "counter_14bit", "gps_ns"],
+                "decoded": ["fleet_number", "counter", "counter_14bit", "gps_ns", "reused_pilot_counter"],
                 "measured": ["pss_sample_offset"],
                 "derived": ["allocation_sha256", "sample_count", "sample_start",
                     "source_samples", "acquisition_searches", "predicted_searches",
                     "predicted_searches_without_verified_match", "drops_to_acquisition",
-                    "input_available_through_sample_exclusive"]
+                    "input_available_through_sample_exclusive", "reused_pilot_packets",
+                    "full_pilot_retries"]
             }
         }))
     }

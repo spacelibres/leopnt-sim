@@ -163,20 +163,27 @@ async function nativeRecording({
       result.tracking_comparison = {status: "unavailable",
         reason: "帧跟踪对照需要连续扫描模式下的单通道实录"};
     } else {
-      onTracking?.();
-      offset = 0;
-      const start = performance.now();
-      const trackStatus = api.track_code5_file();
-      const trackMs = performance.now() - start;
-      if (trackStatus || !tracked || offset !== size ||
-        tracked.schema !== "leopnt-ku-tracking/v1" ||
-        tracked.sample_count !== end.sample_count ||
-        tracked.dataset_sha512 !== end.dataset_sha512 ||
-        tracked.metadata_sha256 !== end.metadata_sha256) {
-        result.tracking_comparison = {status: "unavailable",
-          reason: error || "帧跟踪处理结果与盲搜的输入摘要不一致"};
-      } else {
-        result.tracking_comparison = compareTrackedPackets(result, tracked, blindMs, trackMs);
+      const runTracking = (reuse) => {
+        onTracking?.(reuse);
+        offset = 0;
+        tracked = null;
+        error = null;
+        const start = performance.now();
+        const trackStatus = api.track_code5_file(reuse ? 1 : 0);
+        const trackMs = performance.now() - start;
+        if (trackStatus || !tracked || offset !== size ||
+          tracked.schema !== "leopnt-ku-tracking/v1" ||
+          tracked.pilot_mode !== (reuse ? "reuse_or_refit" : "refit_each_frame") ||
+          tracked.sample_count !== end.sample_count ||
+          tracked.dataset_sha512 !== end.dataset_sha512 ||
+          tracked.metadata_sha256 !== end.metadata_sha256) {
+          return {status: "unavailable", reason: error || "帧跟踪处理结果与盲搜的输入摘要不一致"};
+        }
+        return compareTrackedPackets(result, tracked, blindMs, trackMs);
+      };
+      result.tracking_comparison = runTracking(false);
+      if (result.tracking_comparison.status === "available") {
+        result.tracking_comparison.reuse = runTracking(true);
       }
     }
   }

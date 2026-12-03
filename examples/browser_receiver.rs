@@ -905,10 +905,14 @@ mod browser {
     }
 
     #[no_mangle]
-    pub extern "C" fn track_code5_file() -> i32 {
+    pub extern "C" fn track_code5_file(reuse_pilots: u32) -> i32 {
         let result = REQUEST.with_borrow(|raw| -> Result<(), String> {
             let recording = validated_recording(raw)?;
-            let report = recording.track_code5(FileStream).map_err(|e| e.to_string())?;
+            let report = if reuse_pilots == 1 {
+                recording.track_code5_reusing(FileStream)
+            } else {
+                recording.track_code5(FileStream)
+            }.map_err(|e| e.to_string())?;
             writeln!(Events::default(), "{report}").map_err(|e| e.to_string())
         });
         status(result)

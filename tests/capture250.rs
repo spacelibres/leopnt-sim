@@ -85,6 +85,61 @@ fn decodes_the_complete_250ms_capture() {
         max_delta_ns
     );
 
+    let start = std::time::Instant::now();
+    let reuse = starlink_downlink::receiver::tracking::track_reusing(raw.as_slice()).unwrap();
+    eprintln!(
+        "Reuse elapsed {:.3} ms, reused {}, full retries {}",
+        start.elapsed().as_secs_f64() * 1000.,
+        reuse.reused_pilot_packets,
+        reuse.full_pilot_retries
+    );
+    assert_eq!(reuse.source_samples, tracking.source_samples);
+    assert_eq!(reuse.predicted_searches, tracking.predicted_searches);
+    assert_eq!(reuse.packets.len(), tracking.packets.len());
+    assert!(reuse.reused_pilot_packets > 0);
+    for (observed, original) in reuse.packets.iter().zip(&tracking.packets) {
+        assert_eq!(observed.allocation_sha256, original.allocation_sha256);
+        assert_eq!(observed.gps_ns, original.gps_ns);
+        assert!(4.0 * (observed.pss_sample_offset - original.pss_sample_offset).abs() < 0.01);
+        assert!(
+            observed.input_available_through_sample_exclusive
+                <= original.input_available_through_sample_exclusive
+        );
+        if let Some(counter) = observed.reused_pilot_counter {
+            let earlier = reuse.packets.iter().find(|p| p.counter == counter).unwrap();
+            assert!(earlier.reused_pilot_counter.is_none());
+            let age_samples = observed.pss_sample_offset - earlier.pss_sample_offset;
+            assert!(age_samples > 0.0 && age_samples <= 16e-3 * 250e6 + 256.0);
+        }
+    }
+
+    // Digital test of a frequency step (e.g. a receiver retune) across the
+    // second known burst. The cold path must recover the valid allocation.
+    let mut shifted = raw.clone();
+    for (n, sample) in shifted[1_785_000 * 4..2_100_000 * 4]
+        .chunks_exact_mut(4)
+        .enumerate()
+    {
+        let (sin, cos) = (std::f64::consts::TAU * 225_000.0 / 250e6 * n as f64).sin_cos();
+        let re = f64::from(i16::from_le_bytes([sample[0], sample[1]]));
+        let im = f64::from(i16::from_le_bytes([sample[2], sample[3]]));
+        sample[..2].copy_from_slice(&((re * cos - im * sin).round() as i16).to_le_bytes());
+        sample[2..].copy_from_slice(&((re * sin + im * cos).round() as i16).to_le_bytes());
+    }
+    let refitted =
+        starlink_downlink::receiver::tracking::track_reusing(shifted.as_slice()).unwrap();
+    assert!(refitted.full_pilot_retries > 0);
+    let changed = refitted
+        .packets
+        .iter()
+        .find(|p| p.counter == tracking.packets[1].counter)
+        .unwrap();
+    assert!(changed.reused_pilot_counter.is_none());
+    assert_eq!(
+        changed.allocation_sha256,
+        tracking.packets[1].allocation_sha256
+    );
+
     // Digital dropout made from the same recording. Leave the first two
     // receptions intact, then erase a span longer than the hold time.
     let mut dropout = raw;
