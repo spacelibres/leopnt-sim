@@ -68,7 +68,7 @@ export function bindPacedView(panel, caseName) {
     const job = { plan: source.value === "recording" ? plan : null, caseName: caseName(),
       satellites: Number(sats.value), track: source.value === "recording" ? Number(track.value) : 0,
       delivery: { ...profiles[profile.value], wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.2", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.3", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -155,6 +155,14 @@ function bindNativePaceLog(input, status, table) {
       const late = events.filter(event => event.event === "late_ku_observation").length;
       status.textContent = (report ? "原生定速回放完成" : "日志缺少结束记录") +
         " · " + periods.length + " 窗 · 按时报文 " + ready + " · 迟到 " + late;
+      if (report?.pipeline) {
+        const { source, decoder } = report.pipeline;
+        const ms = ns => (ns / 1e6).toFixed(1) + " ms";
+        status.textContent += " · 文件读取 " + ms(source.file_read_ns) +
+          " · SHA-512 " + ms(source.sha512_ns) +
+          " · 解码处理 " + ms(decoder.processing_ns) +
+          " · 队列满等待 " + ms(source.full_queue_wait_ns);
+      }
     } catch (error) {
       if (current === revision) status.textContent = "无法读取采集节拍日志 · " + error.message;
     }
