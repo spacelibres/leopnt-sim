@@ -12,6 +12,9 @@ const MAX_AXIS_M: f64 = 100.0;
 const SHORT_STEPS: u32 = 5;
 const LONG_STEPS: u32 = 15;
 const AGREEMENT_M: f64 = 0.5;
+const AGE_HALF_LIFE_S: f64 = 0.8;
+const SCREEN_MIN_RESIDUAL_M: f64 = 2.0;
+const SCREEN_RESIDUAL_RATIO: f64 = 2.0;
 
 #[derive(Serialize, Default)]
 struct Uncertainty {
@@ -40,9 +43,11 @@ pub(crate) struct Solution {
     velocity_ecef_m_s: Option<Vector3>,
 }
 
+#[derive(Clone, Copy)]
 struct Epoch<'a> {
     offset_s: f64,
     ranges: &'a [RangeObservation],
+    weight: f64,
 }
 
 struct Linearization<const N: usize> {
@@ -183,6 +188,7 @@ pub(crate) fn fit(
         .map(|ranges| Epoch {
             offset_s: 0.0,
             ranges,
+            weight: 1.0,
         })
         .collect();
     fit_epochs(&epochs, coarse, coarse, search_radius_m, robust)
@@ -223,11 +229,16 @@ fn fit_epochs<const N: usize>(
         .map(|w| Epoch {
             offset_s: w.offset_s,
             ranges: w.ranges,
+            weight: w.weight,
         })
         .collect();
     let mut weights: Vec<_> = epochs
         .iter()
-        .flat_map(|w| w.ranges.iter().map(|o| o.sigma_m.recip().powi(2)))
+        .flat_map(|w| {
+            w.ranges
+                .iter()
+                .map(|o| w.weight * o.sigma_m.recip().powi(2))
+        })
         .collect();
     result.epochs = epochs.len();
     result.observations = weights.len();
@@ -304,12 +315,80 @@ pub(crate) struct TimedRanges {
     ranges: Vec<RangeObservation>,
 }
 
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(default)]
+pub(crate) struct MovingOptions {
+    pub(crate) adaptive: bool,
+    pub(crate) robust: bool,
+    pub(crate) screen: bool,
+    pub(crate) age_weight: bool,
+}
+
 #[derive(Serialize)]
 pub(crate) struct MovingSolution {
     #[serde(flatten)]
     solution: Solution,
     window_s: f64,
     observation_step: u32,
+    screening: Option<&'static str>,
+    rejected_step: Option<u32>,
+    epoch_weights: Vec<(u32, f64)>,
+}
+
+fn median(values: &mut [f64]) -> f64 {
+    values.sort_unstable_by(f64::total_cmp);
+    let mid = values.len() / 2;
+    (values[(values.len() - 1) / 2] + values[mid]) / 2.0
+}
+
+// Score each whole epoch against a trajectory fitted without its observations.
+fn isolated_epoch(
+    epochs: &[(u32, Epoch<'_>)],
+    seed: [f64; 6],
+    coarse: Vector3,
+    radius: f64,
+) -> Option<usize> {
+    let mut scores = Vec::new();
+    for (i, (_, epoch)) in epochs.iter().enumerate() {
+        if epoch.ranges.len() < 4 {
+            continue;
+        }
+        let support: Vec<_> = epochs
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| *j != i)
+            .map(|(_, (_, window))| *window)
+            .collect();
+        let model = fit_epochs(&support, seed, coarse, radius, false);
+        let (Some(point), Some(velocity)) = (model.position_ecef_m, model.velocity_ecef_m_s) else {
+            continue;
+        };
+        let prediction = std::array::from_fn(|j| point[j] + velocity[j] * epoch.offset_s);
+        let Some(mut residuals) = epoch
+            .ranges
+            .iter()
+            .map(|observation| {
+                stationary_range(observation.satellite_m, prediction, true)
+                    .map(|(range, _)| observation.pseudorange_m - range)
+            })
+            .collect::<Option<Vec<_>>>()
+        else {
+            continue;
+        };
+        let clock = median(&mut residuals);
+        for value in &mut residuals {
+            *value = (*value - clock).abs();
+        }
+        scores.push((i, median(&mut residuals)));
+    }
+    if scores.len() < 3 {
+        return None;
+    }
+    scores.sort_unstable_by(|a, b| a.1.total_cmp(&b.1));
+    let (index, largest) = scores.pop()?;
+    let mut others: Vec<_> = scores.iter().map(|(_, score)| *score).collect();
+    let cutoff = SCREEN_MIN_RESIDUAL_M.max(SCREEN_RESIDUAL_RATIO * median(&mut others));
+    (largest > cutoff && largest > 1.5 * scores.last()?.1).then_some(index)
 }
 
 pub(crate) fn fit_moving(
@@ -317,8 +396,7 @@ pub(crate) fn fit_moving(
     step: u32,
     coarse: Vector3,
     search_radius_m: f64,
-    adaptive: bool,
-    robust: bool,
+    options: MovingOptions,
 ) -> Result<MovingSolution, &'static str> {
     if windows.len() > LONG_STEPS as usize
         || windows.windows(2).any(|w| w[0].step >= w[1].step)
@@ -328,32 +406,70 @@ pub(crate) fn fit_moving(
     }
     let seed = [coarse[0], coarse[1], coarse[2], 0.0, 0.0, 0.0];
     let fit_for = |width: u32, minimum: usize| {
-        let epochs: Vec<_> = windows
+        let mut epochs: Vec<_> = windows
             .iter()
             .filter(|w| step - w.step < width && w.ranges.len() >= 2)
-            .map(|w| Epoch {
-                offset_s: -f64::from(step - w.step) / 5.0,
-                ranges: &w.ranges,
+            .map(|w| {
+                (
+                    w.step,
+                    Epoch {
+                        offset_s: -f64::from(step - w.step) / 5.0,
+                        ranges: &w.ranges,
+                        weight: 1.0,
+                    },
+                )
             })
             .collect();
         let ready = step >= width - 1
             && epochs.len() >= minimum
-            && epochs.last().is_some_and(|w| w.offset_s == 0.0);
-        let solution = fit_epochs(
-            if ready { &epochs } else { &[] },
-            seed,
-            coarse,
-            search_radius_m,
-            robust,
-        );
+            && epochs.last().is_some_and(|(latest, _)| *latest == step);
+        let can_screen = ready && epochs.len() > minimum && options.screen;
+        let rejected_step = if can_screen && epochs.iter().all(|(_, w)| valid_ranges(w.ranges)) {
+            isolated_epoch(&epochs, seed, coarse, search_radius_m)
+                .map(|index| epochs.remove(index).0)
+        } else {
+            None
+        };
+        let screening = options.screen.then_some(match rejected_step {
+            Some(rejected) if rejected == step => "rejected_current",
+            Some(_) => "rejected_historical",
+            None if can_screen => "no_rejection",
+            None => "insufficient_history",
+        });
+        if options.age_weight {
+            for (_, epoch) in &mut epochs {
+                epoch.weight = (epoch.offset_s / AGE_HALF_LIFE_S).exp2();
+            }
+        }
+        // A prediction from earlier windows is useful for screening only.
+        let accepted: Vec<_> = if ready && rejected_step != Some(step) {
+            epochs.iter().map(|(_, epoch)| *epoch).collect()
+        } else {
+            Vec::new()
+        };
+        let mut solution = fit_epochs(&accepted, seed, coarse, search_radius_m, options.robust);
+        if rejected_step == Some(step) {
+            solution.reason = "当前观测窗未通过跨历元一致性筛选";
+            solution.missing_inputs = vec!["consistent_current_epoch"];
+        }
         MovingSolution {
             solution,
             window_s: f64::from(width) / 5.0,
             observation_step: step,
+            screening,
+            rejected_step,
+            epoch_weights: if accepted.is_empty() {
+                Vec::new()
+            } else {
+                epochs
+                    .iter()
+                    .map(|(step, epoch)| (*step, epoch.weight))
+                    .collect()
+            },
         }
     };
     let short = fit_for(SHORT_STEPS, 3);
-    if adaptive && step >= LONG_STEPS - 1 {
+    if options.adaptive && step >= LONG_STEPS - 1 {
         if let Some(short_position) = short.solution.position_ecef_m {
             let long = fit_for(LONG_STEPS, 12);
             if long
@@ -410,7 +526,17 @@ mod tests {
                 .collect()
         };
         let windows = make(false);
-        let fit = fit_moving(&windows, 14, origin, 12_000.0, true, false).unwrap();
+        let fit = fit_moving(
+            &windows,
+            14,
+            origin,
+            12_000.0,
+            MovingOptions {
+                adaptive: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
         assert_eq!(fit.window_s, 3.0);
         assert_eq!(fit.observation_step, 14);
         assert!(
@@ -420,17 +546,64 @@ mod tests {
             ) < 1e-4
         );
         assert!(distance(fit.solution.velocity_ecef_m_s.unwrap(), [0.0, 20.0, 2.0]) < 1e-4);
-        let turning = fit_moving(&make(true), 14, origin, 12_000.0, true, false).unwrap();
+        let turning = fit_moving(
+            &make(true),
+            14,
+            origin,
+            12_000.0,
+            MovingOptions {
+                adaptive: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
         assert_eq!(turning.window_s, 1.0);
         assert!(turning.solution.position_ecef_m.is_some());
-        let gap = fit_moving(&windows, 15, origin, 12_000.0, true, false).unwrap();
+        let gap = fit_moving(
+            &windows,
+            15,
+            origin,
+            12_000.0,
+            MovingOptions {
+                adaptive: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
         assert!(gap.solution.position_ecef_m.is_none());
-        assert!(fit_moving(&windows, 13, origin, 12_000.0, true, false).is_err());
+        assert!(fit_moving(
+            &windows,
+            13,
+            origin,
+            12_000.0,
+            MovingOptions {
+                adaptive: true,
+                ..Default::default()
+            }
+        )
+        .is_err());
 
         let mut contaminated = make(false);
         contaminated[14].ranges[1].pseudorange_m += 25.0;
-        let regular = fit_moving(&contaminated, 14, origin, 12_000.0, false, false).unwrap();
-        let robust = fit_moving(&contaminated, 14, origin, 12_000.0, false, true).unwrap();
+        let regular = fit_moving(
+            &contaminated,
+            14,
+            origin,
+            12_000.0,
+            MovingOptions::default(),
+        )
+        .unwrap();
+        let robust = fit_moving(
+            &contaminated,
+            14,
+            origin,
+            12_000.0,
+            MovingOptions {
+                robust: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
         let expected = [origin[0], 56.0, 5.6];
         assert!(
             distance(robust.solution.position_ecef_m.unwrap(), expected)
@@ -443,6 +616,73 @@ mod tests {
             sites.len()
         );
         assert!(gap.solution.latest_residuals_m.is_none());
+    }
+
+    #[test]
+    fn screens_whole_epochs_without_publishing_a_prediction() {
+        let origin = [WGS84_A, 0.0, 0.0];
+        let satellites = [
+            [26e6, 0.0, 0.0],
+            [21e6, 16e6, 0.0],
+            [17e6, -20e6, 0.0],
+            [23e6, 0.0, 12e6],
+            [16e6, 0.0, -21e6],
+        ];
+        let make = |corrupt, accelerating| -> Vec<_> {
+            (0..5)
+                .map(|step| {
+                    let t = f64::from(step) / 5.0;
+                    let mut point = [origin[0], 20.0 * t, 2.0 * t];
+                    if accelerating {
+                        point[0] += 4.0 * t * t;
+                    }
+                    if corrupt == Some(step) {
+                        point[0] += 18.0;
+                        point[1] += 12.0;
+                    }
+                    TimedRanges {
+                        step,
+                        ranges: satellites
+                            .iter()
+                            .map(|&satellite_m| RangeObservation {
+                                satellite_m,
+                                pseudorange_m: stationary_range(satellite_m, point, true)
+                                    .unwrap()
+                                    .0
+                                    + 1000.0 * t,
+                                sigma_m: 1.0,
+                            })
+                            .collect(),
+                    }
+                })
+                .collect()
+        };
+        let options = MovingOptions {
+            screen: true,
+            age_weight: true,
+            ..Default::default()
+        };
+        let clean = fit_moving(&make(None, true), 4, origin, 12_000.0, options).unwrap();
+        assert_eq!(clean.screening, Some("no_rejection"));
+        assert_eq!(clean.epoch_weights.first(), Some(&(0, 0.5)));
+        assert_eq!(clean.epoch_weights.last(), Some(&(4, 1.0)));
+        let mut single = make(None, false);
+        single[2].ranges[0].pseudorange_m += 25.0;
+        let single_fault = fit_moving(&single, 4, origin, 12_000.0, options).unwrap();
+        assert_eq!(single_fault.rejected_step, None);
+        let historical = fit_moving(&make(Some(2), false), 4, origin, 12_000.0, options).unwrap();
+        assert_eq!(historical.rejected_step, Some(2));
+        assert_eq!(historical.solution.epochs, 4);
+        assert!(
+            distance(
+                historical.solution.position_ecef_m.unwrap(),
+                [origin[0], 16.0, 1.6]
+            ) < 1e-4
+        );
+        let current = fit_moving(&make(Some(4), false), 4, origin, 12_000.0, options).unwrap();
+        assert_eq!(current.screening, Some("rejected_current"));
+        assert!(current.solution.position_ecef_m.is_none());
+        assert!(current.solution.latest_residuals_m.is_none());
     }
 
     #[test]

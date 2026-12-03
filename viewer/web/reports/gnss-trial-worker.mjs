@@ -1,14 +1,13 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
-let plan, windowEpochs, stationary, adaptive, robust;
+let plan, windowEpochs, stationary, moving;
 const history = [];
 self.onmessage = ({ data }) => {
   if (data.plan) {
     plan = data.plan;
     windowEpochs = data.windowEpochs;
     stationary = data.stationary;
-    adaptive = data.adaptive;
-    robust = data.robust;
+    moving = data.moving ?? { adaptive: data.adaptive, robust: data.robust };
     history.length = 0;
     self.postMessage({ ready: true });
     return;
@@ -20,7 +19,7 @@ self.onmessage = ({ data }) => {
       input: { ...input, plan, include_corrected_ranges: windowEpochs > 0 },
     });
     if (windowEpochs) {
-      const earliest = step + 1 - (adaptive ? 15 : windowEpochs);
+      const earliest = step + 1 - (!stationary && moving.adaptive ? 15 : windowEpochs);
       while (history.length && history[0].step < earliest) history.shift();
       const ranges = result.corrected_ranges;
       if (ranges.length > 1) {
@@ -32,8 +31,12 @@ self.onmessage = ({ data }) => {
                 origin_ecef_m, epochs: history.map(window => window.ranges), robust: true,
               })
             : calculateSimulationCore("gnss_moving_fit", {
-                origin_ecef_m, epochs: history, step, adaptive, robust,
+                origin_ecef_m, epochs: history, step, ...moving,
               });
+          if (result.joint_fit.rejected_step != null) {
+            const rejected = history.findIndex(epoch => epoch.step === result.joint_fit.rejected_step);
+            if (rejected >= 0) history.splice(rejected, 1);
+          }
         }
       }
       result.joint_current_ids = ranges.map(range => range.id);

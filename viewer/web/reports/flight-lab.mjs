@@ -54,7 +54,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.2.0";
 import { passiveFlightView } from "./passive-view.mjs?v=0.2.0";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.2.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.3";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.4";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -364,15 +364,19 @@ async function startHybrid(duration) {
   const aircraft = running ? m : passiveAircraft();
   const stationary = el("usb-hybrid-motion").value === "stationary";
   const movingMode = el("usb-hybrid-moving").value;
-  const adaptive = !stationary && movingMode === "adaptive";
-  const robust = !stationary && movingMode === "robust";
-  const windowSeconds = stationary ? Number(el("usb-hybrid-window").value) : adaptive || robust ? 1 : Number(movingMode);
+  const moving = {
+    adaptive: movingMode === "adaptive",
+    robust: movingMode === "robust",
+    screen: movingMode === "screen" || movingMode === "screen-age",
+    age_weight: movingMode === "age" || movingMode === "screen-age",
+  };
+  const windowSeconds = stationary ? Number(el("usb-hybrid-window").value) : movingMode === "0" ? 0 : 1;
   el("usb-hybrid-duration").disabled = true;
   el("usb-hybrid-motion").disabled = true;
   el("usb-hybrid-window").disabled = true;
   el("usb-hybrid-moving").disabled = true;
   try {
-    await hybrid.start(duration, sample(aircraft, 0), stationary, windowSeconds, adaptive, robust);
+    await hybrid.start(duration, sample(aircraft, 0), stationary, windowSeconds, moving);
     const restartArchive = running && (passiveMode || !!code5Worker);
     stopPassiveFlight();
     code5Worker?.terminate();
