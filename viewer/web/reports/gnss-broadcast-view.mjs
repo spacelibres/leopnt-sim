@@ -60,7 +60,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.0", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.1", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -315,10 +315,12 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const index = el("observation-epoch").valueAsNumber - 1;
     const epoch = measuredReport?.epochs[index];
     const details = el("observation-fix");
+    const velocityDetails = el("observation-velocity");
     const rows = el("observation-ranges");
     rows.replaceChildren();
     if (!epoch) {
       details.textContent = "历元序号超出文件范围";
+      velocityDetails.textContent = "";
       return;
     }
     const position = epoch.position_wgs84;
@@ -327,11 +329,17 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       + (position ? " · " + position.longitude_deg.toFixed(7) + "°，"
         + position.latitude_deg.toFixed(7) + "°，椭球高 " + formatMeters(position.ellipsoid_height_m) + " m" : "")
       + (epoch.reference_error ? " · 独立参考三维误差 " + formatMeters(epoch.reference_error.spatial_m) + " m" : "");
+    const velocity = epoch.velocity;
+    velocityDetails.textContent = velocity.ecef_m_s
+      ? "多普勒三维速率 " + formatMeters(velocity.speed_m_s) + " m/s · ECEF 速度 "
+        + velocity.ecef_m_s.map(formatMeters).join("，") + " m/s"
+      : velocity.reason;
     for (const range of epoch.ranges) {
       const row = document.createElement("tr");
       for (const value of [
         range.id, range.code, formatMeters(range.observed_pseudorange_m), formatMeters(range.corrected_pseudorange_m),
         formatMeters(range.residual_m), range.used ? "参与" : range.reason ?? "本历元无有效解",
+        formatMeters(range.observed_doppler_hz), range.doppler_used ? "参与" : range.doppler_reason ?? "—",
       ]) {
         const cell = document.createElement("td");
         cell.textContent = value;
@@ -375,6 +383,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       measuredReport = await offlineReport({ rinexPosition: { observation, navigation, static_reference } });
       const result = measuredReport;
       status.textContent = "有效位置 " + result.available_epochs + " / " + result.epochs.length
+        + " · 有效多普勒速度 " + result.velocity_epochs
         + (result.reference_rmse_m ? " · 独立参考三维 RMSE " + formatMeters(result.reference_rmse_m[2])
           + " m · 对比 " + result.compared_epochs + " 个历元" : "");
       const selector = el("observation-epoch");
@@ -471,7 +480,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.0", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.1", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -596,7 +605,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.3.0",
+        schema_version: 3, viewer_version: "0.3.1",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,

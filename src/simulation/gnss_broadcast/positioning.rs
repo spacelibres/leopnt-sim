@@ -1,4 +1,6 @@
 //! Single-epoch code positioning with receiver-clock parameters per constellation.
+mod velocity;
+
 use super::{checked_ecef, observations, orbit, propagation, rinex, scale, Vector, C};
 use crate::{
     geodesy::{ecef_to_geodetic, geodetic_to_ecef, local_enu, Geodetic, WGS84_MEAN_RADIUS_M},
@@ -9,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 // Publication policy for this unweighted single-frequency baseline.
-const MAX_PDOP: f64 = 20.0;
+const MAX_GEOMETRY_DOP: f64 = 20.0;
 
 #[derive(Deserialize)]
 pub(in crate::simulation) struct Request {
@@ -41,6 +43,7 @@ pub(super) struct Report {
     source: &'static str,
     static_reference: Option<Coordinates>,
     available_epochs: usize,
+    velocity_epochs: usize,
     compared_epochs: usize,
     reference_rmse_m: Option<[f64; 3]>,
     epochs: Vec<Fix>,
@@ -67,6 +70,7 @@ struct Fix {
     residual_degrees_of_freedom: Option<usize>,
     code_residual_rms_m: Option<f64>,
     reference_error: Option<ReferenceError>,
+    velocity: velocity::Velocity,
     ranges: Vec<Range>,
 }
 
@@ -103,6 +107,9 @@ struct Range {
     residual_m: Option<f64>,
     used: bool,
     reason: Option<&'static str>,
+    doppler_used: bool,
+    range_rate_residual_m_s: Option<f64>,
+    doppler_reason: Option<&'static str>,
 }
 
 impl Range {
@@ -119,6 +126,9 @@ impl Range {
             residual_m: None,
             used: false,
             reason: None,
+            doppler_used: false,
+            range_rate_residual_m_s: None,
+            doppler_reason: None,
         }
     }
 }
@@ -127,6 +137,7 @@ type NavIndex = BTreeMap<String, Vec<rinex::Ephemeris>>;
 
 struct MatchedCode {
     range: RangeObservation,
+    eph: rinex::Ephemeris,
     emission_gps_s: f64,
     ephemeris_toe_gps_s: f64,
 }
@@ -176,6 +187,7 @@ fn code_observation(
     }
     // Equal weights. The unit scale is for DOP, never a measured sigma.
     Ok(MatchedCode {
+        eph: *eph,
         range: RangeObservation {
             satellite_m: state.position,
             pseudorange_m,
@@ -211,6 +223,7 @@ fn solve_epoch(
     let mut groups = [Vec::new(), Vec::new()];
     let mut indices = [Vec::new(), Vec::new()];
     let mut ranges = Vec::with_capacity(epoch.observations.len());
+    let mut ephemerides = Vec::with_capacity(epoch.observations.len());
     for observation in &epoch.observations {
         let mut range = Range::unavailable(observation);
         let code_bias_applied = source
@@ -230,8 +243,12 @@ fn solve_epoch(
                 let group = usize::from(observation.system == rinex::System::Bds);
                 groups[group].push(value.range);
                 indices[group].push(ranges.len());
+                ephemerides.push(Some(value.eph));
             }
-            Err(reason) => range.reason = Some(reason),
+            Err(reason) => {
+                range.reason = Some(reason);
+                ephemerides.push(None);
+            }
         }
         ranges.push(range);
     }
@@ -255,6 +272,7 @@ fn solve_epoch(
         residual_degrees_of_freedom: None,
         code_residual_rms_m: None,
         reference_error: None,
+        velocity: velocity::Velocity::awaiting_position(),
         ranges,
     };
     if groups.iter().all(Vec::is_empty) {
@@ -283,7 +301,7 @@ fn solve_epoch(
         }
         return fix;
     };
-    if !checked_ecef(point) || fix.pdop.map_or(true, |value| value > MAX_PDOP) {
+    if !checked_ecef(point) || fix.pdop.map_or(true, |value| value > MAX_GEOMETRY_DOP) {
         fix.reason = "位置几何条件或近地范围未通过门限";
         return fix;
     }
@@ -343,6 +361,7 @@ fn solve_epoch(
             spatial_m: enu.range_m,
         }
     });
+    fix.velocity = velocity::solve(&mut fix.ranges, &ephemerides, point);
     fix
 }
 
@@ -380,6 +399,7 @@ pub(super) fn solve(input: Request) -> Result<Report, &'static str> {
         .approximate_marker_m
         .filter(|&point| checked_ecef(point));
     let mut available_epochs = 0;
+    let mut velocity_epochs = 0;
     let mut compared_epochs = 0;
     let mut ss = [0.0; 3];
     let epochs = source
@@ -391,6 +411,7 @@ pub(super) fn solve(input: Request) -> Result<Report, &'static str> {
                 available_epochs += 1;
                 seed = Some(point);
             }
+            velocity_epochs += usize::from(fix.velocity.ecef_m_s.is_some());
             if let Some(error) = &fix.reference_error {
                 compared_epochs += 1;
                 ss[0] += error.horizontal_m * error.horizontal_m;
@@ -404,6 +425,7 @@ pub(super) fn solve(input: Request) -> Result<Report, &'static str> {
         source: "rinex_receiver_code",
         static_reference: input.static_reference,
         available_epochs,
+        velocity_epochs,
         compared_epochs,
         reference_rmse_m: (compared_epochs > 0)
             .then(|| ss.map(|value| (value / compared_epochs as f64).sqrt())),
@@ -448,14 +470,14 @@ mod tests {
         }
     }
 
-    fn fixture() -> (observations::ObservationFile, NavIndex, Vector) {
+    fn fixture(velocity: Option<Vector>) -> (observations::ObservationFile, NavIndex, Vector) {
         let header = |label: &str, value: &str| format!("{value:60}{label}\n");
         let mut text = header(
             "RINEX VERSION / TYPE",
             "     3.05           O: OBSERVATION DATA M",
         );
-        text += &header("SYS / # / OBS TYPES", "G    1 C1C");
-        text += &header("SYS / # / OBS TYPES", "C    1 C2I");
+        text += &header("SYS / # / OBS TYPES", "G    2 C1C D1C");
+        text += &header("SYS / # / OBS TYPES", "C    2 C2I D2I");
         text += &header("TIME OF FIRST OBS", " 2024 1 1 0 0 0.0000000 GPS");
         text += &header("END OF HEADER", "");
         let time_line = "> 2024 01 01 00 00  0.0000000  0";
@@ -479,7 +501,23 @@ mod tests {
             let eph = record(sys, prn, gps, node, phase);
             let (state, _, travel) = super::super::light_path(eph, gps, receiver);
             let measured = C * travel + bias - C * (state.clock_s - eph.tgd);
-            text += &format!("{}{:14.3}  \n", eph.id(), measured);
+            text += &format!("{}{:14.3}  ", eph.id(), measured);
+            if let Some(velocity) = velocity {
+                let pseudorange = |dt: f64| {
+                    let point = std::array::from_fn(|i| receiver[i] + dt * velocity[i]);
+                    let (satellite, _, transit) = super::super::light_path(eph, gps + dt, point);
+                    C * (transit - satellite.clock_s)
+                };
+                let drift = if sys == rinex::System::Gps {
+                    0.37
+                } else {
+                    -1.2
+                };
+                let rate = (pseudorange(0.1) - pseudorange(-0.1)) / 0.2 + drift;
+                let doppler_hz = -rate * super::super::carrier(sys) as f64 / C;
+                text += &format!("{doppler_hz:14.3}  ");
+            }
+            text.push('\n');
             nav.insert(eph.id(), vec![eph]);
         }
         (observations::read(&text).unwrap(), nav, receiver)
@@ -487,7 +525,7 @@ mod tests {
 
     #[test]
     fn jointly_fits_five_codes_with_separate_clock_biases_and_no_reference() {
-        let (file, nav, receiver) = fixture();
+        let (file, nav, receiver) = fixture(None);
         let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None);
         assert_eq!(fix.status, "available", "{} {:?}", fix.reason, fix.pdop);
         assert_eq!(fix.used_counts, [3, 2]);
@@ -499,11 +537,12 @@ mod tests {
         assert!(fix.reference_error.is_none());
         assert!(fix.uncertainty.axes.is_empty());
         assert_eq!(fix.residual_degrees_of_freedom, Some(0));
+        assert!(fix.velocity.ecef_m_s.is_none());
     }
 
     #[test]
     fn withholds_a_point_when_navigation_or_clock_geometry_is_missing() {
-        let (file, mut nav, receiver) = fixture();
+        let (file, mut nav, receiver) = fixture(None);
         nav.remove("C12");
         let partial = solve_epoch(&file.epochs[0], &file, &nav, Some(receiver), Some(receiver));
         assert_eq!(partial.status, "underdetermined");
@@ -522,7 +561,7 @@ mod tests {
 
     #[test]
     fn rejects_conflicting_broadcast_copies_with_the_same_timestamp() {
-        let (file, mut nav, _) = fixture();
+        let (file, mut nav, _) = fixture(None);
         let copies = nav.get_mut("C12").unwrap();
         let mut conflicting = copies[0];
         conflicting.tgd += 1e-7;
@@ -535,5 +574,25 @@ mod tests {
                 .any(|range| range.id == "C12"
                     && range.reason == Some("同发射历元的广播星历参数冲突"))
         );
+    }
+
+    #[test]
+    fn resolves_doppler_velocity_and_rejects_rank_loss_without_losing_a_code_fix() {
+        let truth = [2.0, -18.0, 27.0];
+        let (mut file, nav, _) = fixture(Some(truth));
+        let result = solve_epoch(&file.epochs[0], &file, &nav, None, None);
+        let speed = result.velocity.ecef_m_s.unwrap();
+        let error = norm(std::array::from_fn(|i| speed[i] - truth[i]));
+        assert!(error < 0.02, "{speed:?}, error {error}");
+        assert!(result.ranges.iter().all(|row| row.doppler_used));
+        let absent = file.epochs[0]
+            .observations
+            .iter_mut()
+            .find(|row| row.id == "C12")
+            .unwrap();
+        absent.doppler_hz = None;
+        let incomplete = solve_epoch(&file.epochs[0], &file, &nav, None, None);
+        assert!(incomplete.position_ecef_m.is_some());
+        assert!(incomplete.velocity.ecef_m_s.is_none());
     }
 }

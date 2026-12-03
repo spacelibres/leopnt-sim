@@ -4,6 +4,7 @@
 //! caller may publish a fix after applying those evidence requirements.
 
 pub mod inertial;
+pub(crate) mod rates;
 pub(crate) mod stationary;
 
 use crate::doppler::SPEED_OF_LIGHT_M_S;

@@ -183,6 +183,12 @@ fn orbit(e: Ephemeris, gps: f64) -> Orbit {
     }
 }
 
+fn orbit_rates(e: Ephemeris, gps: f64) -> (Vector, f64) {
+    let left = orbit(e, gps - 0.25);
+    let right = orbit(e, gps + 0.25);
+    (scale(sub(right.position, left.position), 2.0), (right.clock_s - left.clock_s) * 2.0)
+}
+
 fn checked_ecef(position: Vector) -> bool {
     position.iter().all(|v| v.is_finite())
         && (6.3e6..6.5e6).contains(&dot(position, position).sqrt())
@@ -359,10 +365,7 @@ fn synthesize(input: &Burst, aperture_rate: Option<u32>) -> Result<Signal, &'sta
                 continue;
             }
             let tx = gps - transit;
-            let left = orbit(e, tx - 0.25);
-            let right = orbit(e, tx + 0.25);
-            let sv = scale(sub(right.position, left.position), 2.0);
-            let clock_rate = (right.clock_s - left.clock_s) * 2.0;
+            let (sv, clock_rate) = orbit_rates(e, tx);
             let range_rate = propagation::range_rate(point, rx, C * transit, transit, sv, rv)
                 .ok_or("光路距离率无效")?;
             let code_delay = transit - (sat.clock_s - e.tgd);

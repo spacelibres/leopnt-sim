@@ -814,8 +814,9 @@
                   <button id="usb-hybrid-observation-export" type="button">导出定位与观测</button>
                 </div>
                 <p id="usb-hybrid-observation-fix"></p>
+                <p id="usb-hybrid-observation-velocity"></p>
                 <div class="usb-sky-table"><table>
-                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>残差（m）</th><th>定位状态</th></tr></thead>
+                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>残差（m）</th><th>定位状态</th><th>多普勒（Hz）</th><th>测速状态</th></tr></thead>
                   <tbody id="usb-hybrid-observation-ranges"></tbody>
                 </table></div>
               </div>
@@ -1089,6 +1090,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.3.0"></script>
+    <script type="module" src="flight-lab.mjs?v=0.3.1"></script>
   </body>
 </html>

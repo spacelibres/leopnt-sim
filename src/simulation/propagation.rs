@@ -33,12 +33,39 @@ pub fn range_rate(
     emission_velocity: Vector,
     reception_velocity: Vector,
 ) -> Option<f64> {
+    let (los, vs, denominator) =
+        rate_geometry(emitted, receiver, range_m, transit_s, emission_velocity)?;
+    let rate = dot(los, sub(vs, reception_velocity)) / denominator;
+    (rate.is_finite() && rate.abs() < C).then_some(rate)
+}
+
+fn rate_geometry(
+    emitted: Vector,
+    receiver: Vector,
+    range_m: f64,
+    transit_s: f64,
+    emission_velocity: Vector,
+) -> Option<(Vector, Vector, f64)> {
     let los = sub(emitted, receiver).map(|v| v / range_m);
     let vs = rotate_to_receive(emission_velocity, transit_s);
     let rotation = [OMEGA * emitted[1], -OMEGA * emitted[0], 0.0];
     let denominator = 1.0 + dot(los, sub(vs, rotation)) / C;
-    let rate = dot(los, sub(vs, reception_velocity)) / denominator;
-    (denominator > 0.0 && rate.is_finite() && rate.abs() < C).then_some(rate)
+    (denominator.is_finite() && denominator > 0.0).then_some((los, vs, denominator))
+}
+
+/// Constant term and receiver-velocity coefficients of the light-time derivative.
+pub(crate) fn range_rate_terms(
+    emitted: Vector,
+    receiver: Vector,
+    range_m: f64,
+    transit_s: f64,
+    emission_velocity: Vector,
+) -> Option<(f64, Vector)> {
+    let (los, vs, denominator) =
+        rate_geometry(emitted, receiver, range_m, transit_s, emission_velocity)?;
+    let constant = dot(los, vs) / denominator;
+    (constant.is_finite() && constant.abs() < C)
+        .then(|| (constant, los.map(|v| -v / denominator)))
 }
 
 /// Solve with a constant receiver phase center and obtain the position Jacobian.
