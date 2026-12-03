@@ -1496,3 +1496,13 @@ body:is(.preview, .tools-open, .iq-open) #toggle-flight-globe {
 @media (max-width: 680px) {
   .usb-sky-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+#ku-diff-results {
+  max-width: 100%;
+  overflow: auto;
+}
+#ku-diff-results :is(th, td) {
+  padding: 4px 6px;
+  text-align: right;
+  white-space: nowrap;
+}

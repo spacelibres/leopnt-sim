@@ -13,6 +13,7 @@ pub mod airframe;
 pub mod antenna;
 mod attitude;
 mod hfss;
+mod ku_differential;
 pub mod browser;
 pub mod code5_burst;
 pub mod flight;

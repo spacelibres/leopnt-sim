@@ -94,6 +94,9 @@ enum Request {
         #[serde(flatten)]
         options: crate::navigation::stationary::MovingOptions,
     },
+    KuDifferentialTrial {
+        case_json: String,
+    },
     CompareGnssObservations {
         jsonl: String,
     },
@@ -150,6 +153,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
     use Request::*;
     let request: Request = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
     Ok(match request {
+        KuDifferentialTrial { case_json } => super::ku_differential::run(&case_json)?,
         AssembleAirframe { params } => json!(airframe::assemble(params)),
         AirframeSteps {
             body,

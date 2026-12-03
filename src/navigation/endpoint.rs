@@ -1,0 +1,263 @@
+//! Causal endpoint fit for individually timestamped range observations.
+//! Position, motion, and receiver clock bias/drift are estimated together.
+
+use super::{norm, position_ellipsoid, Jacobi, Vector3};
+use crate::simulation::propagation::stationary_range;
+
+#[derive(Clone, Copy)]
+pub(crate) struct Range {
+    pub(crate) time_from_endpoint_s: f64,
+    pub(crate) satellite_ecef_m: Vector3,
+    pub(crate) range_m: f64,
+    pub(crate) sigma_m: f64,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct ClockPrior {
+    pub(crate) offset_m: f64,
+    pub(crate) drift_m_s: f64,
+    pub(crate) offset_sigma_m: f64,
+    pub(crate) drift_sigma_m_s: f64,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Options {
+    pub(crate) acceleration: bool,
+    pub(crate) max_axis_m: f64,
+    pub(crate) radius_m: f64,
+    pub(crate) max_residual_sigma: f64,
+    pub(crate) clock: Option<ClockPrior>,
+}
+
+pub(crate) struct Endpoint {
+    pub(crate) position_ecef_m: Option<Vector3>,
+    pub(crate) rank: usize,
+    pub(crate) condition: Option<f64>,
+    pub(crate) longest_axis_m: Option<f64>,
+    pub(crate) clock_at_end_m: Option<f64>,
+    pub(crate) residual_sigma: Option<f64>,
+    pub(crate) status: &'static str,
+}
+
+pub(crate) fn fit(ranges: &[Range], seed: Vector3, options: Options) -> Endpoint {
+    if options.acceleration {
+        converge::<11>(ranges, seed, options)
+    } else {
+        converge::<8>(ranges, seed, options)
+    }
+}
+
+fn converge<const N: usize>(ranges: &[Range], seed: Vector3, options: Options) -> Endpoint {
+    let mut answer = Endpoint {
+        status: "no_observations",
+        position_ecef_m: None,
+        rank: 0,
+        condition: None,
+        longest_axis_m: None,
+        clock_at_end_m: None,
+        residual_sigma: None,
+    };
+    let span = ranges
+        .iter()
+        .map(|r| -r.time_from_endpoint_s)
+        .fold(0.0, f64::max);
+    if ranges.is_empty() || span <= 0.0 {
+        return answer;
+    }
+    if ![
+        options.max_axis_m,
+        options.radius_m,
+        options.max_residual_sigma,
+    ]
+    .iter()
+    .all(|x| x.is_finite() && *x > 0.0)
+        || options.clock.is_some_and(|c| {
+            ![c.offset_sigma_m, c.drift_sigma_m_s]
+                .iter()
+                .all(|x| x.is_finite() && *x > 0.0)
+                || !c.offset_m.is_finite()
+                || !c.drift_m_s.is_finite()
+        })
+        || ranges.iter().any(|r| {
+            !r.time_from_endpoint_s.is_finite()
+                || r.time_from_endpoint_s > 0.0
+                || !r.range_m.is_finite()
+                || !r.sigma_m.is_finite()
+                || r.sigma_m <= 0.0
+        })
+    {
+        answer.status = "invalid_observations";
+        return answer;
+    }
+
+    // Rate states are expressed as displacement/range change over this window.
+    let mut state = [0.0; N];
+    state[..3].copy_from_slice(&seed);
+    for _ in 0..16 {
+        let mut rows = Vec::with_capacity(ranges.len());
+        let mut residuals = Vec::with_capacity(ranges.len());
+        for sample in ranges {
+            let t = sample.time_from_endpoint_s / span;
+            let quadratic = 0.5 * t * t;
+            let point = std::array::from_fn(|j| {
+                state[j] + t * state[j + 3] + quadratic * state.get(j + 8).copied().unwrap_or(0.0)
+            });
+            let Some((range, projection)) = stationary_range(sample.satellite_ecef_m, point, true)
+            else {
+                answer.status = "invalid_geometry";
+                return answer;
+            };
+            let jacobian: [f64; N] = std::array::from_fn(|i| match i {
+                0..=2 => projection[i],
+                3..=5 => t * projection[i - 3],
+                6 => 1.0,
+                7 => t,
+                _ => quadratic * projection[i - 8],
+            } / sample.sigma_m);
+            rows.push(jacobian);
+            residuals.push((sample.range_m - range - state[6] - t * state[7]) / sample.sigma_m);
+        }
+        if let Some(clock) = options.clock {
+            let mut offset = [0.0; N];
+            let mut drift = [0.0; N];
+            offset[6] = clock.offset_sigma_m.recip();
+            drift[7] = (span * clock.drift_sigma_m_s).recip();
+            rows.extend([offset, drift]);
+            residuals.extend([
+                (clock.offset_m - state[6]) * offset[6],
+                (clock.drift_m_s * span - state[7]) * drift[7],
+            ]);
+        }
+        let svd = Jacobi::new(rows);
+        answer.rank = svd.rank;
+        answer.condition = svd.observable_condition;
+        if svd.rank != N || !svd.observable_condition.is_some_and(|c| c <= 1e8) {
+            answer.status = "geometry_unresolved";
+            return answer;
+        }
+        let covariance = std::array::from_fn(|i| {
+            std::array::from_fn(|j| {
+                (0..N)
+                    .map(|k| svd.vectors[i][k] * svd.vectors[j][k] / svd.values[k].powi(2))
+                    .sum()
+            })
+        });
+        let Some(ellipsoid) = position_ellipsoid(covariance) else {
+            answer.status = "invalid_geometry";
+            return answer;
+        };
+        answer.longest_axis_m = Some(ellipsoid.axes[0]);
+        if ellipsoid.axes[0] > options.max_axis_m {
+            answer.status = "weak_position_axis";
+            return answer;
+        }
+        let step = svd.step(&residuals);
+        let length = norm(step.into_iter());
+        if !length.is_finite() {
+            answer.status = "nonconvergent";
+            return answer;
+        }
+        if length < 1e-4 {
+            let degrees_of_freedom = residuals.len().saturating_sub(N);
+            if degrees_of_freedom == 0 {
+                answer.status = "no_redundancy";
+                return answer;
+            }
+            let sigma = norm(residuals.iter().copied()) / (degrees_of_freedom as f64).sqrt();
+            answer.residual_sigma = Some(sigma);
+            if sigma > options.max_residual_sigma {
+                answer.status = "inconsistent_observations";
+                return answer;
+            }
+            answer.position_ecef_m = Some([state[0], state[1], state[2]]);
+            answer.clock_at_end_m = Some(state[6]);
+            answer.status = "fit";
+            return answer;
+        }
+        for (component, adjustment) in state.iter_mut().zip(step) {
+            *component += adjustment;
+        }
+        if super::distance([state[0], state[1], state[2]], seed) > options.radius_m {
+            answer.status = "outside_coarse_region";
+            return answer;
+        }
+    }
+    answer.status = "nonconvergent";
+    answer
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn options(acceleration: bool) -> Options {
+        Options {
+            acceleration,
+            max_axis_m: 100.0,
+            radius_m: 5000.0,
+            max_residual_sigma: 4.0,
+            clock: None,
+        }
+    }
+
+    #[test]
+    fn resolves_endpoint_and_clock_at_asynchronous_times_for_a_moving_receiver() {
+        let end = [6_378_260.0, 120.0, 60.0];
+        let mut ranges = Vec::new();
+        for i in 0..20 {
+            for (j, satellite) in [
+                [7_100_000.0, 5_000.0, 5_000.0],
+                [7_050_000.0, 400_000.0, 90_000.0],
+                [6_800_000.0, -180_000.0, 440_000.0],
+                [6_950_000.0, -280_000.0, -340_000.0],
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let t = -4.0 + 0.2 * i as f64 + 0.04 * j as f64;
+                let point = [
+                    end[0] + 2.0 * t,
+                    end[1] + 31.0 * t,
+                    end[2] + 6.0 * t + 0.8 * t * t,
+                ];
+                let range = stationary_range(satellite, point, true).unwrap().0;
+                ranges.push(Range {
+                    time_from_endpoint_s: t,
+                    satellite_ecef_m: satellite,
+                    range_m: range + 21.0 + 0.3 * t,
+                    sigma_m: 1.0,
+                });
+            }
+        }
+        let estimate = fit(
+            &ranges,
+            [end[0] - 40.0, end[1] + 20.0, end[2] - 35.0],
+            options(true),
+        );
+        assert_eq!(estimate.rank, 11);
+        assert!((estimate.clock_at_end_m.unwrap() - 21.0).abs() < 1e-5);
+        let p = estimate.position_ecef_m.unwrap();
+        assert!(super::super::distance(p, end) < 1e-5);
+        ranges[8].range_m += 150.0;
+        let corrupted = fit(
+            &ranges,
+            [end[0] - 40.0, end[1] + 20.0, end[2] - 35.0],
+            options(true),
+        );
+        assert_eq!(corrupted.status, "inconsistent_observations");
+        assert!(corrupted.position_ecef_m.is_none());
+    }
+
+    #[test]
+    fn one_constant_line_of_sight_leaves_the_endpoint_unresolved() {
+        let ranges = [Range {
+            time_from_endpoint_s: -0.2,
+            satellite_ecef_m: [6_978_000.0, 0.0, 0.0],
+            range_m: 600_000.0,
+            sigma_m: 2.0,
+        }; 18];
+        let estimate = fit(&ranges, [6_378_000.0, 0.0, 0.0], options(false));
+        assert!(estimate.rank < 8);
+        assert!(estimate.position_ecef_m.is_none());
+    }
+}

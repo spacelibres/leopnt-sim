@@ -3,6 +3,7 @@
 //! bounds. Candidate roots and numerical fits are intermediates; only the
 //! caller may publish a fix after applying those evidence requirements.
 
+pub(crate) mod endpoint;
 pub mod inertial;
 pub(crate) mod rates;
 pub(crate) mod stationary;

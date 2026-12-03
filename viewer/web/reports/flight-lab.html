@@ -68,6 +68,29 @@
           </figure>
           <div id="iq-export" class="gate-actions" hidden></div>
           <dl id="iq-evidence"></dl>
+          <details id="ku-differential-flight">
+            <summary>5 Hz 动点差分仿真</summary>
+            <label>轨道算例
+              <select id="ku-diff-case">
+                <option value="overlap-flight">11 月 30 日 OCM</option>
+                <option value="navigation-case">11 月 29 日 OCM</option>
+              </select>
+            </label>
+            <button type="button" id="ku-diff-run">运行仿真</button>
+            <p id="ku-diff-status" role="status"></p>
+            <div id="ku-diff-results" hidden>
+              <table>
+                <caption>三维 RMSE（m） · 有效解数/尝试数</caption>
+                <thead>
+                  <tr><th scope="col">星数</th><th scope="col">末端窗</th><th scope="col">单站含发射时偏</th>
+                    <th scope="col">单站准确发射时标</th><th scope="col">差分匀速</th><th scope="col">差分加速度</th>
+                    <th scope="col">差分匀速＋钟差先验</th><th scope="col">差分加速度＋钟差先验</th></tr>
+                </thead>
+                <tbody id="ku-diff-rows"></tbody>
+              </table>
+            </div>
+            <a id="ku-diff-export" download="ku-differential-flight.json" hidden>保存动点差分仿真日志</a>
+          </details>
           <details id="ku-station-pair">
             <summary>双测站定时对照</summary>
             <label class="iq-file">参考站核对报告<input id="ku-pair-first" type="file" accept=".json" /></label>
@@ -1114,6 +1137,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.4.1"></script>
+    <script type="module" src="flight-lab.mjs?v=0.4.2"></script>
   </body>
 </html>
