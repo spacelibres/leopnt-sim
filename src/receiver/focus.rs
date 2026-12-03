@@ -63,11 +63,20 @@ fn raw_peaks(samples: &[Complex32], span: Range<usize>) -> Vec<(usize, f64)> {
             }
         }
         let score = if a > 64.0 && b > 64.0 {
-            let norm = sum.norm_sqr() / (a * b);
-            if norm >= 0.40 {
-                norm * a.min(b).sqrt()
-            } else {
+            let numerator = sum.norm_sqr();
+            let denominator = a * b;
+            // Reject clearly weak correlations without division. Leave
+            // headroom for rounding and keep the original score and
+            // threshold for every candidate near or above the cutoff.
+            if numerator < denominator * 0.375 {
                 0.0
+            } else {
+                let norm = numerator / denominator;
+                if norm >= 0.40 {
+                    norm * a.min(b).sqrt()
+                } else {
+                    0.0
+                }
             }
         } else {
             0.0
