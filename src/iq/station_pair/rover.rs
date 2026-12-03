@@ -330,6 +330,7 @@ fn replay_plan(
             window_ms: config.window_seconds * 1000.0,
             acceleration: config.estimate_acceleration,
             exclude_one_link: false,
+            motion_limits: None,
             clock: None,
         },
         tracks,
@@ -689,6 +690,7 @@ mod tests {
                     wait_ms: 0.0,
                 },
                 &samples,
+                None,
             )
             .unwrap()
         };

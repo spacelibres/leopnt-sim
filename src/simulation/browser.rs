@@ -116,6 +116,7 @@ enum Request {
         model: crate::navigation::paced::Model,
         delivery: crate::navigation::paced::Delivery,
         observations: Vec<crate::navigation::paced::Observation>,
+        motion_reference: Option<crate::navigation::paced::motion::Reference>,
     },
     KuPacedEvaluate {
         input: crate::navigation::paced::Evaluation,
@@ -185,8 +186,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             json!(super::ku_differential::archive_horizon(anchor_ecef_m, &satellites_ecef_m)?),
         KuPacedAttachDelivery { plan, reference_log, rover_log } =>
             crate::iq::station_pair::delivery::prepare(plan, &reference_log, &rover_log)?,
-        KuPacedTick { period, model, delivery, observations } =>
-            crate::navigation::paced::tick(period, model, delivery, &observations)?,
+        KuPacedTick { period, model, delivery, observations, motion_reference } =>
+            crate::navigation::paced::tick(period, model, delivery, &observations, motion_reference)?,
         KuPacedEvaluate { input } => crate::navigation::paced::evaluate(input)?,
         KuDifferentialTrial { case_json } => super::ku_differential::run(&case_json)?,
         AssembleAirframe { params } => json!(airframe::assemble(params)),

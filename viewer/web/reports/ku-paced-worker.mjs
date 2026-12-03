@@ -5,7 +5,7 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.6.7", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.6.8", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
@@ -23,6 +23,7 @@ function reportContext(plan, track, delivery, maxAgeMs) {
     capture_segments: track.segments, delivery, window_ms: plan.model.window_ms, max_position_age_ms: maxAgeMs,
     motion_model: plan.model.acceleration ? "constant_acceleration" : "constant_velocity",
     exclude_one_link: plan.model.exclude_one_link === true,
+    motion_limits: plan.model.motion_limits ?? null,
   };
 }
 
@@ -36,6 +37,7 @@ function replay(plan, selected, delivery, maxAgeMs) {
   const origin = performance.now();
   const rows = [];
   let next = 0, low = 0, high = 0, skipped = 0;
+  let motionReference = null;
   const elapsed = () => performance.now() - origin;
   self.postMessage({ kind: "prepared", periodCount: total, source: plan.source });
 
@@ -82,12 +84,14 @@ function replay(plan, selected, delivery, maxAgeMs) {
       const begin = cutoff - periodMs - model.window_ms;
       while (low < samples.length && samples[low].rover_ms < begin) low++;
       while (high < samples.length && samples[high].rover_ms < cutoff) high++;
-      const row = calculateSimulationCore("ku_paced_tick", {
+      const { motion_anchor_candidate: state, ...row } = calculateSimulationCore("ku_paced_tick", {
         period: due, model, delivery, observations: samples.slice(low, high),
+        motion_reference: motionReference,
       });
       const complete = elapsed();
       const publication = row.estimated_ecef_m == null ? "no_fix"
         : admission.admit(row.observation_ms, row.observation_ms, complete);
+      if (publication === "published" && state) motionReference = {state, available_ms:complete};
       const record = { ...row, publication, solver_wall_ms: complete - now,
         release_started_ms: now, completed_ms: complete,
         publish_age_ms: publication === "published" ? complete - row.observation_ms : null };
@@ -129,6 +133,7 @@ self.onmessage = async ({ data }) => {
     }
     plan = { ...plan, model:{
       ...plan.model, ...data.motionModel, exclude_one_link:data.excludeOneLink === true,
+      motion_limits: data.motionLimits ?? null,
     } };
     if (data.mode === "deadline") {
       const track = plan.tracks[data.track];

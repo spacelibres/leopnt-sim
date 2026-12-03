@@ -37,6 +37,8 @@ pub(crate) struct Endpoint {
     pub(crate) condition: Option<f64>,
     pub(crate) longest_axis_m: Option<f64>,
     pub(crate) position_covariance_m2: Option<[[f64; 3]; 3]>,
+    pub(crate) velocity_ecef_m_s: Option<Vector3>,
+    pub(crate) kinematic_covariance: Option<[[f64; 6]; 6]>,
     pub(crate) clock_at_end_m: Option<f64>,
     pub(crate) residual_sigma: Option<f64>,
     pub(crate) status: &'static str,
@@ -143,6 +145,8 @@ fn converge<const N: usize>(
         condition: None,
         longest_axis_m: None,
         position_covariance_m2: None,
+        velocity_ecef_m_s: None,
+        kinematic_covariance: None,
         clock_at_end_m: None,
         residual_sigma: None,
     };
@@ -233,13 +237,12 @@ fn converge<const N: usize>(
             answer.status = "geometry_unresolved";
             return answer;
         }
-        let covariance = std::array::from_fn(|i| {
-            std::array::from_fn(|j| {
-                (0..N)
-                    .map(|k| svd.vectors[i][k] * svd.vectors[j][k] / svd.values[k].powi(2))
-                    .sum()
-            })
-        });
+        let covariance_at = |i: usize, j: usize| {
+            (0..N)
+                .map(|k| svd.vectors[i][k] * svd.vectors[j][k] / svd.values[k].powi(2))
+                .sum::<f64>()
+        };
+        let covariance = std::array::from_fn(|i| std::array::from_fn(|j| covariance_at(i, j)));
         let Some(ellipsoid) = position_ellipsoid(covariance) else {
             answer.status = "invalid_geometry";
             return answer;
@@ -271,6 +274,14 @@ fn converge<const N: usize>(
                 return answer;
             }
             answer.position_ecef_m = Some([state[0], state[1], state[2]]);
+            answer.velocity_ecef_m_s = Some(std::array::from_fn(|i| state[3 + i] / span));
+            answer.kinematic_covariance = Some(std::array::from_fn(|i| {
+                std::array::from_fn(|j| {
+                    let si = if i < 3 { 1.0 } else { span };
+                    let sj = if j < 3 { 1.0 } else { span };
+                    covariance_at(i, j) / si / sj
+                })
+            }));
             answer.clock_at_end_m = Some(state[6]);
             answer.status = "fit";
             return answer;
@@ -363,6 +374,11 @@ mod tests {
         assert!((estimate.clock_at_end_m.unwrap() - 21.0).abs() < 1e-5);
         let p = estimate.position_ecef_m.unwrap();
         assert!(super::super::distance(p, end) < 1e-5);
+        let v = estimate.velocity_ecef_m_s.unwrap();
+        assert!(super::super::distance(v, [2.0, 31.0, 6.0]) < 1e-5);
+        let covariance = estimate.kinematic_covariance.unwrap();
+        assert!((0..6).all(|i| covariance[i][i] > 0.0));
+        assert!((0..6).all(|i| (0..6).all(|j| (covariance[i][j] - covariance[j][i]).abs() < 1e-9)));
         ranges[8].range_m += 150.0;
         let corrupted = fit(
             &ranges,

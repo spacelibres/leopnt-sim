@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub(crate) mod motion;
+
 pub(crate) const PERIOD_MS: f64 = 200.0;
 const RESIDUAL_TAIL_RISK: f64 = 0.001;
 
@@ -49,6 +51,8 @@ pub(crate) struct Model {
     pub(crate) acceleration: bool,
     #[serde(default)]
     pub(crate) exclude_one_link: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) motion_limits: Option<motion::Limits>,
     pub(crate) clock: Option<PaceClock>,
 }
 
@@ -199,6 +203,7 @@ pub(crate) fn tick(
     model: Model,
     delivery: Delivery,
     observations: &[Observation],
+    motion_reference: Option<motion::Reference>,
 ) -> Result<Value, &'static str> {
     if ![
         delivery.rover_delay_ms,
@@ -227,6 +232,9 @@ pub(crate) fn tick(
             .any(|s| !s.is_finite() || s <= 0.0)
     }) {
         return Err("差分回放测距标准差无效");
+    }
+    if model.motion_limits.is_some_and(|limits| !limits.valid()) {
+        return Err("运动检查需要有限的非负加速度和正的历史时长");
     }
 
     let start = f64::from(period) * PERIOD_MS;
@@ -337,6 +345,33 @@ pub(crate) fn tick(
             }
         }
     }
+    let mut motion_check = Value::Null;
+    let mut motion_anchor_candidate = None;
+    if let Some(limits) = model
+        .motion_limits
+        .filter(|_| fit.position_ecef_m.is_some())
+    {
+        if let Some(state) = motion::State::from_fit(endpoint, &fit) {
+            let check = motion::check(
+                state,
+                motion_reference,
+                deadline,
+                limits,
+                excluded.is_some(),
+            );
+            motion_check = json!(check);
+            if let Some(reason) = check.rejection() {
+                fit.status = reason;
+                fit.position_ecef_m = None;
+            } else if excluded.is_none() {
+                motion_anchor_candidate = Some(state);
+            }
+        } else {
+            fit.status = "motion_state_unavailable";
+            fit.position_ecef_m = None;
+            motion_check = json!({"status":"withheld","rejection_reason":fit.status});
+        }
+    }
     let receipt = used.iter().map(|p| p.1).reduce(f64::max);
     Ok(json!({
         "period":period, "deadline_ms":deadline, "status":fit.status,
@@ -352,6 +387,7 @@ pub(crate) fn tick(
             "excluded_fleet":excluded,
         }) } else { Value::Null },
         "estimated_ecef_m":fit.position_ecef_m, "latest_delivery_ms":receipt,
+        "motion_check":motion_check,"motion_anchor_candidate":motion_anchor_candidate,
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
             "replay_delay_ms":p.replay_delay_ms,
@@ -391,6 +427,7 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
     let mut errors = Vec::new();
     let mut statuses = BTreeMap::new();
     let (mut low, mut high) = (0, 0);
+    let mut motion_reference = None;
     for index in 0..periods {
         let start = f64::from(index) * PERIOD_MS;
         let end = start + PERIOD_MS;
@@ -407,7 +444,12 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
             trial.model,
             trial.delivery,
             &trial.observations[low.min(high)..high],
+            motion_reference,
         )?;
+        let candidate = row
+            .as_object_mut()
+            .unwrap()
+            .remove("motion_anchor_candidate");
         let mut status = row["status"].as_str().unwrap_or("unavailable");
         let mut error = None;
         let age = row["observation_ms"]
@@ -418,6 +460,13 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
                 status = "stale_at_deadline";
             } else {
                 status = "fit_at_deadline";
+                if let Some(state) = candidate.and_then(|value| serde_json::from_value(value).ok())
+                {
+                    motion_reference = Some(motion::Reference::available(
+                        state,
+                        end + trial.delivery.wait_ms,
+                    ));
+                }
                 if let (Some(time), Ok(point)) = (
                     row["observation_ms"].as_f64(),
                     serde_json::from_value::<[f64; 3]>(row["estimated_ecef_m"].clone()),
@@ -472,6 +521,7 @@ mod tests {
                 sigma_m: 1.0,
                 acceleration: false,
                 exclude_one_link,
+                motion_limits: None,
                 window_ms: 1000.0,
                 clock: None,
             },
@@ -483,6 +533,7 @@ mod tests {
                 wait_ms: 50.0,
             },
             rows,
+            None,
         )
         .unwrap()
     }

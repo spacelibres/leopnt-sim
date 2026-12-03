@@ -612,6 +612,7 @@ pub(super) fn paced_case(
                 window_ms: 1000.0,
                 acceleration: false,
                 exclude_one_link: false,
+                motion_limits: None,
                 clock: None,
             },
             tracks: vec![paced::Track {
@@ -1024,6 +1025,7 @@ fn long_paced_case(
             window_ms: 1000.0,
             acceleration: false,
             exclude_one_link: false,
+            motion_limits: None,
             clock: None,
         },
         tracks: vec![paced::Track {

@@ -16,6 +16,10 @@ const statusNames = {
   weak_position_axis: "位置不确定度超限", inconsistent_observations: "量测残差超限",
   ambiguous_link_fault: "故障链路无法唯一确定",
   unstable_link_exclusion: "剔除后位置稳定性不足",
+  motion_inconsistent: "位置或速度跳变超出运动范围",
+  recovery_without_motion_reference: "隔离解缺少有效运动参考",
+  motion_state_unavailable: "缺少位置与速度不确定度",
+  motion_uncertainty_unavailable: "运动差异的不确定度不可用",
 };
 
 export function bindPacedView(panel, caseName) {
@@ -28,13 +32,16 @@ export function bindPacedView(panel, caseName) {
   const bias = get("ku-paced-bias"), weights = get("ku-paced-weights");
   const correlation = get("ku-paced-correlation");
   const fault = get("ku-paced-fault"), integrity = get("ku-paced-integrity");
+  const motionCheck = get("ku-paced-motion-check"), accelerationLimit = get("ku-paced-motion-acceleration");
+  const motionAge = get("ku-paced-motion-age");
   const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
   bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
   let worker, plan, url;
   const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog,
-    duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity];
+    duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity,
+    motionCheck, accelerationLimit, motionAge];
   const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4;
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
@@ -56,6 +63,8 @@ export function bindPacedView(panel, caseName) {
     get("ku-paced-weights-label").hidden = !simulation || shortSample;
     get("ku-paced-correlation-label").hidden = !simulation || shortSample || weights.value === "0";
     get("ku-paced-fault-label").hidden = !simulation || shortSample;
+    get("ku-paced-motion-acceleration-label").hidden = !motionCheck.checked;
+    get("ku-paced-motion-age-label").hidden = !motionCheck.checked;
     profile.disabled = !!worker || source.value === "native";
   }
   function close() {
@@ -83,6 +92,7 @@ export function bindPacedView(panel, caseName) {
   }
   source.onchange = selections;
   duration.onchange = archive.onchange = weights.onchange = sats.onchange = selections;
+  motionCheck.onchange = selections;
   referenceLog.onchange = roverLog.onchange = updateSources;
   stop.onclick = () => {
     close();
@@ -95,6 +105,7 @@ export function bindPacedView(panel, caseName) {
       status.textContent = "请输入非负的关窗等待时间";
       return;
     }
+    if (motionCheck.checked && (!accelerationLimit.reportValidity() || !motionAge.reportValidity())) return;
     if (url) URL.revokeObjectURL(url);
     url = null;
     stop.hidden = false;
@@ -118,9 +129,13 @@ export function bindPacedView(panel, caseName) {
         faulted_links:Number(fault.value), step_fault_m:fault.value === "0" ? 0 : 40,
       },
       excludeOneLink: integrity.checked,
+      motionLimits: motionCheck.checked ? {
+        max_acceleration_m_s2:accelerationLimit.valueAsNumber,
+        max_history_age_ms:motionAge.valueAsNumber,
+      } : null,
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.7", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.8", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -173,6 +188,9 @@ export function bindPacedView(panel, caseName) {
           const isolated = r.rows.filter(row => row.integrity?.excluded_fleet != null &&
             (row.publication === "published" || row.deadline_outcome === "fit_at_deadline")).length;
           status.textContent += " · 隔离后出解 " + isolated;
+        }
+        if (r.motion_limits) {
+          status.textContent += " · 运动检查停发 " + r.rows.filter(row => row.motion_check?.status === "withheld").length;
         }
         url = URL.createObjectURL(new Blob([JSON.stringify(r,null,2)], {type:"application/json"}));
         save.href = url;

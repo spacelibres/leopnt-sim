@@ -142,6 +142,11 @@
                 <option value="1">单链路 40 米</option><option value="2">双链路 40 米</option></select>
             </label>
             <label><input type="checkbox" id="ku-paced-integrity" /> 尝试隔离单链路故障</label>
+            <label><input type="checkbox" id="ku-paced-motion-check" /> 历史运动检查</label>
+            <label id="ku-paced-motion-acceleration-label" hidden>加速度上限（m/s²）
+              <input id="ku-paced-motion-acceleration" type="number" value="8" min="0" step="any" required /></label>
+            <label id="ku-paced-motion-age-label" hidden>历史参考最长年龄（ms）
+              <input id="ku-paced-motion-age" type="number" value="2500" min="1" step="any" required /></label>
             <label>运行方式
               <select id="ku-paced-mode"><option value="wall">实时节拍</option><option value="deadline">快速截止评估</option></select>
             </label>
@@ -1219,6 +1224,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.7"></script>
+    <script type="module" src="flight-lab.mjs?v=0.6.8"></script>
   </body>
 </html>
