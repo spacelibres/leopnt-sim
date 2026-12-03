@@ -1,4 +1,4 @@
-import { inspectStationPair } from "./iq-receiver.mjs?v=0.7.1";
+import { inspectStationPair } from "./iq-receiver.mjs?v=0.7.2";
 
 const reasons = {
   invalid_pair_margin: "额外关联容差须为非负数",
@@ -61,7 +61,7 @@ export function bindStationPair(panel) {
     run.disabled = first.disabled = second.disabled = margin.disabled = true;
     status.textContent = "正在核对两站的报文与时标…";
     try {
-      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.7.1", import.meta.url))
+      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.7.2", import.meta.url))
         .then((response) => {
           if (!response.ok) throw Error("无法载入双站核对模块");
           return response.arrayBuffer();
@@ -77,7 +77,8 @@ export function bindStationPair(panel) {
         ? "基线 " + report.baseline_m.toFixed(2) + " m · " + report.matched_count +
           " 对候选 · 闭合 RMS " + report.closure_rms_ns.toFixed(3) + " ns · " +
           report.timing_tracks.length + " 组逐卫星通路 · " +
-          report.pilot_difference_count + " 对可比基带导频频偏"
+          report.pilot_difference_count + " 对可比基带导频频偏 · " +
+          report.calibrated_rf_difference_count + " 对已校准 RF 频差"
         : reasons[report.reason] ?? report.reason);
       for (const track of report.timing_tracks) {
         const path = ({capture_segment_start, channel_index}) => capture_segment_start + "／" + channel_index;
@@ -101,8 +102,11 @@ export function bindStationPair(panel) {
         const summary = label + "第二站减参考站 " + p.observed_difference_ns.toFixed(3) +
           " ns · 闭合 " + p.closure_ns.toFixed(3) + " ns" + frequency;
         const change = p.timing_change;
-        if (!change) return summary + " · " + reasons[p.timing_change_reason];
-        return summary + " · 相比帧 " + change.previous_frame_counter + " 的闭合变化 " +
+        const rf = p.calibrated_rf_difference;
+        const rfLine = rf ? " · 校准 RF 频差 " + rf.second_minus_reference_hz.toFixed(3) +
+          " Hz · 两站标定界限和 " + rf.declared_calibration_bound_sum_hz.toFixed(3) + " Hz" : "";
+        if (!change) return summary + rfLine + " · " + reasons[p.timing_change_reason];
+        return summary + rfLine + " · 相比帧 " + change.previous_frame_counter + " 的闭合变化 " +
           change.reference_closure_change_ns.toFixed(3) + "／" +
           change.second_closure_change_ns.toFixed(3) + " ns（参考站／第二站）" +
           " · 双站差变化 " + change.differential_closure_change_ns.toFixed(3) + " ns";

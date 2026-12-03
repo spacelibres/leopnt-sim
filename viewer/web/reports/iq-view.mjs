@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.7.1";
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.7.1";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.7.1";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.7.2";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.7.2";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.7.2";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -150,6 +150,23 @@ function fixedSiteRows(dataset, record) {
   if (site.survey_source) rows.push(["测站来源", site.survey_source + (site.diagnostic ? " · 诊断" : "")]);
   if (Number.isFinite(packet?.vacuum_range_m))
     rows.push(["真空几何距离", packet.vacuum_range_m.toFixed(3) + " m · 仰角 " + packet.elevation_deg.toFixed(1) + "°"]);
+  if (packet?.calibrated_rf_carrier) {
+    const rf = packet.calibrated_rf_carrier;
+    rows.push(["已校准接收频率", rf.received_rf_hz.toFixed(3) + " Hz · 标定界限 " +
+      rf.declared_calibration_bound_hz.toFixed(3) + " Hz · 形式 σ " +
+      rf.formal_sigma_hz.toFixed(3) + " Hz · " + rf.reference_plane]);
+  } else if (site.rf_frequency_paths?.length || site.rf_frequency_paths_reason) {
+    rows.push(["接收频率标定", ({
+      rf_frequency_holdout_failed: "保留校验音超出标定界限",
+      rf_frequency_calibration_center_mismatch: "录波标称频点与标定不一致",
+      rf_frequency_calibration_plane_mismatch: "频率与定时标定的参考面不同",
+      rf_frequency_outside_sample_interval: "导频样本超出标定有效期",
+      rf_frequency_outside_calibration_tones: "导频频偏超出标定音范围",
+      rf_frequency_adc_basis_unavailable: "缺少本帧在 ADC 时基下的完整导频拟合",
+      rf_frequency_calibration_missing: "本采集段或通道缺少频率标定",
+      rf_frequency_path_ambiguous: "同段同通道有多份频率标定",
+    })[packet?.calibrated_rf_carrier_reason] ?? "不可用 · 详见测站核对日志"]);
+  }
   rows.push(
     ["相对定时闭合差", packet?.relative
       ? packet.relative.residual_ns.toFixed(3) + " ns · " +
@@ -1176,7 +1193,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.7.1", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.7.2", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1305,7 +1322,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.7.1",
+            viewer_version: "0.7.2",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],

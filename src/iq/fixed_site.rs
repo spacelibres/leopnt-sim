@@ -2,6 +2,7 @@
 //! hypothesis for transmission, never an input certified as an emission time.
 
 use super::{
+    carrier::{calibration, PilotCarrier},
     phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey},
     pps::{counter, digest_matches, peak_fraction},
 };
@@ -31,6 +32,8 @@ struct Site {
     sample_end_exclusive: String,
     #[serde(default)]
     antenna_paths: Vec<InputPath>,
+    #[serde(default)]
+    rf_frequency_paths: Vec<calibration::Input>,
 }
 
 #[derive(Serialize)]
@@ -241,22 +244,26 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
     let Some(corrections) = phase_centre::corrections(site.antenna_paths) else {
         return unavailable("invalid_fixed_site_antenna_path");
     };
+    let frequency_paths = calibration::read(site.rf_frequency_paths);
     let arrivals = Arrivals::from_pps(dataset, pps);
     let bound_pps = arrivals.bound;
     let mut anchors: BTreeMap<(u64, u64, u64), Observed<'_>> = BTreeMap::new();
     let mut table = Vec::new();
     let (mut relatives, mut absolutes) = (Vec::new(), Vec::new());
+    let mut calibrated_rf_count = 0;
     for window in windows {
         for record in window["verified_code5_records"]
             .as_array()
             .into_iter()
             .flatten()
         {
+            let pilot = PilotCarrier::from_record(record);
             let mut row = json!({
                 "storage_index":counter(&record["pss_sample"]["storage_index"]).map(|i| i.to_string()),
                 "channel_index":record["channel_index"], "allocation_sha256":record["allocation_sha256"],
                 "relative":null, "absolute":null, "vacuum_range_m":null,
-                "pilot_carrier":super::carrier::PilotCarrier::from_record(record),
+                "pilot_carrier":pilot, "calibrated_rf_carrier":null,
+                "calibrated_rf_carrier_reason":"fixed_site_packet_unavailable",
             });
             match observe(window, record, first..end, receiver, up) {
                 Err(reason) => row["reason"] = json!(reason),
@@ -271,6 +278,25 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     row["nominal_center_frequency_hz"] =
                         window["metadata_center_frequency_hz"].clone();
                     let key = (obs.segment, obs.channel, obs.fleet);
+                    let receiver_path = (obs.segment, obs.channel);
+                    let received_frequency = (|| {
+                        let paths = frequency_paths.as_ref().map_err(|&e| e)?;
+                        let fit = paths
+                            .get(&receiver_path)
+                            .ok_or("rf_frequency_calibration_missing")?;
+                        let timing_plane = corrections
+                            .get(&receiver_path)
+                            .map(|path| path.rf_reference_plane.as_str());
+                        fit.as_ref().map_err(|&e| e)?.receive(
+                            pilot.ok_or("rf_frequency_adc_basis_unavailable")?,
+                            obs.sample,
+                            window["metadata_center_frequency_hz"].as_f64(),
+                            timing_plane,
+                        )
+                    })();
+                    calibrated_rf_count += usize::from(received_frequency.is_ok());
+                    row["calibrated_rf_carrier"] = json!(received_frequency.as_ref().ok());
+                    row["calibrated_rf_carrier_reason"] = json!(received_frequency.as_ref().err());
 
                     if let Some(reference) = anchors.get(&key) {
                         let clock_bound = [obs.key(), reference.key()]
@@ -319,14 +345,17 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
         "survey_ecef_m":receiver,
         "model":"rotating_wgs84_vacuum_with_code5_epoch_hypothesis",
         "relative_summary":stats(&relatives), "absolute_summary":stats(&absolutes),
+        "calibrated_rf_count":calibrated_rf_count,
+        "rf_frequency_paths":frequency_paths.as_ref().map(calibration::audit).ok(),
+        "rf_frequency_paths_reason":frequency_paths.as_ref().err(),
         "packets":table,
         "receiver_position":null, "measured_pseudoranges":null, "true_transmission_epoch":null,
         "provenance":{
             "decoded":"Code 5 fleet, position and message epoch",
-            "measured":"IQ PSS sample, nominal ADC pilot frequency and formal fit metrics, and supplied survey or path calibration",
-            "derived":"rotating-Earth vacuum geometry and timing differences under the message-time hypothesis",
-            "fitted_nuisance":[],
-            "unavailable":"measured pseudorange, true emission time and independently solved station position",
+            "measured":"IQ PSS sample, pilot frequency, formal fit metrics and supplied survey or calibration observations",
+            "derived":"rotating-Earth vacuum geometry, timing differences and calibrated received RF frequency",
+            "fitted_nuisance":["RF mapping slope and RF value at lower calibration tone"],
+            "unavailable":"measured pseudorange, true emission time, emitted RF frequency, and independently solved station position",
         },
     })
 }

@@ -4,7 +4,7 @@ use crate::{doppler::SPEED_OF_LIGHT_M_S as C, simulation::propagation::stationar
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::carrier::PilotCarrier;
+use super::carrier::{calibration, PilotCarrier};
 use super::pps::{counter, Time};
 
 pub(crate) mod delivery;
@@ -309,6 +309,7 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
         json!({
             "status":"unavailable", "reason":reason, "pairs":[], "matched_count":0, "timing_tracks":[],
             "pilot_difference_count":0, "calibrated_differential_range_rate_m_s":null,
+            "calibrated_rf_difference_count":0,
             "receiver_position":null, "true_transmission_epoch":null
         })
     };
@@ -341,6 +342,7 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
     let mut pairs = Vec::new();
     let mut residuals = Vec::new();
     let mut pilot_differences = 0;
+    let mut calibrated_differences = 0;
     let mut tracks: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for key in keys {
         let first = a.packets.get(&key);
@@ -362,6 +364,11 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
             _ => Err("timing_pair_unavailable"),
         };
         pilot_differences += usize::from(pilot.is_ok());
+        let rf = match (pilot.as_ref(), sources) {
+            (Ok(_), Some((first, second))) => calibration::Received::compare(first, second),
+            _ => Err("pilot_pair_unavailable"),
+        };
+        calibrated_differences += usize::from(rf.is_ok());
         let residual = details.map(|m| m.observed_ns - m.expected_ns);
         residuals.extend(residual);
         let path_start =
@@ -395,6 +402,8 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
             "closure_equivalent_m":residual.map(|r| r * 1e-9 * C),
             "pilot_carrier_difference":pilot.as_ref().ok(),
             "pilot_carrier_difference_reason":pilot.as_ref().err(),
+            "calibrated_rf_difference":rf.as_ref().ok(),
+            "calibrated_rf_difference_reason":rf.as_ref().err(),
             "reference_arrival":details.map(|m| m.reference_time.as_json()),
             "second_arrival":details.map(|m| m.second_time.as_json()),
             "timing_change":null,
@@ -428,9 +437,14 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
         "closure_mean_ns":ok.then(|| residuals.iter().sum::<f64>() / n as f64),
         "closure_rms_ns":ok.then(|| (residuals.iter().map(|r| r*r).sum::<f64>() / n as f64).sqrt()),
         "pilot_difference_count":pilot_differences,
+        "calibrated_rf_difference_count":calibrated_differences,
         "calibrated_differential_range_rate_m_s":null,
-        "range_rate_missing_inputs":["calibrated_receive_frequency_grid_for_both_paths",
-            "common_physical_emission_and_carrier_scale"],
+        "range_rate_missing_inputs":if calibrated_differences > 0 {
+            vec!["verified_common_physical_emission_and_emitted_carrier_scale"]
+        } else {
+            vec!["calibrated_receive_frequency_grid_for_both_paths",
+                "verified_common_physical_emission_and_emitted_carrier_scale"]
+        },
         "timing_tracks":timing_tracks,
         "pairs":pairs,
         "receiver_position":null,
@@ -438,9 +452,9 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
         "provenance":{
             "decoded":"fleet, frame counter, message epoch and previous frame identifiers from the supplied reports",
             "measured":"underlying IQ synchronizer picks, nominal ADC pilot phase slopes and formal errors, recording path metadata and supplied calibration observations",
-            "derived":"allocation digest, elevations, baseline, arrival intervals, geometric differences, closure statistics, changes within the same satellite and path, common pilot slot intervals and nominal frequency differences",
+            "derived":"allocation digest, elevations, baseline, arrival intervals, geometry, closure changes, common pilot slots, nominal ADC frequency differences and calibrated receive-frequency differences",
             "fitted_nuisance":[],
-            "unavailable":"independent hardware provenance, proof of a single physical transmission, differential receiver clock bias, calibrated RF carrier and differential range rate",
+            "unavailable":"independent hardware provenance, proof of a single physical transmission, differential receiver clock bias, emitted RF carrier and differential range rate",
         }
     })
 }
