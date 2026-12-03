@@ -1,4 +1,5 @@
 //! Single-epoch code positioning with receiver-clock parameters per constellation.
+mod rtk_reference;
 mod velocity;
 
 use super::{checked_ecef, observations, orbit, propagation, rinex, scale, Vector, C};
@@ -18,6 +19,7 @@ pub(in crate::simulation) struct Request {
     observation: String,
     navigation: Vec<String>,
     static_reference: Option<Coordinates>,
+    rtk_reference: Option<String>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -42,10 +44,13 @@ impl From<Vector> for Coordinates {
 pub(super) struct Report {
     source: &'static str,
     static_reference: Option<Coordinates>,
+    rtk_coverage: Option<ReferenceCoverage>,
     available_epochs: usize,
     velocity_epochs: usize,
     compared_epochs: usize,
     reference_rmse_m: Option<[f64; 3]>,
+    reference_p95_3d_m: Option<f64>,
+    reference_p99_3d_m: Option<f64>,
     epochs: Vec<Fix>,
 }
 
@@ -69,6 +74,7 @@ struct Fix {
     used_counts: [usize; 2],
     residual_degrees_of_freedom: Option<usize>,
     code_residual_rms_m: Option<f64>,
+    reference_epoch_matched: bool,
     reference_error: Option<ReferenceError>,
     velocity: velocity::Velocity,
     ranges: Vec<Range>,
@@ -89,9 +95,17 @@ struct ClockBias {
 
 #[derive(Serialize)]
 struct ReferenceError {
+    reference_ecef_m: Vector,
     horizontal_m: f64,
     up_m: f64,
     spatial_m: f64,
+}
+
+#[derive(Serialize)]
+struct ReferenceCoverage {
+    fixed_epochs: usize,
+    nonfixed_rows: usize,
+    matched_observation_epochs: usize,
 }
 
 #[derive(Serialize)]
@@ -271,6 +285,7 @@ fn solve_epoch(
         used_counts: [0; 2],
         residual_degrees_of_freedom: None,
         code_residual_rms_m: None,
+        reference_epoch_matched: reference.is_some(),
         reference_error: None,
         velocity: velocity::Velocity::awaiting_position(),
         ranges,
@@ -356,6 +371,7 @@ fn solve_epoch(
     fix.reference_error = reference.map(|reference| {
         let enu = local_enu(reference, point);
         ReferenceError {
+            reference_ecef_m: reference,
             horizontal_m: enu.horizontal_m,
             up_m: enu.up_m,
             spatial_m: enu.range_m,
@@ -365,9 +381,12 @@ fn solve_epoch(
     fix
 }
 
-pub(super) fn solve(input: Request) -> Result<Report, &'static str> {
+pub(super) fn solve(input: Request) -> Result<Report, String> {
     if input.navigation.is_empty() {
-        return Err("实测伪距解算需要至少一个同历元 RINEX 3 广播星历文件");
+        return Err("实测伪距解算需要至少一个同历元 RINEX 3 广播星历文件".into());
+    }
+    if input.rtk_reference.is_some() && input.static_reference.is_some() {
+        return Err("请选择静止参考坐标或 RTK 参考轨迹".into());
     }
     let source = observations::read(&input.observation)?;
     let mut nav = NavIndex::new();
@@ -389,23 +408,33 @@ pub(super) fn solve(input: Request) -> Result<Report, &'static str> {
             || !(-180.0..=180.0).contains(&reference.longitude_deg)
             || !checked_ecef(point)
         {
-            return Err("静止参考点的经纬度或椭球高无效");
+            return Err("静止参考点的经纬度或椭球高无效".into());
         }
         Some(point)
     } else {
         None
     };
+    let track = input
+        .rtk_reference
+        .as_deref()
+        .map(rtk_reference::read)
+        .transpose()?;
     let mut seed = source
         .approximate_marker_m
         .filter(|&point| checked_ecef(point));
     let mut available_epochs = 0;
     let mut velocity_epochs = 0;
-    let mut compared_epochs = 0;
+    let mut matched_reference_epochs = 0;
+    let mut spatial_errors = Vec::new();
     let mut ss = [0.0; 3];
     let epochs = source
         .epochs
         .iter()
         .map(|epoch| {
+            let reference = track.as_ref().map_or(reference, |track| {
+                track.at(epoch.gps_seconds, epoch.gps_picoseconds)
+            });
+            matched_reference_epochs += usize::from(reference.is_some());
             let fix = solve_epoch(epoch, &source, &nav, seed, reference);
             if let Some(point) = fix.position_ecef_m {
                 available_epochs += 1;
@@ -413,7 +442,7 @@ pub(super) fn solve(input: Request) -> Result<Report, &'static str> {
             }
             velocity_epochs += usize::from(fix.velocity.ecef_m_s.is_some());
             if let Some(error) = &fix.reference_error {
-                compared_epochs += 1;
+                spatial_errors.push(error.spatial_m);
                 ss[0] += error.horizontal_m * error.horizontal_m;
                 ss[1] += error.up_m * error.up_m;
                 ss[2] += error.spatial_m * error.spatial_m;
@@ -421,14 +450,26 @@ pub(super) fn solve(input: Request) -> Result<Report, &'static str> {
             fix
         })
         .collect();
+    spatial_errors.sort_unstable_by(f64::total_cmp);
+    let compared_epochs = spatial_errors.len();
+    let percentile = |percent: usize| {
+        (compared_epochs > 0).then(|| spatial_errors[(percent * compared_epochs).div_ceil(100) - 1])
+    };
     Ok(Report {
         source: "rinex_receiver_code",
         static_reference: input.static_reference,
+        rtk_coverage: track.map(|track| ReferenceCoverage {
+            fixed_epochs: track.fixed_count(),
+            nonfixed_rows: track.nonfixed_rows,
+            matched_observation_epochs: matched_reference_epochs,
+        }),
         available_epochs,
         velocity_epochs,
         compared_epochs,
         reference_rmse_m: (compared_epochs > 0)
             .then(|| ss.map(|value| (value / compared_epochs as f64).sqrt())),
+        reference_p95_3d_m: percentile(95),
+        reference_p99_3d_m: percentile(99),
         epochs,
     })
 }

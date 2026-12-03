@@ -8,7 +8,7 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
 const GPS_ORIGIN_NS: i128 = 315_964_800_000_000_000;
-const BDT_TO_GPS_NS: i128 = 14_000_000_000;
+const BDT_TO_GPS_S: i64 = 14;
 
 #[derive(Clone, Copy, Serialize)]
 enum TimeScale {
@@ -130,6 +130,20 @@ fn finite(value: &str) -> Result<Option<f64>, &'static str> {
         .ok_or("RINEX 观测或钟差字段不是有效数值")
 }
 
+pub(super) fn fractional_picoseconds(fraction: &str) -> Option<u64> {
+    if fraction.len() > 12 || !fraction.bytes().all(|value| value.is_ascii_digit()) {
+        return None;
+    }
+    format!("{fraction:0<12}").parse().ok()
+}
+
+pub(super) fn gpst_civil_time(second: &str, fraction: &str) -> Option<(i64, u64)> {
+    // A continuous time-scale label uses only the proleptic calendar value.
+    let calendar = Epoch::parse_utc(&format!("{second}Z")).ok()?.unix_ns?;
+    let seconds = (calendar - GPS_ORIGIN_NS).div_euclid(1_000_000_000);
+    Some((seconds.try_into().ok()?, fractional_picoseconds(fraction)?))
+}
+
 fn parse_time(
     fields: &[&str],
     scale: TimeScale,
@@ -154,22 +168,13 @@ fn parse_time(
     }
     let second = format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{seconds:02}");
     let fraction = format!("{fraction}{extra_seconds_digits}");
-    let picos = format!("{fraction:0<12}").parse().ok()?;
-    // The time tag's civil fields use a continuous scale. The calendar
-    // routine supplies only POSIX-style fields here, without applying any
-    // UTC leap-second offset to the GPS or BeiDou time tag.
-    let calendar = Epoch::parse_utc(&format!("{second}Z")).ok()?.unix_ns?;
+    let (seconds, picos) = gpst_civil_time(&second, &fraction)?;
     let offset = if matches!(scale, TimeScale::Bdt) {
-        BDT_TO_GPS_NS
+        BDT_TO_GPS_S
     } else {
         0
     };
-    let gps = calendar - GPS_ORIGIN_NS + offset;
-    Some((
-        format!("{second}.{fraction:0<7}"),
-        gps.div_euclid(1_000_000_000).try_into().ok()?,
-        picos,
-    ))
+    Some((format!("{second}.{fraction:0<7}"), seconds + offset, picos))
 }
 
 pub(super) fn read(text: &str) -> Result<ObservationFile, &'static str> {
