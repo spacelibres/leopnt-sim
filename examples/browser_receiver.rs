@@ -452,7 +452,10 @@ mod browser {
             let limit = header["additional_margin_ns"]
                 .as_f64()
                 .ok_or("missing association margin")?;
-            let report = starlink_downlink::iq::station_pair::inspect(first, second, limit);
+            let compare_rate = header["assume_common_emission_rate"].as_bool().unwrap_or(false);
+            let report = starlink_downlink::iq::station_pair::inspect_with_rate_diagnostic(
+                first, second, limit, compare_rate,
+            );
             writeln!(
                 Events::default(),
                 "{}",

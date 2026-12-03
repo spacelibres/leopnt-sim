@@ -195,6 +195,7 @@
             <label class="iq-file">参考站核对报告<input id="ku-pair-first" type="file" accept=".json" /></label>
             <label class="iq-file">第二站核对报告<input id="ku-pair-second" type="file" accept=".json" /></label>
             <label>额外关联容差（ns） <input id="ku-pair-margin" type="number" min="0" step="any" value="0" /></label>
+            <label><input type="checkbox" id="ku-pair-rate" /> 按同一次播发假设检查测距率</label>
             <button id="ku-pair-run" type="button">核对双站时差</button>
             <p id="ku-pair-status" role="status"></p>
             <details id="ku-pair-tracks" hidden>
@@ -1247,6 +1248,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.7.2"></script>
+    <script type="module" src="flight-lab.mjs?v=0.7.3"></script>
   </body>
 </html>

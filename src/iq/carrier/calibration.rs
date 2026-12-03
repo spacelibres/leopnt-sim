@@ -63,6 +63,15 @@ pub(in crate::iq) struct Pair {
     second_minus_reference_hz: f64,
     declared_calibration_bound_sum_hz: f64,
     formal_sigma_sum_hz: f64,
+    #[serde(skip)]
+    pub(in crate::iq) readings: [Reading; 2],
+}
+
+#[derive(Clone, Copy)]
+pub(in crate::iq) struct Reading {
+    pub(in crate::iq) hz: f64,
+    pub(in crate::iq) formal_sigma_hz: f64,
+    pub(in crate::iq) calibration_bound_hz: f64,
 }
 
 fn in_rf_band(hz: f64) -> bool {
@@ -242,6 +251,11 @@ impl Received {
             second_minus_reference_hz: b.received_rf_hz - a.received_rf_hz,
             declared_calibration_bound_sum_hz: calibration,
             formal_sigma_sum_hz: sigma,
+            readings: [a, b].map(|carrier| Reading {
+                hz: carrier.received_rf_hz,
+                formal_sigma_hz: carrier.formal_sigma_hz,
+                calibration_bound_hz: carrier.declared_calibration_bound_hz,
+            }),
         })
     }
 }

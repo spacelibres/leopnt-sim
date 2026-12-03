@@ -275,6 +275,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     row["frame_counter"] = record["counter"].clone();
                     row["message_gps_ns"] = json!(obs.message.to_string());
                     row["satellite_ecef_m"] = record["satellite_position_ecef_m"].clone();
+                    row["satellite_velocity_ecef_m_s"] = record["satellite_velocity_ecef_m_s"].clone();
                     row["nominal_center_frequency_hz"] =
                         window["metadata_center_frequency_hz"].clone();
                     let key = (obs.segment, obs.channel, obs.fleet);
@@ -351,7 +352,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
         "packets":table,
         "receiver_position":null, "measured_pseudoranges":null, "true_transmission_epoch":null,
         "provenance":{
-            "decoded":"Code 5 fleet, position and message epoch",
+            "decoded":"Code 5 fleet, position, velocity and message epoch",
             "measured":"IQ PSS sample, pilot frequency, formal fit metrics and supplied survey or calibration observations",
             "derived":"rotating-Earth vacuum geometry, timing differences and calibrated received RF frequency",
             "fitted_nuisance":["RF mapping slope and RF value at lower calibration tone"],

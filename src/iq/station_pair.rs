@@ -8,6 +8,7 @@ use super::carrier::{calibration, PilotCarrier};
 use super::pps::{counter, Time};
 
 pub(crate) mod delivery;
+mod doppler;
 pub mod rover;
 
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
@@ -305,11 +306,22 @@ fn compare(
 /// A match is a common-broadcast candidate; the radio path needs independent
 /// evidence to exclude two distinct emissions carrying the same allocation.
 pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Value {
+    inspect_with_rate_diagnostic(first_report, second_report, margin_ns, false)
+}
+
+/// Optionally compare fixed-station rates under the shared-emission hypothesis.
+pub fn inspect_with_rate_diagnostic(
+    first_report: &[u8],
+    second_report: &[u8],
+    margin_ns: f64,
+    assume_common_emission_rate: bool,
+) -> Value {
     let unavailable = |reason| {
         json!({
             "status":"unavailable", "reason":reason, "pairs":[], "matched_count":0, "timing_tracks":[],
             "pilot_difference_count":0, "calibrated_differential_range_rate_m_s":null,
             "calibrated_rf_difference_count":0,
+            "conditional_rate_count":0,
             "receiver_position":null, "true_transmission_epoch":null
         })
     };
@@ -343,6 +355,8 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
     let mut residuals = Vec::new();
     let mut pilot_differences = 0;
     let mut calibrated_differences = 0;
+    let mut rate_count = 0;
+    let mut rate_squared_error = 0.0;
     let mut tracks: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for key in keys {
         let first = a.packets.get(&key);
@@ -369,6 +383,17 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
             _ => Err("pilot_pair_unavailable"),
         };
         calibrated_differences += usize::from(rf.is_ok());
+        let rate = match (assume_common_emission_rate, rf.as_ref(), sources) {
+            (false, _, _) => Err("rate_diagnostic_disabled"),
+            (true, Ok(pair), Some((first, second))) => {
+                doppler::compare(&a, &b, first, second, pair.readings)
+            }
+            _ => Err("calibrated_rf_pair_unavailable"),
+        };
+        if let Ok(row) = &rate {
+            rate_count += 1;
+            rate_squared_error += row.frequency_minus_geometry_m_s.powi(2);
+        }
         let residual = details.map(|m| m.observed_ns - m.expected_ns);
         residuals.extend(residual);
         let path_start =
@@ -404,6 +429,8 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
             "pilot_carrier_difference_reason":pilot.as_ref().err(),
             "calibrated_rf_difference":rf.as_ref().ok(),
             "calibrated_rf_difference_reason":rf.as_ref().err(),
+            "conditional_range_rate":rate.as_ref().ok(),
+            "conditional_range_rate_reason":rate.as_ref().err(),
             "reference_arrival":details.map(|m| m.reference_time.as_json()),
             "second_arrival":details.map(|m| m.second_time.as_json()),
             "timing_change":null,
@@ -438,21 +465,24 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
         "closure_rms_ns":ok.then(|| (residuals.iter().map(|r| r*r).sum::<f64>() / n as f64).sqrt()),
         "pilot_difference_count":pilot_differences,
         "calibrated_rf_difference_count":calibrated_differences,
+        "conditional_rate_count":rate_count,
+        "rate_diagnostic_assumption":assume_common_emission_rate.then_some("shared_physical_emission_in_rotating_wgs84_vacuum"),
+        "conditional_rate_residual_rms_m_s":(rate_count > 0).then(|| (rate_squared_error / rate_count as f64).sqrt()),
         "calibrated_differential_range_rate_m_s":null,
         "range_rate_missing_inputs":if calibrated_differences > 0 {
-            vec!["verified_common_physical_emission_and_emitted_carrier_scale"]
+            vec!["verified_common_physical_emission","independent_geometry_and_propagation_uncertainty"]
         } else {
             vec!["calibrated_receive_frequency_grid_for_both_paths",
-                "verified_common_physical_emission_and_emitted_carrier_scale"]
+                "verified_common_physical_emission","independent_geometry_and_propagation_uncertainty"]
         },
         "timing_tracks":timing_tracks,
         "pairs":pairs,
         "receiver_position":null,
         "true_transmission_epoch":null,
         "provenance":{
-            "decoded":"fleet, frame counter, message epoch and previous frame identifiers from the supplied reports",
+            "decoded":"fleet, frame counter, message epoch, satellite state and previous frame identifiers from the supplied reports",
             "measured":"underlying IQ synchronizer picks, nominal ADC pilot phase slopes and formal errors, recording path metadata and supplied calibration observations",
-            "derived":"allocation digest, elevations, baseline, arrival intervals, geometry, closure changes, common pilot slots, nominal ADC frequency differences and calibrated receive-frequency differences",
+            "derived":"allocation digest, elevations, baseline, arrival intervals, geometry, closure changes, common pilot slots, frequency differences and the optional shared-emission rate comparison",
             "fitted_nuisance":[],
             "unavailable":"independent hardware provenance, proof of a single physical transmission, differential receiver clock bias, emitted RF carrier and differential range rate",
         }
@@ -592,6 +622,87 @@ mod tests {
         let mismatched = run(&a, &b);
         assert_eq!(mismatched["pilot_difference_count"], 0);
         assert!(mismatched["pairs"][0]["pilot_carrier_difference"].is_null());
+    }
+
+    #[test]
+    fn checks_signed_range_rates_against_emission_time_finite_differences() {
+        let (mut a, mut b) = reports(0.0);
+        let site_a = vector(&a["ku_fixed_site"]["survey_ecef_m"]).unwrap();
+        let site_b = vector(&b["ku_fixed_site"]["survey_ecef_m"]).unwrap();
+        let mut expected = Vec::new();
+        let emitted_hz = 11_700_000_000.0;
+        for i in 0..3 {
+            let sign = if i == 1 { -1.0 } else { 1.0 };
+            let velocity = [-1400.0 * sign, 7100.0 * sign, 450.0 * sign];
+            let p = vector(&a["ku_fixed_site"]["packets"][i]["satellite_ecef_m"]).unwrap();
+            // Difference the light paths in emission time, then independently
+            // change variables to receive time using t_rx = t_tx + R(t_tx)/c.
+            let emission_rate = |site| {
+                let delay = |t: f64| {
+                    stationary_range(std::array::from_fn(|j| p[j] + t * velocity[j]), site, true)
+                        .unwrap()
+                        .0
+                };
+                (delay(0.01) - delay(-0.01)) / 0.02
+            };
+            let [d_a, d_b] = [site_a, site_b].map(emission_rate);
+            let receive_rate = |dr: f64| dr / (1.0 + dr / C);
+            expected.push(receive_rate(d_b) - receive_rate(d_a));
+            for (report, dr) in [(&mut a, d_a), (&mut b, d_b)] {
+                let record = &mut report["ku_fixed_site"]["packets"][i];
+                record["satellite_velocity_ecef_m_s"] = json!(velocity);
+                record["pilot_carrier"] = pilot(-171_700.0, 301);
+                record["calibrated_rf_carrier"] = json!({
+                    "received_rf_hz":emitted_hz/(1.0+dr/C), "formal_sigma_hz":0.4,
+                    "declared_calibration_bound_hz":0.25,"source":"diagnostic finite difference",
+                    "reference_plane":"diagnostic measurement plane",
+                    "adc_support_start":"0","adc_support_end_exclusive":"1000",
+                });
+            }
+        }
+        let inspect_rate = |a: &Value, b: &Value, enabled| {
+            inspect_with_rate_diagnostic(
+                &serde_json::to_vec(a).unwrap(),
+                &serde_json::to_vec(b).unwrap(),
+                0.0,
+                enabled,
+            )
+        };
+        assert_eq!(inspect_rate(&a, &b, false)["conditional_rate_count"], 0);
+        let result = inspect_rate(&a, &b, true);
+        assert_eq!(result["conditional_rate_count"], 3);
+        assert!(result["calibrated_differential_range_rate_m_s"].is_null());
+        assert!(expected.iter().any(|&r| r > 1.0) && expected.iter().any(|&r| r < -1.0));
+        for (pair, expected) in result["pairs"].as_array().unwrap().iter().zip(expected) {
+            let rate = &pair["conditional_range_rate"];
+            for field in [
+                "frequency_derived_second_minus_reference_m_s",
+                "geometry_second_minus_reference_m_s",
+            ] {
+                assert!((rate[field].as_f64().unwrap() - expected).abs() < 1e-5);
+            }
+            let band = &rate["frequency_derived_calibration_interval_m_s"];
+            assert!(band[0].as_f64().unwrap() < expected && band[1].as_f64().unwrap() > expected);
+        }
+        b["ku_fixed_site"]["packets"][0]["satellite_velocity_ecef_m_s"] = Value::Null;
+        b["ku_fixed_site"]["packets"][1]["satellite_velocity_ecef_m_s"] = json!([0.0, 0.0, 0.0]);
+        b["ku_fixed_site"]["packets"][2]["calibrated_rf_carrier"]
+            ["declared_calibration_bound_hz"] = json!(2.0 * emitted_hz);
+        let invalid = inspect_rate(&a, &b, true);
+        assert_eq!(invalid["conditional_rate_count"], 0);
+        assert_eq!(invalid["calibrated_rf_difference_count"], 3);
+        assert_eq!(
+            invalid["pairs"][0]["conditional_range_rate_reason"],
+            "shared_satellite_velocity_unavailable"
+        );
+        assert_eq!(
+            invalid["pairs"][1]["conditional_range_rate_reason"],
+            "shared_satellite_velocity_mismatch"
+        );
+        assert_eq!(
+            invalid["pairs"][2]["conditional_range_rate_reason"],
+            "rf_frequency_interval_invalid"
+        );
     }
 
     #[test]
