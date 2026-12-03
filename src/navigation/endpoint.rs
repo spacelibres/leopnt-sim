@@ -2,7 +2,8 @@
 //! Position, motion, and receiver clock bias/drift are estimated together.
 
 use super::{norm, position_ellipsoid, Jacobi, Vector3};
-use crate::simulation::propagation::stationary_range;
+use crate::simulation::propagation::{range_rate_jacobian, stationary_range};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
@@ -11,6 +12,25 @@ pub(crate) struct Range {
     pub(crate) satellite_ecef_m: Vector3,
     pub(crate) range_m: f64,
     pub(crate) sigma_m: f64,
+    pub(crate) rate: Option<Rate>,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+pub(crate) struct Rate {
+    pub(crate) satellite_velocity_ecef_m_s: Vector3,
+    pub(crate) value_m_s: f64,
+    pub(crate) sigma_m_s: f64,
+}
+
+impl Rate {
+    pub(crate) fn valid(self) -> bool {
+        self.satellite_velocity_ecef_m_s
+            .iter()
+            .all(|x| x.is_finite())
+            && self.value_m_s.is_finite()
+            && self.sigma_m_s.is_finite()
+            && self.sigma_m_s > 0.0
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -40,6 +60,7 @@ pub(crate) struct Endpoint {
     pub(crate) velocity_ecef_m_s: Option<Vector3>,
     pub(crate) kinematic_covariance: Option<[[f64; 6]; 6]>,
     pub(crate) clock_at_end_m: Option<f64>,
+    pub(crate) rate_bias_m_s: Option<f64>,
     pub(crate) residual_sigma: Option<f64>,
     pub(crate) status: &'static str,
 }
@@ -54,10 +75,12 @@ pub(crate) fn fit_with_link_bias(
     options: Options,
     link_bias: &[Option<(u64, f64)>],
 ) -> Endpoint {
-    if options.acceleration {
-        converge::<11>(ranges, seed, options, link_bias)
-    } else {
-        converge::<8>(ranges, seed, options, link_bias)
+    let has_rate = ranges.iter().any(|r| r.rate.is_some());
+    match (options.acceleration, has_rate) {
+        (true, true) => converge::<12>(ranges, seed, options, link_bias),
+        (true, false) => converge::<11>(ranges, seed, options, link_bias),
+        (false, true) => converge::<9>(ranges, seed, options, link_bias),
+        (false, false) => converge::<8>(ranges, seed, options, link_bias),
     }
 }
 
@@ -148,6 +171,7 @@ fn converge<const N: usize>(
         velocity_ecef_m_s: None,
         kinematic_covariance: None,
         clock_at_end_m: None,
+        rate_bias_m_s: None,
         residual_sigma: None,
     };
     let span = ranges
@@ -179,6 +203,7 @@ fn converge<const N: usize>(
                 || !r.range_m.is_finite()
                 || !r.sigma_m.is_finite()
                 || r.sigma_m <= 0.0
+                || r.rate.is_some_and(|rate| !rate.valid())
         })
     {
         answer.status = "invalid_observations";
@@ -195,12 +220,19 @@ fn converge<const N: usize>(
     for _ in 0..16 {
         let mut rows = Vec::with_capacity(ranges.len());
         let mut residuals = Vec::with_capacity(ranges.len());
+        let mut rate_rows = Vec::new();
+        let mut rate_residuals = Vec::new();
         for sample in ranges {
             let t = sample.time_from_endpoint_s / span;
             let quadratic = 0.5 * t * t;
-            let point = std::array::from_fn(|j| {
-                state[j] + t * state[j + 3] + quadratic * state.get(j + 8).copied().unwrap_or(0.0)
-            });
+            let accel = |i: usize| {
+                if options.acceleration {
+                    state[i + 8]
+                } else {
+                    0.0
+                }
+            };
+            let point = std::array::from_fn(|j| state[j] + t * state[j + 3] + quadratic * accel(j));
             let Some((range, projection)) = stationary_range(sample.satellite_ecef_m, point, true)
             else {
                 answer.status = "invalid_geometry";
@@ -211,12 +243,41 @@ fn converge<const N: usize>(
                 3..=5 => t * projection[i - 3],
                 6 => 1.0,
                 7 => t,
-                _ => quadratic * projection[i - 8],
+                8..=10 if options.acceleration => quadratic * projection[i - 8],
+                _ => 0.0,
             } / sample.sigma_m);
             rows.push(jacobian);
             residuals.push((sample.range_m - range - state[6] - t * state[7]) / sample.sigma_m);
+            if let Some(rate) = sample.rate {
+                let velocity = std::array::from_fn(|j| (state[j + 3] + t * accel(j)) / span);
+                let Some((modeled, dp, dv)) = range_rate_jacobian(
+                    sample.satellite_ecef_m,
+                    point,
+                    range,
+                    projection,
+                    rate.satellite_velocity_ecef_m_s,
+                    velocity,
+                ) else {
+                    answer.status = "invalid_geometry";
+                    return answer;
+                };
+                rate_rows.push(std::array::from_fn(|i| {
+                    (match i {
+                        0..=2 => dp[i],
+                        3..=5 => t * dp[i - 3] + dv[i - 3] / span,
+                        8..=10 if options.acceleration => {
+                            quadratic * dp[i - 8] + t * dv[i - 8] / span
+                        }
+                        i if i == N - 1 => 1.0,
+                        _ => 0.0,
+                    }) / rate.sigma_m_s
+                }));
+                rate_residuals.push((rate.value_m_s - modeled - state[N - 1]) / rate.sigma_m_s);
+            }
         }
         whiten_shared_bias(&mut rows, &mut residuals, &shared_bias);
+        rows.extend(rate_rows);
+        residuals.extend(rate_residuals);
         if let Some(clock) = options.clock {
             let mut offset = [0.0; N];
             let mut drift = [0.0; N];
@@ -283,6 +344,7 @@ fn converge<const N: usize>(
                 })
             }));
             answer.clock_at_end_m = Some(state[6]);
+            answer.rate_bias_m_s = (N == 9 || N == 12).then_some(state[N - 1]);
             answer.status = "fit";
             return answer;
         }
@@ -309,6 +371,7 @@ mod tests {
             satellite_ecef_m: [0.0; 3],
             range_m: 0.0,
             sigma_m: 1.0,
+            rate: None,
         };
         let ranges = [range; 3];
         let groups = shared_bias_weights(&ranges, &[Some((7, 2.0)), Some((7, 2.0)), None]).unwrap();
@@ -362,6 +425,7 @@ mod tests {
                     satellite_ecef_m: satellite,
                     range_m: range + 21.0 + 0.3 * t,
                     sigma_m: 1.0,
+                    rate: None,
                 });
             }
         }
@@ -379,6 +443,41 @@ mod tests {
         let covariance = estimate.kinematic_covariance.unwrap();
         assert!((0..6).all(|i| covariance[i][i] > 0.0));
         assert!((0..6).all(|i| (0..6).all(|j| (covariance[i][j] - covariance[j][i]).abs() < 1e-9)));
+        for r in &mut ranges {
+            let t = r.time_from_endpoint_s;
+            let point = [
+                end[0] + 2.0 * t,
+                end[1] + 31.0 * t,
+                end[2] + 6.0 * t + 0.8 * t * t,
+            ];
+            let rate_s = r.satellite_ecef_m;
+            let distance = stationary_range(rate_s, point, true).unwrap().0;
+            let transit = distance / crate::doppler::SPEED_OF_LIGHT_M_S;
+            let satellite_velocity = [-650.0, 7100.0, 600.0];
+            let modeled = crate::simulation::propagation::range_rate(
+                crate::simulation::propagation::rotate_to_receive(rate_s, transit),
+                point,
+                distance,
+                transit,
+                satellite_velocity,
+                [2.0, 31.0, 6.0 + 1.6 * t],
+            )
+            .unwrap();
+            r.rate = Some(Rate {
+                satellite_velocity_ecef_m_s: satellite_velocity,
+                value_m_s: modeled + 0.42,
+                sigma_m_s: 0.25,
+            });
+        }
+        let joint = fit(
+            &ranges,
+            [end[0] - 40.0, end[1] + 20.0, end[2] - 35.0],
+            options(true),
+        );
+        assert_eq!(joint.rank, 12);
+        assert!((joint.rate_bias_m_s.unwrap() - 0.42).abs() < 1e-5);
+        assert!((joint.clock_at_end_m.unwrap() - 21.0).abs() < 1e-5);
+        assert!(super::super::distance(joint.velocity_ecef_m_s.unwrap(), [2.0, 31.0, 6.0]) < 1e-5);
         ranges[8].range_m += 150.0;
         let corrupted = fit(
             &ranges,
@@ -396,6 +495,7 @@ mod tests {
             satellite_ecef_m: [6_978_000.0, 0.0, 0.0],
             range_m: 600_000.0,
             sigma_m: 2.0,
+            rate: None,
         }; 18];
         let estimate = fit(&ranges, [6_378_000.0, 0.0, 0.0], options(false));
         assert!(estimate.rank < 8);

@@ -31,6 +31,8 @@ pub(crate) struct Observation {
     pub(crate) link_bias_sigma_m: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) replay_delay_ms: Option<[f64; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) rate: Option<endpoint::Rate>,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
@@ -52,6 +54,8 @@ pub(crate) struct Model {
     pub(crate) acceleration: bool,
     #[serde(default)]
     pub(crate) exclude_one_link: bool,
+    #[serde(default)]
+    pub(crate) use_range_rate: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) motion_limits: Option<motion::Limits>,
     pub(crate) clock: Option<PaceClock>,
@@ -87,6 +91,8 @@ pub(crate) struct Delivery {
 pub(crate) struct ScoringPoint {
     pub(crate) rover_ms: f64,
     pub(crate) ecef_m: [f64; 3],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) velocity_ecef_m_s: Option<[f64; 3]>,
 }
 
 #[derive(Deserialize)]
@@ -140,6 +146,7 @@ fn fit_observations(
             satellite_ecef_m: p.satellite_ecef_m,
             range_m: p.range_m,
             sigma_m: p.sigma_m.unwrap_or(model.sigma_m),
+            rate: p.rate.filter(|_| model.use_range_rate),
         })
         .collect();
     let link_bias = if used.iter().any(|(p, _)| p.link_bias_sigma_m.is_some()) {
@@ -150,8 +157,10 @@ fn fit_observations(
         Vec::new()
     };
     let clock = hold(model.clock.as_ref(), endpoint);
-    let dimension = if model.acceleration { 11 } else { 8 };
-    let dof = (measurements.len() + 2 * usize::from(clock.is_some())).saturating_sub(dimension);
+    let rate_count = measurements.iter().filter(|m| m.rate.is_some()).count();
+    let dimension = state_dimension(model, rate_count);
+    let dof = (measurements.len() + rate_count + 2 * usize::from(clock.is_some()))
+        .saturating_sub(dimension);
     let gate = if model.exclude_one_link && dof > 0 {
         // One-sided upper bound for the chi-square norm of the whitened residual.
         (chi_square_upper_bound(dof) / dof as f64).sqrt().min(4.0)
@@ -171,6 +180,10 @@ fn fit_observations(
         &link_bias,
     );
     (estimate, gate)
+}
+
+fn state_dimension(model: Model, rate_count: usize) -> usize {
+    8 + 3 * usize::from(model.acceleration) + usize::from(rate_count > 0)
 }
 
 fn separation_is_consistent(full: &endpoint::Endpoint, reduced: &endpoint::Endpoint) -> bool {
@@ -233,6 +246,13 @@ pub(crate) fn tick(
             .any(|s| !s.is_finite() || s <= 0.0)
     }) {
         return Err("差分回放测距标准差无效");
+    }
+    if model.use_range_rate
+        && observations
+            .iter()
+            .any(|o| o.rate.is_some_and(|r| !r.valid()))
+    {
+        return Err("差分回放测距率观测或标准差无效");
     }
     if model.motion_limits.is_some_and(|limits| !limits.valid()) {
         return Err("运动检查需要有限的非负加速度和正的历史时长");
@@ -374,11 +394,16 @@ pub(crate) fn tick(
         }
     }
     let receipt = used.iter().map(|p| p.1).reduce(f64::max);
+    let rate_count = used
+        .iter()
+        .filter(|(p, _)| model.use_range_rate && p.rate.is_some())
+        .count();
     Ok(json!({
         "period":period, "deadline_ms":deadline, "status":fit.status,
         "current_candidates":current, "late_current_candidates":late,
         "observation_ms":endpoint, "position_axis_m":fit.longest_axis_m, "state_rank":fit.rank,
-        "state_dimension":if model.acceleration {11} else {8},
+        "state_dimension":state_dimension(model, rate_count),
+        "used_range_rates":rate_count,
         "condition_number":fit.condition,"residual_sigma":fit.residual_sigma,
         "integrity":if model.exclude_one_link { json!({
             "initial_status":initial_status,"tested_removals":tested,"passed_removals":passed,
@@ -388,12 +413,15 @@ pub(crate) fn tick(
             "excluded_fleet":excluded,
         }) } else { Value::Null },
         "estimated_ecef_m":fit.position_ecef_m, "latest_delivery_ms":receipt,
+        "estimated_velocity_ecef_m_s":fit.position_ecef_m.and(fit.velocity_ecef_m_s),
+        "fitted_range_rate_bias_m_s":fit.position_ecef_m.and(fit.rate_bias_m_s),
         "motion_check":motion_check,"motion_anchor_candidate":motion_anchor_candidate,
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
             "replay_delay_ms":p.replay_delay_ms,
             "range_sigma_m":p.sigma_m.unwrap_or(model.sigma_m).hypot(p.link_bias_sigma_m.unwrap_or(0.0)),
             "link_bias_sigma_m":p.link_bias_sigma_m,
+            "range_rate":p.rate.filter(|_| model.use_range_rate),
         })).collect::<Vec<_>>()
     }))
 }
@@ -426,6 +454,7 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
     truth.sort_by(|a, b| a.rover_ms.total_cmp(&b.rover_ms));
     let mut rows = Vec::new();
     let mut errors = Vec::new();
+    let mut speed_errors = Vec::new();
     let mut statuses = BTreeMap::new();
     let (mut low, mut high) = (0, 0);
     let mut motion_reference = None;
@@ -453,6 +482,7 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
             .remove("motion_anchor_candidate");
         let mut status = row["status"].as_str().unwrap_or("unavailable");
         let mut error = None;
+        let mut velocity_error = None;
         let age = row["observation_ms"]
             .as_f64()
             .map(|t| end + trial.delivery.wait_ms - t);
@@ -480,6 +510,18 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
                             errors.push(distance);
                             error = Some(distance);
                         }
+                        if let (Some(reference), Ok(estimated)) = (
+                            truth[i].velocity_ecef_m_s,
+                            serde_json::from_value::<[f64; 3]>(
+                                row["estimated_velocity_ecef_m_s"].clone(),
+                            ),
+                        ) {
+                            let delta = super::distance(reference, estimated);
+                            if delta.is_finite() {
+                                speed_errors.push(delta);
+                                velocity_error = Some(delta);
+                            }
+                        }
                     }
                 }
             }
@@ -488,6 +530,7 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
         row["deadline_outcome"] = json!(status);
         row["age_at_deadline_ms"] = json!(age);
         row["simulation_position_error_m"] = json!(error);
+        row["simulation_velocity_error_m_s"] = json!(velocity_error);
         rows.push(row);
     }
     errors.sort_unstable_by(f64::total_cmp);
@@ -495,12 +538,16 @@ pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
         .then(|| (errors.iter().map(|v| v * v).sum::<f64>() / errors.len() as f64).sqrt());
     let p95 =
         (!errors.is_empty()).then(|| errors[(errors.len() as f64 * 0.95).ceil() as usize - 1]);
+    speed_errors.sort_unstable_by(f64::total_cmp);
+    let velocity_p95 = (!speed_errors.is_empty())
+        .then(|| speed_errors[(speed_errors.len() as f64 * 0.95).ceil() as usize - 1]);
     Ok(json!({
         "mode":"deadline_evaluation",
         "periods":periods,"status_counts":statuses,
         "fits_at_deadline":statuses.get("fit_at_deadline").copied().unwrap_or(0),
         "published":null,"p95_publish_age_ms":null,
         "scored_periods":errors.len(),"simulation_position_rmse_m":rmse,"simulation_position_p95_m":p95,
+        "simulation_velocity_p95_m_s":velocity_p95,
         "rows":rows,
     }))
 }
@@ -522,6 +569,7 @@ mod tests {
                 sigma_m: 1.0,
                 acceleration: false,
                 exclude_one_link,
+                use_range_rate: false,
                 motion_limits: None,
                 window_ms: 1000.0,
                 clock: None,
@@ -549,6 +597,7 @@ mod tests {
             sigma_m: None,
             link_bias_sigma_m: None,
             replay_delay_ms: None,
+            rate: None,
         }
     }
 

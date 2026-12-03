@@ -5,7 +5,7 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.7.3", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.7.4", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
@@ -23,6 +23,7 @@ function reportContext(plan, track, delivery, maxAgeMs) {
     capture_segments: track.segments, delivery, window_ms: plan.model.window_ms, max_position_age_ms: maxAgeMs,
     motion_model: plan.model.acceleration ? "constant_acceleration" : "constant_velocity",
     exclude_one_link: plan.model.exclude_one_link === true,
+    use_range_rate: plan.model.use_range_rate === true,
     motion_limits: plan.model.motion_limits ?? null,
   };
 }
@@ -140,6 +141,7 @@ self.onmessage = async ({ data }) => {
     }
     plan = { ...plan, model:{
       ...plan.model, ...data.motionModel, exclude_one_link:data.excludeOneLink === true,
+      use_range_rate: data.useRangeRate === true && plan.diagnostic === true && !data.plan,
       motion_limits: data.motionLimits ?? null,
     } };
     if (data.mode === "deadline") {

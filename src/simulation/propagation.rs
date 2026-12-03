@@ -64,8 +64,43 @@ pub(crate) fn range_rate_terms(
     let (los, vs, denominator) =
         rate_geometry(emitted, receiver, range_m, transit_s, emission_velocity)?;
     let constant = dot(los, vs) / denominator;
-    (constant.is_finite() && constant.abs() < C)
-        .then(|| (constant, los.map(|v| -v / denominator)))
+    (constant.is_finite() && constant.abs() < C).then(|| (constant, los.map(|v| -v / denominator)))
+}
+
+/// Light-time rate and its derivatives with respect to the receiver's
+/// position and velocity. The range gradient includes receive-frame rotation.
+pub(crate) fn range_rate_jacobian(
+    satellite: Vector,
+    receiver: Vector,
+    range_m: f64,
+    range_gradient: Vector,
+    satellite_velocity: Vector,
+    receiver_velocity: Vector,
+) -> Option<(f64, Vector, Vector)> {
+    let transit = range_m / C;
+    let emitted = rotate_to_receive(satellite, transit);
+    let (los, v_s, denominator) =
+        rate_geometry(emitted, receiver, range_m, transit, satellite_velocity)?;
+    let relative = sub(v_s, receiver_velocity);
+    let rate = dot(los, relative) / denominator;
+    let rotation_rate = |v: Vector| [OMEGA * v[1], -OMEGA * v[0], 0.0];
+    let rotation = rotation_rate(emitted);
+    let v_s_prime = rotation_rate(v_s);
+    let rotation_prime = rotation_rate(rotation);
+    let position_gradient = std::array::from_fn(|axis| {
+        let d_range = range_gradient[axis];
+        let d_tau = d_range / C;
+        let mut d_ray = super::numerics::scale(rotation, d_tau);
+        d_ray[axis] -= 1.0;
+        let d_los = std::array::from_fn(|j| (d_ray[j] - los[j] * d_range) / range_m);
+        let d_num = dot(d_los, relative) + dot(los, v_s_prime) * d_tau;
+        let d_denom =
+            (dot(d_los, sub(v_s, rotation)) + dot(los, sub(v_s_prime, rotation_prime)) * d_tau) / C;
+        (d_num - rate * d_denom) / denominator
+    });
+    let velocity_gradient = los.map(|x| -x / denominator);
+    (rate.is_finite() && rate.abs() < C && position_gradient.iter().all(|x| x.is_finite()))
+        .then_some((rate, position_gradient, velocity_gradient))
 }
 
 /// Solve with a constant receiver phase center and obtain the position Jacobian.
@@ -96,4 +131,36 @@ pub fn stationary_range(
         transit = range / C;
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rate_partials_match_displaced_light_paths() {
+        let sat = [6_820_000.0, 550_000.0, 210_000.0];
+        let rx = [6_378_100.0, -1300.0, 140.0];
+        let sv = [-900.0, 7200.0, 600.0];
+        let rv = [10.0, 30.0, -5.0];
+        let evaluate = |p, v| {
+            let d = stationary_range(sat, p, true).unwrap().0;
+            range_rate(rotate_to_receive(sat, d / C), p, d, d / C, sv, v).unwrap()
+        };
+        let (distance, gradient) = stationary_range(sat, rx, true).unwrap();
+        let (rate, dp, dv) = range_rate_jacobian(sat, rx, distance, gradient, sv, rv).unwrap();
+        assert!((rate - evaluate(rx, rv)).abs() < 1e-10);
+        for axis in 0..3 {
+            let mut p = rx;
+            p[axis] += 2.0;
+            let hi = evaluate(p, rv);
+            p[axis] -= 4.0;
+            assert!((dp[axis] - (hi - evaluate(p, rv)) / 4.0).abs() < 1e-8);
+            let mut v = rv;
+            v[axis] += 0.5;
+            let hi = evaluate(rx, v);
+            v[axis] -= 1.0;
+            assert!((dv[axis] - (hi - evaluate(rx, v))).abs() < 1e-8);
+        }
+    }
 }

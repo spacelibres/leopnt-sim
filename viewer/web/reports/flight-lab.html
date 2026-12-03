@@ -142,6 +142,14 @@
                 <option value="1">单链路 40 米</option><option value="2">双链路 40 米</option></select>
             </label>
             <label><input type="checkbox" id="ku-paced-integrity" /> 尝试隔离单链路故障</label>
+            <label id="ku-paced-rate-label">模拟测距率
+              <select id="ku-paced-rate"><option value="off">关闭</option>
+                <option value="ranges">仅伪距对照</option><option value="joint">伪距与测距率联合</option></select>
+            </label>
+            <label id="ku-paced-rate-sigma-label" hidden>测距率 σ（m/s）
+              <input id="ku-paced-rate-sigma" type="number" value="0.25" min="0.000001" step="any" required /></label>
+            <label id="ku-paced-rate-bias-label" hidden>测距率链路偏差振幅（m/s）
+              <input id="ku-paced-rate-bias" type="number" value="0" min="0" step="any" required /></label>
             <label><input type="checkbox" id="ku-paced-motion-check" /> 历史运动检查</label>
             <label id="ku-paced-motion-acceleration-label" hidden>加速度上限（m/s²）
               <input id="ku-paced-motion-acceleration" type="number" value="8" min="0" step="any" required /></label>
@@ -152,7 +160,10 @@
             </label>
             <label>末端解算模型
               <select id="ku-paced-motion-model"><option value="default">沿用解算设置</option>
-                <option value="1600cv">1.6 秒匀速</option><option value="3000ca">3 秒匀加速</option>
+                <option value="1600cv">1.6 秒匀速</option>
+                <option value="1000ca" data-simulation>1 秒匀加速</option>
+                <option value="400ca" data-simulation>0.4 秒匀加速</option>
+                <option value="3000ca">3 秒匀加速</option>
                 <option value="5000ca">5 秒匀加速</option></select>
             </label>
             <label>链路
@@ -1248,6 +1259,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.7.3"></script>
+    <script type="module" src="flight-lab.mjs?v=0.7.4"></script>
   </body>
 </html>

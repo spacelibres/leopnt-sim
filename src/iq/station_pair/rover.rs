@@ -230,6 +230,7 @@ fn solve_windows(
                     satellite_ecef_m: p.sat,
                     range_m: p.range_m,
                     sigma_m,
+                    rate: None,
                 })
                 .collect();
             let clock = config
@@ -314,6 +315,7 @@ fn replay_plan(
                         sigma_m: None,
                         link_bias_sigma_m: None,
                         replay_delay_ms: None,
+                        rate: None,
                     })
                     .collect(),
             })
@@ -330,6 +332,7 @@ fn replay_plan(
             window_ms: config.window_seconds * 1000.0,
             acceleration: config.estimate_acceleration,
             exclude_one_link: false,
+            use_range_rate:false,
             motion_limits: None,
             clock: None,
         },

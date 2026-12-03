@@ -6,6 +6,8 @@ const profiles = {
 };
 const motionModels = {
   "1600cv": { window_ms:1600, acceleration:false },
+  "1000ca": { window_ms:1000, acceleration:true },
+  "400ca": { window_ms:400, acceleration:true },
   "3000ca": { window_ms:3000, acceleration:true },
   "5000ca": { window_ms:5000, acceleration:true },
 };
@@ -32,6 +34,7 @@ export function bindPacedView(panel, caseName) {
   const bias = get("ku-paced-bias"), weights = get("ku-paced-weights");
   const correlation = get("ku-paced-correlation");
   const fault = get("ku-paced-fault"), integrity = get("ku-paced-integrity");
+  const rate = get("ku-paced-rate"), rateSigma = get("ku-paced-rate-sigma"), rateBias = get("ku-paced-rate-bias");
   const motionCheck = get("ku-paced-motion-check"), accelerationLimit = get("ku-paced-motion-acceleration");
   const motionAge = get("ku-paced-motion-age");
   const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
@@ -42,8 +45,8 @@ export function bindPacedView(panel, caseName) {
   let worker, plan, url;
   const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog,
     duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity,
-    motionCheck, accelerationLimit, motionAge];
-  const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4;
+    motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias];
+  const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4 && rate.value === "off";
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
       !referenceLog.files[0] || !roverLog.files[0];
@@ -64,6 +67,13 @@ export function bindPacedView(panel, caseName) {
     get("ku-paced-weights-label").hidden = !simulation || shortSample;
     get("ku-paced-correlation-label").hidden = !simulation || shortSample || weights.value === "0";
     get("ku-paced-fault-label").hidden = !simulation || shortSample;
+    get("ku-paced-rate-label").hidden = !simulation;
+    get("ku-paced-rate-sigma-label").hidden = !simulation || rate.value === "off";
+    get("ku-paced-rate-bias-label").hidden = !simulation || rate.value === "off";
+    for (const option of motion.querySelectorAll("[data-simulation]")) {
+      if (!simulation && option.selected) motion.value = "default";
+      option.disabled = option.hidden = !simulation;
+    }
     get("ku-paced-motion-acceleration-label").hidden = !motionCheck.checked;
     get("ku-paced-motion-age-label").hidden = !motionCheck.checked;
     profile.disabled = !!worker || source.value === "native";
@@ -92,7 +102,7 @@ export function bindPacedView(panel, caseName) {
     updateSources();
   }
   source.onchange = selections;
-  duration.onchange = archive.onchange = weights.onchange = sats.onchange = selections;
+  duration.onchange = archive.onchange = weights.onchange = sats.onchange = rate.onchange = selections;
   motionCheck.onchange = selections;
   referenceLog.onchange = roverLog.onchange = updateSources;
   stop.onclick = () => {
@@ -107,6 +117,8 @@ export function bindPacedView(panel, caseName) {
       return;
     }
     if (motionCheck.checked && (!accelerationLimit.reportValidity() || !motionAge.reportValidity())) return;
+    const simulateRate = source.value === "simulation" && rate.value !== "off";
+    if (simulateRate && (!rateSigma.reportValidity() || !rateBias.reportValidity())) return;
     if (url) URL.revokeObjectURL(url);
     url = null;
     stop.hidden = false;
@@ -128,7 +140,10 @@ export function bindPacedView(panel, caseName) {
         bias_amplitude_m:Number(bias.value), zenith_sigma_m:Number(weights.value),
         correlate_link_bias:weights.value !== "0" && correlation.value === "link",
         faulted_links:Number(fault.value), step_fault_m:fault.value === "0" ? 0 : 40,
+        range_rate_sigma_m_s:simulateRate ? rateSigma.valueAsNumber : null,
+        rate_link_bias_amplitude_m_s:simulateRate ? rateBias.valueAsNumber : 0,
       },
+      useRangeRate: simulateRate && rate.value === "joint",
       excludeOneLink: integrity.checked,
       motionLimits: motionCheck.checked ? {
         max_acceleration_m_s2:accelerationLimit.valueAsNumber,
@@ -136,7 +151,7 @@ export function bindPacedView(panel, caseName) {
       } : null,
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.3", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.4", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -174,6 +189,9 @@ export function bindPacedView(panel, caseName) {
           if (r.simulation_position_p95_m != null) {
             status.textContent += " · 仿真三维误差 P95 " + r.simulation_position_p95_m.toFixed(2) + " m";
           }
+          if (r.simulation_velocity_p95_m_s != null) {
+            status.textContent += " · 仿真三维速度误差 P95 " + r.simulation_velocity_p95_m_s.toFixed(2) + " m/s";
+          }
           if (r.archive_candidate_provenance) {
             status.textContent += " · 归档候选 " + r.archive_candidate_provenance.candidate_objects + " 颗";
           }
@@ -192,6 +210,9 @@ export function bindPacedView(panel, caseName) {
         }
         if (r.motion_limits) {
           status.textContent += " · 运动检查停发 " + r.rows.filter(row => row.motion_check?.status === "withheld").length;
+        }
+        if (r.use_range_rate) {
+          status.textContent += " · 使用测距率 " + r.rows.filter(row => row.used_range_rates > 0).length + " 窗";
         }
         url = URL.createObjectURL(new Blob([JSON.stringify(r,null,2)], {type:"application/json"}));
         save.href = url;
@@ -228,7 +249,7 @@ function bindReferenceComparison(panel) {
     }
     if (fields.some(([input]) => !input.reportValidity())) return;
     const limits = Object.fromEntries(fields.map(([input, key]) => [key, input.valueAsNumber]));
-    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.3", import.meta.url), { type:"module" });
+    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.4", import.meta.url), { type:"module" });
     function finish() {
       worker.terminate();
       for (const input of controls) input.disabled = false;

@@ -28,6 +28,7 @@ const MAX_AXIS_M: f64 = 100.0;
 const COARSE_RADIUS_M: f64 = 5000.0;
 const MAX_RESIDUAL_SIGMA: f64 = 4.0;
 const TRACKED_PDOP_RATIO: f64 = 1.15;
+const DIAGNOSTIC_RF_BIAS_M_S: f64 = 0.35;
 
 #[derive(Deserialize)]
 struct Case {
@@ -86,6 +87,15 @@ impl Flight {
         sub(self.anchor, scale(self.east, 5550.0))
     }
 
+    fn velocity(&self, t: f64) -> Vector {
+        let dt = t - START_S;
+        let (sin, cos) = (0.15 * dt).sin_cos();
+        add(
+            add(scale(self.east, 24.0 * cos), scale(self.north, 24.0 * sin)),
+            scale(self.up, 7.7 * (0.55 * dt).cos()),
+        )
+    }
+
     fn initial(&self) -> Vector {
         add(
             self.anchor,
@@ -104,6 +114,7 @@ struct Pair {
     single_clean_m: f64,
     differential_m: f64,
     common_elevation_sin: Option<f64>,
+    simulated_rate: Option<endpoint::Rate>,
 }
 
 fn receiver_path(sat: Vector, transmit_s: f64, flight: Flight) -> Option<f64> {
@@ -130,10 +141,11 @@ impl Noise {
     }
 
     fn time_s(&mut self) -> f64 {
-        SIGMA_NS
-            * 1e-9
-            * (-2.0 * self.uniform().ln()).sqrt()
-            * (std::f64::consts::TAU * self.uniform()).sin()
+        self.normal(SIGMA_NS * 1e-9)
+    }
+
+    fn normal(&mut self, sigma: f64) -> f64 {
+        sigma * (-2.0 * self.uniform().ln()).sqrt() * (std::f64::consts::TAU * self.uniform()).sin()
     }
 }
 
@@ -181,6 +193,46 @@ fn sample_pair(
         single_clean_m: C * (adc_r - t),
         differential_m: predicted_base + C * (adc_r - adc_b),
         common_elevation_sin,
+        simulated_rate: None,
+    })
+}
+
+fn ideal_rate(
+    pair: Pair,
+    satellite: Vector,
+    velocity: Vector,
+    emission_s: f64,
+    flight: Flight,
+    sigma_m_s: f64,
+) -> Option<endpoint::Rate> {
+    let base = flight.base();
+    let predict = |state, receiver, speed, transit: f64| {
+        propagation::range_rate(
+            propagation::rotate_to_receive(state, transit),
+            receiver,
+            C * transit,
+            transit,
+            velocity,
+            speed,
+        )
+    };
+    let rover_point = flight.at(pair.actual_receive_s);
+    let rover_velocity = flight.velocity(pair.actual_receive_s);
+    let rover_rate = predict(
+        satellite,
+        rover_point,
+        rover_velocity,
+        pair.actual_receive_s - emission_s,
+    )?;
+    let base_path = propagation::stationary_range(satellite, base, true)?.0 / C;
+    let orbit_base_path = propagation::stationary_range(pair.satellite, base, true)?.0 / C;
+    let observed_delta = rover_rate - predict(satellite, base, [0.0; 3], base_path)?;
+    Some(endpoint::Rate {
+        satellite_velocity_ecef_m_s: velocity,
+        value_m_s: predict(pair.satellite, base, [0.0; 3], orbit_base_path)?
+            + observed_delta
+            + DIAGNOSTIC_RF_BIAS_M_S,
+        sigma_m_s,
     })
 }
 
@@ -312,6 +364,7 @@ impl Mode {
             satellite_ecef_m: pair.satellite,
             range_m: range,
             sigma_m: sigma * 1e-9 * C,
+            rate: None,
         }
     }
 }
@@ -493,6 +546,10 @@ pub(super) struct MeasurementOptions {
     faulted_links: usize,
     #[serde(default)]
     step_fault_m: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    range_rate_sigma_m_s: Option<f64>,
+    #[serde(default)]
+    rate_link_bias_amplitude_m_s: f64,
 }
 
 struct ModeledRanges {
@@ -570,6 +627,14 @@ pub(super) fn paced_case(
     {
         return Err("阶跃试验需要一至两条故障链路和非零测距偏差".into());
     }
+    if measurement
+        .range_rate_sigma_m_s
+        .is_some_and(|x| !x.is_finite() || x <= 0.0)
+        || !measurement.rate_link_bias_amplitude_m_s.is_finite()
+        || measurement.rate_link_bias_amplitude_m_s < 0.0
+    {
+        return Err("仿真测距率标准差须为正，链路偏差振幅须为非负值".into());
+    }
     let (case, flight) = prepare(case_json)?;
     let duration = duration_s.unwrap_or(15);
     if duration != 15
@@ -578,6 +643,7 @@ pub(super) fn paced_case(
         || measurement.bias_amplitude_m > 0.0
         || measurement.zenith_sigma_m > 0.0
         || measurement.faulted_links > 0
+        || measurement.range_rate_sigma_m_s.is_some()
     {
         return long_paced_case(
             case_json,
@@ -612,6 +678,7 @@ pub(super) fn paced_case(
                 window_ms: 1000.0,
                 acceleration: false,
                 exclude_one_link: false,
+                use_range_rate: false,
                 motion_limits: None,
                 clock: None,
             },
@@ -638,6 +705,7 @@ pub(super) fn paced_case(
                             fleet: i as u64,
                             satellite_ecef_m: p.satellite,
                             range_m: p.differential_m,
+                            rate: None,
                         })
                     })
                     .collect(),
@@ -874,6 +942,7 @@ fn long_paced_case(
     let base_up = up_at(flight.base());
     let periods = duration_s as usize * HZ;
     let mut rng = Noise(71);
+    let mut rate_rng = Noise(301);
     let mut observations = Vec::new();
     let mut truth = Vec::new();
     let mut common_by_period = vec![None; periods];
@@ -922,18 +991,27 @@ fn long_paced_case(
             let mut modeled = false;
             for orbit in &orbits {
                 let t = period as f64 / HZ as f64 + 0.12 * orbit.order as f64 / ids.len() as f64;
-                if t >= end_s
-                    || !orbit_display::positions_at(&orbit.knots, width, t - start_s, &mut position)
-                {
+                if t >= end_s {
                     continue;
                 }
-                let Ok(satellite) = position.as_slice().try_into() else {
-                    continue;
+                let get_state = if measurement.options.range_rate_sigma_m_s.is_some() {
+                    orbit_display::states_at
+                } else {
+                    orbit_display::positions_at
                 };
+                if !get_state(&orbit.knots, width, t - start_s, &mut position) {
+                    continue;
+                }
+                let satellite: Vector = position[..3].try_into().unwrap();
                 modeled = true;
-                if let Some(pair) =
+                if let Some(mut pair) =
                     sample_pair(satellite, orbit.order, t, flight, &mut rng, Some(base_up))
                 {
+                    if let Some(sigma) = measurement.options.range_rate_sigma_m_s {
+                        let velocity = position[3..].try_into().unwrap();
+                        pair.simulated_rate =
+                            ideal_rate(pair, satellite, velocity, t, flight, sigma);
+                    }
                     candidates.push((orbit.order, pair));
                 }
             }
@@ -1006,10 +1084,17 @@ fn long_paced_case(
                         .then(|| measurement.sigma_m(pair.satellite)),
                     link_bias_sigma_m: modeled_bias,
                     replay_delay_ms: None,
+                    rate: pair.simulated_rate.map(|mut r| {
+                        let link = (id as f64 * 2.39).sin();
+                        r.value_m_s += rate_rng.normal(r.sigma_m_s)
+                            + link * measurement.options.rate_link_bias_amplitude_m_s;
+                        r
+                    }),
                 });
                 truth.push(paced::ScoringPoint {
                     rover_ms,
                     ecef_m: flight.at(pair.actual_receive_s),
+                    velocity_ecef_m_s: Some(flight.velocity(pair.actual_receive_s)),
                 });
             }
         }
@@ -1025,6 +1110,7 @@ fn long_paced_case(
             window_ms: 1000.0,
             acceleration: false,
             exclude_one_link: false,
+            use_range_rate: measurement.options.range_rate_sigma_m_s.is_some(),
             motion_limits: None,
             clock: None,
         },
