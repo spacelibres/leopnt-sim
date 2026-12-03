@@ -428,11 +428,12 @@ export async function inspectAdcPps(module, dataset, logBytes) {
   const windows = dataset.windows.map((w) => ({
     capture_segment_sample_start: w.capture_segment_sample_start,
     metadata_at_segment_start_global_index: w.metadata_at_segment_start_global_index,
+    metadata_center_frequency_hz: w.metadata_center_frequency_hz,
     sample_start: w.sample_start,
     sample_count: w.sample_count,
     verified_code5_records: w.verified_code5_records.map(
-      ({ allocation_sha256, channel_index, pss_sample }) => ({
-        allocation_sha256, channel_index, pss_sample,
+      ({ allocation_sha256, channel_index, pss_sample, pss_sample_offset }) => ({
+        allocation_sha256, channel_index, pss_sample, pss_sample_offset,
       }),
     ),
   }));

@@ -5,6 +5,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
+mod rf;
+
 const NS_PER_SEC: u64 = 1_000_000_000;
 
 #[derive(Deserialize)]
@@ -28,6 +30,8 @@ struct Evidence {
 struct Span {
     segment_start: String,
     edges: Vec<Edge>,
+    #[serde(default)]
+    rf_paths: Vec<rf::Input>,
 }
 
 #[derive(Deserialize)]
@@ -127,11 +131,11 @@ impl Transfer {
 }
 
 /// Inspect a timestamp log alongside already decoded and digest-verified SigMF
-/// events. This reports the ADC clock alone, leaving line delays uncalibrated.
+/// events and, if supplied, independent calibration pulses for an RF path.
 pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Value {
     let unavailable = |reason: &str| {
         json!({"status":"unavailable", "reason":reason, "spans":[], "packets":[],
-            "available_packets":0, "receiver_position":null, "rf_group_delay_ns":null})
+            "available_packets":0, "receiver_position":null, "rf_group_delay_ns":null, "rf_reference_packets":0, "rf_paths":[]})
     };
     if dataset["event"] != "dataset_end" || dataset["diagnostic"] == true {
         return unavailable("requires_nondiagnostic_recording");
@@ -166,14 +170,28 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
     };
 
     let mut transfers = BTreeMap::new();
-    for span in std::mem::take(&mut evidence.spans) {
+    let mut paths = BTreeMap::new();
+    for mut span in std::mem::take(&mut evidence.spans) {
         let Ok(segment) = span.segment_start.parse::<u64>() else {
             return unavailable("invalid_segment_start");
         };
-        if transfers
-            .insert(segment, Transfer::fit(span, rate, &evidence))
-            .is_some()
-        {
+        let inputs = std::mem::take(&mut span.rf_paths);
+        let fit = Transfer::fit(span, rate, &evidence);
+        for input in inputs {
+            let key = (segment, input.channel_index);
+            let model = fit.as_ref().map_err(|&reason| reason).and_then(|t| {
+                if t.max_holdout_ns > evidence.holdout_limit_ns {
+                    Err("pps_holdout_failed")
+                } else {
+                    rf::Path::fit(input, t)
+                }
+            });
+            paths
+                .entry(key)
+                .and_modify(|entry| *entry = Err("duplicate_rf_path"))
+                .or_insert(model);
+        }
+        if transfers.insert(segment, fit).is_some() {
             return unavailable("duplicate_pps_segment");
         }
     }
@@ -181,6 +199,7 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
     let mut segment_reports = BTreeMap::new();
     let mut packets = Vec::new();
     let mut available_packets = 0;
+    let mut rf_reference_packets = 0;
     for window in windows {
         let segment = counter(&window["capture_segment_sample_start"]);
         let first_tick = counter(&window["metadata_at_segment_start_global_index"]);
@@ -211,25 +230,45 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
         {
             let sample = counter(&record["pss_sample"]["storage_index"]);
             let tick = counter(&record["pss_sample"]["original_stream_index"]);
-            let calibrated = (|| {
-                let fit = transfer?;
+            let channel = record["channel_index"].as_u64();
+            let address: Result<(u64, u64), &str> = (|| {
                 let index = sample.ok_or("missing_pss_storage_index")?;
                 let window_start =
                     counter(&window["sample_start"]).ok_or("missing_window_bounds")?;
                 let count = counter(&window["sample_count"]).ok_or("missing_window_bounds")?;
-                if !index.checked_sub(window_start).is_some_and(|n| n < count) {
-                    return Err("pss_outside_window");
-                }
+                let offset = index
+                    .checked_sub(window_start)
+                    .filter(|&n| n < count)
+                    .ok_or("pss_outside_window")?;
                 let mapped = segment
                     .zip(first_tick)
                     .and_then(|(start, first)| first.checked_add(index.checked_sub(start)?));
                 let tick = tick
                     .filter(|t| Some(*t) == mapped)
                     .ok_or("pss_counter_mismatch")?;
-                let adc_gps_ns = fit.gps_ns(tick).ok_or("pss_outside_pps_bracket")?;
-                Ok(adc_gps_ns)
+                Ok((tick, offset))
+            })();
+            let calibrated =
+                transfer.and_then(|fit| fit.gps_ns(address?.0).ok_or("pss_outside_pps_bracket"));
+            let rf_arrival = (|| {
+                let key = segment.zip(channel).ok_or("rf_path_missing")?;
+                let path = paths
+                    .get(&key)
+                    .ok_or("rf_path_missing")?
+                    .as_ref()
+                    .map_err(|&reason| reason)?;
+                let fit = transfer?;
+                let (tick, offset) = address?;
+                let subsample = record["pss_sample_offset"]
+                    .as_f64()
+                    .filter(|&n| n >= 0.0 && n.floor() == offset as f64)
+                    .map(f64::fract)
+                    .ok_or("missing_consistent_pss_fraction")?;
+                let center_hz = window["metadata_center_frequency_hz"].as_f64();
+                path.arrival(fit, tick, subsample, center_hz)
             })();
             available_packets += usize::from(calibrated.is_ok());
+            rf_reference_packets += usize::from(rf_arrival.is_ok());
             packets.push(json!({
                 "segment_start": segment.map(|s| s.to_string()),
                 "storage_index": sample.map(|i| i.to_string()),
@@ -237,6 +276,8 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
                 "allocation_sha256": record["allocation_sha256"],
                 "adc_gps_ns": calibrated.as_ref().ok(),
                 "reason": calibrated.err(),
+                "rf_reference_arrival":rf_arrival.as_ref().ok(),
+                "rf_reason":rf_arrival.err(),
             }));
         }
     }
@@ -262,6 +303,19 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
             "max_holdout_residual_ns":fit.map(|f| f.max_holdout_ns)})
         })
         .collect();
+    let paths: Vec<_> = paths
+        .into_iter()
+        .map(|((segment, channel), result)| {
+            let component = result.as_ref().ok();
+            json!({
+                "segment_start":segment.to_string(),
+                "channel_index":channel,
+                "fit":component,
+                "rf_delay_ns":component.and_then(rf::Path::delay_ns),
+                "reason":result.as_ref().err().copied().or_else(|| component.and_then(rf::Path::reason)),
+            })
+        })
+        .collect();
     let status = if available_packets == 0 {
         "unavailable"
     } else {
@@ -280,14 +334,16 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
         "spans":spans,
         "available_packets":available_packets,
         "packets":packets,
+        "rf_paths":paths,
+        "rf_reference_packets":rf_reference_packets,
         "antenna_arrival_time":null,
         "rf_group_delay_ns":null,
         "receiver_position":null,
         "provenance": {
             "measured":"operator-supplied independent PPS latches and decoded-IQ PSS sample addresses",
-            "derived":"GPS time of the integer ADC sample, only within the verified PPS bracket",
-            "fitted_nuisance":"affine receiver ADC clock slope from the two endpoint latches",
-            "unavailable":"independent verification of the PPS hardware source, continuous jitter, RF group delay and antenna time",
+            "derived":"GPS time of the integer ADC sample and corrected arrival at the declared RF plane inside both brackets",
+            "fitted_nuisance":"ADC clock slope from the PPS endpoints and RF timing delay from the training pulses",
+            "unavailable":"independent verification of the hardware sources, continuous jitter, antenna phase-centre time and transmit timing",
         },
     })
 }
@@ -368,6 +424,99 @@ mod tests {
         assert_eq!(
             run(&evidence, &end, &windows)["packets"][0]["reason"],
             "pss_outside_pps_bracket"
+        );
+    }
+
+    fn rf_input() -> (Value, Value, Vec<Value>) {
+        let (mut evidence, end, mut windows) = input();
+        let observations: Vec<_> = [60_000_000, 90_000_000, 180_000_000, 230_000_000]
+            .into_iter()
+            .enumerate()
+            .map(|(i, sample)| {
+                json!({
+                    "adc_tick":(TICK + sample).to_string(),
+                    "adc_subsample":0.25,
+                    "launch_gps_ns":(GPS + 4 * sample + 1 - 120 - u64::from(i == 3) * 2).to_string()
+                })
+            })
+            .collect();
+        evidence["diagnostic"] = json!(true);
+        evidence["spans"][0]["rf_paths"] = json!([{
+            "channel_index":0, "center_frequency_hz":11_700_000_000.0,
+            "source":"synthetic loopback", "reference_plane":"test fixture output plane",
+            "marker_reference":"matched_pss_timing_marker",
+            "fixture_delay_ns":40.0, "fixture_bound_ns":0.5,
+            "holdout_limit_ns":4.0, "training_count":2,
+            "observations":observations
+        }]);
+        windows[0]["metadata_center_frequency_hz"] = json!(11_700_000_000.0);
+        windows[0]["verified_code5_records"][0]["pss_sample_offset"] = json!(3.625);
+        (evidence, end, windows)
+    }
+
+    #[test]
+    fn rf_reference_arrival_subtracts_path_delay_using_the_pss_fraction() {
+        let (evidence, end, windows) = rf_input();
+        let result = run(&evidence, &end, &windows);
+        assert_eq!(result["status"], "adc_time_available");
+        assert_eq!(result["rf_reference_packets"], 1);
+        assert_eq!(result["rf_paths"][0]["fit"]["max_holdout_residual_ns"], 2.0);
+        assert_eq!(result["rf_paths"][0]["rf_delay_ns"], 80.0);
+        assert_eq!(
+            result["packets"][0]["adc_gps_ns"],
+            (GPS + 500_000_012).to_string()
+        );
+        assert_eq!(
+            result["packets"][0]["rf_reference_arrival"]["gps_ns"],
+            (GPS + 499_999_934).to_string()
+        );
+        assert_eq!(
+            result["packets"][0]["rf_reference_arrival"]["fraction_ns"],
+            0.5
+        );
+        assert!(result["antenna_arrival_time"].is_null());
+        assert!(result["receiver_position"].is_null());
+    }
+
+    #[test]
+    fn rf_rejects_holdout_drift_retunes_and_inconsistent_subsample_addresses() {
+        let (mut evidence, end, mut windows) = rf_input();
+        evidence["spans"][0]["rf_paths"][0]["holdout_limit_ns"] = json!(1.0);
+        let rejected = run(&evidence, &end, &windows);
+        assert_eq!(rejected["packets"][0]["rf_reason"], "rf_holdout_failed");
+        assert!(rejected["rf_paths"][0]["rf_delay_ns"].is_null());
+        assert_eq!(rejected["available_packets"], 1);
+        assert_eq!(rejected["rf_reference_packets"], 0);
+
+        evidence["spans"][0]["rf_paths"][0]["holdout_limit_ns"] = json!(3.0);
+        windows[0]["metadata_center_frequency_hz"] = json!(11_750_000_000.0);
+        assert_eq!(
+            run(&evidence, &end, &windows)["packets"][0]["rf_reason"],
+            "rf_center_frequency_mismatch"
+        );
+        windows[0]["metadata_center_frequency_hz"] = json!(11_700_000_000.0);
+        windows[0]["verified_code5_records"][0]["pss_sample_offset"] = json!(4.625);
+        assert_eq!(
+            run(&evidence, &end, &windows)["packets"][0]["rf_reason"],
+            "missing_consistent_pss_fraction"
+        );
+    }
+
+    #[test]
+    fn refuses_to_extrapolate_rf_correction_beyond_calibration_injections() {
+        let (evidence, end, mut windows) = rf_input();
+        let ix = 240_000_003;
+        windows[0]["sample_start"] = json!(ix - 3);
+        windows[0]["verified_code5_records"][0]["pss_sample"] = json!({
+            "storage_index":ix,
+            "original_stream_index":(TICK + ix).to_string()
+        });
+        let report = run(&evidence, &end, &windows);
+        assert_eq!(report["available_packets"], 1);
+        assert_eq!(report["rf_reference_packets"], 0);
+        assert_eq!(
+            report["packets"][0]["rf_reason"],
+            "pss_outside_rf_calibration_bracket"
         );
     }
 

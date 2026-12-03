@@ -63,6 +63,19 @@ function adcTimingReason(code) {
     iq_segment_absent: "PPS 日志关联的采集段缺失",
     pss_counter_mismatch: "同步峰与录波的硬件计数不一致",
     pss_outside_pps_bracket: "同步峰位于 PPS 标定区间之外",
+    rf_path_missing: "当前采集段或通道缺少硬件回环时延记录",
+    invalid_rf_path_configuration: "RF 校准频点、参考面或时延证据无效",
+    requires_two_rf_fit_and_two_holdout_pulses: "RF 校准需要至少两个拟合脉冲和两个留出脉冲",
+    invalid_rf_pulse: "RF 校准脉冲的时间或样点无效",
+    rf_pulse_outside_pps_bracket: "RF 校准脉冲位于 PPS 标定区间之外",
+    rf_pulses_not_strictly_ordered: "RF 校准脉冲时间或计数未递增",
+    negative_rf_delay_after_fixture_correction: "扣除夹具时延后得到负链路时延",
+    rf_holdout_failed: "RF 回环留出偏差超限",
+    rf_training_delay_inconsistent: "RF 回环拟合脉冲的时延不一致",
+    rf_center_frequency_mismatch: "录波的频点与 RF 回环标定不一致",
+    pss_outside_rf_calibration_bracket: "同步峰位于回环标定时间段之外",
+    missing_consistent_pss_fraction: "同步峰的亚样点位置与文件地址不一致",
+    duplicate_rf_path: "同一采集段和 ADC 通道有重复的 RF 标定",
     no_verified_pss_with_calibrated_adc_time: "暂无同步峰可换算为 GPS 时间",
   })[code] ?? code;
 }
@@ -77,6 +90,24 @@ function adcTimingRows(dataset, window, record) {
     p.channel_index === record.channel_index &&
     p.allocation_sha256 === record.allocation_sha256);
   const span = timing.spans.find((s) => s.segment_start === String(window?.capture_segment_sample_start));
+  const path = timing.rf_paths?.find((entry) =>
+    entry.segment_start === packet?.segment_start && entry.channel_index === packet?.channel_index);
+  const fit = path?.fit;
+  const arrival = packet?.rf_reference_arrival;
+  const rfRows = !packet?.adc_gps_ns ? [] : [[
+    "RF 参考面到达时间", arrival
+      ? arrival.gps_ns + " ns + " + arrival.fraction_ns.toFixed(3) + " ns（GPST）"
+      : "不可用 · " + adcTimingReason(packet.rf_reason ?? "rf_path_missing"),
+  ]];
+  if (fit) {
+    rfRows.push(
+      ["RF 参考面", fit.reference_plane + " · " + fit.source],
+      ["回环留出检验", fit.holdout_count + " 个 · 最大偏差 " +
+        fit.max_holdout_residual_ns.toFixed(2) + " ns · 门限 " + fit.holdout_limit_ns + " ns"],
+    );
+  }
+  if (path?.rf_delay_ns != null) rfRows.push(["接收链路时延", path.rf_delay_ns.toFixed(3) + " ns"]);
+
   return [
     ["ADC 绝对时间", packet?.adc_gps_ns
       ? packet.adc_gps_ns + " ns（GPST） · 同步峰整数样点"
@@ -87,7 +118,7 @@ function adcTimingRows(dataset, window, record) {
       span.max_holdout_residual_ns.toFixed(2) + " ns · 门限 " + timing.holdout_limit_ns + " ns",
     ]]),
     ...(timing.pps_source ? [["时标来源", timing.pps_source + (timing.diagnostic ? " · 诊断" : "")]] : []),
-    ...(packet?.adc_gps_ns ? [["天线到达时间", "不可用 · 缺少射频链路群延迟标定"]] : []),
+    ...rfRows,
   ];
 }
 
@@ -1050,7 +1081,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.3.8", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.3.9", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1118,7 +1149,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
           exports.push([data.metaFile, "保存元数据"], [iqFile, "保存单端口 IQ"]);
         if (dataset?.adc_pps_timing) {
           const report = {
-            viewer_version: "0.3.8",
+            viewer_version: "0.3.9",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             adc_pps_timing: dataset.adc_pps_timing,

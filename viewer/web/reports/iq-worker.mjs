@@ -4,7 +4,7 @@ import {
   checkRecordingClock,
   decodeRecording,
   inspectAdcPps,
-} from "./iq-receiver.mjs?v=0.3.8";
+} from "./iq-receiver.mjs?v=0.3.9";
 
 let receiverModule;
 
@@ -58,7 +58,7 @@ self.onmessage = async ({ data }) => {
     const wasmStarted = performance.now();
     const reusedModule = receiverModule !== undefined;
     if (!receiverModule) {
-      const res = await fetch(new URL("./browser-receiver.wasm?v=0.3.8", import.meta.url));
+      const res = await fetch(new URL("./browser-receiver.wasm?v=0.3.9", import.meta.url));
       if (!res.ok) throw Error("无法加载 250 MS/s 解码器");
       receiverModule = await WebAssembly.compile(await res.arrayBuffer());
     }
