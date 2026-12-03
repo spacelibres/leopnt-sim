@@ -9,6 +9,7 @@ use crate::complex::{Complex32, Complex64};
 use crate::fft::Fft;
 use crate::pn::Pn15;
 use std::ops::Range;
+use std::sync::OnceLock;
 
 // Three periods of the repetitive PSS are exactly 400 ADC samples at 250 MS/s.
 const REPETITION_LAG: usize = 400;
@@ -140,7 +141,8 @@ pub(super) fn decode_selected(
     let length = resample::output_length(input.len());
     let mut values = vec![Complex32::ZERO; length];
     peaks.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
-    let fft = Fft::new(FFT_SIZE);
+    static FFT: OnceLock<Fft> = OnceLock::new();
+    let fft = FFT.get_or_init(|| Fft::new(FFT_SIZE));
     let pn = Pn15::new();
     let code = default_code();
     let signs = super::capture::known_prefix_signs();
@@ -198,12 +200,11 @@ pub(super) fn decode_selected(
                 continue;
             }
             let prefix = if fit.is_some() { WARM_PREFIX } else { PREFIX };
-            fill(
-                input,
-                &mut values,
-                origin.saturating_sub(32),
-                origin + (prefix as usize + 1) * SYMBOL_SAMPLES + 96,
-            );
+            let prefix_start = origin.saturating_sub(32);
+            let prefix_end = origin + (prefix as usize + 1) * SYMBOL_SAMPLES + 96;
+            // The PSS refinement already filled start..stop on this grid.
+            fill(input, &mut values, prefix_start, start.min(prefix_end));
+            fill(input, &mut values, stop.max(prefix_start), prefix_end);
             let mut frame = FrameReport::new(frames.len(), &candidate);
             frame.pss_epoch = Some(pss.epoch);
             frame.pss_score = Some(pss.score);
@@ -232,7 +233,7 @@ pub(super) fn decode_selected(
                         pss.epoch,
                         scale,
                         frequency,
-                        &fft,
+                        fft,
                         std::iter::once(1).chain(PILOTS),
                     ) else {
                         break;
@@ -263,7 +264,7 @@ pub(super) fn decode_selected(
                 pss.epoch,
                 retained.scale,
                 retained.cfo_hz,
-                &fft,
+                fft,
                 1..=prefix,
             ) else {
                 candidates.push(candidate);
@@ -286,7 +287,7 @@ pub(super) fn decode_selected(
             index,
             &candidates[index],
             &values,
-            &fft,
+            fft,
             &pn,
             code,
             &signs,

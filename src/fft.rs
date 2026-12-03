@@ -1,17 +1,18 @@
 //! Small radix-2 complex FFT.
 //!
-//! The receiver needs exactly one transform size, 2048 points on the 480 MS/s
-//! grid, plus the 1024-point pair used to build the PSS reference.  A compact
-//! iterative implementation with precomputed bit-reversal and twiddle tables is
-//! enough and keeps the crate dependency-free.
+//! OFDM demodulation and PSS correlation reuse plans with precomputed
+//! bit-reversal permutations and stage-ordered twiddle factors.
 
 use crate::complex::Complex64;
+
+#[cfg(target_arch = "x86_64")]
+mod avx;
 
 /// A reusable power-of-two FFT plan.
 #[derive(Clone, Debug)]
 pub struct Fft {
     size: usize,
-    twiddles: Vec<Complex64>,
+    stage_twiddles: Vec<Complex64>,
     bit_reversal: Vec<usize>,
 }
 
@@ -20,13 +21,17 @@ impl Fft {
     pub fn new(size: usize) -> Self {
         assert!(size.is_power_of_two(), "FFT size must be a power of two");
         let half = size / 2;
-        let twiddles = (0..half)
+        let twiddles: Vec<_> = (0..half)
             .map(|index| {
                 let phase = -2.0 * std::f64::consts::PI * index as f64 / size as f64;
                 Complex64::from_polar(1.0, phase)
             })
             .collect();
         let bits = size.trailing_zeros() as usize;
+        let mut stage_twiddles = Vec::with_capacity(size - 1);
+        for bit in (0..bits).rev() {
+            stage_twiddles.extend(twiddles.iter().step_by(1 << bit).copied());
+        }
         let bit_reversal = (0..size)
             .map(|value| {
                 let mut reversed = 0usize;
@@ -38,7 +43,7 @@ impl Fft {
             .collect();
         Self {
             size,
-            twiddles,
+            stage_twiddles,
             bit_reversal,
         }
     }
@@ -51,7 +56,7 @@ impl Fft {
     pub fn forward(&self, buffer: &mut [Complex64]) {
         assert_eq!(buffer.len(), self.size);
         self.permute(buffer);
-        self.butterflies(buffer, false);
+        self.butterflies(buffer);
     }
 
     /// In-place inverse transform with a `1/N` scale.
@@ -61,7 +66,7 @@ impl Fft {
             *value = value.conj();
         }
         self.permute(buffer);
-        self.butterflies(buffer, false);
+        self.butterflies(buffer);
         let scale = 1.0 / self.size as f64;
         for value in buffer.iter_mut() {
             *value = value.conj() * scale;
@@ -76,21 +81,32 @@ impl Fft {
         }
     }
 
-    fn butterflies(&self, buffer: &mut [Complex64], _inverse: bool) {
-        let mut span = 2usize;
+    fn butterflies(&self, buffer: &mut [Complex64]) {
+        #[cfg(target_arch = "x86_64")]
+        if self.size >= 4 && std::arch::is_x86_feature_detected!("avx") {
+            // Runtime detection also checks operating-system AVX support.
+            unsafe { avx::butterflies(buffer, &self.stage_twiddles) };
+            return;
+        }
+        let mut span = 2;
         while span <= self.size {
             let half = span / 2;
-            let step = self.size / span;
-            for start in (0..self.size).step_by(span) {
-                for offset in 0..half {
-                    let twiddle = self.twiddles[offset * step];
-                    let even = buffer[start + offset];
-                    let odd = buffer[start + offset + half] * twiddle;
-                    buffer[start + offset] = even + odd;
-                    buffer[start + offset + half] = even - odd;
-                }
-            }
+            let twiddles = &self.stage_twiddles[half - 1..span - 1];
+            butterfly_stage(buffer, twiddles);
             span *= 2;
+        }
+    }
+}
+
+fn butterfly_stage(buffer: &mut [Complex64], twiddles: &[Complex64]) {
+    let half = twiddles.len();
+    for block in buffer.chunks_exact_mut(half * 2) {
+        let (lower, upper) = block.split_at_mut(half);
+        for ((low, high), &twiddle) in lower.iter_mut().zip(upper).zip(twiddles) {
+            let even = *low;
+            let odd = *high * twiddle;
+            *low = even + odd;
+            *high = even - odd;
         }
     }
 }
@@ -133,6 +149,29 @@ mod tests {
             }
             assert!((value.re - expected.re).abs() < 1e-9);
             assert!((value.im - expected.im).abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn native_butterflies_preserve_the_scalar_output_bits() {
+        for size in [1, 2, 8, 2048, 4096] {
+            let fft = Fft::new(size);
+            let input: Vec<_> = (0..size)
+                .map(|i| Complex64::new((i as f64 * 0.37).sin(), (i as f64 * 0.11).cos()))
+                .collect();
+            let mut scalar = input.clone();
+            fft.permute(&mut scalar);
+            let mut span = 2;
+            while span <= size {
+                butterfly_stage(&mut scalar, &fft.stage_twiddles[span / 2 - 1..span - 1]);
+                span *= 2;
+            }
+            let mut native = input;
+            fft.forward(&mut native);
+            for (a, b) in scalar.iter().zip(native) {
+                assert_eq!(a.re.to_bits(), b.re.to_bits());
+                assert_eq!(a.im.to_bits(), b.im.to_bits());
+            }
         }
     }
 

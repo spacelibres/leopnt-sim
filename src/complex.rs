@@ -77,6 +77,7 @@ impl core::ops::Mul<f32> for Complex32 {
 ///
 /// The resampling, OFDM and equalization stages accumulate long sums, so they
 /// use this type even though the stored capture is single precision.
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Complex64 {
     pub re: f64,

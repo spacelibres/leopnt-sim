@@ -113,13 +113,10 @@ fn windowed_sinc_weights(fraction: f64, weights: &mut [f64; 16]) -> (usize, f64)
     let c3 = right * (t - 1.0) / 6.0;
     let rows = &table[index..index + 4];
     let count = if fraction == 0.0 { 15 } else { 16 };
-    let mut sum = 0.0;
-    for (tap, output) in weights[..count].iter_mut().enumerate() {
-        let weight = c0 * rows[0][tap] + c1 * rows[1][tap] + c2 * rows[2][tap] + c3 * rows[3][tap];
-        *output = weight;
-        sum += weight;
+    for (tap, output) in weights.iter_mut().enumerate() {
+        *output = c0 * rows[0][tap] + c1 * rows[1][tap] + c2 * rows[2][tap] + c3 * rows[3][tap];
     }
-    (count, sum)
+    (count, weights[..count].iter().copied().sum())
 }
 
 /// Capture slots 1..=301 for one candidate.
@@ -146,20 +143,82 @@ pub(super) fn capture_slots(
     wanted: impl IntoIterator<Item = u16>,
 ) -> Result<Grid> {
     debug_assert_eq!(fft.size(), FFT_SIZE);
-    let mut spectra = Vec::with_capacity(302);
-    let mut slots = Vec::with_capacity(302);
+    let slots: Vec<_> = wanted
+        .into_iter()
+        .take_while(|&slot| {
+            let start = epoch + f64::from(slot) * SYMBOL_SAMPLES as f64 * scale;
+            let first = start + CP_SAMPLES as f64 * scale;
+            let last = first + (FFT_SIZE - 1) as f64 * scale;
+            !(first < 8.0 || last + 9.0 >= values.len() as f64)
+        })
+        .collect();
+    let capture = |slots: &[u16]| capture_rows(values, epoch, scale, frequency, fft, slots);
+    #[cfg(not(target_arch = "wasm32"))]
+    let spectra = capture_parallel(&slots, capture)?;
+    #[cfg(target_arch = "wasm32")]
+    let spectra = capture(&slots)?;
+
+    if spectra.len() < 2 {
+        return Err(Error::Receiver {
+            reason: "no complete SSS and first data slot".to_string(),
+        });
+    }
+    Ok(Grid { spectra, slots })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn capture_parallel(
+    slots: &[u16],
+    capture: impl Fn(&[u16]) -> Result<Vec<Vec<Complex64>>> + Sync,
+) -> Result<Vec<Vec<Complex64>>> {
+    static CPU_COUNT: OnceLock<usize> = OnceLock::new();
+    let cores =
+        *CPU_COUNT.get_or_init(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
+    // Keep enough symbols per worker to amortize starting a short-lived
+    // thread. Serial and parallel paths use exactly the same sample grid.
+    let workers = (slots.len() / 10).min(cores).min(4);
+    if workers < 2 {
+        return capture(slots);
+    }
+    std::thread::scope(|scope| {
+        let mut chunks = slots.chunks(slots.len().div_ceil(workers));
+        let first = chunks.next().unwrap();
+        let capture = &capture;
+        let jobs: Vec<_> = chunks
+            .map(|chunk| {
+                let worker = std::thread::Builder::new()
+                    .spawn_scoped(scope, move || capture(chunk))
+                    .ok();
+                (chunk, worker)
+            })
+            .collect();
+        let mut rows = capture(first)?;
+        for (chunk, worker) in jobs {
+            let mut part = match worker {
+                Some(handle) => handle.join().unwrap()?,
+                None => capture(chunk)?,
+            };
+            rows.append(&mut part);
+        }
+        Ok(rows)
+    })
+}
+
+fn capture_rows(
+    values: &[Complex32],
+    epoch: f64,
+    scale: f64,
+    frequency: f64,
+    fft: &Fft,
+    slots: &[u16],
+) -> Result<Vec<Vec<Complex64>>> {
+    let mut spectra = Vec::with_capacity(slots.len());
     let mut data = vec![Complex64::ZERO; FFT_SIZE];
     let mut positions = vec![0.0f64; FFT_SIZE];
     let rotation = -2.0 * PI * frequency / crate::receiver::GRID_RATE_HZ;
     let step = Complex64::from_polar(1.0, rotation * scale);
 
-    for slot in wanted {
-        let start = epoch + f64::from(slot) * SYMBOL_SAMPLES as f64 * scale;
-        let first = start + CP_SAMPLES as f64 * scale;
-        let last = first + (FFT_SIZE - 1) as f64 * scale;
-        if first < 8.0 || last + 9.0 >= values.len() as f64 {
-            break;
-        }
+    for &slot in slots {
         for (index, position) in positions.iter_mut().enumerate() {
             *position = epoch
                 + (f64::from(slot) * SYMBOL_SAMPLES as f64 + CP_SAMPLES as f64 + index as f64)
@@ -174,15 +233,8 @@ pub(super) fn capture_slots(
             row.push(data[bin]);
         }
         spectra.push(row);
-        slots.push(slot);
     }
-
-    if spectra.len() < 2 {
-        return Err(Error::Receiver {
-            reason: "no complete SSS and first data slot".to_string(),
-        });
-    }
-    Ok(Grid { spectra, slots })
+    Ok(spectra)
 }
 
 fn rotate_samples(
