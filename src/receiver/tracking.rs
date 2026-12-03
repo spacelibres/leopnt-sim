@@ -2,7 +2,7 @@
 //! narrow searches at the nominal OFDM frame period.
 
 use super::{
-    focus::{self, PilotFit, RawPeaks},
+    focus::{self, PilotFit, RawPeaks, SyncCache},
     resample, SOURCE_RATE_HZ,
 };
 use crate::complex::Complex32;
@@ -143,7 +143,7 @@ impl<R: Read> Adc<R> {
         self.read_window(gate, tail)?;
         Ok(self
             .window()
-            .decode_samples(self.window(), gate, source, hint, &[], None))
+            .decode_samples(self.window(), gate, source, hint, &[], None, None))
     }
 
     fn window(&self) -> SampleWindow<'_> {
@@ -226,6 +226,7 @@ impl<'a> SampleWindow<'a> {
         hint: Option<FitReference>,
         already_verified: &[TrackedPacket],
         peaks: Option<RawPeaks>,
+        cache: Option<&mut SyncCache>,
     ) -> Probe {
         if self.end() <= gate.start {
             return Probe::default();
@@ -242,6 +243,7 @@ impl<'a> SampleWindow<'a> {
             hint,
             already_verified,
             peaks,
+            cache,
         )
     }
 
@@ -253,6 +255,7 @@ impl<'a> SampleWindow<'a> {
         hint: Option<FitReference>,
         already_verified: &[TrackedPacket],
         peaks: Option<RawPeaks>,
+        cache: Option<&mut SyncCache>,
     ) -> Probe {
         let mut probe = Probe::default();
         if self.end() <= gate.start {
@@ -261,50 +264,55 @@ impl<'a> SampleWindow<'a> {
         let peaks = peaks.unwrap_or_else(|| focus::raw_peaks(crop.samples, crop.search(gate)));
         let storage_sample =
             |epoch| crop.first as f64 + epoch * (resample::DOWN as f64 / resample::UP as f64);
-        probe.packets =
-            focus::decode_peaks(crop.samples, peaks, hint.map(|last| last.pilot), |epoch| {
+        probe.packets = focus::decode_peaks(
+            crop.samples,
+            peaks,
+            hint.map(|last| last.pilot),
+            |epoch| {
                 let pss = storage_sample(epoch);
                 // A different cropping origin can round the same peak by
                 // a few floating-point steps. Skip only a matching peak.
                 !already_verified
                     .iter()
                     .any(|p| (p.pss_sample_offset - pss).abs() < 1e-6)
-            })
-            .into_iter()
-            .filter_map(|f| {
-                let pss = storage_sample(f.pss_epoch?);
-                if !(gate.start as f64..gate.end as f64).contains(&pss) {
-                    return None;
-                }
-                probe.pss_in_gate = true;
-                let record = f.record.as_ref()?;
-                let fresh_fit =
-                    f.sampling_scale
-                        .filter(|_| hint.is_none())
-                        .map(|scale| FitReference {
-                            pilot: PilotFit {
-                                scale,
-                                cfo_hz: f.cfo_hz,
-                            },
-                            counter: record.counter,
-                            pss_sample_offset: pss,
-                        });
-                Some(Packet {
-                    fresh_fit,
-                    observed: TrackedPacket {
-                        fleet_number: record.fleet_number,
-                        counter: record.counter,
-                        counter_14bit: record.counter_14bit,
-                        gps_ns: record.gps.total_nanoseconds()?,
-                        allocation_sha256: f.allocation_sha256()?,
-                        pss_sample_offset: pss,
-                        input_available_through_sample_exclusive: self.end(),
-                        source,
-                        reused_pilot_counter: hint.map(|reference| reference.counter),
+            },
+            cache.map(|cache| (crop.first, cache)),
+        )
+        .into_iter()
+        .filter_map(|f| {
+            let pss = storage_sample(f.pss_epoch?);
+            if !(gate.start as f64..gate.end as f64).contains(&pss) {
+                return None;
+            }
+            probe.pss_in_gate = true;
+            let record = f.record.as_ref()?;
+            let fresh_fit = f
+                .sampling_scale
+                .filter(|_| hint.is_none())
+                .map(|scale| FitReference {
+                    pilot: PilotFit {
+                        scale,
+                        cfo_hz: f.cfo_hz,
                     },
-                })
+                    counter: record.counter,
+                    pss_sample_offset: pss,
+                });
+            Some(Packet {
+                fresh_fit,
+                observed: TrackedPacket {
+                    fleet_number: record.fleet_number,
+                    counter: record.counter,
+                    counter_14bit: record.counter_14bit,
+                    gps_ns: record.gps.total_nanoseconds()?,
+                    allocation_sha256: f.allocation_sha256()?,
+                    pss_sample_offset: pss,
+                    input_available_through_sample_exclusive: self.end(),
+                    source,
+                    reused_pilot_counter: hint.map(|reference| reference.counter),
+                },
             })
-            .collect::<Vec<_>>();
+        })
+        .collect::<Vec<_>>();
         probe.packets.sort_by(|a, b| {
             a.observed
                 .pss_sample_offset
@@ -536,6 +544,7 @@ impl FleetTracker {
             latest_gps,
         } = self;
         let end = gate.end;
+        let mut cache = SyncCache::default();
         let mut packets = Vec::new();
         locks.retain(|&fleet, lock| {
             while lock.steps <= MAX_MISSES {
@@ -550,11 +559,11 @@ impl FleetTracker {
                 }
                 let hint = lock.pilot_hint(predicted);
                 let matches = |p: &Packet| follows(p, last, lock.steps);
-                let mut probe = window.probe(&gate, "tracked", hint, &[], None);
+                let mut probe = window.probe(&gate, "tracked", hint, &[], None, Some(&mut cache));
                 probe.packets.retain(matches);
                 if hint.is_some() && probe.pss_in_gate && probe.packets.is_empty() {
                     report.full_pilot_retries += 1;
-                    probe = window.probe(&gate, "tracked", None, &[], None);
+                    probe = window.probe(&gate, "tracked", None, &[], None, Some(&mut cache));
                     probe.packets.retain(matches);
                 }
                 report.predicted_searches += 1;
@@ -577,7 +586,14 @@ impl FleetTracker {
         });
 
         report.acquisition_searches += 1;
-        let probe = window.probe(&gate, "acquisition", None, &packets, peaks);
+        let probe = window.probe(
+            &gate,
+            "acquisition",
+            None,
+            &packets,
+            peaks,
+            Some(&mut cache),
+        );
         let mut discovery = BTreeMap::new();
         for packet in probe.packets {
             let fleet = packet.observed.fleet_number;

@@ -1,5 +1,5 @@
 //! Passive burst acquisition and first-allocation decoding on selected ADC spans.
-use super::acquisition::{refine_pss, repetition_candidates, Candidate, PEAK_DISTANCE};
+use super::acquisition::{refine_pss, repetition_candidates, Candidate, PssMatch, PEAK_DISTANCE};
 use super::capture::{decode_grid_allocation, CaptureOptions, FrameReport};
 use super::equalize::{pilot_ratios, pilot_residual};
 use super::ofdm::capture_slots;
@@ -15,6 +15,7 @@ use std::sync::OnceLock;
 const REPETITION_LAG: usize = 400;
 const CORRELATION: usize = 512;
 const MAX_PROBES: usize = 24;
+const MAX_SYNC_WINDOWS: usize = 32;
 // The virtual transmitter allocates its control record at the frame start.
 // Keep a margin beyond the first allocation and observe later pilot slopes.
 const PREFIX: u16 = 24;
@@ -114,6 +115,101 @@ fn fill(input: &[Complex32], values: &mut [Complex32], first: usize, end: usize)
     }
 }
 
+// These coordinates are valid only within one immutable ADC block. A crop
+// starts on the 48/25 grid, and its available FIR support can differ.
+#[derive(PartialEq, Eq)]
+struct SyncWindowKey {
+    grid_start: u64,
+    length: usize,
+    input_start: u64,
+    input_end: u64,
+}
+
+impl SyncWindowKey {
+    fn for_crop(raw_first: u64, input_len: usize, range: Range<usize>) -> Option<Self> {
+        if range.is_empty() || raw_first % resample::DOWN as u64 != 0 {
+            return None;
+        }
+        let base = |i| i * resample::DOWN + resample::TAPS / 2;
+        let first = base(range.start)
+            .saturating_sub(resample::TAPS - 1)
+            .div_ceil(resample::UP);
+        let last = base(range.end - 1) / resample::UP + 1;
+        Some(Self {
+            grid_start: (raw_first / resample::DOWN as u64) * resample::UP as u64
+                + range.start as u64,
+            length: range.len(),
+            input_start: raw_first + first.min(input_len) as u64,
+            input_end: raw_first + last.min(input_len) as u64,
+        })
+    }
+}
+
+struct SyncResults {
+    candidates: Vec<Candidate>,
+    refined: [Option<Option<PssMatch>>; 2],
+}
+
+impl SyncResults {
+    fn new(values: &[Complex32]) -> Self {
+        let mut candidates = repetition_candidates(values);
+        candidates.sort_unstable_by(|a, b| b.repetition_score.total_cmp(&a.repetition_score));
+        candidates.truncate(2);
+        Self {
+            candidates,
+            refined: [None; 2],
+        }
+    }
+
+    fn refine(&mut self, index: usize, values: &[Complex32]) -> Option<PssMatch> {
+        let candidate = self.candidates[index];
+        *self.refined[index].get_or_insert_with(|| {
+            refine_pss(
+                values,
+                candidate.rough_epoch as f64,
+                candidate.coarse_frequency_hz,
+            )
+            .ok()
+        })
+    }
+}
+
+struct CachedWindow {
+    key: SyncWindowKey,
+    resampled: Vec<Complex32>,
+    results: SyncResults,
+}
+
+#[derive(Default)]
+pub(super) struct SyncCache {
+    windows: Vec<CachedWindow>,
+}
+
+impl SyncCache {
+    fn window(
+        &mut self,
+        key: SyncWindowKey,
+        input: &[Complex32],
+        range: Range<usize>,
+    ) -> &mut CachedWindow {
+        if let Some(index) = self.windows.iter().position(|entry| entry.key == key) {
+            return &mut self.windows[index];
+        }
+        let mut resampled = vec![Complex32::ZERO; range.len()];
+        resample::receive_range(input, range.start, &mut resampled);
+        let results = SyncResults::new(&resampled);
+        if self.windows.len() == MAX_SYNC_WINDOWS {
+            self.windows.remove(0);
+        }
+        self.windows.push(CachedWindow {
+            key,
+            resampled,
+            results,
+        });
+        self.windows.last_mut().unwrap()
+    }
+}
+
 pub(crate) fn decode(input: &[Complex32]) -> Vec<FrameReport> {
     decode_near(input, 0..input.len())
 }
@@ -136,7 +232,7 @@ pub(super) fn decode_selected(
     fit: Option<PilotFit>,
     select: impl Fn(f64) -> bool,
 ) -> Vec<FrameReport> {
-    decode_peaks(input, raw_peaks(input, search), fit, select)
+    decode_peaks(input, raw_peaks(input, search), fit, select, None)
 }
 
 pub(super) fn decode_peaks(
@@ -144,6 +240,7 @@ pub(super) fn decode_peaks(
     mut peaks: RawPeaks,
     fit: Option<PilotFit>,
     select: impl Fn(f64) -> bool,
+    mut cached: Option<(u64, &mut SyncCache)>,
 ) -> Vec<FrameReport> {
     if peaks.is_empty() {
         return Vec::new();
@@ -158,7 +255,7 @@ pub(super) fn decode_peaks(
     let signs = super::capture::known_prefix_signs();
     let pss_threshold = CaptureOptions::default().pss_threshold;
     let mut found = Vec::new();
-    let mut tried: Vec<i64> = Vec::new();
+    let mut tried = Vec::new();
     let mut candidates = Vec::new();
     let mut frames = Vec::new();
     for (peak, _) in peaks.into_iter().take(MAX_PROBES) {
@@ -167,15 +264,28 @@ pub(super) fn decode_peaks(
         let stop = (center + 3_100).min(length);
         if tried
             .iter()
-            .any(|&v| v.abs_diff(center as i64) < PEAK_DISTANCE as u64 / 2)
+            .any(|&v: &i64| v.abs_diff(center as i64) < PEAK_DISTANCE as u64 / 2)
         {
             continue;
         }
         tried.push(center as i64);
-        fill(input, &mut values, start, stop);
-        let mut local = repetition_candidates(&values[start..stop]);
-        local.sort_unstable_by(|a, b| b.repetition_score.total_cmp(&a.repetition_score));
-        for local in local.into_iter().take(2) {
+        let range = start..stop;
+        let cache_entry = cached.as_mut().and_then(|(raw_first, cache)| {
+            SyncWindowKey::for_crop(*raw_first, input.len(), range.clone())
+                .map(|key| (key, &mut **cache))
+        });
+        let mut local_results;
+        let results = if let Some((key, cache)) = cache_entry {
+            let window = cache.window(key, input, range.clone());
+            values[range.clone()].copy_from_slice(&window.resampled);
+            &mut window.results
+        } else {
+            fill(input, &mut values, start, stop);
+            local_results = SyncResults::new(&values[range.clone()]);
+            &mut local_results
+        };
+        for index in 0..results.candidates.len() {
+            let local = results.candidates[index];
             let rough = start as i64 + local.rough_epoch;
             if found
                 .iter()
@@ -187,11 +297,7 @@ pub(super) fn decode_peaks(
                 rough_epoch: rough,
                 ..local
             };
-            let Ok(mut pss) = refine_pss(
-                &values[start..stop],
-                local.rough_epoch as f64,
-                local.coarse_frequency_hz,
-            ) else {
+            let Some(mut pss) = results.refine(index, &values[range.clone()]) else {
                 continue;
             };
             pss.epoch += start as f64;
@@ -307,4 +413,46 @@ pub(super) fn decode_peaks(
         }
     }
     frames
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sync_cache_reuses_aligned_crops_only_with_the_same_filter_support() {
+        let input: Vec<_> = (0..4096)
+            .map(|i| Complex32::new((i % 19) as f32 - 7.0, (i % 31) as f32 + 2.0))
+            .collect();
+        let full = 400..2000;
+        let aligned = 352..1952;
+        let clipped = 16..1616;
+        let mut cache = SyncCache::default();
+        let key = SyncWindowKey::for_crop(0, input.len(), full.clone()).unwrap();
+        let expected = cache.window(key, &input, full.clone()).resampled.clone();
+        let key = SyncWindowKey::for_crop(25, input.len() - 25, aligned.clone()).unwrap();
+        let reused = &cache.window(key, &input[25..], aligned.clone()).resampled;
+        let mut independent = vec![Complex32::ZERO; aligned.len()];
+        resample::receive_range(&input[25..], aligned.start, &mut independent);
+        assert_eq!(reused, &expected);
+        assert_eq!(reused, &independent);
+        assert_eq!(cache.windows.len(), 1);
+
+        let key = SyncWindowKey::for_crop(200, input.len() - 200, clipped.clone()).unwrap();
+        let actual = &cache.window(key, &input[200..], clipped.clone()).resampled;
+        let mut expected_clipped = vec![Complex32::ZERO; clipped.len()];
+        resample::receive_range(&input[200..], clipped.start, &mut expected_clipped);
+        assert_eq!(actual, &expected_clipped);
+        assert_ne!(actual, &expected);
+        assert_eq!(cache.windows.len(), 2);
+
+        let short = &input[..1096];
+        let key = SyncWindowKey::for_crop(0, short.len(), full.clone()).unwrap();
+        let actual = &cache.window(key, short, full.clone()).resampled;
+        let mut expected_short = vec![Complex32::ZERO; full.len()];
+        resample::receive_range(short, full.start, &mut expected_short);
+        assert_eq!(actual, &expected_short);
+        assert_ne!(actual, &expected);
+        assert_eq!(cache.windows.len(), 3);
+    }
 }
