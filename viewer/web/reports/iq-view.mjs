@@ -122,6 +122,43 @@ function adcTimingRows(dataset, window, record) {
   ];
 }
 
+function fixedSiteRows(dataset, record) {
+  const site = dataset.ku_fixed_site;
+  if (!site) return [];
+  const packet = record && site.packets.find((p) =>
+    p.storage_index === String(record.pss_sample?.storage_index) &&
+    p.channel_index === record.channel_index &&
+    p.allocation_sha256 === record.allocation_sha256);
+  const reason = (code) => ({
+    invalid_fixed_site_schema: "固定测站字段或坐标无效",
+    fixed_site_recording_digest_mismatch: "测站文件与当前录波或元数据不匹配",
+    requires_nondiagnostic_recording: "需要实机录波",
+    invalid_fixed_site_sample_interval: "固定测站有效样点区间无效",
+    outside_fixed_site_sample_interval: "本报文在测站有效样点区间之外",
+    fixed_site_phase_centre_path_missing: "缺少天线相位中心到 RF 参考面的时延",
+    fixed_site_rf_reference_plane_mismatch: "天线时延的参考面与射频回环不一致",
+    fixed_site_rf_path_missing: "缺少绑定本报文的有效 RF 回环标定",
+    fixed_site_rf_timestamp_missing: "缺少绑定本报文的 RF 到达时标",
+    invalid_fixed_site_antenna_path: "天线路径标定重复或字段无效",
+    fixed_site_relative_reference: "当前报文是本组相对时间基准",
+    no_fixed_site_timing_comparisons: "暂无可对照报文",
+  })[code] ?? adcTimingReason(code ?? "no_fixed_site_timing_comparisons");
+  const rows = [];
+  if (site.survey_source) rows.push(["测站来源", site.survey_source + (site.diagnostic ? " · 诊断" : "")]);
+  if (Number.isFinite(packet?.vacuum_range_m))
+    rows.push(["真空几何距离", packet.vacuum_range_m.toFixed(3) + " m · 仰角 " + packet.elevation_deg.toFixed(1) + "°"]);
+  rows.push(
+    ["相对定时闭合差", packet?.relative
+      ? packet.relative.residual_ns.toFixed(3) + " ns · " +
+        (packet.relative.clock_model === "pps_rate" ? "PPS 校准采样率" : "标称采样率")
+      : "不可用 · " + reason(packet?.relative_reason ?? packet?.reason ?? site.reason)],
+    ["绝对定时闭合差", packet?.absolute
+      ? packet.absolute.closure_ns.toFixed(3) + " ns · 距离等效 " + packet.absolute.closure_equivalent_m.toFixed(2) + " m"
+      : "不可用 · " + reason(packet?.absolute_reason ?? packet?.reason ?? site.reason)],
+  );
+  return rows;
+}
+
 export function receiverView({ changeMode, changeRecord, changeWave }) {
   const requestedFixedDwells =
     new URLSearchParams(location.search).get("reception") === "fixed";
@@ -610,6 +647,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
     evidence([
       ["数据文件", dataset.filename],
       ...adcTimingRows(dataset, w, r),
+      ...fixedSiteRows(dataset, r),
       ...(match ? [
         ["当前报文的 OCM 对象", match.object ?? "不可用 · " + match.reason],
         ...(match.object ? [["轨道消息版本", match.message_id]] : []),
@@ -1081,7 +1119,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.3.9", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.0", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1147,19 +1185,21 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         const exports = [];
         if (dataset?.end.code5_bursts && data.metaFile)
           exports.push([data.metaFile, "保存元数据"], [iqFile, "保存单端口 IQ"]);
-        if (dataset?.adc_pps_timing) {
+        for (const [key, name, label] of [
+          ["adc_pps_timing", "ku-adc-pps-report.json", "保存 PPS 核对日志"],
+          ["ku_fixed_site", "ku-fixed-site-report.json", "保存测站核对日志"],
+        ]) {
+          if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.3.9",
+            viewer_version: "0.4.0",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
-            adc_pps_timing: dataset.adc_pps_timing,
+            [key]: dataset[key],
           };
-          const log = new File([JSON.stringify(report, null, 2)], "ku-adc-pps-report.json", {
+          exports.push([new File([JSON.stringify(report, null, 2)], name, {
             type: "application/json",
-          });
-          exports.push([log, "保存 PPS 核对日志"]);
-        }
-        for (const [file, label] of exports) {
+          }), label]);
+        }        for (const [file, label] of exports) {
           const link = document.createElement("a");
           link.href = URL.createObjectURL(file);
           exportUrls.push(link.href);

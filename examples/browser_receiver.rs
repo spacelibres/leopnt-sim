@@ -416,6 +416,31 @@ mod browser {
     }
 
     #[no_mangle]
+    pub extern "C" fn inspect_ku_site() -> i32 {
+        status(REQUEST.with_borrow(|raw| {
+            let separator = raw
+                .iter()
+                .position(|b| *b == 0)
+                .ok_or("missing site file")?;
+            let input: Value =
+                serde_json::from_slice(&raw[..separator]).map_err(|e| e.to_string())?;
+            let windows = input["windows"].as_array().ok_or("missing IQ windows")?;
+            let report = starlink_downlink::iq::fixed_site::inspect(
+                &raw[separator + 1..],
+                &input["end"],
+                windows,
+                &input["pps"],
+            );
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"ku_fixed_site", "report":report})
+            )
+            .map_err(|e| e.to_string())
+        }))
+    }
+
+    #[no_mangle]
     pub extern "C" fn inspect_adc_pps() -> i32 {
         status(REQUEST.with_borrow(|raw| {
             let separator = raw.iter().position(|b| *b == 0).ok_or("missing PPS log")?;

@@ -41,16 +41,27 @@ struct Edge {
     gps_ns: String,
 }
 
-fn counter(value: &Value) -> Option<u64> {
+pub(super) fn counter(value: &Value) -> Option<u64> {
     value.as_u64().or_else(|| value.as_str()?.parse().ok())
 }
 
-fn digest_matches(value: &Value, supplied: &str, len: usize) -> bool {
+pub(super) fn digest_matches(value: &Value, supplied: &str, len: usize) -> bool {
     supplied.len() == len
         && supplied.bytes().all(|b| b.is_ascii_hexdigit())
         && value
             .as_str()
             .is_some_and(|hash| hash.eq_ignore_ascii_case(supplied))
+}
+
+pub(super) fn peak_fraction(window: &Value, packet: &Value, storage: u64) -> Option<f64> {
+    let offset = storage.checked_sub(counter(&window["sample_start"])?)?;
+    if offset >= counter(&window["sample_count"])? {
+        return None;
+    }
+    packet["pss_sample_offset"]
+        .as_f64()
+        .filter(|n| *n >= 0.0 && n.floor() == offset as f64)
+        .map(f64::fract)
 }
 
 struct Transfer {
@@ -231,12 +242,12 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
             let sample = counter(&record["pss_sample"]["storage_index"]);
             let tick = counter(&record["pss_sample"]["original_stream_index"]);
             let channel = record["channel_index"].as_u64();
-            let address: Result<(u64, u64), &str> = (|| {
+            let address: Result<u64, &str> = (|| {
                 let index = sample.ok_or("missing_pss_storage_index")?;
                 let window_start =
                     counter(&window["sample_start"]).ok_or("missing_window_bounds")?;
                 let count = counter(&window["sample_count"]).ok_or("missing_window_bounds")?;
-                let offset = index
+                index
                     .checked_sub(window_start)
                     .filter(|&n| n < count)
                     .ok_or("pss_outside_window")?;
@@ -246,10 +257,10 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
                 let tick = tick
                     .filter(|t| Some(*t) == mapped)
                     .ok_or("pss_counter_mismatch")?;
-                Ok((tick, offset))
+                Ok(tick)
             })();
             let calibrated =
-                transfer.and_then(|fit| fit.gps_ns(address?.0).ok_or("pss_outside_pps_bracket"));
+                transfer.and_then(|fit| fit.gps_ns(address?).ok_or("pss_outside_pps_bracket"));
             let rf_arrival = (|| {
                 let key = segment.zip(channel).ok_or("rf_path_missing")?;
                 let path = paths
@@ -258,11 +269,9 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
                     .as_ref()
                     .map_err(|&reason| reason)?;
                 let fit = transfer?;
-                let (tick, offset) = address?;
-                let subsample = record["pss_sample_offset"]
-                    .as_f64()
-                    .filter(|&n| n >= 0.0 && n.floor() == offset as f64)
-                    .map(f64::fract)
+                let tick = address?;
+                let subsample = sample
+                    .and_then(|index| peak_fraction(window, record, index))
                     .ok_or("missing_consistent_pss_fraction")?;
                 let center_hz = window["metadata_center_frequency_hz"].as_f64();
                 path.arrival(fit, tick, subsample, center_hz)
@@ -326,6 +335,8 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
         "diagnostic":evidence.diagnostic,
         "reason":(available_packets == 0).then_some("no_verified_pss_with_calibrated_adc_time"),
         "evidence_sha256":crate::bits::sha256_hex(evidence_bytes),
+        "metadata_sha256":dataset["metadata_sha256"],
+        "dataset_sha512":dataset["dataset_sha512"],
         "clock_id":evidence.clock_id,
         "pps_source":evidence.pps_source,
         "stated_latch_bound_ns":evidence.latch_bound_ns,

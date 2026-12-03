@@ -423,7 +423,7 @@ export async function checkRecordingClock(module, report, dataset) {
 }
 
 // Keep the independent PPS log byte-exact for hashing and schema validation.
-export async function inspectAdcPps(module, dataset, logBytes) {
+async function inspectTiming(module, dataset, logBytes, operation, resultEvent, resultKey) {
   const end = dataset.end;
   const windows = dataset.windows.map((w) => ({
     capture_segment_sample_start: w.capture_segment_sample_start,
@@ -432,23 +432,23 @@ export async function inspectAdcPps(module, dataset, logBytes) {
     sample_start: w.sample_start,
     sample_count: w.sample_count,
     verified_code5_records: w.verified_code5_records.map(
-      ({ allocation_sha256, channel_index, pss_sample, pss_sample_offset }) => ({
-        allocation_sha256, channel_index, pss_sample, pss_sample_offset,
+      ({ allocation_sha256, channel_index, pss_sample, pss_sample_offset, decoded_gps_ns, satellite_position_ecef_m, fleet_number }) => ({
+        allocation_sha256, channel_index, pss_sample, pss_sample_offset, decoded_gps_ns, satellite_position_ecef_m, fleet_number,
       }),
     ),
   }));
-  const request = new TextEncoder().encode(JSON.stringify({ end, windows }));
+  const request = new TextEncoder().encode(JSON.stringify({ end, windows, pps: dataset.adc_pps_timing }));
   let api, timing, error;
   api = (await WebAssembly.instantiate(module, {
     receiver: {
       read_iq() {
-        throw Error("PPS 核对读取已验证的样点地址");
+        throw Error("PPS 和固定测站核对读取已验证的样点地址");
       },
       output_line(ptr, count) {
         const event = eventFromJson(textDecoder.decode(
           new Uint8Array(api.memory.buffer, ptr, count),
         ));
-        if (event.event === "adc_pps_timing") timing = event.timing;
+        if (event.event === resultEvent) timing = event[resultKey];
         else error = event.reason || "接收机返回未知 PPS 核对事件";
       },
     },
@@ -458,9 +458,17 @@ export async function inspectAdcPps(module, dataset, logBytes) {
   input.set(request);
   input[request.length] = 0;
   input.set(new Uint8Array(logBytes), request.length + 1);
-  if (api.inspect_adc_pps() || error || !timing)
-    throw Error(error || "PPS 核对结果缺失");
+  if (api[operation]() || error || !timing)
+    throw Error(error || "录波时标核对结果缺失");
   return timing;
+}
+
+export function inspectAdcPps(module, dataset, logBytes) {
+  return inspectTiming(module, dataset, logBytes, "inspect_adc_pps", "adc_pps_timing", "timing");
+}
+
+export function inspectKuSite(module, dataset, siteBytes) {
+  return inspectTiming(module, dataset, siteBytes, "inspect_ku_site", "ku_fixed_site", "report");
 }
 
 export async function assessFlightFiles(module, files, gateUtc = null) {
