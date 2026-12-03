@@ -904,17 +904,29 @@ mod browser {
         receive(true)
     }
 
+    #[no_mangle]
+    pub extern "C" fn track_code5_file() -> i32 {
+        let result = REQUEST.with_borrow(|raw| -> Result<(), String> {
+            let recording = validated_recording(raw)?;
+            let report = recording.track_code5(FileStream).map_err(|e| e.to_string())?;
+            writeln!(Events::default(), "{report}").map_err(|e| e.to_string())
+        });
+        status(result)
+    }
+
+    fn validated_recording(raw: &[u8]) -> Result<Recording, String> {
+        let job: Request = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
+        let recording = Recording::from_metadata(
+            Path::new(&job.metadata_filename),
+            job.metadata.as_bytes(),
+        ).map_err(|e| e.to_string())?;
+        recording.validate_dataset(&job.dataset_filename, job.size).map_err(|e| e.to_string())?;
+        Ok(recording)
+    }
+
     fn receive(fixed: bool) -> i32 {
         let result = REQUEST.with_borrow(|raw| -> Result<(), String> {
-            let job: Request = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
-            let recording = Recording::from_metadata(
-                Path::new(&job.metadata_filename),
-                job.metadata.as_bytes(),
-            )
-            .map_err(|e| e.to_string())?;
-            recording
-                .validate_dataset(&job.dataset_filename, job.size)
-                .map_err(|e| e.to_string())?;
+            let recording = validated_recording(raw)?;
             if fixed {
                 recording.receive_fixed_dwells(FileStream, Events::default())
             } else {

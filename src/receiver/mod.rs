@@ -23,6 +23,7 @@ pub mod pilot;
 pub mod pss;
 pub mod resample;
 pub mod sss;
+pub mod tracking;
 
 use std::sync::OnceLock;
 

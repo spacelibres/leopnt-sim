@@ -45,7 +45,9 @@
             >选择本地文件<input type="file" id="iq-files" multiple
           /></label>
           <button id="iq-reference" type="button">读取仓库参考录波</button>
+          <label><input type="checkbox" id="iq-track-compare" /> 对照单星帧跟踪</label>
           <p id="iq-status" role="status"></p>
+          <p id="iq-track-result" role="status" hidden></p>
           <progress id="iq-progress" aria-label="IQ 解码进度" hidden></progress>
           <figure id="iq-wave" hidden>
             <figcaption>同步峰所在采样起的原始 IQ</figcaption>
@@ -1163,6 +1165,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.4.5"></script>
+    <script type="module" src="flight-lab.mjs?v=0.4.6"></script>
   </body>
 </html>

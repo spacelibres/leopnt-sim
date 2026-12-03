@@ -39,6 +39,74 @@ fn decodes_the_complete_250ms_capture() {
     assert_eq!(report.parsed_records, 10);
     assert!(report.candidates.iter().all(|f| f.cancellation.is_none()));
 
+    let raw = std::fs::read(path).unwrap();
+    let start = std::time::Instant::now();
+    let tracking = starlink_downlink::receiver::tracking::track(raw.as_slice()).unwrap();
+    let elapsed = start.elapsed();
+    assert_eq!(tracking.source_samples, iq::COMPLEX_SAMPLES as u64);
+    assert_eq!(tracking.acquisition_searches, 1);
+    assert_eq!(tracking.predicted_searches, 37);
+    assert_eq!(tracking.predicted_searches_without_verified_match, 28);
+    assert_eq!(tracking.drops_to_acquisition, 0);
+    assert_eq!(tracking.packets.len(), report.parsed_records);
+    let mut max_delta_ns = 0.0f64;
+    for (tracked, original) in tracking.packets.iter().zip(&report.candidates) {
+        let record = original.record.as_ref().unwrap();
+        assert_eq!(tracked.fleet_number, record.fleet_number);
+        assert_eq!(tracked.counter, record.counter);
+        assert_eq!(Some(tracked.gps_ns), record.gps.total_nanoseconds());
+        let mut allocation: Vec<u8> = original
+            .h1
+            .as_ref()
+            .unwrap()
+            .words
+            .iter()
+            .flat_map(|w| w.to_be_bytes())
+            .collect();
+        for word in &original.code5 {
+            allocation
+                .extend(starlink_downlink::bits::parse_hex_bytes(&word.codeword_hex).unwrap());
+        }
+        assert_eq!(
+            Some(&tracked.allocation_sha256),
+            starlink_downlink::bits::sha256_hex(&allocation).as_ref()
+        );
+        let original_raw = original.pss_epoch.unwrap() * 25.0 / 48.0;
+        let delta_ns = (tracked.pss_sample_offset - original_raw).abs() * 4.0;
+        max_delta_ns = max_delta_ns.max(delta_ns);
+        assert!(delta_ns < 0.01, "timing changed by {delta_ns} ns");
+        assert!(
+            (tracked.input_available_through_sample_exclusive as f64) > tracked.pss_sample_offset
+        );
+    }
+    eprintln!(
+        "Tracking elapsed {:.3} ms, maximum PSS difference {:.9} ns",
+        elapsed.as_secs_f64() * 1_000.0,
+        max_delta_ns
+    );
+
+    // Digital dropout made from the same recording. Leave the first two
+    // receptions intact, then erase a span longer than the hold time.
+    let mut dropout = raw;
+    dropout[2_200_000 * 4..8_000_000 * 4].fill(0);
+    let after_dropout = starlink_downlink::receiver::tracking::track(dropout.as_slice()).unwrap();
+    assert_eq!(after_dropout.drops_to_acquisition, 1);
+    assert_eq!(
+        after_dropout
+            .packets
+            .iter()
+            .map(|p| (p.counter, p.source))
+            .collect::<Vec<_>>(),
+        vec![
+            (6942, "acquisition"),
+            (6947, "tracked"),
+            (6967, "acquisition"),
+            (6971, "tracked"),
+            (6975, "tracked"),
+            (6979, "tracked")
+        ]
+    );
+
     let first = &report.candidates[0];
     assert!(first.complete_frame);
     assert_eq!(

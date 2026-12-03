@@ -823,6 +823,60 @@ impl Recording {
         self.receive_fixed_dwells(file, output)
     }
 
+    /// Independent single-lane tracking experiment on the same SigMF data.
+    /// The tracker never projects its lock across a declared capture boundary.
+    pub fn track_code5(&self, input: impl Read) -> Result<Value> {
+        if self.bytes_per_tick != 4 {
+            return Err(invalid("frame tracking requires one ci16 ADC lane"));
+        }
+        let mut input = HashReader::new(input);
+        let mut start = self.metadata.global.offset;
+        let mut segments = self.metadata.captures.iter().peekable();
+        let mut reports = Vec::new();
+        loop {
+            segments.next_if(|s| s.start == start);
+            let declared_count = segments.peek().map(|s| s.start - start);
+            let bytes = declared_count
+                .map(|count| {
+                    count.checked_mul(4).ok_or_else(|| invalid("segment size overflow"))
+                })
+                .transpose()?;
+            let report = crate::receiver::tracking::track(
+                (&mut input).take(bytes.unwrap_or(u64::MAX)),
+            )?;
+            if report.source_samples == 0
+                || declared_count.is_some_and(|count| count != report.source_samples)
+            {
+                return Err(invalid("empty or truncated capture segment"));
+            }
+            reports.push(json!({"sample_start": start, "tracking": report}));
+            start = start.checked_add(report.source_samples)
+                .ok_or_else(|| invalid("sample index overflow"))?;
+            if segments.peek().is_none() {
+                break;
+            }
+        }
+        let digest = input.digest();
+        self.verify_digest(&digest)?;
+        Ok(json!({
+            "event": "code5_tracking",
+            "schema": "leopnt-ku-tracking/v1",
+            "dataset_sha512": digest,
+            "metadata_sha256": self.metadata_sha256,
+            "sample_count": start - self.metadata.global.offset,
+            "sample_rate_hz": SAMPLE_RATE_HZ,
+            "segments": reports,
+            "provenance": {
+                "decoded": ["fleet_number", "counter", "counter_14bit", "gps_ns"],
+                "measured": ["pss_sample_offset"],
+                "derived": ["allocation_sha256", "sample_count", "sample_start",
+                    "source_samples", "acquisition_searches", "predicted_searches",
+                    "predicted_searches_without_verified_match", "drops_to_acquisition",
+                    "input_available_through_sample_exclusive"]
+            }
+        }))
+    }
+
     fn receive_windows(
         &self,
         input: impl Read,
@@ -1322,6 +1376,29 @@ mod tests {
     fn meta() -> Value {
         json!({"global":{"core:version":"1.2.6","core:datatype":"ci16_le","core:sample_rate":SAMPLE_RATE_HZ},"captures":[],"annotations":[]})
     }
+
+    #[test]
+    fn frame_tracking_preserves_capture_segments_and_checks_the_input_digest() {
+        use sha2::Digest;
+        let mut data = vec![0u8; 100_000];
+        let mut metadata = meta();
+        metadata["captures"] = json!([{"core:sample_start": 0}, {"core:sample_start": 10_000}]);
+        metadata["global"]["core:sha512"] = json!(format!("{:x}", sha2::Sha512::digest(&data)));
+        let recording = Recording::from_metadata(
+            Path::new("test.sigmf-meta"), &serde_json::to_vec(&metadata).unwrap(),
+        ).unwrap();
+        let tracked = recording.track_code5(data.as_slice()).unwrap();
+        assert_eq!(tracked["sample_count"], 25_000);
+        let segments = tracked["segments"].as_array().unwrap();
+        assert_eq!(segments.len(), 2);
+        assert_eq!(segments[0]["tracking"]["source_samples"], 10_000);
+        assert_eq!(segments[1]["sample_start"], 10_000);
+        assert_eq!(segments[1]["tracking"]["acquisition_searches"], 1);
+        assert_eq!(segments[1]["tracking"]["packets"], json!([]));
+        data[41_000] = 1;
+        assert!(recording.track_code5(data.as_slice()).is_err());
+    }
+
     fn events(bytes: &[u8]) -> Vec<Value> {
         std::str::from_utf8(bytes)
             .unwrap()

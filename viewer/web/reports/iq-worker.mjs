@@ -6,7 +6,7 @@ self.onmessage = async ({ data }) => {
     const {
       assessFlightFiles, checkRecordingClock, decodeRecording,
       inspectAdcPps, inspectKuSite, inspectKuRover,
-    } = await import("./iq-receiver.mjs?v=0.4.5");
+    } = await import("./iq-receiver.mjs?v=0.4.6");
     let metadata,
       meta,
       iq,
@@ -54,7 +54,7 @@ self.onmessage = async ({ data }) => {
     const wasmStarted = performance.now();
     const reusedModule = receiverModule !== undefined;
     if (!receiverModule) {
-      const res = await fetch(new URL("./browser-receiver.wasm?v=0.4.5", import.meta.url));
+      const res = await fetch(new URL("./browser-receiver.wasm?v=0.4.6", import.meta.url));
       if (!res.ok) throw Error("无法加载 250 MS/s 解码器");
       receiverModule = await WebAssembly.compile(await res.arrayBuffer());
     }
@@ -167,6 +167,8 @@ self.onmessage = async ({ data }) => {
     const decodeStarted = performance.now();
     const result = await decodeRecording({
       module,
+      compareTracking: data.compareTracking === true,
+      onTracking: () => postMessage({kind: "tracking"}),
       compareDwells: !data.epoch?.templateAssignments,
       fixedDwells: data.fixedDwells === true,
       metadataFilename: meta.name,

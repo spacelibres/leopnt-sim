@@ -19,7 +19,7 @@ pub const DURATION_SECONDS: f64 = 0.05;
 /// Raw file size in bytes.
 pub const FILE_BYTES: usize = COMPLEX_SAMPLES * 4;
 
-fn ci16_le(pair: &[u8]) -> Complex32 {
+pub(crate) fn ci16_le(pair: &[u8]) -> Complex32 {
     let i = i16::from_le_bytes([pair[0], pair[1]]);
     let q = i16::from_le_bytes([pair[2], pair[3]]);
     Complex32::new(f32::from(i), f32::from(q))

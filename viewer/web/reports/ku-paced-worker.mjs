@@ -23,7 +23,7 @@ function replay(plan, selected, delivery, maxAgeMs) {
       return values.length ? values[Math.ceil(.95 * values.length) - 1] : null;
     };
     self.postMessage({ kind: "complete", report: {
-      viewer_version: "0.4.5", diagnostic_delivery: true, observation_source: plan.source,
+      viewer_version: "0.4.6", diagnostic_delivery: true, observation_source: plan.source,
       observation_source_digest: plan.source_digest,
       observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
       capture_segments: track.segments, delivery, window_ms: model.window_ms, max_position_age_ms: maxAgeMs,

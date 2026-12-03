@@ -36,7 +36,9 @@ async function nativeRecording({
   size,
   read,
   onProgress,
+  onTracking,
   fixedDwells = false,
+  compareTracking = false,
 }) {
   if (!Number.isSafeInteger(size) || size <= 0)
     throw Error("IQ 数据文件长度无效");
@@ -44,7 +46,8 @@ async function nativeRecording({
     offset = 0,
     error,
     end,
-    gatePackets;
+    gatePackets,
+    tracked;
   const windows = [];
   const imports = {
     receiver: {
@@ -73,6 +76,9 @@ async function nativeRecording({
           case "code5_gate":
             gatePackets = event.packets;
             break;
+          case "code5_tracking":
+            tracked = event;
+            break;
           case "error":
             error = event.reason;
             break;
@@ -93,7 +99,9 @@ async function nativeRecording({
   );
   const ptr = api.reserve_request(request.length);
   new Uint8Array(api.memory.buffer, ptr, request.length).set(request);
+  const blindStarted = compareTracking ? performance.now() : null;
   const status = fixedDwells ? api.receive_fixed_dwells() : api.receive_file();
+  const blindMs = compareTracking ? performance.now() - blindStarted : null;
   if (
     status ||
     error ||
@@ -150,6 +158,28 @@ async function nativeRecording({
     navigation,
     ...(end.code5_bursts && { h3_search_packets: h3Packets }),
   };
+  if (compareTracking) {
+    if (fixedDwells || end.channel_count !== 1 || end.diagnostic) {
+      result.tracking_comparison = {status: "unavailable",
+        reason: "帧跟踪对照需要连续扫描模式下的单通道实录"};
+    } else {
+      onTracking?.();
+      offset = 0;
+      const start = performance.now();
+      const trackStatus = api.track_code5_file();
+      const trackMs = performance.now() - start;
+      if (trackStatus || !tracked || offset !== size ||
+        tracked.schema !== "leopnt-ku-tracking/v1" ||
+        tracked.sample_count !== end.sample_count ||
+        tracked.dataset_sha512 !== end.dataset_sha512 ||
+        tracked.metadata_sha256 !== end.metadata_sha256) {
+        result.tracking_comparison = {status: "unavailable",
+          reason: error || "帧跟踪处理结果与盲搜的输入摘要不一致"};
+      } else {
+        result.tracking_comparison = compareTrackedPackets(result, tracked, blindMs, trackMs);
+      }
+    }
+  }
   if (end.code5_bursts && ranging.observations.length > 4) {
     // Reuse the same observations, weights, clock and H3 rule to show what
     // four satellites alone constrain. This check is downstream of the fix.
@@ -179,6 +209,49 @@ async function nativeRecording({
     return gatePackets;
   };
   return { result, blindDecode };
+}
+
+function compareTrackedPackets(blind, tracked, blindMs, trackMs) {
+  const key = (segment, fleet, counter, gps, allocation) =>
+    [segment, fleet, counter, gps, allocation].join("|");
+  const index = new Map();
+  let blindCount = 0;
+  for (const w of blind.windows) {
+    const segment = w.capture_segment_sample_start ?? blind.windows[0].sample_start;
+    for (const packet of w.verified_code5_records) {
+      const id = key(segment, packet.fleet_number, packet.counter,
+        packet.decoded_gps_ns, packet.allocation_sha256);
+      const pss = Number(BigInt(w.sample_start) - BigInt(segment)) + packet.pss_sample_offset;
+      index.set(id, index.has(id) ? null : pss);
+      blindCount++;
+    }
+  }
+  const candidates = new Map();
+  let trackedCount = 0;
+  for (const segment of tracked.segments) {
+    for (const packet of segment.tracking.packets) {
+      const id = key(segment.sample_start, packet.fleet_number, packet.counter,
+        packet.gps_ns, packet.allocation_sha256);
+      candidates.set(id, candidates.has(id) ? null : packet);
+      trackedCount++;
+    }
+  }
+  const pairs = [];
+  const nsPerSample = 1e9 / tracked.sample_rate_hz;
+  let maxAbsNs = null;
+  for (const [id, candidate] of candidates) {
+    const pss = index.get(id);
+    if (candidate == null || pss == null) continue;
+    const differenceNs = (candidate.pss_sample_offset - pss) * nsPerSample;
+    maxAbsNs = Math.max(maxAbsNs ?? 0, Math.abs(differenceNs));
+    pairs.push({id, blind_pss_sample_offset: pss, tracked_pss_sample_offset: candidate.pss_sample_offset,
+      tracked_minus_blind_ns: differenceNs});
+  }
+  return {status: "available", blind_count: blindCount, tracked_count: trackedCount,
+    unmatched_blind: blindCount - pairs.length, unmatched_tracked: trackedCount - pairs.length,
+    max_abs_difference_ns: maxAbsNs, blind_decode_ms: blindMs, tracked_decode_ms: trackMs,
+    timing_scope: "Worker wall time including file reads and decoding, excluding WASM compilation and dwell comparison.",
+    pairs, tracked};
 }
 
 export async function decodeRecording(job) {

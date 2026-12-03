@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.4.5";
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.4.5";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.4.5";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.4.6";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.4.6";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.4.6";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -1152,6 +1152,8 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent =
       el("iq-utc").textContent =
         "";
+    el("iq-track-result").hidden = true;
+    el("iq-track-result").textContent = "";
     changeRecord(null);
   }
   function start(job, onPortDecoded, useFixed = requestedFixedDwells, replayKey) {
@@ -1166,7 +1168,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.5", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.6", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1187,6 +1189,10 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         }
         if (data.kind === "matching_orbits") {
           el("iq-status").textContent = "已完成 IQ 解码，正在按报文历元核对 OCM…";
+          return;
+        }
+        if (data.kind === "tracking") {
+          el("iq-status").textContent = "正在对照单星预测窗和实测同步峰…";
           return;
         }
         if (data.kind === "progress") {
@@ -1231,6 +1237,24 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         if (dataset?.end.simulation_port)
           onPortDecoded?.(records.length, dataset.end.decoded_fleet_numbers);
         const exports = [];
+        const comparison = dataset?.tracking_comparison;
+        if (comparison) {
+          const output = el("iq-track-result");
+          if (comparison.status === "available") {
+            const arrival = comparison.max_abs_difference_ns == null ? "—" :
+              comparison.max_abs_difference_ns.toFixed(3) + " ns";
+            output.textContent = "盲搜 " + comparison.blind_count + " 条 · 跟踪 " +
+              comparison.tracked_count + " 条 · 匹配 " + comparison.pairs.length +
+              " 条 · 同步峰最大差 " + arrival + " · " +
+              (comparison.blind_decode_ms / 1000).toFixed(2) + " s → " +
+              (comparison.tracked_decode_ms / 1000).toFixed(2) + " s";
+            exports.push([new File([JSON.stringify(comparison, null, 2)], "ku-frame-tracking.json",
+              {type: "application/json"}), "保存帧跟踪对照"]);
+          } else {
+            output.textContent = comparison.reason;
+          }
+          output.hidden = false;
+        }
         if (dataset?.end.code5_bursts && data.metaFile)
           exports.push([data.metaFile, "保存元数据"], [iqFile, "保存单端口 IQ"]);
         for (const [key, name, label] of [
@@ -1240,7 +1264,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.4.5",
+            viewer_version: "0.4.6",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],
@@ -1343,11 +1367,12 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
   el("open-iq").onclick = open;
   el("close-iq").onclick = close;
   select.onchange = () => chooseGroup();
-  el("iq-reference").onclick = () => start({ reference: true });
+  el("iq-reference").onclick = () => start({reference: true,
+    compareTracking: el("iq-track-compare").checked});
   el("iq-files").onchange = (e) => {
     const files = Array.from(e.target.files);
     e.target.value = "";
-    if (files.length) start({ files });
+    if (files.length) start({files, compareTracking: el("iq-track-compare").checked});
   };
   return {
     open,

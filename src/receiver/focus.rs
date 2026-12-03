@@ -92,9 +92,13 @@ fn fill(input: &[Complex32], values: &mut [Complex32], first: usize, end: usize)
 }
 
 pub(crate) fn decode(input: &[Complex32]) -> Vec<FrameReport> {
+    decode_near(input, 0..input.len())
+}
+
+pub(super) fn decode_near(input: &[Complex32], search: Range<usize>) -> Vec<FrameReport> {
     let length = resample::output_length(input.len());
     let mut values = vec![Complex32::ZERO; length];
-    let mut peaks = raw_peaks(input, 0..input.len());
+    let mut peaks = raw_peaks(input, search);
     peaks.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
     let fft = Fft::new(FFT_SIZE);
     let pn = Pn15::new();
