@@ -4,6 +4,7 @@ use crate::{doppler::SPEED_OF_LIGHT_M_S as C, simulation::propagation::stationar
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::carrier::PilotCarrier;
 use super::pps::{counter, Time};
 
 pub(crate) mod delivery;
@@ -307,6 +308,7 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
     let unavailable = |reason| {
         json!({
             "status":"unavailable", "reason":reason, "pairs":[], "matched_count":0, "timing_tracks":[],
+            "pilot_difference_count":0, "calibrated_differential_range_rate_m_s":null,
             "receiver_position":null, "true_transmission_epoch":null
         })
     };
@@ -338,6 +340,7 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
     let keys: BTreeSet<_> = a.packets.keys().chain(b.packets.keys()).copied().collect();
     let mut pairs = Vec::new();
     let mut residuals = Vec::new();
+    let mut pilot_differences = 0;
     let mut tracks: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for key in keys {
         let first = a.packets.get(&key);
@@ -354,6 +357,11 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
         let sources = first.copied().flatten().zip(second.copied().flatten());
         let track =
             sources.and_then(|(first, second)| Track::from_packets(key.fleet, first, second));
+        let pilot = match (details, sources) {
+            (Some(_), Some((first, second))) => PilotCarrier::compare(first, second),
+            _ => Err("timing_pair_unavailable"),
+        };
+        pilot_differences += usize::from(pilot.is_ok());
         let residual = details.map(|m| m.observed_ns - m.expected_ns);
         residuals.extend(residual);
         let path_start =
@@ -385,6 +393,8 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
             "arrival_guard_ns":details.map(|m| m.arrival_guard_ns),
             "closure_ns":residual,
             "closure_equivalent_m":residual.map(|r| r * 1e-9 * C),
+            "pilot_carrier_difference":pilot.as_ref().ok(),
+            "pilot_carrier_difference_reason":pilot.as_ref().err(),
             "reference_arrival":details.map(|m| m.reference_time.as_json()),
             "second_arrival":details.map(|m| m.second_time.as_json()),
             "timing_change":null,
@@ -417,16 +427,20 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
         "matched_count":n,
         "closure_mean_ns":ok.then(|| residuals.iter().sum::<f64>() / n as f64),
         "closure_rms_ns":ok.then(|| (residuals.iter().map(|r| r*r).sum::<f64>() / n as f64).sqrt()),
+        "pilot_difference_count":pilot_differences,
+        "calibrated_differential_range_rate_m_s":null,
+        "range_rate_missing_inputs":["calibrated_receive_frequency_grid_for_both_paths",
+            "common_physical_emission_and_carrier_scale"],
         "timing_tracks":timing_tracks,
         "pairs":pairs,
         "receiver_position":null,
         "true_transmission_epoch":null,
         "provenance":{
             "decoded":"fleet, frame counter, message epoch and previous frame identifiers from the supplied reports",
-            "measured":"underlying IQ synchronizer picks, recording path metadata and supplied calibration observations",
-            "derived":"allocation digest, elevations from station reports, baseline, calibrated arrival intervals, rotating-Earth geometric differences, closure statistics, and successive closure changes within the same satellite and capture paths",
+            "measured":"underlying IQ synchronizer picks, nominal ADC pilot phase slopes and formal errors, recording path metadata and supplied calibration observations",
+            "derived":"allocation digest, elevations, baseline, arrival intervals, geometric differences, closure statistics, changes within the same satellite and path, common pilot slot intervals and nominal frequency differences",
             "fitted_nuisance":[],
-            "unavailable":"independent hardware provenance, proof of a single physical transmission, and differential receiver clock bias",
+            "unavailable":"independent hardware provenance, proof of a single physical transmission, differential receiver clock bias, calibrated RF carrier and differential range rate",
         }
     })
 }
@@ -485,6 +499,16 @@ mod tests {
         )
     }
 
+    fn pilot(offset_hz: f64, last_slot: u16) -> Value {
+        json!({
+            "baseband_offset_hz_nominal":offset_hz,
+            "formal_sigma_hz":1.5,
+            "phase_residual_rms_rad":0.05,
+            "phase_coherence":0.99,
+            "first_slot":2, "last_slot":last_slot, "grid":"nominal_adc",
+        })
+    }
+
     fn run(a: &Value, b: &Value) -> Value {
         inspect(
             &serde_json::to_vec(a).unwrap(),
@@ -519,6 +543,41 @@ mod tests {
         );
         let (a, b) = reports(0.0);
         assert!(run(&a, &b)["closure_rms_ns"].as_f64().unwrap() < 1e-7);
+    }
+
+    #[test]
+    fn reports_nominal_frequency_difference_only_on_matching_symbol_intervals() {
+        let (mut a, mut b) = reports(0.0);
+        for index in 0..3 {
+            a["ku_fixed_site"]["packets"][index]["pilot_carrier"] = pilot(-171_700.0, 301);
+        }
+        b["ku_fixed_site"]["packets"][0]["pilot_carrier"] = pilot(-171_580.0, 301);
+        b["ku_fixed_site"]["packets"][1]["pilot_carrier"] = pilot(-171_590.0, 36);
+        let report = run(&a, &b);
+        assert_eq!(report["matched_count"], 3);
+        assert_eq!(report["pilot_difference_count"], 1);
+        assert_eq!(
+            report["pairs"][0]["pilot_carrier_difference"]["second_minus_reference_hz_nominal"],
+            json!(120.0)
+        );
+        assert_eq!(
+            report["pairs"][0]["pilot_carrier_difference"]["formal_sigma_sum_hz"],
+            json!(3.0)
+        );
+        assert_eq!(
+            report["pairs"][1]["pilot_carrier_difference_reason"],
+            "pilot_symbol_intervals_unmatched"
+        );
+        assert_eq!(
+            report["pairs"][2]["pilot_carrier_difference_reason"],
+            "second_pilot_carrier_unavailable"
+        );
+        assert!(report["calibrated_differential_range_rate_m_s"].is_null());
+
+        b["ku_fixed_site"]["packets"][0]["nominal_center_frequency_hz"] = json!(11_750_000_000.0);
+        let mismatched = run(&a, &b);
+        assert_eq!(mismatched["pilot_difference_count"], 0);
+        assert!(mismatched["pairs"][0]["pilot_carrier_difference"].is_null());
     }
 
     #[test]

@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.7.0";
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.7.0";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.7.0";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.7.1";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.7.1";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.7.1";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -980,6 +980,14 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
                 : "不可用 · 缺少有效的导频跟踪结果",
             ],
             [
+              "基带导频频偏（标称采样时基）",
+              r.pilot_carrier
+                ? r.pilot_carrier.baseband_offset_hz_nominal.toFixed(3) +
+                  " Hz · 形式 σ " + r.pilot_carrier.formal_sigma_hz.toFixed(3) +
+                  " Hz · 符号 " + r.pilot_carrier.first_slot + "–" + r.pilot_carrier.last_slot
+                : "不可用 · 本帧无有效导频相位拟合",
+            ],
+            [
               "同步峰所在原始流样点",
               r.pss_sample?.original_stream_index ??
                 (r.pss_sample?.missing_reason ===
@@ -1168,7 +1176,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.7.0", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.7.1", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1297,7 +1305,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.7.0",
+            viewer_version: "0.7.1",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],

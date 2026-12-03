@@ -225,6 +225,7 @@ mod tests {
     }
 }
 
+mod carrier;
 pub mod fixed_site;
 mod phase_centre;
 pub mod pps;

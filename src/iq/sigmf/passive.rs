@@ -235,6 +235,8 @@ mod tests {
             pss_sample_offset: adc_sample,
             pss_sample: super::super::PssSample::from_storage(5_000_000, None),
             pilot_symbol_interval: super::super::PilotSymbolInterval::from_tracking(None),
+            pilot_carrier: None,
+            pilot_carrier_reason: None,
             pss_spectrum: super::super::PssSpectrum::at(&[], 0),
         };
         let group = group_ranges(

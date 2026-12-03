@@ -264,6 +264,8 @@ mod tests {
             pss_sample_offset: 0.25,
             pss_sample: super::super::PssSample::from_storage(100, None),
             pilot_symbol_interval: super::super::PilotSymbolInterval::from_tracking(None),
+            pilot_carrier: None,
+            pilot_carrier_reason: None,
             pss_spectrum: super::super::PssSpectrum::at(&[], 0),
         };
         let mut obs = BurstObservations::default();

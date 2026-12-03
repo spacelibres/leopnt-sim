@@ -1,4 +1,4 @@
-import { inspectStationPair } from "./iq-receiver.mjs?v=0.7.0";
+import { inspectStationPair } from "./iq-receiver.mjs?v=0.7.1";
 
 const reasons = {
   invalid_pair_margin: "额外关联容差须为非负数",
@@ -23,6 +23,10 @@ const reasons = {
   capture_path_unavailable: "段号或通道缺失",
   timing_track_first_pair: "本通路首对报文",
   nonincreasing_pair_arrival_time: "相邻候选对的到达时刻未递增",
+  reference_pilot_carrier_unavailable: "参考站缺少本帧导频频偏",
+  second_pilot_carrier_unavailable: "第二站缺少本帧导频频偏",
+  pilot_symbol_intervals_unmatched: "两站的导频符号区间不同",
+  pilot_uncertainty_unavailable: "频差的形式不确定度不可用",
 };
 
 export function bindStationPair(panel) {
@@ -57,7 +61,7 @@ export function bindStationPair(panel) {
     run.disabled = first.disabled = second.disabled = margin.disabled = true;
     status.textContent = "正在核对两站的报文与时标…";
     try {
-      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.7.0", import.meta.url))
+      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.7.1", import.meta.url))
         .then((response) => {
           if (!response.ok) throw Error("无法载入双站核对模块");
           return response.arrayBuffer();
@@ -72,7 +76,8 @@ export function bindStationPair(panel) {
       status.textContent = prefix + (report.matched_count
         ? "基线 " + report.baseline_m.toFixed(2) + " m · " + report.matched_count +
           " 对候选 · 闭合 RMS " + report.closure_rms_ns.toFixed(3) + " ns · " +
-          report.timing_tracks.length + " 组逐卫星通路"
+          report.timing_tracks.length + " 组逐卫星通路 · " +
+          report.pilot_difference_count + " 对可比基带导频频偏"
         : reasons[report.reason] ?? report.reason);
       for (const track of report.timing_tracks) {
         const path = ({capture_segment_start, channel_index}) => capture_segment_start + "／" + channel_index;
@@ -88,8 +93,13 @@ export function bindStationPair(panel) {
       rows.textContent = report.pairs.map((p) => {
         const label = "fleet " + p.fleet_number + " · 帧 " + p.frame_counter + " · ";
         if (p.closure_ns == null) return label + (reasons[p.reason] ?? p.reason);
+        const pilot = p.pilot_carrier_difference;
+        const frequency = pilot
+          ? " · 基带频差 " + pilot.second_minus_reference_hz_nominal.toFixed(3) +
+            " Hz · 形式 σ 之和 " + pilot.formal_sigma_sum_hz.toFixed(3) + " Hz"
+          : " · " + reasons[p.pilot_carrier_difference_reason];
         const summary = label + "第二站减参考站 " + p.observed_difference_ns.toFixed(3) +
-          " ns · 闭合 " + p.closure_ns.toFixed(3) + " ns";
+          " ns · 闭合 " + p.closure_ns.toFixed(3) + " ns" + frequency;
         const change = p.timing_change;
         if (!change) return summary + " · " + reasons[p.timing_change_reason];
         return summary + " · 相比帧 " + change.previous_frame_counter + " 的闭合变化 " +

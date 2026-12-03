@@ -546,10 +546,11 @@ async function inspectTiming(module, dataset, payloads, operation, resultEvent, 
     sample_count: w.sample_count,
     verified_code5_records: w.verified_code5_records.map(({
       allocation_sha256, channel_index, pss_sample, pss_sample_offset,
-      decoded_gps_ns, satellite_position_ecef_m, fleet_number, counter,
+      decoded_gps_ns, satellite_position_ecef_m, fleet_number, counter, pilot_carrier,
     }) => ({
       allocation_sha256, channel_index, pss_sample, pss_sample_offset,
       decoded_gps_ns, satellite_position_ecef_m, fleet_number, counter,
+      ...(operation === "inspect_ku_site" && pilot_carrier ? { pilot_carrier } : {}),
     })),
   }));
   return timingRequest(module, { end, windows, pps: dataset.adc_pps_timing }, payloads,

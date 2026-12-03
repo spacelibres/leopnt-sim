@@ -184,6 +184,8 @@ struct ReceivedRecord {
     pss_sample_offset: f64,
     pss_sample: PssSample,
     pilot_symbol_interval: PilotSymbolInterval,
+    pilot_carrier: Option<super::carrier::PilotCarrier>,
+    pilot_carrier_reason: Option<&'static str>,
     pss_spectrum: PssSpectrum,
 }
 
@@ -390,6 +392,7 @@ fn collect_lane_records(
                     h1_hex: h.words.iter().map(|w| format!("{w:08x}")).collect(),
                     codewords_hex: f.code5.iter().map(|w| w.codeword_hex.clone()).collect(),
                 });
+        let pilot_carrier = super::carrier::PilotCarrier::from_frame(&f);
         scan.records.push(ReceivedRecord {
             channel_index,
             allocation_sha256,
@@ -413,6 +416,8 @@ fn collect_lane_records(
             window_sample_start: sample_start,
             pss_sample_offset: relative,
             pilot_symbol_interval: PilotSymbolInterval::from_tracking(f.sampling_scale),
+            pilot_carrier,
+            pilot_carrier_reason: pilot_carrier.is_none().then_some("no_valid_current_frame_pilot_phase"),
             pss_spectrum: PssSpectrum::at(samples, left + relative.floor() as usize),
             pss_sample: PssSample::from_storage(
                 sample_start
@@ -1070,12 +1075,20 @@ impl Recording {
                     "verified_code5_records.retained_allocation", "verified_code5_records.ground_vector_ecef_m",
                     "capture_segment_sample_start", "metadata_at_segment_start_utc", "metadata_at_segment_start_global_index", "metadata_center_frequency_hz", "sample_rate_hz",
                     "sample_index_intervals.first_sample_start", "sample_index_intervals.next_sample_start"],
-                "measured": ["verified_code5_records.pss_sample_offset", "verified_code5_records.pss_spectrum.density_count2_per_hz"],
+                "measured": ["verified_code5_records.pss_sample_offset", "verified_code5_records.pss_spectrum.density_count2_per_hz",
+                    "verified_code5_records.pilot_carrier.baseband_offset_hz_nominal",
+                    "verified_code5_records.pilot_carrier.formal_sigma_hz",
+                    "verified_code5_records.pilot_carrier.phase_residual_rms_rad",
+                    "verified_code5_records.pilot_carrier.phase_coherence"],
                 "derived": ["verified_code5_records.allocation_sha256", "verified_code5_records.h3_reference.matching_cells", "channel_count", "verified_code5_records.channel_index", "verified_code5_records.decoded_gps_ns", "verified_code5_records.message_utc", "verified_code5_records.window_sample_start", "verified_code5_records.pss_sample.storage_index", "verified_code5_records.pss_sample.original_stream_index", "sample_start", "sample_count", "missing_samples_before_segment", "sample_index_intervals.missing_samples", "window_count", "distinct_decoded_fleet_count", "digests"],
                 "fitted_nuisance": [],
                 "unavailable": ["rf_carrier_hz", "actual_simultaneously_received_count", "receiver_clock_uncertainty_ns"]
             }
         });
+        end["provenance"]["derived"].as_array_mut().unwrap().extend([
+            json!("verified_code5_records.pilot_carrier.first_slot"),
+            json!("verified_code5_records.pilot_carrier.last_slot"),
+        ]);
         if matches!(window, Windows::FixedDwell) {
             end["receiver_policy"] = json!("fixed_single_adc_dwells");
             end["dwell_samples"] = json!(FIXED_DWELL_SAMPLES);
@@ -1532,6 +1545,8 @@ mod tests {
             pss_sample_offset: offset,
             pss_sample: PssSample::from_storage(0, None),
             pilot_symbol_interval: PilotSymbolInterval::from_tracking(None),
+            pilot_carrier: None,
+            pilot_carrier_reason: None,
             pss_spectrum: PssSpectrum::at(&[], 0),
         };
         let mut rows = vec![packet(5.0, true), packet(2.3, true), packet(2.1, true)];

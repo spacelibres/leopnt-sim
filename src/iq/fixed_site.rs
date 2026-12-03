@@ -256,6 +256,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                 "storage_index":counter(&record["pss_sample"]["storage_index"]).map(|i| i.to_string()),
                 "channel_index":record["channel_index"], "allocation_sha256":record["allocation_sha256"],
                 "relative":null, "absolute":null, "vacuum_range_m":null,
+                "pilot_carrier":super::carrier::PilotCarrier::from_record(record),
             });
             match observe(window, record, first..end, receiver, up) {
                 Err(reason) => row["reason"] = json!(reason),
@@ -322,7 +323,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
         "receiver_position":null, "measured_pseudoranges":null, "true_transmission_epoch":null,
         "provenance":{
             "decoded":"Code 5 fleet, position and message epoch",
-            "measured":"IQ PSS sample and supplied survey or path calibration",
+            "measured":"IQ PSS sample, nominal ADC pilot frequency and formal fit metrics, and supplied survey or path calibration",
             "derived":"rotating-Earth vacuum geometry and timing differences under the message-time hypothesis",
             "fitted_nuisance":[],
             "unavailable":"measured pseudorange, true emission time and independently solved station position",
