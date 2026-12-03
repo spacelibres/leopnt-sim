@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 
 const MAX_EPOCHS: usize = 25;
 const MAX_CONDITION: f64 = 1e8;
-const MAX_AXIS_M: f64 = 100.0;
+pub(crate) const MAX_AXIS_M: f64 = 100.0;
 const SHORT_STEPS: u32 = 5;
 const LONG_STEPS: u32 = 15;
 const AGREEMENT_M: f64 = 0.5;
@@ -25,7 +25,7 @@ struct Uncertainty {
 
 #[derive(Serialize)]
 pub(crate) struct Solution {
-    position_ecef_m: Option<Vector3>,
+    pub(crate) position_ecef_m: Option<Vector3>,
     status: &'static str,
     reason: &'static str,
     rank: usize,
@@ -311,8 +311,8 @@ fn fit_epochs<const N: usize>(
 
 #[derive(Deserialize)]
 pub(crate) struct TimedRanges {
-    step: u32,
-    ranges: Vec<RangeObservation>,
+    pub(crate) step: u32,
+    pub(crate) ranges: Vec<RangeObservation>,
 }
 
 #[derive(Clone, Copy, Default, Deserialize)]
@@ -333,6 +333,16 @@ pub(crate) struct MovingSolution {
     screening: Option<&'static str>,
     rejected_step: Option<u32>,
     epoch_weights: Vec<(u32, f64)>,
+}
+
+impl MovingSolution {
+    pub(crate) fn position(&self) -> Option<Vector3> {
+        self.solution.position_ecef_m
+    }
+
+    pub(crate) fn reason(&self) -> &'static str {
+        self.solution.reason
+    }
 }
 
 fn median(values: &mut [f64]) -> f64 {

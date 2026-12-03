@@ -116,7 +116,9 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const screening = result.joint_fit?.screening ?? null;
     const rejectedCurrent = screening === "rejected_current";
     const published = joint ?? (rejectedCurrent ? result.joint_fit : position);
-    const estimateEcef = published.position_ecef_m;
+    const gatedFallback = !joint && !rejectedCurrent && !run.stationary && run.windowSeconds > 0
+      && result.single_fallback_uncertain;
+    const estimateEcef = gatedFallback ? null : published.position_ecef_m;
     run.signal = signal;
     run.processed++;
     const { estimate, truth, error, gga_geoid_undulation_m } = calculateSimulationCore("flight_position", {
@@ -176,14 +178,14 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
           + " · 仿真天线 " + msl(truth) + " · IQ 解算 " + msl(estimate) + " · COM4 对照 " + msl(comparison?.truth)
         : "同基准海拔高暂不可用 · 缺少起点 GGA 高程信息";
     }
-    const used = new Set(rejectedCurrent ? [] : joint ? result.joint_current_ids : position.pseudoranges.filter(p => p.used).map(p => p.id));
+    const used = new Set(!estimateEcef ? [] : joint ? result.joint_current_ids : position.pseudoranges.filter(p => p.used).map(p => p.id));
     if (estimate && error) {
       el("solution").textContent = (joint ? "IQ 伪距联合定位" : "IQ 伪距单窗定位")
         + " · 本窗 " + used.size + " 颗参与 · 同刻仿真天线三维误差 " + error.spatial_m.toFixed(2)
         + " m · 水平 " + error.horizontal_m.toFixed(2) + " m · 高度差 "
         + heightDifference(error.height_difference_m);
     } else {
-      el("solution").textContent = published.reason;
+      el("solution").textContent = gatedFallback ? "单窗回退的位置不确定度超限" : published.reason;
       el("position").textContent = "—";
     }
     run.scene = {
@@ -211,8 +213,8 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const qualityFactors = new Map(result.quality_factors ?? []);
     return {
       outcome: estimate && error ? "fix" : "no_fix",
-      reason: estimate && error ? null : published.reason,
-      method: rejectedCurrent ? null : joint ? "joint" : "single", rank: published.rank,
+      reason: estimate && error ? null : gatedFallback ? "single_fallback_uncertainty" : published.reason,
+      method: estimate ? (joint ? "joint" : "single") : null, rank: published.rank,
       link_count: signal.links.length, used_satellites: [...used],
       window_s: joint ? (joint.window_s ?? run.windowSeconds) : null,
       joint_epochs: joint?.epochs ?? null,
@@ -222,6 +224,8 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       height_error_m: error?.height_difference_m ?? null,
       condition_number: published.uncertainty?.condition_number ?? null,
       vertical_sigma_m: published.uncertainty?.vertical_sigma_m ?? null,
+      major_sigma_m: published.uncertainty?.axes?.[0] ?? null,
+      single_fallback_withheld: gatedFallback,
       downweighted_observations: joint?.downweighted_observations ?? null,
       quality_estimator: result.quality_estimator ?? null,
       quality_rejection_reason: result.quality_rejection_reason ?? null,
@@ -250,6 +254,57 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     if (band) download(band, run.plan.utc, run.signal.elapsed_s);
   };
   el("log-export").onclick = () => lastLog?.download();
+  el("replay-file").onchange = async () => {
+    const file = el("replay-file").files[0];
+    if (!file) return;
+    el("replay-results").replaceChildren();
+    const status = el("replay-status");
+    if (file.size > 40 * 1024 * 1024) {
+      status.textContent = "运行日志超过 40 MiB";
+      return;
+    }
+    status.textContent = "正在重算逐星观测";
+    el("replay-file").disabled = true;
+    let worker;
+    try {
+      const replayLog = await file.text();
+      worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.6", import.meta.url), { type: "module" });
+      const report = await new Promise((resolve, reject) => {
+        worker.onerror = () => reject(Error("重放接收机未能加载"));
+        worker.onmessage = ({ data }) => {
+          if (data.loaded) worker.postMessage({ replayLog });
+          else if (data.comparison) resolve(data.comparison);
+          else reject(Error(data.failure ?? "没有重放结果"));
+        };
+      });
+      status.textContent = "仿真 ADC 观测 · 计划 " + report.planned_epochs + " 窗 · 可比较 "
+        + report.publication_eligible_epochs + " 窗 · 原运行迟到 " + report.late_observation_epochs + " 窗";
+      const formatM = value => value == null ? "—" : value.toFixed(3);
+      const labels = {
+        single: "单窗", moving_robust: "1 秒鲁棒", moving_quality: "1 秒质量加权",
+        moving_quality_gated: "质量加权与单窗门限", static_robust: "静止鲁棒联合",
+      };
+      for (const row of report.methods) {
+        const line = document.createElement("tr");
+        for (const value of [
+          labels[row.method], row.single_max_major_sigma_m ?? "—", row.fixes, row.joint_fixes,
+          row.withheld_single_fixes, formatM(row.spatial_rmse_m), formatM(row.spatial_p95_m),
+          formatM(row.spatial_p99_m), row.above_3m ?? "—",
+        ]) {
+          const column = document.createElement("td");
+          column.textContent = value;
+          line.append(column);
+        }
+        el("replay-results").append(line);
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      worker?.terminate();
+      el("replay-file").value = "";
+      el("replay-file").disabled = false;
+    }
+  };
 
   function logEpoch(step, details) {
     run.log.add("epoch", {
@@ -290,7 +345,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.5", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.6", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -317,6 +372,10 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
     log.add("ready", {
       start_epoch_utc: plan.utc, planned: run.windows, input_satellites: satellites.length, rinex_files: rinex.length,
+      replay_origin_ecef_m: plan.origin_ecef_m.map(value => Math.sign(value) * Math.round(Math.abs(value) / 10000) * 10000),
+      replay_ephemerides: plan.tracks.map(({ eph }) => ({
+        system: eph.system, prn: eph.prn, toe_s: eph.toe, toc_s: eph.toc,
+      })),
       matched_satellites: plan.tracks.map(track => (track.eph.system === "GPS" ? "G" : "C") + String(track.eph.prn).padStart(2, "0")),
       unmatched_satellites: plan.missing,
     });
@@ -336,6 +395,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       }
       const now = performance.now();
       logEpoch(step, { ...result, imu_age_ms: imuAge, observed_count: observedCount,
+        observation_replay: data.result?.observation_replay ?? null,
         processing_ms: data.processingMs ?? null, dispatch_to_result_ms: now - dispatched,
         publication_delay_ms: result.outcome === "fix" ? now - scheduled : null });
       counters();
@@ -403,7 +463,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 2, viewer_version: "0.2.5",
+        schema_version: 3, viewer_version: "0.2.6",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,

@@ -5,17 +5,17 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
 pub(super) struct PreviousEpoch {
-    elapsed_s: f64,
-    residuals: Vec<PreviousResidual>,
+    pub(super) elapsed_s: f64,
+    pub(super) residuals: Vec<PreviousResidual>,
 }
 
 #[derive(Deserialize)]
-struct PreviousResidual {
-    id: String,
-    single_residual_m: Option<f64>,
+pub(super) struct PreviousResidual {
+    pub(super) id: String,
+    pub(super) single_residual_m: Option<f64>,
 }
 
-#[derive(Clone, Copy, Serialize)]
+#[derive(Clone, Copy, Deserialize, Serialize)]
 pub(super) struct Factors {
     elevation: f64,
     peak: f64,

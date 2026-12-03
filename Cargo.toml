@@ -1,6 +1,6 @@
 [package]
 name = "starlink-downlink"
-version = "0.2.5"
+version = "0.2.6"
 edition = "2021"
 default-run = "starlink-unpack"
 rust-version = "1.75"
@@ -31,6 +31,10 @@ path = "src/bin/starlink-simulate.rs"
 [[bin]]
 name = "starlink-attitude"
 path = "src/bin/starlink-attitude.rs"
+
+[[bin]]
+name = "gnss-replay"
+path = "src/bin/gnss-replay.rs"
 
 [[example]]
 name = "browser-receiver"

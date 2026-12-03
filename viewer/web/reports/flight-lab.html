@@ -780,6 +780,15 @@
             </div>
             <p id="usb-hybrid-source" role="status"></p>
             <p id="usb-hybrid-log" hidden></p>
+            <details>
+              <summary>重放运行日志</summary>
+              <label>5 Hz 运行日志 <input id="usb-hybrid-replay-file" type="file" accept=".jsonl"></label>
+              <p id="usb-hybrid-replay-status" role="status"></p>
+              <div class="usb-sky-table"><table>
+                <thead><tr><th>方法</th><th>单窗最大 σ（m）</th><th>有效解</th><th>联合解</th><th>拒绝回退</th><th>三维 RMSE（m）</th><th>P95（m）</th><th>P99（m）</th><th>超过 3 m</th></tr></thead>
+                <tbody id="usb-hybrid-replay-results"></tbody>
+              </table></div>
+            </details>
             <div id="usb-hybrid-report" hidden>
               <p id="usb-hybrid-matched"></p>
               <p id="usb-hybrid-missing"></p>
@@ -1040,6 +1049,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.2.5"></script>
+    <script type="module" src="flight-lab.mjs?v=0.2.6"></script>
   </body>
 </html>

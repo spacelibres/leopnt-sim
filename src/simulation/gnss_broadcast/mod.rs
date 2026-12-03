@@ -3,6 +3,7 @@ mod code;
 mod interference;
 mod quality;
 mod receiver;
+mod replay;
 mod rinex;
 
 use super::{
@@ -74,6 +75,8 @@ pub(super) struct Burst {
     observed_ids: Option<Vec<String>>,
     #[serde(default)]
     include_corrected_ranges: bool,
+    #[serde(default)]
+    record_observations: bool,
     #[serde(default)]
     preceding_range_quality: Option<Vec<quality::PreviousEpoch>>,
 }
@@ -419,6 +422,9 @@ pub(super) struct TrialEpoch {
     channel_diagnostics: Vec<receiver::ChannelDiagnostic>,
     #[serde(skip_serializing_if = "Option::is_none")]
     corrected_ranges: Option<Vec<receiver::CorrectedRange>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    observation_replay: Option<replay::Epoch>,
+    single_fallback_uncertain: bool,
     /// Virtual phase centre used for simulation evaluation.
     reference_ecef_m: Vector,
     error: Option<TrialError>,
@@ -437,7 +443,7 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     }
     let signal = synthesize(&input, Some(receiver::ADC_RATE))?;
     let coarse_position = coarse_grid(input.plan.origin_ecef_m);
-    let position = receiver::position(
+    let samples = receiver::acquire_ranges(
         input
             .plan
             .tracks
@@ -448,6 +454,7 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
         input.plan.subsecond_s + input.elapsed_s,
         coarse_position,
     );
+    let position = receiver::solve_ranges(&samples, coarse_position);
     let error = position.position_ecef_m.map(|estimate| {
         let delta = local_enu(input.receiver_ecef_m, estimate);
         TrialError {
@@ -467,14 +474,79 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
                 input.preceding_range_quality.as_deref(),
             )
         }),
+        observation_replay: input.record_observations.then_some(replay::Epoch {
+            ranges: samples,
+            simulation_reference_ecef_m: Some(input.receiver_ecef_m),
+        }),
+        single_fallback_uncertain: position.major_sigma_m().is_some_and(|sigma| {
+            sigma > crate::navigation::stationary::MAX_AXIS_M
+        }),
         position,
         reference_ecef_m: input.receiver_ecef_m,
         error,
     })
 }
 
+pub(super) use replay::compare as compare_observations;
+
 fn coarse_grid(origin: Vector) -> Vector {
     origin.map(|v| (v / 10_000.0).round() * 10_000.0)
+}
+
+#[derive(Deserialize)]
+pub(super) struct Window {
+    step: u32,
+    ranges: Vec<receiver::CorrectedRange>,
+}
+
+#[derive(Serialize)]
+pub(super) struct QualityFit {
+    pub(super) joint_fit: crate::navigation::stationary::MovingSolution,
+    quality_estimator: &'static str,
+    quality_rejection_reason: Option<&'static str>,
+}
+
+pub(super) fn quality_fit(
+    origin: Vector,
+    history: &[Window],
+    step: u32,
+    options: crate::navigation::stationary::MovingOptions,
+) -> Result<QualityFit, &'static str> {
+    let weighted = moving_fit(origin, &timed_ranges(history, true), step, options)?;
+    if weighted.position().is_some() {
+        return Ok(QualityFit {
+            joint_fit: weighted,
+            quality_estimator: "weighted",
+            quality_rejection_reason: None,
+        });
+    }
+    let quality_rejection_reason = Some(weighted.reason());
+    let fallback = moving_fit(origin, &timed_ranges(history, false), step, options)?;
+    Ok(QualityFit {
+        quality_estimator: if fallback.position().is_some() {
+            "robust_fallback"
+        } else {
+            "unavailable"
+        },
+        joint_fit: fallback,
+        quality_rejection_reason,
+    })
+}
+
+fn timed_ranges(history: &[Window], weighted: bool) -> Vec<crate::navigation::stationary::TimedRanges> {
+    history
+        .iter()
+        .map(|window| crate::navigation::stationary::TimedRanges {
+            step: window.step,
+            ranges: window.ranges.iter().map(|range| {
+                let mut observation = range.observation;
+                if weighted {
+                    observation.sigma_m = range.quality_sigma_m.unwrap_or(observation.sigma_m);
+                }
+                observation
+            }).collect(),
+        })
+        .collect()
 }
 
 pub(super) fn static_fit(

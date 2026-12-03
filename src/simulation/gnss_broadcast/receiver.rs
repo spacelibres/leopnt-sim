@@ -13,7 +13,7 @@ use crate::{
     fft::Fft,
     navigation::{refine_ranges, vertical_sigma_m, RangeObservation, RangeOutcome},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{cell::RefCell, collections::BTreeMap, sync::OnceLock};
 
 pub(super) const ADC_RATE: u32 = 4_096_000;
@@ -49,6 +49,15 @@ pub(super) struct Solution {
     clock_provenance: &'static str,
 }
 
+#[derive(Deserialize, Serialize)]
+pub(super) struct RangeSample {
+    pub(super) id: String,
+    pub(super) raw_pseudorange_m: f64,
+    pub(super) psr_peak_ratio: f64,
+    #[serde(flatten)]
+    pub(super) observation: RangeObservation,
+}
+
 #[derive(Serialize)]
 struct Observation {
     id: String,
@@ -61,17 +70,17 @@ struct Observation {
     corrected: RangeObservation,
 }
 
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 pub(super) struct CorrectedRange {
-    id: String,
+    pub(super) id: String,
     #[serde(flatten)]
-    observation: RangeObservation,
+    pub(super) observation: RangeObservation,
     #[serde(skip_serializing_if = "Option::is_none")]
-    single_residual_m: Option<f64>,
+    pub(super) single_residual_m: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     quality: Option<quality::Factors>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    quality_sigma_m: Option<f64>,
+    pub(super) quality_sigma_m: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -84,6 +93,10 @@ pub(super) struct ChannelDiagnostic {
 }
 
 impl Solution {
+    pub(super) fn major_sigma_m(&self) -> Option<f64> {
+        self.uncertainty.axes.first().copied()
+    }
+
     pub(super) fn corrected_ranges(
         &self,
         coarse: Vector,
@@ -320,26 +333,14 @@ fn acquire(
     )
 }
 
-pub(super) fn position<'a>(
+pub(super) fn acquire_ranges<'a>(
     tracks: impl IntoIterator<Item = &'a Track>,
     bands: &[Band],
     gps_s: f64,
     reference_s: f64,
     coarse: Vector,
-) -> Solution {
-    let mut result = Solution {
-        position_ecef_m: None,
-        status: "underdetermined",
-        reason: "少于四条独立测距或几何秩不足",
-        rank: 0,
-        identifiable_2d: false,
-        uncertainty: Uncertainty::default(),
-        missing_inputs: vec!["four_independent_code_phase_observations"],
-        provenance: "unavailable",
-        pseudoranges: Vec::new(),
-        clock_bias_m: None,
-        clock_provenance: "unavailable",
-    };
+) -> Vec<RangeSample> {
+    let mut samples = Vec::new();
     let tracks: Vec<_> = tracks.into_iter().collect();
     for band in bands.iter().filter(|band| band.sample_rate_hz == ADC_RATE) {
         let mut channels: Vec<_> = tracks
@@ -356,14 +357,11 @@ pub(super) fn position<'a>(
             let corrected_time = channel.delay_s + clock_correction_s;
             let emitted = orbit(e, gps_s - corrected_time);
             let raw_pseudorange_m = C * channel.delay_s;
-            result.pseudoranges.push(Observation {
+            samples.push(RangeSample {
                 id: e.id(),
                 raw_pseudorange_m,
                 psr_peak_ratio: peak_ratio,
-                postfit_residual_m: None,
-                used: false,
-                provenance: "measured",
-                corrected: RangeObservation {
+                observation: RangeObservation {
                     satellite_m: emitted.position,
                     pseudorange_m: raw_pseudorange_m + C * (emitted.clock_s - e.tgd),
                     sigma_m: SAMPLE_SIGMA_M,
@@ -371,6 +369,34 @@ pub(super) fn position<'a>(
             });
         }
     }
+    samples
+}
+
+pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution {
+    let mut result = Solution {
+        position_ecef_m: None,
+        status: "underdetermined",
+        reason: "少于四条独立测距或几何秩不足",
+        rank: 0,
+        identifiable_2d: false,
+        uncertainty: Uncertainty::default(),
+        missing_inputs: vec!["four_independent_code_phase_observations"],
+        provenance: "unavailable",
+        pseudoranges: samples
+            .iter()
+            .map(|sample| Observation {
+                id: sample.id.clone(),
+                raw_pseudorange_m: sample.raw_pseudorange_m,
+                psr_peak_ratio: sample.psr_peak_ratio,
+                postfit_residual_m: None,
+                used: false,
+                provenance: "measured",
+                corrected: sample.observation,
+            })
+            .collect(),
+        clock_bias_m: None,
+        clock_provenance: "unavailable",
+    };
     if result.pseudoranges.is_empty() {
         result.status = "unavailable";
         result.reason = "没有可确认的 ADC 码相位峰";
@@ -471,7 +497,7 @@ mod tests {
             assert!((estimated - delay).abs() <= 0.5 / f64::from(ADC_RATE));
             assert!(ratio > 2.0);
         }
-        let absent = position([], &[], 0.0, 0.0, [6_380_000.0, 0.0, 0.0]);
+        let absent = solve_ranges(&[], [6_380_000.0, 0.0, 0.0]);
         assert_eq!(absent.status, "unavailable");
         assert!(absent.position_ecef_m.is_none());
     }

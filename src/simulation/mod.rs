@@ -28,6 +28,11 @@ use crate::iq;
 use crate::scenario::{SatelliteTrack, ScenarioReport, TrackEpoch};
 use crate::{Error, Result};
 
+/// Compare positioning methods on a recorded 5 Hz software ADC trial.
+pub fn compare_gnss_observations(jsonl: &str) -> std::result::Result<serde_json::Value, String> {
+    gnss_broadcast::compare_observations(jsonl)
+}
+
 /// The published 250 MS/s capture structure.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CaptureStructure {
