@@ -7,9 +7,11 @@
 //! checks.
 
 use crate::complex::{Complex32, Complex64};
+use crate::fft::Fft;
 use crate::receiver::pss;
 use crate::receiver::{GRID_RATE_HZ, PSS_ALIAS_SPACING_HZ};
 use crate::{Error, Result};
+use std::sync::OnceLock;
 
 /// Repetition delay used by the coarse detector.
 pub const REPETITION_DELAY: usize = 256;
@@ -19,6 +21,9 @@ pub const REPETITION_WINDOW: usize = 1536;
 pub const PEAK_DISTANCE: usize = 2112;
 /// Minimum normalised repetition score.
 pub const REPETITION_THRESHOLD: f32 = 0.5;
+const PSS_SEARCH_RADIUS: i64 = 128;
+const PSS_FFT_SIZE: usize =
+    (pss::TEMPLATE_SAMPLES + 2 * PSS_SEARCH_RADIUS as usize + 1).next_power_of_two();
 
 /// One coarse frame candidate.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -129,9 +134,12 @@ pub fn refine_pss(
     coarse_frequency_hz: f64,
 ) -> Result<PssMatch> {
     let template = pss::reference();
-    let first = (rough_epoch.round() as i64 - 128).max(0) as usize;
-    let last = ((rough_epoch.round() as i64 + template.len() as i64 + 129).max(0) as usize)
-        .min(values.len());
+    let center = rough_epoch.round() as i64;
+    let first = center.saturating_sub(PSS_SEARCH_RADIUS).max(0) as usize;
+    let last = center
+        .saturating_add(template.len() as i64 + PSS_SEARCH_RADIUS + 1)
+        .max(0) as usize;
+    let last = last.min(values.len());
     if last < first || last - first < template.len() {
         return Err(Error::Receiver {
             reason: "PSS template is not fully observed".to_string(),
@@ -148,10 +156,17 @@ pub fn refine_pss(
             f64::from(value.re) * f64::from(value.re) + f64::from(value.im) * f64::from(value.im);
         power_prefix.push(total);
     }
-    let energy: Vec<f64> = (0..lags)
-        .map(|lag| power_prefix[lag + template.len()] - power_prefix[lag])
-        .collect();
     let template_power: f64 = template.iter().map(|value| value.norm_sqr()).sum();
+    let denominators: Vec<f64> = (0..lags)
+        .map(|lag| {
+            let energy = power_prefix[lag + template.len()] - power_prefix[lag];
+            (energy * template_power).max(1e-30).sqrt()
+        })
+        .collect();
+    // Numerical comparison guard scaled by the complete window's energy.
+    // Normalized scores of weak slices can have a larger error than those
+    // of strong slices. Re-evaluate all potentially tied lags directly.
+    let guard = (total * template_power).sqrt() * 1e-10;
 
     let mut best: Option<PssMatch> = None;
     let rotation_step = -2.0 * std::f64::consts::PI / GRID_RATE_HZ;
@@ -166,26 +181,14 @@ pub fn refine_pss(
             })
             .collect();
 
-        let mut scores = vec![0.0f64; lags];
-        for lag in 0..lags {
-            let mut correlation = Complex64::ZERO;
-            for (offset, &reference) in template.iter().enumerate() {
-                correlation += corrected[lag + offset] * reference.conj();
-            }
-            let denominator = (energy[lag] * template_power).max(1e-30).sqrt();
-            scores[lag] = correlation.abs() / denominator;
-        }
-        let peak = scores
-            .iter()
-            .enumerate()
-            .max_by(|left, right| left.1.total_cmp(right.1))
-            .map(|(index, _)| index)
-            .expect("a non-empty correlation");
+        let (peak, score) = best_pss_lag(&corrected, &denominators, guard);
         let mut fraction = 0.0f64;
-        if peak > 0 && peak + 1 < scores.len() {
-            let a = scores[peak - 1] * scores[peak - 1];
-            let b = scores[peak] * scores[peak];
-            let c = scores[peak + 1] * scores[peak + 1];
+        if peak > 0 && peak + 1 < lags {
+            let before = direct_pss_score(&corrected, template, peak - 1, denominators[peak - 1]);
+            let after = direct_pss_score(&corrected, template, peak + 1, denominators[peak + 1]);
+            let a = before * before;
+            let b = score * score;
+            let c = after * after;
             let denominator = a - 2.0 * b + c;
             if denominator != 0.0 {
                 fraction = (0.5 * (a - c) / denominator).clamp(-0.5, 0.5);
@@ -193,7 +196,7 @@ pub fn refine_pss(
         }
         let candidate = PssMatch {
             epoch: first as f64 + peak as f64 + fraction,
-            score: scores[peak],
+            score,
             cfo_hz: frequency,
             alias,
         };
@@ -237,6 +240,71 @@ pub fn refine_pss(
     Ok(best)
 }
 
+fn direct_pss_score(
+    corrected: &[Complex64],
+    template: &[Complex64],
+    lag: usize,
+    denominator: f64,
+) -> f64 {
+    let mut correlation = Complex64::ZERO;
+    for (offset, &reference) in template.iter().enumerate() {
+        correlation += corrected[lag + offset] * reference.conj();
+    }
+    correlation.abs() / denominator
+}
+
+fn best_pss_lag(corrected: &[Complex64], denominators: &[f64], guard: f64) -> (usize, f64) {
+    let template = pss::reference();
+    // Direct correlation is cheap when the capture edge leaves few lags.
+    let estimate = (denominators.len() > 32 && guard.is_finite() && guard > 0.0)
+        .then(|| fft_pss_lags(corrected));
+    let lower = estimate
+        .as_ref()
+        .map(|lags| {
+            lags.iter()
+                .zip(denominators)
+                .map(|(corr, denom)| (corr.abs() - guard) / denom)
+                .fold(f64::NEG_INFINITY, f64::max)
+        })
+        .filter(|value| value.is_finite());
+    denominators
+        .iter()
+        .enumerate()
+        .filter(|&(lag, denom)| match (&estimate, lower) {
+            (Some(lags), Some(lower)) => {
+                let upper = (lags[lag].abs() + guard) / denom;
+                !upper.is_finite() || upper >= lower
+            }
+            _ => true,
+        })
+        .map(|(lag, &denom)| (lag, direct_pss_score(corrected, template, lag, denom)))
+        .max_by(|left, right| left.1.total_cmp(&right.1))
+        .expect("a non-empty correlation")
+}
+
+fn fft_pss_lags(corrected: &[Complex64]) -> Vec<Complex64> {
+    static REFERENCE: OnceLock<(Fft, Vec<Complex64>)> = OnceLock::new();
+    let (fft, reference) = REFERENCE.get_or_init(|| {
+        let fft = Fft::new(PSS_FFT_SIZE);
+        let mut spectrum = vec![Complex64::ZERO; PSS_FFT_SIZE];
+        spectrum[..pss::TEMPLATE_SAMPLES].copy_from_slice(pss::reference());
+        fft.forward(&mut spectrum);
+        spectrum.iter_mut().for_each(|bin| *bin = bin.conj());
+        (fft, spectrum)
+    });
+    let mut output = vec![Complex64::ZERO; PSS_FFT_SIZE];
+    output[..corrected.len()].copy_from_slice(corrected);
+    fft.forward(&mut output);
+    for (bin, &reference) in output.iter_mut().zip(reference) {
+        *bin = *bin * reference;
+    }
+    fft.inverse(&mut output);
+    // At these lags the entire reference lies inside the observed array.
+    // The FFT's circular correlation therefore has no wrapped terms.
+    output.truncate(corrected.len() - pss::TEMPLATE_SAMPLES + 1);
+    output
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -245,5 +313,67 @@ mod tests {
     fn short_captures_have_no_candidates() {
         let values = vec![Complex32::ZERO; 64];
         assert!(repetition_candidates(&values).is_empty());
+    }
+
+    #[test]
+    fn fft_shortlist_keeps_direct_peak_in_noisy_and_repetitive_windows() {
+        let template = pss::reference();
+        let template_power = template.iter().map(|z| z.norm_sqr()).sum::<f64>();
+        for delay in [0, 1, 17, 128, 256, 257] {
+            for amplitude in [1.0, 1e-3, 0.0] {
+                let mut input: Vec<_> = (0..template.len() + 257)
+                    .map(|i| Complex64::new((i % 17) as f64 * 0.001, (i % 31) as f64 * 0.001))
+                    .collect();
+                for (sample, &pilot) in input[delay..delay + template.len()]
+                    .iter_mut()
+                    .zip(template)
+                {
+                    *sample += pilot * amplitude;
+                }
+                let denominators = input
+                    .windows(template.len())
+                    .map(|window| {
+                        let power = window.iter().map(|z| z.norm_sqr()).sum::<f64>();
+                        (power * template_power).max(1e-30).sqrt()
+                    })
+                    .collect::<Vec<_>>();
+                let guard = (input.iter().map(|z| z.norm_sqr()).sum::<f64>() * template_power)
+                    .sqrt()
+                    * 1e-10;
+                let direct = best_pss_lag(&input, &denominators, 0.);
+                let shortlisted = best_pss_lag(&input, &denominators, guard);
+                assert_eq!(shortlisted.0, direct.0);
+                assert_eq!(shortlisted.1.to_bits(), direct.1.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn fft_shortlist_preserves_tie_breaking_when_all_lags_agree() {
+        let samples = vec![Complex64::ONE; pss::TEMPLATE_SAMPLES + 257];
+        let denominators = vec![1.; 258];
+        let direct = best_pss_lag(&samples, &denominators, 0.);
+        let shortlisted = best_pss_lag(&samples, &denominators, 1e-7);
+        assert_eq!(direct.0, 257);
+        assert_eq!(shortlisted, direct);
+    }
+
+    #[test]
+    fn pss_search_retains_all_five_frequency_aliases() {
+        let coarse = 115_000.0;
+        let epoch = 184;
+        for alias in -2..=2 {
+            let frequency = coarse + f64::from(alias) * PSS_ALIAS_SPACING_HZ;
+            let mut observed = vec![Complex32::ZERO; pss::TEMPLATE_SAMPLES + 356];
+            for (i, &pilot) in pss::reference().iter().enumerate() {
+                let sample = i + epoch;
+                let phase = std::f64::consts::TAU * frequency * sample as f64 / GRID_RATE_HZ;
+                let z = pilot * Complex64::from_polar(1.0, phase);
+                observed[sample] = Complex32::new(z.re as f32, z.im as f32);
+            }
+            let matched = refine_pss(&observed, 180.0, coarse).unwrap();
+            assert_eq!(matched.alias, alias);
+            assert!((matched.epoch - epoch as f64).abs() < 0.01);
+        }
     }
 }
