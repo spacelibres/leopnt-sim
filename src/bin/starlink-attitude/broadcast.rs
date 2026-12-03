@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub const PREFIX: &str = "/gnss-broadcast?day=";
+const REFRESH_INTERVAL: Duration = Duration::from_secs(300);
 type Archive = Arc<Vec<u8>>;
 
 #[derive(Default)]
@@ -16,6 +17,14 @@ pub struct Store {
 
 impl Store {
     pub fn get(&self, day: &str) -> io::Result<Archive> {
+        self.get_with(day, download)
+    }
+
+    fn get_with(
+        &self,
+        day: &str,
+        fetch: impl Fn(&str) -> io::Result<Vec<u8>>,
+    ) -> io::Result<Archive> {
         if day.len() != 7 || !day.bytes().all(|c| c.is_ascii_digit()) {
             return Err(io::ErrorKind::InvalidInput.into());
         }
@@ -26,15 +35,22 @@ impl Store {
             return Err(io::ErrorKind::InvalidInput.into());
         }
         let _single_download = self.download.lock().unwrap();
-        if let Some((when, data)) = self.days.lock().unwrap().get(day) {
-            if when.elapsed() < Duration::from_secs(300) {
+        let previous = self.days.lock().unwrap().get(day).cloned();
+        if let Some((when, data)) = &previous {
+            if when.elapsed() < REFRESH_INTERVAL {
                 return Ok(Arc::clone(data));
             }
         }
-        let url = format!("https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{y}/{ordinal}/BRDC00WRD_R_{day}0000_01D_MN.rnx.gz");
-        let data = Arc::new(download(&url)?);
+        let url = |source| {
+            format!("https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{y}/{ordinal}/BRDC00WRD_{source}_{day}0000_01D_MN.rnx.gz")
+        };
+        let data = match fetch(&url('R')).or_else(|_| fetch(&url('S'))) {
+            Ok(data) => Arc::new(data),
+            // The navigation engine still checks the epoch and health of each record.
+            Err(error) => return previous.map(|(_, data)| data).ok_or(error),
+        };
         let mut days = self.days.lock().unwrap();
-        if days.len() >= 3 {
+        if !days.contains_key(day) && days.len() >= 3 {
             if let Some(oldest) = days
                 .iter()
                 .min_by_key(|(_, (when, _))| *when)
@@ -53,7 +69,7 @@ fn download(url: &str) -> io::Result<Vec<u8>> {
     let output = {
         use std::os::windows::process::CommandExt;
         let script = format!(
-            "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $r=Invoke-WebRequest -UseBasicParsing -Uri '{url}' -TimeoutSec 15; $r.RawContentStream.Position=0; $r.RawContentStream.CopyTo([Console]::OpenStandardOutput())"
+            "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $r=Invoke-WebRequest -UseBasicParsing -Uri '{url}' -TimeoutSec 8; $r.RawContentStream.Position=0; $r.RawContentStream.CopyTo([Console]::OpenStandardOutput())"
         );
         Command::new("powershell.exe")
             .creation_flags(0x08000000)
@@ -68,7 +84,7 @@ fn download(url: &str) -> io::Result<Vec<u8>> {
             "--show-error",
             "--location",
             "--max-time",
-            "15",
+            "8",
             url,
         ])
         .output()?;
@@ -83,4 +99,50 @@ fn download(url: &str) -> io::Result<Vec<u8>> {
         ));
     }
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    #[test]
+    fn tries_the_bkg_stream_product_after_archive_failure() {
+        let store = Store::default();
+        let calls = RefCell::new(Vec::new());
+        let archive = store
+            .get_with("2026337", |url| {
+                calls.borrow_mut().push(url.to_owned());
+                if url.contains("BRDC00WRD_R_") {
+                    return Err(io::ErrorKind::NotFound.into());
+                }
+                Ok(vec![42])
+            })
+            .unwrap();
+        let calls = calls.into_inner();
+        assert!(calls[0].ends_with("BRDC00WRD_R_20263370000_01D_MN.rnx.gz"));
+        assert!(calls[1].ends_with("BRDC00WRD_S_20263370000_01D_MN.rnx.gz"));
+        assert_eq!(
+            store
+                .get_with("2026337", |_| panic!("fresh archive should be cached"))
+                .unwrap(),
+            archive
+        );
+    }
+
+    #[test]
+    fn outage_uses_only_the_requested_days_cache() {
+        let store = Store::default();
+        let cached = Arc::new(vec![42]);
+        store.days.lock().unwrap().insert(
+            "2026337".to_owned(),
+            (Instant::now() - REFRESH_INTERVAL, Arc::clone(&cached)),
+        );
+        let outage = |_: &str| Err::<Vec<u8>, _>(io::ErrorKind::TimedOut.into());
+        assert!(Arc::ptr_eq(
+            &store.get_with("2026337", outage).unwrap(),
+            &cached
+        ));
+        assert!(store.get_with("2026338", outage).is_err());
+    }
 }

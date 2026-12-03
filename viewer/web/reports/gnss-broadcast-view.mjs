@@ -9,11 +9,23 @@ function dayKey(date) {
 }
 
 async function archive(day) {
-  const response = await fetch(bridge + "/gnss-broadcast?day=" + day, {
-    signal: AbortSignal.timeout(22000), cache: "no-store",
-  });
-  if (!response.ok) throw Error("BKG 广播星历下载失败（UTC 年／年积日 " + day + "）");
-  return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  let response;
+  try {
+    response = await fetch(bridge + "/gnss-broadcast?day=" + day, {
+      signal: AbortSignal.timeout(38000), cache: "no-store",
+    });
+  } catch (error) {
+    if (error.name === "TimeoutError")
+      throw Error("等待 BKG 广播星历超时（UTC 年／年积日 " + day + "）。可以重试或选取本地 RINEX 文件。");
+    throw Error("无法连接本地 USB 数据桥获取广播星历。请检查串口数据服务后重试。");
+  }
+  if (!response.ok)
+    throw Error("BKG 暂无可下载的广播星历（UTC 年／年积日 " + day + "）。可以重试或选取本地 RINEX 文件。");
+  try {
+    return await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).text();
+  } catch {
+    throw Error("BKG 广播星历文件解压失败（UTC 年／年积日 " + day + "）。可以重试或选取本地 RINEX 文件。");
+  }
 }
 
 async function filesFor(utc) {
