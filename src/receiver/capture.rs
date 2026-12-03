@@ -477,6 +477,27 @@ fn process_candidate(
     decoded
 }
 
+/// Last symbol needed for a Code 5 first allocation declared by a checked H1.
+pub(super) fn first_allocation_last_slot(flat: &[Complex64], known_signs: &[f64]) -> Option<u16> {
+    let gain = reference_gain(flat.get(..48)?, known_signs).ok()?;
+    let header: Vec<_> = flat
+        .iter()
+        .take(2 * crate::receiver::header::CODED_BITS)
+        .map(|&sample| sample / gain)
+        .collect();
+    let header = decode_variable_pdu(&header, HeaderKind::First).ok()?;
+    if header.crc_ok != Some(true) {
+        return None;
+    }
+    let entry = header.layout20.entries.first()?;
+    if entry.mcs != 5 || entry.quantity == 0 {
+        return None;
+    }
+    let resources =
+        2 * crate::receiver::header::CODED_BITS + usize::from(entry.quantity) * crate::code5::N;
+    u16::try_from(1 + resources.div_ceil(crate::receiver::non_pilot_positions().len())).ok()
+}
+
 pub(super) fn decode_grid_allocation(
     mut report: FrameReport,
     grid: &Grid,
@@ -492,6 +513,17 @@ pub(super) fn decode_grid_allocation(
             return report;
         }
     };
+    decode_equalized_allocation(report, grid, equalized, known_signs, code, pn)
+}
+
+pub(super) fn decode_equalized_allocation(
+    mut report: FrameReport,
+    grid: &Grid,
+    equalized: super::equalize::Equalized,
+    known_signs: &[f64],
+    code: &crate::code5::fec::Code5Code,
+    pn: &Pn15,
+) -> FrameReport {
     report.reserved_pilot_evm = Some(equalized.reserved_pilot_evm);
 
     let base = report.clone();

@@ -109,75 +109,105 @@ pub fn pilot_residual(ratios: &[Vec<Complex64>], slots: &[u16]) -> Result<PilotR
 
 /// Equalize all data slots and remove the PN15 reference.
 pub fn equalize_grid(grid: &Grid) -> Result<Equalized> {
-    let sss_row = grid
-        .spectra
-        .first()
-        .ok_or_else(|| receiver_error("grid has no SSS row"))?;
-    let channel = smoothed_sss_channel(sss_row);
-    let carriers = loaded_carriers();
-    let pn = Pn15::new();
-    let positions = pilot_positions();
-    let non_pilot_positions = non_pilot_positions();
-    let non_pilot_count = non_pilot_positions.len();
+    let mut equalizer = GridEqualizer::new(grid)?;
+    equalizer.append(grid.data_rows(), grid.data_slots())?;
+    Ok(equalizer.finish())
+}
 
-    let mut non_pilot = Vec::with_capacity(grid.data_rows().len() * non_pilot_count);
-    let mut held_sum = 0.0f64;
-    let mut held_errors = 0usize;
-    let mut held_count = 0usize;
+/// Incremental equalization retains the same SSS estimate and pilot totals
+/// when the first data symbol is checked before subsequent symbols arrive.
+pub(super) struct GridEqualizer {
+    channel: Vec<Complex64>,
+    pn: Pn15,
+    non_pilot: Vec<Complex64>,
+    held_sum: f64,
+    held_errors: usize,
+    held_count: usize,
+}
 
-    for (row, &slot) in grid.data_rows().iter().zip(grid.data_slots()) {
-        let pn_row: Vec<Complex64> = carriers
-            .iter()
-            .map(|&carrier| pn_reference(slot, carrier, &pn))
-            .collect();
-        let equal: Vec<Complex64> = row
-            .iter()
-            .zip(channel.iter())
-            .map(|(&value, &estimate)| value / estimate)
-            .collect();
-
-        let mut training = Vec::with_capacity(TRAIN_PILOT_INDEXES.len());
-        for &pilot in TRAIN_PILOT_INDEXES.iter() {
-            let position = positions[pilot];
-            training.push(equal[position] / pn_row[position]);
-        }
-        let mut phases: Vec<f64> = training.iter().map(|value| value.arg()).collect();
-        unwrap(&mut phases);
-        let frequencies: Vec<f64> = TRAIN_PILOT_INDEXES
-            .iter()
-            .map(|&index| f64::from(pilots()[index]))
-            .collect();
-        let (intercept, slope) = linear_fit(&frequencies, &phases)?;
-        let gain = median_absolute(&training);
-
-        let mut corrected = Vec::with_capacity(equal.len());
-        for (index, &value) in equal.iter().enumerate() {
-            let phase = -(intercept + slope * f64::from(carriers[index]));
-            corrected.push(value * Complex64::from_polar(1.0, phase) / gain);
-        }
-
-        for &reserved in RESERVED_PILOT_INDEXES.iter() {
-            let position = positions[reserved];
-            let held = corrected[position] / pn_row[position];
-            held_sum += (held - Complex64::ONE).norm_sqr();
-            if held.arg().abs() > std::f64::consts::FRAC_PI_4 {
-                held_errors += 1;
-            }
-            held_count += 1;
-        }
-
-        for &position in non_pilot_positions {
-            non_pilot.push(corrected[position] * pn_row[position].conj());
-        }
+impl GridEqualizer {
+    pub(super) fn new(grid: &Grid) -> Result<Self> {
+        let sss_row = grid
+            .spectra
+            .first()
+            .ok_or_else(|| receiver_error("grid has no SSS row"))?;
+        Ok(Self {
+            channel: smoothed_sss_channel(sss_row),
+            pn: Pn15::new(),
+            non_pilot: Vec::new(),
+            held_sum: 0.0,
+            held_errors: 0,
+            held_count: 0,
+        })
     }
 
-    let evm = (held_sum / held_count.max(1) as f64).sqrt();
-    Ok(Equalized {
-        non_pilot,
-        reserved_pilot_evm: evm,
-        reserved_pilot_errors: held_errors,
-        reserved_pilot_count: held_count,
-    })
+    pub(super) fn append(&mut self, rows: &[Vec<Complex64>], slots: &[u16]) -> Result<()> {
+        let carriers = loaded_carriers();
+        let positions = pilot_positions();
+        let positions_to_keep = non_pilot_positions();
+        self.non_pilot.reserve(rows.len() * positions_to_keep.len());
+        for (row, &slot) in rows.iter().zip(slots) {
+            let pn_row: Vec<Complex64> = carriers
+                .iter()
+                .map(|&carrier| pn_reference(slot, carrier, &self.pn))
+                .collect();
+            let equal: Vec<Complex64> = row
+                .iter()
+                .zip(&self.channel)
+                .map(|(&value, &estimate)| value / estimate)
+                .collect();
+
+            let mut training = Vec::with_capacity(TRAIN_PILOT_INDEXES.len());
+            for &pilot in TRAIN_PILOT_INDEXES.iter() {
+                let position = positions[pilot];
+                training.push(equal[position] / pn_row[position]);
+            }
+            let mut phases: Vec<f64> = training.iter().map(|value| value.arg()).collect();
+            unwrap(&mut phases);
+            let frequencies: Vec<f64> = TRAIN_PILOT_INDEXES
+                .iter()
+                .map(|&index| f64::from(pilots()[index]))
+                .collect();
+            let (intercept, slope) = linear_fit(&frequencies, &phases)?;
+            let gain = median_absolute(&training);
+
+            let mut corrected = Vec::with_capacity(equal.len());
+            for (index, &value) in equal.iter().enumerate() {
+                let phase = -(intercept + slope * f64::from(carriers[index]));
+                corrected.push(value * Complex64::from_polar(1.0, phase) / gain);
+            }
+
+            for &reserved in RESERVED_PILOT_INDEXES.iter() {
+                let position = positions[reserved];
+                let held = corrected[position] / pn_row[position];
+                self.held_sum += (held - Complex64::ONE).norm_sqr();
+                if held.arg().abs() > std::f64::consts::FRAC_PI_4 {
+                    self.held_errors += 1;
+                }
+                self.held_count += 1;
+            }
+
+            for &position in positions_to_keep {
+                self.non_pilot
+                    .push(corrected[position] * pn_row[position].conj());
+            }
+        }
+
+        Ok(())
+    }
+
+    pub(super) fn non_pilot(&self) -> &[Complex64] {
+        &self.non_pilot
+    }
+
+    pub(super) fn finish(self) -> Equalized {
+        Equalized {
+            non_pilot: self.non_pilot,
+            reserved_pilot_evm: (self.held_sum / self.held_count.max(1) as f64).sqrt(),
+            reserved_pilot_errors: self.held_errors,
+            reserved_pilot_count: self.held_count,
+        }
+    }
 }
 
 /// Recover the common BPSK phase from the non-pilot symbols themselves

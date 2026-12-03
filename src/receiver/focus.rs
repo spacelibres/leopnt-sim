@@ -1,8 +1,11 @@
 //! Passive burst acquisition and first-allocation decoding on selected ADC spans.
 use super::acquisition::{refine_pss, repetition_candidates, Candidate, PssMatch, PEAK_DISTANCE};
-use super::capture::{decode_grid_allocation, CaptureOptions, FrameReport};
-use super::equalize::{pilot_ratios, pilot_residual};
-use super::ofdm::capture_slots;
+use super::capture::{
+    decode_equalized_allocation, decode_grid_allocation, first_allocation_last_slot,
+    CaptureOptions, FrameReport,
+};
+use super::equalize::{pilot_ratios, pilot_residual, GridEqualizer};
+use super::ofdm::{capture_slots, extend_slots};
 use super::{resample, FFT_SIZE, SYMBOL_SAMPLES};
 use crate::code5::fec::default_code;
 use crate::complex::{Complex32, Complex64};
@@ -20,6 +23,7 @@ const MAX_SYNC_WINDOWS: usize = 32;
 // Keep a margin beyond the first allocation and observe later pilot slopes.
 const PREFIX: u16 = 24;
 const WARM_PREFIX: u16 = 12;
+const HEADER_END: u16 = 2;
 const PILOTS: Range<u16> = 52..92;
 
 // Provide the requested OFDM rows plus stencil and clock-error margin.
@@ -232,7 +236,7 @@ pub(super) fn decode_selected(
     fit: Option<PilotFit>,
     select: impl Fn(f64) -> bool,
 ) -> Vec<FrameReport> {
-    decode_peaks(input, raw_peaks(input, search), fit, select, None)
+    decode_peaks(input, raw_peaks(input, search), fit, select, None, false)
 }
 
 pub(super) fn decode_peaks(
@@ -241,6 +245,7 @@ pub(super) fn decode_peaks(
     fit: Option<PilotFit>,
     select: impl Fn(f64) -> bool,
     mut cached: Option<(u64, &mut SyncCache)>,
+    record_only: bool,
 ) -> Vec<FrameReport> {
     if peaks.is_empty() {
         return Vec::new();
@@ -258,6 +263,7 @@ pub(super) fn decode_peaks(
     let mut tried = Vec::new();
     let mut candidates = Vec::new();
     let mut frames = Vec::new();
+    let mut deferred_prefix = Vec::new();
     for (peak, _) in peaks.into_iter().take(MAX_PROBES) {
         let center = peak * resample::UP / resample::DOWN;
         let start = center.saturating_sub(1_500);
@@ -317,10 +323,16 @@ pub(super) fn decode_peaks(
             }
             let prefix = if fit.is_some() { WARM_PREFIX } else { PREFIX };
             let prefix_start = origin.saturating_sub(32);
-            let prefix_end = origin + (prefix as usize + 1) * SYMBOL_SAMPLES + 96;
+            let extent = |slots: u16| origin + (usize::from(slots) + 1) * SYMBOL_SAMPLES + 96;
+            let prefix_end = extent(prefix);
+            let initial_end = if record_only {
+                extent(HEADER_END)
+            } else {
+                prefix_end
+            };
             // The PSS refinement already filled start..stop on this grid.
-            fill(input, &mut values, prefix_start, start.min(prefix_end));
-            fill(input, &mut values, stop.max(prefix_start), prefix_end);
+            fill(input, &mut values, prefix_start, start.min(initial_end));
+            fill(input, &mut values, stop.max(prefix_start), initial_end);
             let mut frame = FrameReport::new(frames.len(), &candidate);
             frame.pss_epoch = Some(pss.epoch);
             frame.pss_score = Some(pss.score);
@@ -372,9 +384,69 @@ pub(super) fn decode_peaks(
                 }
             };
             if !retained.scale.is_finite() || (retained.scale - 1.0).abs() > 0.001 {
+                if record_only {
+                    deferred_prefix.push(stop.max(initial_end)..prefix_end);
+                }
                 continue;
             }
             frame.cfo_hz = retained.cfo_hz;
+            if record_only {
+                let mut try_short = || {
+                    let mut grid = capture_slots(
+                        &values,
+                        pss.epoch,
+                        retained.scale,
+                        retained.cfo_hz,
+                        fft,
+                        1..=HEADER_END,
+                    )
+                    .ok()?;
+                    let mut equalizer = GridEqualizer::new(&grid).ok()?;
+                    equalizer.append(grid.data_rows(), grid.data_slots()).ok()?;
+                    let last = first_allocation_last_slot(equalizer.non_pilot(), &signs)
+                        .filter(|&last| last < prefix)?;
+                    let short_end = extent(last);
+                    let header_rows = grid.data_rows().len();
+                    fill(input, &mut values, stop.max(initial_end), short_end);
+                    extend_slots(
+                        &mut grid,
+                        &values,
+                        pss.epoch,
+                        retained.scale,
+                        retained.cfo_hz,
+                        fft,
+                        last,
+                    )
+                    .ok()?;
+                    if grid.slots.last() != Some(&last) {
+                        return None;
+                    }
+                    equalizer
+                        .append(
+                            &grid.data_rows()[header_rows..],
+                            &grid.data_slots()[header_rows..],
+                        )
+                        .ok()?;
+                    let mut short = frame.clone();
+                    short.last_observed_slot = Some(last);
+                    let decoded = decode_equalized_allocation(
+                        short,
+                        &grid,
+                        equalizer.finish(),
+                        &signs,
+                        code,
+                        &pn,
+                    );
+                    decoded.record.is_some().then_some((decoded, short_end))
+                };
+                if let Some((decoded, short_end)) = try_short() {
+                    deferred_prefix.push(stop.max(short_end)..prefix_end);
+                    candidates.push(candidate);
+                    frames.push(decoded);
+                    continue;
+                }
+                fill(input, &mut values, stop.max(initial_end), prefix_end);
+            }
             let Ok(grid) = capture_slots(
                 &values,
                 pss.epoch,
@@ -396,6 +468,16 @@ pub(super) fn decode_peaks(
     // decision-directed cancellation. A cold retry can still perform it.
     if fit.is_some() {
         return frames;
+    }
+    // Interference cancellation uses the original sample view across
+    // candidate boundaries, including prefixes already decoded elsewhere.
+    if frames
+        .iter()
+        .any(|frame| frame.record.is_none() && frame.status == "code5_record_unavailable")
+    {
+        for range in deferred_prefix {
+            fill(input, &mut values, range.start, range.end);
+        }
     }
     for index in 0..frames.len() {
         if let Some((frame, _)) = super::cancellation::recover(

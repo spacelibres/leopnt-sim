@@ -142,6 +142,45 @@ pub(super) fn capture_slots(
     fft: &Fft,
     wanted: impl IntoIterator<Item = u16>,
 ) -> Result<Grid> {
+    let grid = capture_available_slots(values, epoch, scale, frequency, fft, wanted)?;
+    if grid.slots.len() < 2 {
+        return Err(Error::Receiver {
+            reason: "no complete SSS and first data slot".to_string(),
+        });
+    }
+    Ok(grid)
+}
+
+/// Continue a grid's capture with the consecutive data slots after its end.
+pub(super) fn extend_slots(
+    grid: &mut Grid,
+    values: &[Complex32],
+    epoch: f64,
+    scale: f64,
+    frequency: f64,
+    fft: &Fft,
+    last: u16,
+) -> Result<()> {
+    let &current = grid.slots.last().ok_or_else(|| Error::Receiver {
+        reason: "no captured slots to extend".to_string(),
+    })?;
+    if current < last {
+        let mut tail =
+            capture_available_slots(values, epoch, scale, frequency, fft, (current + 1)..=last)?;
+        grid.spectra.append(&mut tail.spectra);
+        grid.slots.append(&mut tail.slots);
+    }
+    Ok(())
+}
+
+fn capture_available_slots(
+    values: &[Complex32],
+    epoch: f64,
+    scale: f64,
+    frequency: f64,
+    fft: &Fft,
+    wanted: impl IntoIterator<Item = u16>,
+) -> Result<Grid> {
     debug_assert_eq!(fft.size(), FFT_SIZE);
     let slots: Vec<_> = wanted
         .into_iter()
@@ -158,11 +197,6 @@ pub(super) fn capture_slots(
     #[cfg(target_arch = "wasm32")]
     let spectra = capture(&slots)?;
 
-    if spectra.len() < 2 {
-        return Err(Error::Receiver {
-            reason: "no complete SSS and first data slot".to_string(),
-        });
-    }
     Ok(Grid { spectra, slots })
 }
 
@@ -273,6 +307,71 @@ fn sinc(value: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn header_grid_extends_by_one_slot_and_stops_at_unobserved_samples() {
+        use crate::receiver::equalize::{equalize_grid, GridEqualizer};
+
+        let samples: Vec<_> = (0..(5 * SYMBOL_SAMPLES + 64))
+            .map(|i| {
+                let phase = (i * 17 % 509) as f32 * 0.11;
+                Complex32::new(phase.sin(), (phase * 1.7).cos())
+            })
+            .collect();
+        let fft = Fft::new(FFT_SIZE);
+        let (epoch, scale, frequency) = (8.25, 1.000_002, 6_200.0);
+        let full = capture_slots(&samples, epoch, scale, frequency, &fft, 1..=4).unwrap();
+        let mut incremental =
+            capture_slots(&samples, epoch, scale, frequency, &fft, 1..=2).unwrap();
+        let mut equalizer = GridEqualizer::new(&incremental).unwrap();
+        equalizer
+            .append(incremental.data_rows(), incremental.data_slots())
+            .unwrap();
+
+        extend_slots(&mut incremental, &samples, epoch, scale, frequency, &fft, 3).unwrap();
+        assert_eq!(incremental.slots, [1, 2, 3]);
+        assert_eq!(incremental.spectra, full.spectra[..3]);
+        equalizer
+            .append(
+                &incremental.data_rows()[1..],
+                &incremental.data_slots()[1..],
+            )
+            .unwrap();
+        let truncated = &samples[..4 * SYMBOL_SAMPLES + 64];
+        extend_slots(
+            &mut incremental,
+            truncated,
+            epoch,
+            scale,
+            frequency,
+            &fft,
+            4,
+        )
+        .unwrap();
+        assert_eq!(incremental.slots, [1, 2, 3]);
+
+        extend_slots(&mut incremental, &samples, epoch, scale, frequency, &fft, 4).unwrap();
+        equalizer
+            .append(
+                &incremental.data_rows()[2..],
+                &incremental.data_slots()[2..],
+            )
+            .unwrap();
+        assert_eq!(incremental.slots, full.slots);
+        assert_eq!(incremental.spectra, full.spectra);
+        let continued = equalizer.finish();
+        let expected = equalize_grid(&full).unwrap();
+        assert_eq!(continued.non_pilot, expected.non_pilot);
+        assert_eq!(continued.reserved_pilot_evm, expected.reserved_pilot_evm);
+        assert_eq!(
+            continued.reserved_pilot_errors,
+            expected.reserved_pilot_errors
+        );
+        assert_eq!(
+            continued.reserved_pilot_count,
+            expected.reserved_pilot_count
+        );
+    }
 
     #[test]
     fn sinc_interpolation_reproduces_a_bandlimited_tone() {

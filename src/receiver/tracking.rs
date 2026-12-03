@@ -277,6 +277,7 @@ impl<'a> SampleWindow<'a> {
                     .any(|p| (p.pss_sample_offset - pss).abs() < 1e-6)
             },
             cache.map(|cache| (crop.first, cache)),
+            true,
         )
         .into_iter()
         .filter_map(|f| {
