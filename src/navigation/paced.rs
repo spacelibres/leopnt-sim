@@ -4,9 +4,16 @@
 use super::endpoint::{self, ClockPrior, Options, Range};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const PERIOD_MS: f64 = 200.0;
+const RESIDUAL_TAIL_RISK: f64 = 0.001;
+
+fn chi_square_upper_bound(dof: usize) -> f64 {
+    let n = dof as f64;
+    let x = -RESIDUAL_TAIL_RISK.ln();
+    n + 2.0 * (n * x).sqrt() + 2.0 * x
+}
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
 pub(crate) struct Observation {
@@ -40,6 +47,8 @@ pub(crate) struct Model {
     pub(crate) sigma_m: f64,
     pub(crate) window_ms: f64,
     pub(crate) acceleration: bool,
+    #[serde(default)]
+    pub(crate) exclude_one_link: bool,
     pub(crate) clock: Option<PaceClock>,
 }
 
@@ -114,6 +123,77 @@ fn hold(c: Option<&PaceClock>, endpoint: f64) -> Option<ClockPrior> {
     })
 }
 
+fn fit_observations(
+    used: &[(Observation, f64)],
+    endpoint: f64,
+    model: Model,
+) -> (endpoint::Endpoint, f64) {
+    let measurements: Vec<_> = used
+        .iter()
+        .map(|(p, _)| Range {
+            time_from_endpoint_s: (p.rover_ms - endpoint) * 1e-3,
+            satellite_ecef_m: p.satellite_ecef_m,
+            range_m: p.range_m,
+            sigma_m: p.sigma_m.unwrap_or(model.sigma_m),
+        })
+        .collect();
+    let link_bias = if used.iter().any(|(p, _)| p.link_bias_sigma_m.is_some()) {
+        used.iter()
+            .map(|(p, _)| p.link_bias_sigma_m.map(|sigma| (p.fleet, sigma)))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let clock = hold(model.clock.as_ref(), endpoint);
+    let dimension = if model.acceleration { 11 } else { 8 };
+    let dof = (measurements.len() + 2 * usize::from(clock.is_some())).saturating_sub(dimension);
+    let gate = if model.exclude_one_link && dof > 0 {
+        // One-sided upper bound for the chi-square norm of the whitened residual.
+        (chi_square_upper_bound(dof) / dof as f64).sqrt().min(4.0)
+    } else {
+        4.0
+    };
+    let estimate = endpoint::fit_with_link_bias(
+        &measurements,
+        model.seed_ecef_m,
+        Options {
+            acceleration: model.acceleration,
+            max_axis_m: 100.0,
+            radius_m: model.radius_m,
+            max_residual_sigma: gate,
+            clock,
+        },
+        &link_bias,
+    );
+    (estimate, gate)
+}
+
+fn separation_is_consistent(full: &endpoint::Endpoint, reduced: &endpoint::Endpoint) -> bool {
+    let (Some(a), Some(b), Some(pa), Some(pb)) = (
+        full.position_ecef_m,
+        reduced.position_ecef_m,
+        full.position_covariance_m2,
+        reduced.position_covariance_m2,
+    ) else {
+        return false;
+    };
+    let delta: [f64; 3] = std::array::from_fn(|j| b[j] - a[j]);
+    let distance = delta[0].hypot(delta[1]).hypot(delta[2]);
+    if distance < 1e-4 {
+        return true;
+    }
+    let unit = delta.map(|v| v / distance);
+    // A nested fit at the same endpoint and noise model has separation
+    // covariance P_reduced - P_full in the linearized model.
+    let mut variance = 0.0;
+    for i in 0..3 {
+        for j in 0..3 {
+            variance += unit[i] * (pb[i][j] - pa[i][j]) * unit[j];
+        }
+    }
+    variance.is_finite() && distance * distance <= chi_square_upper_bound(3) * variance
+}
+
 pub(crate) fn tick(
     period: u32,
     model: Model,
@@ -182,7 +262,7 @@ pub(crate) fn tick(
         .filter(|p| p.0.rover_ms >= start)
         .map(|p| p.0.rover_ms)
         .reduce(f64::max);
-    let Some(endpoint) = endpoint else {
+    let Some(mut endpoint) = endpoint else {
         return Ok(json!({
             "status":if current == 0 { "no_current_observation" } else { "current_pairs_late" },
             "period":period, "deadline_ms":deadline, "current_candidates":current,
@@ -190,38 +270,73 @@ pub(crate) fn tick(
             "used":[], "latest_delivery_ms":null
         }));
     };
-    let used: Vec<_> = eligible
+    let mut used: Vec<_> = eligible
         .values()
         .filter(|p| p.0.rover_ms >= endpoint - model.window_ms)
+        .copied()
         .collect();
-    let measurements: Vec<_> = used
-        .iter()
-        .map(|(p, _)| Range {
-            time_from_endpoint_s: (p.rover_ms - endpoint) * 1e-3,
-            satellite_ecef_m: p.satellite_ecef_m,
-            range_m: p.range_m,
-            sigma_m: p.sigma_m.unwrap_or(model.sigma_m),
-        })
-        .collect();
-    let link_bias = if used.iter().any(|(p, _)| p.link_bias_sigma_m.is_some()) {
-        used.iter()
-            .map(|(p, _)| p.link_bias_sigma_m.map(|sigma| (p.fleet, sigma)))
-            .collect()
-    } else {
-        Vec::new()
-    };
-    let fit = endpoint::fit_with_link_bias(
-        &measurements,
-        model.seed_ecef_m,
-        Options {
-            acceleration: model.acceleration,
-            max_axis_m: 100.0,
-            radius_m: model.radius_m,
-            max_residual_sigma: 4.0,
-            clock: hold(model.clock.as_ref(), endpoint),
-        },
-        &link_bias,
-    );
+    let (mut fit, mut residual_limit) = fit_observations(&used, endpoint, model);
+    let initial_status = fit.status;
+    let initial_residual = fit.residual_sigma;
+    let initial_limit = residual_limit;
+    let mut excluded = None;
+    let mut tested = 0;
+    let mut passed = 0;
+    let mut separation_checks = 0;
+    if model.exclude_one_link && fit.status == "inconsistent_observations" {
+        let current_links: BTreeSet<_> = used
+            .iter()
+            .filter(|(p, _)| p.rover_ms >= start)
+            .map(|(p, _)| p.fleet)
+            .collect();
+        if current_links.len() >= 6 {
+            let candidates: BTreeSet<_> = used.iter().map(|(p, _)| p.fleet).collect();
+            let mut unique = None;
+            for fleet in candidates {
+                let kept: Vec<_> = used
+                    .iter()
+                    .copied()
+                    .filter(|(p, _)| p.fleet != fleet)
+                    .collect();
+                let latest = kept
+                    .iter()
+                    .filter(|(p, _)| p.rover_ms >= start)
+                    .map(|(p, _)| p.rover_ms)
+                    .fold(start, f64::max);
+                let (candidate, limit) = fit_observations(&kept, latest, model);
+                tested += 1;
+                if candidate.position_ecef_m.is_some() {
+                    passed += 1;
+                    unique = Some((fleet, kept, latest, candidate, limit));
+                }
+            }
+            if passed == 1 {
+                let (fleet, kept, latest, candidate, limit) = unique.unwrap();
+                let remaining: BTreeSet<_> = kept.iter().map(|(p, _)| p.fleet).collect();
+                let stable = remaining.into_iter().all(|id| {
+                    let reduced: Vec<_> = kept
+                        .iter()
+                        .copied()
+                        .filter(|(p, _)| p.fleet != id)
+                        .collect();
+                    let (trial, _) = fit_observations(&reduced, latest, model);
+                    separation_checks += 1;
+                    separation_is_consistent(&candidate, &trial)
+                });
+                if stable {
+                    excluded = Some(fleet);
+                    used = kept;
+                    endpoint = latest;
+                    fit = candidate;
+                    residual_limit = limit;
+                } else {
+                    fit.status = "unstable_link_exclusion";
+                }
+            } else if passed > 1 {
+                fit.status = "ambiguous_link_fault";
+            }
+        }
+    }
     let receipt = used.iter().map(|p| p.1).reduce(f64::max);
     Ok(json!({
         "period":period, "deadline_ms":deadline, "status":fit.status,
@@ -229,6 +344,13 @@ pub(crate) fn tick(
         "observation_ms":endpoint, "position_axis_m":fit.longest_axis_m, "state_rank":fit.rank,
         "state_dimension":if model.acceleration {11} else {8},
         "condition_number":fit.condition,"residual_sigma":fit.residual_sigma,
+        "integrity":if model.exclude_one_link { json!({
+            "initial_status":initial_status,"tested_removals":tested,"passed_removals":passed,
+            "initial_residual_sigma":initial_residual,"initial_residual_limit":initial_limit,
+            "final_residual_limit":residual_limit,
+            "separation_checks":separation_checks,
+            "excluded_fleet":excluded,
+        }) } else { Value::Null },
         "estimated_ecef_m":fit.position_ecef_m, "latest_delivery_ms":receipt,
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
@@ -338,6 +460,10 @@ mod tests {
     use super::*;
 
     fn replay(period: u32, rows: &[Observation]) -> Value {
+        replay_with_isolation(period, rows, false)
+    }
+
+    fn replay_with_isolation(period: u32, rows: &[Observation], exclude_one_link: bool) -> Value {
         tick(
             period,
             Model {
@@ -345,6 +471,7 @@ mod tests {
                 radius_m: 3000.0,
                 sigma_m: 1.0,
                 acceleration: false,
+                exclude_one_link,
                 window_ms: 1000.0,
                 clock: None,
             },
@@ -402,5 +529,64 @@ mod tests {
         let out = replay(4, &[pair(450.0, 1), pair(1050.0, 1)]);
         assert_eq!(out["status"], "no_current_observation");
         assert!(out["estimated_ecef_m"].is_null());
+    }
+
+    #[test]
+    fn isolates_a_single_fault_and_uses_the_latest_retained_epoch() {
+        let satellites = [
+            [7_100_000.0, 0.0, 0.0],
+            [6_800_000.0, 450_000.0, 500_000.0],
+            [6_900_000.0, -450_000.0, 320_000.0],
+            [6_700_000.0, 600_000.0, -540_000.0],
+            [6_900_000.0, -470_000.0, -310_000.0],
+            [6_900_000.0, 150_000.0, -610_000.0],
+            [6_800_000.0, -590_000.0, -100_000.0],
+            [7_100_000.0, 200_000.0, 180_000.0],
+        ];
+        let mut observations = Vec::new();
+        for period in 0..=4 {
+            for (id, satellite) in satellites.into_iter().enumerate() {
+                let t = f64::from(period) * 200.0 + 50.0 + id as f64 * 8.0;
+                let receiver = [6_378_310.0 + t * 0.012, t * 0.019, t * 0.008];
+                let range =
+                    crate::simulation::propagation::stationary_range(satellite, receiver, true)
+                        .unwrap()
+                        .0;
+                let mut observation = pair(t, id as u64);
+                observation.satellite_ecef_m = satellite;
+                observation.range_m = range + if id == 7 { 120.0 } else { 0.0 };
+                observations.push(observation);
+            }
+        }
+        let failed = replay(4, &observations);
+        assert_eq!(failed["status"], "inconsistent_observations");
+        let isolated = replay_with_isolation(4, &observations, true);
+        assert_eq!(isolated["status"], "fit");
+        assert_eq!(isolated["integrity"]["excluded_fleet"], 7);
+        assert_eq!(isolated["integrity"]["passed_removals"], 1);
+        assert_eq!(isolated["observation_ms"], 898.0);
+        assert!(isolated["used"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["fleet"] != 7));
+
+        let limited: Vec<_> = observations
+            .iter()
+            .copied()
+            .filter(|p| ![5, 6, 4].contains(&p.fleet))
+            .collect();
+        let result = replay_with_isolation(4, &limited, true);
+        assert_eq!(result["integrity"]["tested_removals"], 0);
+        assert!(result["integrity"]["excluded_fleet"].is_null());
+
+        for p in &mut observations {
+            if p.fleet == 6 {
+                p.range_m -= 120.0;
+            }
+        }
+        let double = replay_with_isolation(4, &observations, true);
+        assert!(double["estimated_ecef_m"].is_null());
+        assert!(double["integrity"]["excluded_fleet"].is_null());
     }
 }

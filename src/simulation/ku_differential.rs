@@ -489,6 +489,10 @@ pub(super) struct MeasurementOptions {
     zenith_sigma_m: f64,
     #[serde(default)]
     correlate_link_bias: bool,
+    #[serde(default)]
+    faulted_links: usize,
+    #[serde(default)]
+    step_fault_m: f64,
 }
 
 struct ModeledRanges {
@@ -548,21 +552,32 @@ pub(super) fn paced_case(
     selection: Option<Selection>,
     measurement: MeasurementOptions,
 ) -> Result<Value, String> {
-    if !(1..=4).contains(&satellites) {
-        return Err("差分节拍回放可选 1 至 4 颗卫星".into());
+    if !(1..=quality::MAX_LINKS).contains(&satellites) {
+        return Err("差分节拍回放可选 1 至 8 颗卫星".into());
     }
-    if ![measurement.bias_amplitude_m, measurement.zenith_sigma_m]
-        .into_iter()
-        .all(|m| m >= 0.0 && (4.0 * m).is_finite())
+    if ![
+        measurement.bias_amplitude_m,
+        measurement.zenith_sigma_m,
+        measurement.step_fault_m,
+    ]
+    .into_iter()
+    .all(|m| m >= 0.0 && (4.0 * m).is_finite())
     {
         return Err("仿真测距偏差和标准差应为可表示的非负值".into());
+    }
+    if measurement.faulted_links > 2
+        || (measurement.faulted_links > 0 && measurement.step_fault_m == 0.0)
+    {
+        return Err("阶跃试验需要一至两条故障链路和非零测距偏差".into());
     }
     let (case, flight) = prepare(case_json)?;
     let duration = duration_s.unwrap_or(15);
     if duration != 15
         || selection.is_some()
+        || satellites > 4
         || measurement.bias_amplitude_m > 0.0
         || measurement.zenith_sigma_m > 0.0
+        || measurement.faulted_links > 0
     {
         return long_paced_case(
             case_json,
@@ -596,6 +611,7 @@ pub(super) fn paced_case(
                 sigma_m: SIGMA_NS * 1e-9 * C * 2.0_f64.sqrt(),
                 window_ms: 1000.0,
                 acceleration: false,
+                exclude_one_link: false,
                 clock: None,
             },
             tracks: vec![paced::Track {
@@ -626,7 +642,9 @@ pub(super) fn paced_case(
                     .collect(),
             }],
         };
-        return Ok(json!(plan));
+        let mut plan = json!(plan);
+        plan["tracks"][0]["simulated_link_budget"] = json!(satellites);
+        return Ok(plan);
     }
     Err("该算例没有同时可见所选星数的诊断轨道段".into())
 }
@@ -754,65 +772,69 @@ fn select_candidates(
         })
         .unzip();
     let count = directions.len().min(limit);
+    let quality_based = matches!(selection, Selection::QualityHold);
+    let mut selected: Vec<_> = (0..count).collect();
+    let mut sigma = None;
     if !matches!(selection, Selection::Elevation) {
-        spread_directions(&mut directions, &mut order, count);
-    }
-    if matches!(selection, Selection::QualityHold) && count == 4 {
-        let sigmas: Vec<_> = order
-            .iter()
-            .map(|&i| measurement.sigma_m(candidates[i].1.satellite))
-            .collect();
-        let (mut selected, mut sigma) = quality::refine(&directions, &sigmas);
-        if let Some(kept) = tracked_indices(candidates, &order, previous) {
-            if let Some(retained) = quality::group_sigma(&directions, &sigmas, kept) {
-                if sigma.is_none_or(|best| retained <= best * TRACKED_PDOP_RATIO) {
-                    selected = kept;
-                    sigma = Some(retained);
+        spread_directions(&mut directions, &mut order, count.min(4));
+        let weights: Vec<_> = if quality_based {
+            order
+                .iter()
+                .map(|&i| {
+                    measurement
+                        .sigma_m(candidates[i].1.satellite)
+                        .recip()
+                        .powi(2)
+                })
+                .collect()
+        } else if count > 4 {
+            vec![1.0; order.len()]
+        } else {
+            Vec::new()
+        };
+        quality::extend(&directions, &weights, &mut selected);
+        if quality_based && count >= 4 {
+            sigma = quality::refine(&directions, &weights, &mut selected);
+        }
+        if matches!(selection, Selection::GeometryHold | Selection::QualityHold)
+            && count >= 4
+            && previous.len() == count
+        {
+            if let Some(kept) = tracked_indices(candidates, &order, previous) {
+                let metric = |indices: &[usize]| {
+                    if quality_based {
+                        quality::group_sigma(&directions, &weights, indices)
+                    } else {
+                        let rays: Vec<_> = indices.iter().map(|&i| directions[i]).collect();
+                        position_dop(&rays)
+                    }
+                };
+                if let Some(retained) = metric(&kept) {
+                    if metric(&selected).is_none_or(|best| retained <= best * TRACKED_PDOP_RATIO) {
+                        selected = kept;
+                        sigma = quality_based.then_some(retained);
+                    }
                 }
             }
         }
-        let dop = position_dop(&selected.map(|i| directions[i]));
-        let picks = selected.map(|i| candidates[order[i]]);
-        candidates.clear();
-        candidates.extend(picks);
-        return (dop, sigma);
     }
-    let baseline = position_dop(&directions[..count]);
-    if matches!(selection, Selection::GeometryHold) && count == 4 && previous.len() == count {
-        if let Some(kept) = tracked_indices(candidates, &order, previous) {
-            let kept_directions = kept.map(|i| directions[i]);
-            if let Some(dop) = position_dop(&kept_directions) {
-                if baseline.is_none_or(|best| dop <= best * TRACKED_PDOP_RATIO) {
-                    let picks = kept.map(|i| candidates[order[i]]);
-                    candidates.clear();
-                    candidates.extend(picks);
-                    return (Some(dop), None);
-                }
-            }
-        }
-    }
-    let picks: Vec<_> = order[..count]
-        .iter()
-        .map(|&index| candidates[index])
-        .collect();
+    let rays: Vec<_> = selected.iter().map(|&i| directions[i]).collect();
+    let dop = position_dop(&rays);
+    let picks: Vec<_> = selected.iter().map(|&i| candidates[order[i]]).collect();
     candidates.clear();
     candidates.extend(picks);
-    (baseline, None)
+    (dop, sigma)
 }
 
 fn tracked_indices(
     candidates: &[(usize, Pair)],
     order: &[usize],
     previous: &[usize],
-) -> Option<[usize; 4]> {
-    let mut kept = [0; 4];
-    if previous.len() != kept.len() {
-        return None;
-    }
-    for (index, id) in kept.iter_mut().zip(previous) {
-        *index = order.iter().position(|&i| candidates[i].0 == *id)?;
-    }
-    Some(kept)
+) -> Option<Vec<usize>> {
+    previous
+        .iter()
+        .map(|id| order.iter().position(|&i| candidates[i].0 == *id))
+        .collect()
 }
 
 fn long_paced_case(
@@ -857,11 +879,14 @@ fn long_paced_case(
     let mut pdop_by_period = vec![None; periods];
     let mut weighted_sigma_by_period = vec![None; periods];
     let mut new_links_by_period = vec![None; periods];
+    let mut faulted_by_period = vec![Vec::new(); periods];
     let measurement = ModeledRanges::from_flight(flight, measurement);
     let mut candidates = Vec::with_capacity(ids.len());
     let mut position = Vec::new();
     let mut previous = Vec::new();
     let mut previous_period = None;
+    let mut faulted = Vec::new();
+    let mut fault_cycle = None;
     for (i, anchors) in case.epochs.windows(2).enumerate() {
         let begin_ns = epochs[i] - first;
         let end_ns = epochs[i + 1] - first;
@@ -936,8 +961,35 @@ fn long_paced_case(
             previous.extend(candidates.iter().map(|&(id, _)| id));
             previous_period = Some(period);
             candidates.sort_by(|a, b| a.1.time_s.total_cmp(&b.1.time_s));
+            if period % 50 == 20 {
+                faulted.clear();
+                fault_cycle = Some(period / 50);
+                if !candidates.is_empty() {
+                    let rotate = period / 50;
+                    faulted.extend(
+                        (0..measurement.options.faulted_links.min(candidates.len()))
+                            .map(|i| candidates[(rotate + i) % candidates.len()].0),
+                    );
+                }
+            }
             for &(id, pair) in &candidates {
                 let rover_ms = pair.time_s * 1000.0;
+                let step = if (20..25).contains(&(period % 50)) && fault_cycle == Some(period / 50)
+                {
+                    faulted
+                        .iter()
+                        .position(|&fleet| fleet == id)
+                        .map_or(0.0, |slot| {
+                            faulted_by_period[period].push(id);
+                            if slot == 0 {
+                                measurement.options.step_fault_m
+                            } else {
+                                -measurement.options.step_fault_m
+                            }
+                        })
+                } else {
+                    0.0
+                };
                 let modeled_bias = (measurement.options.zenith_sigma_m > 0.0
                     && measurement.options.correlate_link_bias)
                     .then(|| measurement.elevation_sigma_m(pair.satellite));
@@ -946,7 +998,9 @@ fn long_paced_case(
                     reference_ms: pair.reference_time_s * 1000.0,
                     fleet: id as u64,
                     satellite_ecef_m: pair.satellite,
-                    range_m: pair.differential_m + measurement.bias_m(pair.satellite, id, rover_ms),
+                    range_m: pair.differential_m
+                        + measurement.bias_m(pair.satellite, id, rover_ms)
+                        + step,
                     sigma_m: (measurement.options.zenith_sigma_m > 0.0 && modeled_bias.is_none())
                         .then(|| measurement.sigma_m(pair.satellite)),
                     link_bias_sigma_m: modeled_bias,
@@ -969,6 +1023,7 @@ fn long_paced_case(
             sigma_m: SIGMA_NS * 1e-9 * C * 2.0_f64.sqrt(),
             window_ms: 1000.0,
             acceleration: false,
+            exclude_one_link: false,
             clock: None,
         },
         tracks: vec![paced::Track {
@@ -987,12 +1042,16 @@ fn long_paced_case(
     });
     let track = &mut plan["tracks"][0];
     track["period_count"] = json!(periods);
+    track["simulated_link_budget"] = json!(satellites);
     track["archive_start_utc"] = json!(case.epochs[0].utc);
     track["common_satellites_by_period"] = json!(common_by_period);
     track["selection"] = json!(selection);
     track["selection_pdop_by_period"] = json!(pdop_by_period);
     track["selection_weighted_position_sigma_m_by_period"] = json!(weighted_sigma_by_period);
     track["diagnostic_measurement"] = json!(measurement.options);
+    if measurement.options.faulted_links > 0 {
+        track["diagnostic_faulted_fleets_by_period"] = json!(faulted_by_period);
+    }
     track["selection_new_links_by_period"] = json!(new_links_by_period);
     track["selection_hold_pdop_ratio"] = json!(matches!(
         selection,

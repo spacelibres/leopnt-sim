@@ -36,6 +36,7 @@ pub(crate) struct Endpoint {
     pub(crate) rank: usize,
     pub(crate) condition: Option<f64>,
     pub(crate) longest_axis_m: Option<f64>,
+    pub(crate) position_covariance_m2: Option<[[f64; 3]; 3]>,
     pub(crate) clock_at_end_m: Option<f64>,
     pub(crate) residual_sigma: Option<f64>,
     pub(crate) status: &'static str,
@@ -141,6 +142,7 @@ fn converge<const N: usize>(
         rank: 0,
         condition: None,
         longest_axis_m: None,
+        position_covariance_m2: None,
         clock_at_end_m: None,
         residual_sigma: None,
     };
@@ -243,6 +245,9 @@ fn converge<const N: usize>(
             return answer;
         };
         answer.longest_axis_m = Some(ellipsoid.axes[0]);
+        answer.position_covariance_m2 = Some(std::array::from_fn(|i| {
+            std::array::from_fn(|j| covariance[i][j])
+        }));
         if ellipsoid.axes[0] > options.max_axis_m {
             answer.status = "weak_position_axis";
             return answer;

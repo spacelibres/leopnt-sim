@@ -14,6 +14,8 @@ const statusNames = {
   current_pairs_late: "本周期参考或移动端交付迟到",
   no_observations: "观测跨度不足", geometry_unresolved: "几何不足",
   weak_position_axis: "位置不确定度超限", inconsistent_observations: "量测残差超限",
+  ambiguous_link_fault: "故障链路无法唯一确定",
+  unstable_link_exclusion: "剔除后位置稳定性不足",
 };
 
 export function bindPacedView(panel, caseName) {
@@ -25,12 +27,15 @@ export function bindPacedView(panel, caseName) {
   const archive = get("ku-paced-archive"), selection = get("ku-paced-selection");
   const bias = get("ku-paced-bias"), weights = get("ku-paced-weights");
   const correlation = get("ku-paced-correlation");
+  const fault = get("ku-paced-fault"), integrity = get("ku-paced-integrity");
   const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
   bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
   let worker, plan, url;
-  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog, duration, mode, motion, archive, selection, bias, weights, correlation];
+  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog,
+    duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity];
+  const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4;
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
       !referenceLog.files[0] || !roverLog.files[0];
@@ -45,11 +50,12 @@ export function bindPacedView(panel, caseName) {
     get("ku-paced-sats-label").hidden = !simulation;
     get("ku-paced-duration-label").hidden = !simulation;
     get("ku-paced-archive-label").hidden = !simulation;
-    const shortSample = archive.value === "sample" && duration.value === "15";
+    const shortSample = usesShortCase();
     get("ku-paced-selection-label").hidden = !simulation || shortSample;
     get("ku-paced-bias-label").hidden = !simulation || shortSample;
     get("ku-paced-weights-label").hidden = !simulation || shortSample;
     get("ku-paced-correlation-label").hidden = !simulation || shortSample || weights.value === "0";
+    get("ku-paced-fault-label").hidden = !simulation || shortSample;
     profile.disabled = !!worker || source.value === "native";
   }
   function close() {
@@ -76,7 +82,7 @@ export function bindPacedView(panel, caseName) {
     updateSources();
   }
   source.onchange = selections;
-  duration.onchange = archive.onchange = weights.onchange = selections;
+  duration.onchange = archive.onchange = weights.onchange = sats.onchange = selections;
   referenceLog.onchange = roverLog.onchange = updateSources;
   stop.onclick = () => {
     close();
@@ -105,14 +111,16 @@ export function bindPacedView(panel, caseName) {
       satellites: Number(sats.value), track: source.value === "simulation" ? 0 : Number(track.value),
       durationS: Number(duration.value), mode: mode.value,
       archive: archive.value,
-      selection: archive.value === "sample" && duration.value === "15" ? null : selection.value,
+      selection: usesShortCase() ? null : selection.value,
       measurement: get("ku-paced-bias-label").hidden ? undefined : {
         bias_amplitude_m:Number(bias.value), zenith_sigma_m:Number(weights.value),
         correlate_link_bias:weights.value !== "0" && correlation.value === "link",
+        faulted_links:Number(fault.value), step_fault_m:fault.value === "0" ? 0 : 40,
       },
+      excludeOneLink: integrity.checked,
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.6", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.7", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -160,6 +168,11 @@ export function bindPacedView(panel, caseName) {
         }
         if (r.delivery_audit) {
           status.textContent += " · 本段绑定 " + r.timed_samples + " 对报文";
+        }
+        if (r.exclude_one_link) {
+          const isolated = r.rows.filter(row => row.integrity?.excluded_fleet != null &&
+            (row.publication === "published" || row.deadline_outcome === "fit_at_deadline")).length;
+          status.textContent += " · 隔离后出解 " + isolated;
         }
         url = URL.createObjectURL(new Blob([JSON.stringify(r,null,2)], {type:"application/json"}));
         save.href = url;

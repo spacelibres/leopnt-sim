@@ -329,6 +329,7 @@ fn replay_plan(
             sigma_m: config.differential_sigma_ns * C * 1e-9,
             window_ms: config.window_seconds * 1000.0,
             acceleration: config.estimate_acceleration,
+            exclude_one_link: false,
             clock: None,
         },
         tracks,

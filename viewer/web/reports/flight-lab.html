@@ -107,7 +107,8 @@
             <label class="iq-file">参考站定速日志 <input id="ku-paced-reference-log" type="file" accept=".jsonl,.ndjson" /></label>
             <label class="iq-file">移动端定速日志 <input id="ku-paced-rover-log" type="file" accept=".jsonl,.ndjson" /></label>
             <label id="ku-paced-sats-label">仿真星数
-              <select id="ku-paced-sats"><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
+              <select id="ku-paced-sats"><option>1</option><option>2</option><option>3</option><option selected>4</option>
+                <option>6</option><option>8</option></select>
             </label>
             <label id="ku-paced-duration-label">仿真时长
               <select id="ku-paced-duration"><option value="15">15 秒</option><option value="60">60 秒</option>
@@ -136,6 +137,11 @@
               <select id="ku-paced-correlation"><option value="independent">逐观测独立</option>
                 <option value="link">同星窗口内相关</option></select>
             </label>
+            <label id="ku-paced-fault-label" hidden>伪距阶跃故障
+              <select id="ku-paced-fault"><option value="0">不注入</option>
+                <option value="1">单链路 40 米</option><option value="2">双链路 40 米</option></select>
+            </label>
+            <label><input type="checkbox" id="ku-paced-integrity" /> 尝试隔离单链路故障</label>
             <label>运行方式
               <select id="ku-paced-mode"><option value="wall">实时节拍</option><option value="deadline">快速截止评估</option></select>
             </label>
@@ -1213,6 +1219,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.6"></script>
+    <script type="module" src="flight-lab.mjs?v=0.6.7"></script>
   </body>
 </html>

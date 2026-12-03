@@ -5,21 +5,24 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.6.6", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.6.7", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
     observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
     archive_start_utc: track.archive_start_utc ?? null, satellite_names: track.satellite_names ?? null,
     common_satellites_by_period: track.common_satellites_by_period ?? null,
+    simulated_link_budget: track.simulated_link_budget ?? null,
     selection: track.selection ?? null, selection_pdop_by_period: track.selection_pdop_by_period ?? null,
     diagnostic_measurement: track.diagnostic_measurement ?? null,
+    diagnostic_faulted_fleets_by_period: track.diagnostic_faulted_fleets_by_period ?? null,
     selection_weighted_position_sigma_m_by_period: track.selection_weighted_position_sigma_m_by_period ?? null,
     selection_new_links_by_period: track.selection_new_links_by_period ?? null,
     selection_hold_pdop_ratio: track.selection_hold_pdop_ratio ?? null,
     archive_candidate_provenance: plan.archive_candidate_provenance ?? null,
     capture_segments: track.segments, delivery, window_ms: plan.model.window_ms, max_position_age_ms: maxAgeMs,
     motion_model: plan.model.acceleration ? "constant_acceleration" : "constant_velocity",
+    exclude_one_link: plan.model.exclude_one_link === true,
   };
 }
 
@@ -124,7 +127,9 @@ self.onmessage = async ({ data }) => {
       });
       plan.archive_candidate_provenance = provenance;
     }
-    if (data.motionModel) plan = { ...plan, model:{ ...plan.model, ...data.motionModel } };
+    plan = { ...plan, model:{
+      ...plan.model, ...data.motionModel, exclude_one_link:data.excludeOneLink === true,
+    } };
     if (data.mode === "deadline") {
       const track = plan.tracks[data.track];
       if (!track) throw Error("所选采集段不存在");
