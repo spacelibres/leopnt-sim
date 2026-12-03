@@ -11,7 +11,7 @@ use super::{
 use crate::{
     complex::Complex64,
     fft::Fft,
-    navigation::{refine_ranges, RangeObservation, RangeOutcome},
+    navigation::{refine_ranges, vertical_sigma_m, RangeObservation, RangeOutcome},
 };
 use serde::Serialize;
 use std::{cell::RefCell, collections::BTreeMap, sync::OnceLock};
@@ -31,6 +31,7 @@ thread_local! {
 struct Uncertainty {
     axes: Vec<f64>,
     condition_number: Option<f64>,
+    vertical_sigma_m: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -53,6 +54,7 @@ struct Observation {
     id: String,
     raw_pseudorange_m: f64,
     psr_peak_ratio: f64,
+    postfit_residual_m: Option<f64>,
     used: bool,
     provenance: &'static str,
     #[serde(skip)]
@@ -66,6 +68,15 @@ pub(super) struct CorrectedRange {
     observation: RangeObservation,
 }
 
+#[derive(Serialize)]
+pub(super) struct ChannelDiagnostic {
+    id: String,
+    elevation_deg: f64,
+    peak_ratio: Option<f64>,
+    single_residual_m: Option<f64>,
+    simulation_range_error_m: Option<f64>,
+}
+
 impl Solution {
     pub(super) fn corrected_ranges(&self) -> Vec<CorrectedRange> {
         self.pseudoranges
@@ -74,6 +85,26 @@ impl Solution {
             .map(|p| CorrectedRange {
                 id: p.id.clone(),
                 observation: p.corrected,
+            })
+            .collect()
+    }
+
+    pub(super) fn channel_diagnostics(&self, links: &[super::Link]) -> Vec<ChannelDiagnostic> {
+        links
+            .iter()
+            .map(|link| {
+                let observation = self
+                    .pseudoranges
+                    .iter()
+                    .find(|observation| observation.id == link.id);
+                ChannelDiagnostic {
+                    id: link.id.clone(),
+                    elevation_deg: link.elevation_deg,
+                    peak_ratio: observation.map(|o| o.psr_peak_ratio),
+                    single_residual_m: observation.and_then(|o| o.postfit_residual_m),
+                    simulation_range_error_m: observation
+                        .map(|o| o.raw_pseudorange_m - link.modeled_code_range_m),
+                }
             })
             .collect()
     }
@@ -287,6 +318,7 @@ pub(super) fn position<'a>(
                 id: e.id(),
                 raw_pseudorange_m,
                 psr_peak_ratio: peak_ratio,
+                postfit_residual_m: None,
                 used: false,
                 provenance: "measured",
                 corrected: RangeObservation {
@@ -349,12 +381,16 @@ pub(super) fn position<'a>(
         result.position_ecef_m = Some(fit.point_m);
         result.identifiable_2d = true;
         result.uncertainty.axes = fit.axes.to_vec();
+        result.uncertainty.vertical_sigma_m =
+            Some(vertical_sigma_m(fit.point_m, fit.covariance_m2));
         result.missing_inputs.clear();
         result.provenance = "derived";
         result.clock_bias_m = Some(fit.clock_bias_m);
         result.clock_provenance = "fitted_nuisance";
-        for index in selected {
-            result.pseudoranges[index].used = true;
+        for (index, residual) in selected.into_iter().zip(fit.normalized_residuals) {
+            let observation = &mut result.pseudoranges[index];
+            observation.used = true;
+            observation.postfit_residual_m = Some(residual * observation.corrected.sigma_m);
         }
         return result;
     }

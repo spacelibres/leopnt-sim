@@ -1,6 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
-let plan, windowEpochs, stationary, adaptive;
+let plan, windowEpochs, stationary, adaptive, robust;
 const history = [];
 self.onmessage = ({ data }) => {
   if (data.plan) {
@@ -8,6 +8,7 @@ self.onmessage = ({ data }) => {
     windowEpochs = data.windowEpochs;
     stationary = data.stationary;
     adaptive = data.adaptive;
+    robust = data.robust;
     history.length = 0;
     self.postMessage({ ready: true });
     return;
@@ -31,7 +32,7 @@ self.onmessage = ({ data }) => {
                 origin_ecef_m, epochs: history.map(window => window.ranges), robust: true,
               })
             : calculateSimulationCore("gnss_moving_fit", {
-                origin_ecef_m, epochs: history, step, adaptive,
+                origin_ecef_m, epochs: history, step, adaptive, robust,
               });
         }
       }

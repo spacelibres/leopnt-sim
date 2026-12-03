@@ -413,6 +413,7 @@ pub(super) struct TrialEpoch {
     diagnostic: bool,
     signal: Signal,
     position: receiver::Solution,
+    channel_diagnostics: Vec<receiver::ChannelDiagnostic>,
     #[serde(skip_serializing_if = "Option::is_none")]
     corrected_ranges: Option<Vec<receiver::CorrectedRange>>,
     /// Virtual phase centre used for simulation evaluation.
@@ -454,6 +455,7 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     });
     Ok(TrialEpoch {
         diagnostic: true,
+        channel_diagnostics: position.channel_diagnostics(&signal.links),
         signal,
         corrected_ranges: input
             .include_corrected_ranges
@@ -489,6 +491,7 @@ pub(super) fn moving_fit(
     epochs: &[crate::navigation::stationary::TimedRanges],
     step: u32,
     adaptive: bool,
+    robust: bool,
 ) -> Result<crate::navigation::stationary::MovingSolution, &'static str> {
     if !checked_ecef(origin) {
         return Err("缺少有效的公里级位置辅助");
@@ -499,5 +502,6 @@ pub(super) fn moving_fit(
         coarse_grid(origin),
         receiver::COARSE_SEARCH_M,
         adaptive,
+        robust,
     )
 }

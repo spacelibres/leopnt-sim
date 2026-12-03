@@ -41,6 +41,15 @@ fn distance(a: Vector3, b: Vector3) -> f64 {
     norm(a.into_iter().zip(b).map(|(x, y)| x - y))
 }
 
+pub(crate) fn vertical_sigma_m(point: Vector3, covariance: Matrix3) -> f64 {
+    let geo = crate::geodesy::ecef_to_geodetic(point);
+    let (sin_lat, cos_lat) = geo.latitude_deg.to_radians().sin_cos();
+    let (sin_lon, cos_lon) = geo.longitude_deg.to_radians().sin_cos();
+    let up = [cos_lat * cos_lon, cos_lat * sin_lon, sin_lat];
+    let projected = covariance.map(|row| dot(&row, &up));
+    dot(&up, &projected).max(0.0).sqrt()
+}
+
 struct Jacobi<const N: usize> {
     columns: Vec<[f64; N]>,
     vectors: [[f64; N]; N],

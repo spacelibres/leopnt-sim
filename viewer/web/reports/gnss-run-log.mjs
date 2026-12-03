@@ -1,6 +1,8 @@
 const FLUSH_MS = 1000;
 const RETRY_MS = 3000;
 const BATCH_SIZE = 16;
+const MAX_BODY_BYTES = 48 * 1024; // Keep within the local USB bridge's request limit.
+const encoder = new TextEncoder();
 
 export function gnssRunLog(bridge, onStatus) {
   const id = crypto.randomUUID();
@@ -17,15 +19,20 @@ export function gnssRunLog(bridge, onStatus) {
     clearTimeout(timer);
     timer = undefined;
     if (sending || saved === entries.length) return;
-    const batch = entries.slice(saved, saved + BATCH_SIZE);
+    let count = Math.min(entries.length - saved, BATCH_SIZE);
+    let body = JSON.stringify(entries.slice(saved, saved + count));
+    while (count > 1 && encoder.encode(body).length > MAX_BODY_BYTES) {
+      count = Math.floor(count / 2);
+      body = JSON.stringify(entries.slice(saved, saved + count));
+    }
     sending = true;
     try {
       const response = await fetch(bridge + "/gnss-run-log/" + id, {
         method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" },
-        body: JSON.stringify(batch), keepalive: true, signal: AbortSignal.timeout(5000),
+        body, keepalive: true, signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) throw Error("HTTP " + response.status);
-      saved += batch.length;
+      saved += count;
       failures = 0;
     } catch {
       failures++;

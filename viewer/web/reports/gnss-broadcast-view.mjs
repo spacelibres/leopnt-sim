@@ -1,6 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { tangentFrame } from "./navigation.mjs";
-import { gnssRunLog } from "./gnss-run-log.mjs";
+import { gnssRunLog } from "./gnss-run-log.mjs?v=0.2.3";
 
 const bridge = "http://127.0.0.1:8772";
 
@@ -130,6 +130,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("joint").textContent = joint
         ? (joint.window_s ?? run.windowSeconds) + (run.stationary ? " 秒联合解" : " 秒末端联合解")
           + " · " + joint.epochs + " 个历元 · " + joint.observations + " 条伪距"
+          + (run.robust ? " · 降权 " + joint.downweighted_observations + " 条" : "")
         : result.joint_fit
           ? "联合解暂不可用 · " + result.joint_fit.reason
           : "等待 " + run.windowSeconds + " 秒联合观测就绪";
@@ -201,6 +202,8 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       return tr;
     }));
     showBand();
+    const jointResiduals = new Map((result.joint_current_ids ?? []).map((id, index) =>
+      [id, joint?.latest_residuals_m?.[index] ?? null]));
     return {
       outcome: estimate && error ? "fix" : "no_fix",
       reason: estimate && error ? null : position.reason,
@@ -212,6 +215,12 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       spatial_error_m: error?.spatial_m ?? null,
       horizontal_error_m: error?.horizontal_m ?? null,
       height_error_m: error?.height_difference_m ?? null,
+      condition_number: published.uncertainty?.condition_number ?? null,
+      vertical_sigma_m: published.uncertainty?.vertical_sigma_m ?? null,
+      downweighted_observations: joint?.downweighted_observations ?? null,
+      satellite_diagnostics: (result.channel_diagnostics ?? []).map(satellite => ({
+        ...satellite, joint_residual_m: jointResiduals.get(satellite.id) ?? null,
+      })),
     };
   }
 
@@ -261,7 +270,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     void lastLog?.flush();
   });
 
-  async function startTrial(duration, initial, stationary, windowSeconds, adaptive, files, log) {
+  async function startTrial(duration, initial, stationary, windowSeconds, adaptive, robust, files, log) {
     const snapshot = await readFix();
     const rinex = files.length ? await Promise.all(files.map(fileText)) : await filesFor(snapshot.fix.utc, log);
     const { fix, satellites, ecef } = await readFix();
@@ -270,12 +279,12 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.2", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.3", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
         worker.onmessage = ({ data }) => {
-          if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, stationary, adaptive });
+          if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, stationary, adaptive, robust });
           if (!data.ready) return;
           clearTimeout(timer);
           resolve();
@@ -292,7 +301,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const ggaHeightReference = stationary && Number.isFinite(fix.msl_m)
       ? { ellipsoid_m: fix.ellipsoid_m, msl_m: fix.msl_m } : null;
     run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary, windowSeconds, ggaHeightReference,
-      signal: null, initial, worker, log, step: -1,
+      signal: null, initial, worker, log, robust, step: -1,
       windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
       heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
     log.add("ready", {
@@ -369,7 +378,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     get duration() { return run?.plan.duration_s; },
     get sky() { return run?.signal?.links ?? []; },
     get scene() { return run?.scene; },
-    async start(duration, initial, stationary, windowSeconds, adaptive) {
+    async start(duration, initial, stationary, windowSeconds, adaptive, robust) {
       el("source").textContent = "正在核验模块 UTC 和广播星历";
       const files = Array.from(el("file").files);
       const log = gnssRunLog(bridge, ({ name, saved, pending, failed }) => {
@@ -383,14 +392,14 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 1, viewer_version: "0.2.2",
+        schema_version: 2, viewer_version: "0.2.3",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
-        cadence_hz: 5, window_s: windowSeconds, adaptive,
+        cadence_hz: 5, window_s: windowSeconds, adaptive, robust,
         ephemeris_source: files.length ? "local_rinex" : "bkg",
       });
       void log.flush();
       try {
-        await startTrial(duration, initial, stationary, windowSeconds, adaptive, files, log);
+        await startTrial(duration, initial, stationary, windowSeconds, adaptive, robust, files, log);
       } catch (error) {
         log.finish({ reason: "start_failed", error: error.message });
         throw error;

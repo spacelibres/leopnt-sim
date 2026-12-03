@@ -83,6 +83,8 @@ enum Request {
         epochs: Vec<crate::navigation::stationary::TimedRanges>,
         step: u32,
         adaptive: bool,
+        #[serde(default)]
+        robust: bool,
     },
     SkyDirections {
         observer_ecef_m: [f64; 3],
@@ -197,8 +199,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         GnssTrialEpoch { input } => json!(super::gnss_broadcast::trial_epoch(input)?),
         GnssStaticFit { origin_ecef_m, epochs, robust } =>
             json!(super::gnss_broadcast::static_fit(origin_ecef_m, &epochs, robust)?),
-        GnssMovingFit { origin_ecef_m, epochs, step, adaptive } =>
-            json!(super::gnss_broadcast::moving_fit(origin_ecef_m, &epochs, step, adaptive)?),
+        GnssMovingFit { origin_ecef_m, epochs, step, adaptive, robust } =>
+            json!(super::gnss_broadcast::moving_fit(origin_ecef_m, &epochs, step, adaptive, robust)?),
         SkyDirections {
             observer_ecef_m,
             satellites_ecef_m,

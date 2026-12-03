@@ -1,5 +1,8 @@
 //! Pseudorange window fits with one receiver clock bias per ADC epoch.
-use super::{distance, norm, position_ellipsoid, valid_ranges, Jacobi, RangeObservation, Vector3};
+use super::{
+    distance, norm, position_ellipsoid, valid_ranges, vertical_sigma_m, Jacobi, RangeObservation,
+    Vector3,
+};
 use crate::simulation::propagation::stationary_range;
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +17,7 @@ const AGREEMENT_M: f64 = 0.5;
 struct Uncertainty {
     axes: Vec<f64>,
     condition_number: Option<f64>,
+    vertical_sigma_m: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -30,6 +34,8 @@ pub(crate) struct Solution {
     observations: usize,
     latest_clock_bias_m: Option<f64>,
     clock_provenance: &'static str,
+    latest_residuals_m: Option<Vec<f64>>,
+    downweighted_observations: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     velocity_ecef_m_s: Option<Vector3>,
 }
@@ -119,6 +125,7 @@ fn converge<const N: usize>(
         result.rank = svd.rank;
         result.uncertainty.condition_number = svd.observable_condition;
         result.uncertainty.axes.clear();
+        result.uncertainty.vertical_sigma_m = None;
         if svd.rank != N || !svd.observable_condition.is_some_and(|c| c <= MAX_CONDITION) {
             if N == 3 {
                 result.uncertainty.axes = svd
@@ -147,6 +154,8 @@ fn converge<const N: usize>(
         }
         let step = svd.step(&system.residuals);
         if norm(step.into_iter()) < 1e-5 {
+            result.uncertainty.vertical_sigma_m =
+                Some(vertical_sigma_m([state[0], state[1], state[2]], covariance));
             return Some((state, system.residuals_m, system.latest_clock_bias_m));
         }
         for (component, delta) in state.iter_mut().zip(step) {
@@ -199,6 +208,8 @@ fn fit_epochs<const N: usize>(
         observations: 0,
         latest_clock_bias_m: None,
         clock_provenance: "unavailable",
+        latest_residuals_m: None,
+        downweighted_observations: None,
         velocity_ecef_m_s: None,
     };
     if windows.len() > MAX_EPOCHS || !windows.iter().all(|w| valid_ranges(w.ranges)) {
@@ -231,7 +242,7 @@ fn fit_epochs<const N: usize>(
     if epochs.len() < 2 {
         return result;
     }
-    let Some((mut point, residuals, mut clock)) = converge(
+    let Some((mut point, mut residuals, mut clock)) = converge(
         &epochs,
         &weights,
         seed,
@@ -246,21 +257,25 @@ fn fit_epochs<const N: usize>(
         absolute.sort_unstable_by(f64::total_cmp);
         let median = absolute[absolute.len() / 2];
         let cutoff_m = (3.0 * median / 0.674_489_75).max(0.5);
-        for (weight, residual) in weights.iter_mut().zip(residuals) {
+        let mut downweighted = 0;
+        for (weight, residual) in weights.iter_mut().zip(&residuals) {
+            downweighted += usize::from(residual.abs() > cutoff_m);
             *weight *= (cutoff_m / residual.abs()).min(1.0);
         }
-        let Some((refined, _, fitted_clock)) = converge(
-            &epochs,
-            &weights,
-            point,
-            coarse,
-            search_radius_m,
-            &mut result,
-        ) else {
-            return result;
-        };
-        point = refined;
-        clock = fitted_clock;
+        if downweighted > 0 {
+            let Some(refined) = converge(
+                &epochs,
+                &weights,
+                point,
+                coarse,
+                search_radius_m,
+                &mut result,
+            ) else {
+                return result;
+            };
+            (point, residuals, clock) = refined;
+        }
+        result.downweighted_observations = Some(downweighted);
     }
     result.position_ecef_m = Some([point[0], point[1], point[2]]);
     result.status = "available";
@@ -274,9 +289,11 @@ fn fit_epochs<const N: usize>(
     result.missing_inputs.clear();
     result.provenance = "derived";
     // A clock for a missing latest slot must not be labelled current.
-    if windows.last().is_some_and(|w| w.ranges.len() > 1) {
+    if let Some(latest) = windows.last().filter(|w| w.ranges.len() > 1) {
         result.latest_clock_bias_m = Some(clock);
         result.clock_provenance = "fitted_nuisance";
+        result.latest_residuals_m =
+            Some(residuals.split_off(residuals.len() - latest.ranges.len()));
     }
     result
 }
@@ -301,6 +318,7 @@ pub(crate) fn fit_moving(
     coarse: Vector3,
     search_radius_m: f64,
     adaptive: bool,
+    robust: bool,
 ) -> Result<MovingSolution, &'static str> {
     if windows.len() > LONG_STEPS as usize
         || windows.windows(2).any(|w| w[0].step >= w[1].step)
@@ -326,7 +344,7 @@ pub(crate) fn fit_moving(
             seed,
             coarse,
             search_radius_m,
-            false,
+            robust,
         );
         MovingSolution {
             solution,
@@ -392,7 +410,7 @@ mod tests {
                 .collect()
         };
         let windows = make(false);
-        let fit = fit_moving(&windows, 14, origin, 12_000.0, true).unwrap();
+        let fit = fit_moving(&windows, 14, origin, 12_000.0, true, false).unwrap();
         assert_eq!(fit.window_s, 3.0);
         assert_eq!(fit.observation_step, 14);
         assert!(
@@ -402,12 +420,29 @@ mod tests {
             ) < 1e-4
         );
         assert!(distance(fit.solution.velocity_ecef_m_s.unwrap(), [0.0, 20.0, 2.0]) < 1e-4);
-        let turning = fit_moving(&make(true), 14, origin, 12_000.0, true).unwrap();
+        let turning = fit_moving(&make(true), 14, origin, 12_000.0, true, false).unwrap();
         assert_eq!(turning.window_s, 1.0);
         assert!(turning.solution.position_ecef_m.is_some());
-        let gap = fit_moving(&windows, 15, origin, 12_000.0, true).unwrap();
+        let gap = fit_moving(&windows, 15, origin, 12_000.0, true, false).unwrap();
         assert!(gap.solution.position_ecef_m.is_none());
-        assert!(fit_moving(&windows, 13, origin, 12_000.0, true).is_err());
+        assert!(fit_moving(&windows, 13, origin, 12_000.0, true, false).is_err());
+
+        let mut contaminated = make(false);
+        contaminated[14].ranges[1].pseudorange_m += 25.0;
+        let regular = fit_moving(&contaminated, 14, origin, 12_000.0, false, false).unwrap();
+        let robust = fit_moving(&contaminated, 14, origin, 12_000.0, false, true).unwrap();
+        let expected = [origin[0], 56.0, 5.6];
+        assert!(
+            distance(robust.solution.position_ecef_m.unwrap(), expected)
+                < distance(regular.solution.position_ecef_m.unwrap(), expected)
+        );
+        assert!(robust.solution.downweighted_observations.unwrap() > 0);
+        assert!(robust.solution.uncertainty.vertical_sigma_m.unwrap() > 0.0);
+        assert_eq!(
+            robust.solution.latest_residuals_m.unwrap().len(),
+            sites.len()
+        );
+        assert!(gap.solution.latest_residuals_m.is_none());
     }
 
     #[test]
