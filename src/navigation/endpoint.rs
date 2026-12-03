@@ -3,6 +3,7 @@
 
 use super::{norm, position_ellipsoid, Jacobi, Vector3};
 use crate::simulation::propagation::stationary_range;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Range {
@@ -41,14 +42,99 @@ pub(crate) struct Endpoint {
 }
 
 pub(crate) fn fit(ranges: &[Range], seed: Vector3, options: Options) -> Endpoint {
+    fit_with_link_bias(ranges, seed, options, &[])
+}
+
+pub(crate) fn fit_with_link_bias(
+    ranges: &[Range],
+    seed: Vector3,
+    options: Options,
+    link_bias: &[Option<(u64, f64)>],
+) -> Endpoint {
     if options.acceleration {
-        converge::<11>(ranges, seed, options)
+        converge::<11>(ranges, seed, options, link_bias)
     } else {
-        converge::<8>(ranges, seed, options)
+        converge::<8>(ranges, seed, options, link_bias)
     }
 }
 
-fn converge<const N: usize>(ranges: &[Range], seed: Vector3, options: Options) -> Endpoint {
+struct SharedBias {
+    direction: Vec<(usize, f64)>,
+    shrinkage: f64,
+}
+
+fn shared_bias_weights(
+    ranges: &[Range],
+    link_bias: &[Option<(u64, f64)>],
+) -> Option<Vec<SharedBias>> {
+    if link_bias.is_empty() {
+        return Some(Vec::new());
+    }
+    if link_bias.len() != ranges.len() {
+        return None;
+    }
+    let mut links = BTreeMap::<u64, Vec<(usize, f64)>>::new();
+    for (index, bias) in link_bias.iter().enumerate() {
+        if let Some((fleet, sigma)) = *bias {
+            if !sigma.is_finite() || sigma <= 0.0 {
+                return None;
+            }
+            links
+                .entry(fleet)
+                .or_default()
+                .push((index, sigma / ranges[index].sigma_m));
+        }
+    }
+    links
+        .into_values()
+        .map(|mut direction| {
+            let length = norm(direction.iter().map(|&(_, x)| x));
+            if !length.is_finite() || length <= 0.0 {
+                return None;
+            }
+            for (_, unit) in &mut direction {
+                *unit /= length;
+            }
+            Some(SharedBias {
+                direction,
+                shrinkage: 1.0 - length.hypot(1.0).recip(),
+            })
+        })
+        .collect()
+}
+
+fn whiten_shared_bias<const N: usize>(
+    rows: &mut [[f64; N]],
+    residuals: &mut [f64],
+    groups: &[SharedBias],
+) {
+    // After scaling by each row's white-noise sigma, a shared bias adds
+    // one rank-one term uu^T. The inverse square root shrinks along u only.
+    for group in groups {
+        let mut projected_row = [0.0; N];
+        let mut projected_residual = 0.0;
+        for &(index, unit) in &group.direction {
+            for (target, coefficient) in projected_row.iter_mut().zip(rows[index]) {
+                *target += unit * coefficient;
+            }
+            projected_residual += unit * residuals[index];
+        }
+        for &(index, unit) in &group.direction {
+            let correction = unit * group.shrinkage;
+            for (coefficient, projected) in rows[index].iter_mut().zip(projected_row) {
+                *coefficient -= correction * projected;
+            }
+            residuals[index] -= correction * projected_residual;
+        }
+    }
+}
+
+fn converge<const N: usize>(
+    ranges: &[Range],
+    seed: Vector3,
+    options: Options,
+    link_bias: &[Option<(u64, f64)>],
+) -> Endpoint {
     let mut answer = Endpoint {
         status: "no_observations",
         position_ecef_m: None,
@@ -92,6 +178,10 @@ fn converge<const N: usize>(ranges: &[Range], seed: Vector3, options: Options) -
         answer.status = "invalid_observations";
         return answer;
     }
+    let Some(shared_bias) = shared_bias_weights(ranges, link_bias) else {
+        answer.status = "invalid_observations";
+        return answer;
+    };
 
     // Rate states are expressed as displacement/range change over this window.
     let mut state = [0.0; N];
@@ -120,6 +210,7 @@ fn converge<const N: usize>(ranges: &[Range], seed: Vector3, options: Options) -
             rows.push(jacobian);
             residuals.push((sample.range_m - range - state[6] - t * state[7]) / sample.sigma_m);
         }
+        whiten_shared_bias(&mut rows, &mut residuals, &shared_bias);
         if let Some(clock) = options.clock {
             let mut offset = [0.0; N];
             let mut drift = [0.0; N];
@@ -194,6 +285,30 @@ fn converge<const N: usize>(ranges: &[Range], seed: Vector3, options: Options) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_bias_downweights_repeated_offsets_and_preserves_differences() {
+        let range = Range {
+            time_from_endpoint_s: -0.1,
+            satellite_ecef_m: [0.0; 3],
+            range_m: 0.0,
+            sigma_m: 1.0,
+        };
+        let ranges = [range; 3];
+        let groups = shared_bias_weights(&ranges, &[Some((7, 2.0)), Some((7, 2.0)), None]).unwrap();
+        let mut rows = [[1.0, 1.0], [1.0, -1.0], [1.0, 1.0]];
+        let mut residuals = [3.0, 3.0, 3.0];
+        whiten_shared_bias(&mut rows, &mut residuals, &groups);
+        for row in &rows[..2] {
+            assert!((row[0] - 1.0 / 3.0).abs() < 1e-12);
+        }
+        assert_eq!(rows[0][1], 1.0);
+        assert_eq!(rows[1][1], -1.0);
+        assert_eq!(rows[2], [1.0, 1.0]);
+        assert!((residuals[0] - 1.0).abs() < 1e-12);
+        assert!((residuals[1] - 1.0).abs() < 1e-12);
+        assert_eq!(residuals[2], 3.0);
+    }
 
     fn options(acceleration: bool) -> Options {
         Options {

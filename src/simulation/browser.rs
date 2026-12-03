@@ -99,6 +99,8 @@ enum Request {
         satellites: usize,
         duration_s: Option<u32>,
         selection: Option<super::ku_differential::Selection>,
+        #[serde(default)]
+        measurement: super::ku_differential::MeasurementOptions,
     },
     KuArchiveHorizon {
         anchor_ecef_m: [f64; 3],
@@ -177,8 +179,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
     use Request::*;
     let request: Request = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
     Ok(match request {
-        KuPacedCase { case_json, satellites, duration_s, selection } =>
-            super::ku_differential::paced_case(&case_json, satellites, duration_s, selection)?,
+        KuPacedCase { case_json, satellites, duration_s, selection, measurement } =>
+            super::ku_differential::paced_case(&case_json, satellites, duration_s, selection, measurement)?,
         KuArchiveHorizon { anchor_ecef_m, satellites_ecef_m } =>
             json!(super::ku_differential::archive_horizon(anchor_ecef_m, &satellites_ecef_m)?),
         KuPacedAttachDelivery { plan, reference_log, rover_log } =>

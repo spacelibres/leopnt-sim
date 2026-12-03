@@ -311,6 +311,8 @@ fn replay_plan(
                         fleet: m.fleet,
                         satellite_ecef_m: m.sat,
                         range_m: m.range_m,
+                        sigma_m: None,
+                        link_bias_sigma_m: None,
                         replay_delay_ms: None,
                     })
                     .collect(),

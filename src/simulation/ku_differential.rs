@@ -18,6 +18,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod quality;
+
 const START_S: f64 = 18.0;
 const GROUPS: usize = 75;
 const HZ: usize = 5;
@@ -476,6 +478,67 @@ pub(super) enum Selection {
     Elevation,
     Geometry,
     GeometryHold,
+    QualityHold,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+pub(super) struct MeasurementOptions {
+    #[serde(default)]
+    bias_amplitude_m: f64,
+    #[serde(default)]
+    zenith_sigma_m: f64,
+    #[serde(default)]
+    correlate_link_bias: bool,
+}
+
+struct ModeledRanges {
+    rover: Vector,
+    reference: Vector,
+    rover_up: Vector,
+    reference_up: Vector,
+    options: MeasurementOptions,
+}
+
+impl ModeledRanges {
+    fn from_flight(flight: Flight, options: MeasurementOptions) -> Self {
+        let rover = flight.initial();
+        let reference = flight.base();
+        Self {
+            rover,
+            reference,
+            rover_up: up_at(rover),
+            reference_up: up_at(reference),
+            options,
+        }
+    }
+
+    fn elevation_sine(satellite: Vector, observer: Vector, up: Vector) -> f64 {
+        let ray = sub(satellite, observer);
+        (dot(ray, up) / norm(ray)).max(0.25)
+    }
+
+    fn elevation_sigma_m(&self, satellite: Vector) -> f64 {
+        let lower = Self::elevation_sine(satellite, self.rover, self.rover_up).min(
+            Self::elevation_sine(satellite, self.reference, self.reference_up),
+        );
+        self.options.zenith_sigma_m / lower
+    }
+
+    fn sigma_m(&self, satellite: Vector) -> f64 {
+        let base = SIGMA_NS * 1e-9 * C * 2.0_f64.sqrt();
+        if self.options.zenith_sigma_m == 0.0 {
+            return base;
+        }
+        base.hypot(self.elevation_sigma_m(satellite))
+    }
+
+    fn bias_m(&self, satellite: Vector, fleet: usize, rover_ms: f64) -> f64 {
+        if self.options.bias_amplitude_m == 0.0 {
+            return 0.0;
+        }
+        let elevation = Self::elevation_sine(satellite, self.rover, self.rover_up);
+        self.options.bias_amplitude_m * (rover_ms / 3200.0 + fleet as f64 * 2.39).sin() / elevation
+    }
 }
 
 pub(super) fn paced_case(
@@ -483,13 +546,24 @@ pub(super) fn paced_case(
     satellites: usize,
     duration_s: Option<u32>,
     selection: Option<Selection>,
+    measurement: MeasurementOptions,
 ) -> Result<Value, String> {
     if !(1..=4).contains(&satellites) {
         return Err("差分节拍回放可选 1 至 4 颗卫星".into());
     }
+    if ![measurement.bias_amplitude_m, measurement.zenith_sigma_m]
+        .into_iter()
+        .all(|m| m >= 0.0 && (4.0 * m).is_finite())
+    {
+        return Err("仿真测距偏差和标准差应为可表示的非负值".into());
+    }
     let (case, flight) = prepare(case_json)?;
     let duration = duration_s.unwrap_or(15);
-    if duration != 15 || selection.is_some() {
+    if duration != 15
+        || selection.is_some()
+        || measurement.bias_amplitude_m > 0.0
+        || measurement.zenith_sigma_m > 0.0
+    {
         return long_paced_case(
             case_json,
             &case,
@@ -497,6 +571,7 @@ pub(super) fn paced_case(
             satellites,
             duration,
             selection.unwrap_or_default(),
+            measurement,
         );
     }
     let mut rng = Noise(71);
@@ -539,6 +614,8 @@ pub(super) fn paced_case(
                     .flat_map(|group| {
                         group.iter().enumerate().map(|(i, p)| paced::Observation {
                             replay_delay_ms: None,
+                            sigma_m: None,
+                            link_bias_sigma_m: None,
                             rover_ms: (p.time_s - START_S) * 1000.0,
                             reference_ms: (p.reference_time_s - START_S) * 1000.0,
                             fleet: i as u64,
@@ -651,10 +728,10 @@ fn spread_directions(directions: &mut [Vector], candidate_order: &mut [usize], c
 fn select_candidates(
     candidates: &mut Vec<(usize, Pair)>,
     limit: usize,
-    observer: Vector,
+    measurement: &ModeledRanges,
     selection: Selection,
     previous: &[usize],
-) -> Option<f64> {
+) -> (Option<f64>, Option<f64>) {
     candidates.sort_by(|a, b| {
         b.1.common_elevation_sin
             .unwrap()
@@ -663,34 +740,53 @@ fn select_candidates(
     });
     let considered = match selection {
         Selection::Elevation => limit,
-        Selection::Geometry | Selection::GeometryHold => candidates.len(),
+        Selection::Geometry | Selection::GeometryHold | Selection::QualityHold => candidates.len(),
     };
     let (mut order, mut directions): (Vec<_>, Vec<_>) = candidates
         .iter()
         .take(considered)
         .enumerate()
         .filter_map(|(index, (_, pair))| {
-            Some((index, line_of_sight_jacobian(observer, pair.satellite)?))
+            Some((
+                index,
+                line_of_sight_jacobian(measurement.rover, pair.satellite)?,
+            ))
         })
         .unzip();
     let count = directions.len().min(limit);
     if !matches!(selection, Selection::Elevation) {
         spread_directions(&mut directions, &mut order, count);
     }
+    if matches!(selection, Selection::QualityHold) && count == 4 {
+        let sigmas: Vec<_> = order
+            .iter()
+            .map(|&i| measurement.sigma_m(candidates[i].1.satellite))
+            .collect();
+        let (mut selected, mut sigma) = quality::refine(&directions, &sigmas);
+        if let Some(kept) = tracked_indices(candidates, &order, previous) {
+            if let Some(retained) = quality::group_sigma(&directions, &sigmas, kept) {
+                if sigma.is_none_or(|best| retained <= best * TRACKED_PDOP_RATIO) {
+                    selected = kept;
+                    sigma = Some(retained);
+                }
+            }
+        }
+        let dop = position_dop(&selected.map(|i| directions[i]));
+        let picks = selected.map(|i| candidates[order[i]]);
+        candidates.clear();
+        candidates.extend(picks);
+        return (dop, sigma);
+    }
     let baseline = position_dop(&directions[..count]);
     if matches!(selection, Selection::GeometryHold) && count == 4 && previous.len() == count {
-        let kept: Option<Vec<_>> = previous
-            .iter()
-            .map(|id| order.iter().position(|&i| candidates[i].0 == *id))
-            .collect();
-        if let Some(kept) = kept {
-            let kept_directions: Vec<_> = kept.iter().map(|&i| directions[i]).collect();
+        if let Some(kept) = tracked_indices(candidates, &order, previous) {
+            let kept_directions = kept.map(|i| directions[i]);
             if let Some(dop) = position_dop(&kept_directions) {
                 if baseline.is_none_or(|best| dop <= best * TRACKED_PDOP_RATIO) {
-                    let picks: Vec<_> = kept.iter().map(|&i| candidates[order[i]]).collect();
+                    let picks = kept.map(|i| candidates[order[i]]);
                     candidates.clear();
                     candidates.extend(picks);
-                    return Some(dop);
+                    return (Some(dop), None);
                 }
             }
         }
@@ -701,7 +797,22 @@ fn select_candidates(
         .collect();
     candidates.clear();
     candidates.extend(picks);
-    baseline
+    (baseline, None)
+}
+
+fn tracked_indices(
+    candidates: &[(usize, Pair)],
+    order: &[usize],
+    previous: &[usize],
+) -> Option<[usize; 4]> {
+    let mut kept = [0; 4];
+    if previous.len() != kept.len() {
+        return None;
+    }
+    for (index, id) in kept.iter_mut().zip(previous) {
+        *index = order.iter().position(|&i| candidates[i].0 == *id)?;
+    }
+    Some(kept)
 }
 
 fn long_paced_case(
@@ -711,6 +822,7 @@ fn long_paced_case(
     satellites: usize,
     duration_s: u32,
     selection: Selection,
+    measurement: MeasurementOptions,
 ) -> Result<Value, String> {
     let elapsed_ns = |a: &Anchor| -> Result<i128, String> {
         Epoch::parse_utc(&a.utc)
@@ -743,8 +855,9 @@ fn long_paced_case(
     let mut truth = Vec::new();
     let mut common_by_period = vec![None; periods];
     let mut pdop_by_period = vec![None; periods];
+    let mut weighted_sigma_by_period = vec![None; periods];
     let mut new_links_by_period = vec![None; periods];
-    let observer = flight.initial();
+    let measurement = ModeledRanges::from_flight(flight, measurement);
     let mut candidates = Vec::with_capacity(ids.len());
     let mut position = Vec::new();
     let mut previous = Vec::new();
@@ -802,8 +915,13 @@ fn long_paced_case(
             if previous_period != period.checked_sub(1) {
                 previous.clear();
             }
-            pdop_by_period[period] =
-                select_candidates(&mut candidates, satellites, observer, selection, &previous);
+            (pdop_by_period[period], weighted_sigma_by_period[period]) = select_candidates(
+                &mut candidates,
+                satellites,
+                &measurement,
+                selection,
+                &previous,
+            );
             new_links_by_period[period] = modeled.then(|| {
                 if period == 0 {
                     0
@@ -820,12 +938,18 @@ fn long_paced_case(
             candidates.sort_by(|a, b| a.1.time_s.total_cmp(&b.1.time_s));
             for &(id, pair) in &candidates {
                 let rover_ms = pair.time_s * 1000.0;
+                let modeled_bias = (measurement.options.zenith_sigma_m > 0.0
+                    && measurement.options.correlate_link_bias)
+                    .then(|| measurement.elevation_sigma_m(pair.satellite));
                 observations.push(paced::Observation {
                     rover_ms,
                     reference_ms: pair.reference_time_s * 1000.0,
                     fleet: id as u64,
                     satellite_ecef_m: pair.satellite,
-                    range_m: pair.differential_m,
+                    range_m: pair.differential_m + measurement.bias_m(pair.satellite, id, rover_ms),
+                    sigma_m: (measurement.options.zenith_sigma_m > 0.0 && modeled_bias.is_none())
+                        .then(|| measurement.sigma_m(pair.satellite)),
+                    link_bias_sigma_m: modeled_bias,
                     replay_delay_ms: None,
                 });
                 truth.push(paced::ScoringPoint {
@@ -867,9 +991,14 @@ fn long_paced_case(
     track["common_satellites_by_period"] = json!(common_by_period);
     track["selection"] = json!(selection);
     track["selection_pdop_by_period"] = json!(pdop_by_period);
+    track["selection_weighted_position_sigma_m_by_period"] = json!(weighted_sigma_by_period);
+    track["diagnostic_measurement"] = json!(measurement.options);
     track["selection_new_links_by_period"] = json!(new_links_by_period);
-    track["selection_hold_pdop_ratio"] =
-        json!(matches!(selection, Selection::GeometryHold).then_some(TRACKED_PDOP_RATIO));
+    track["selection_hold_pdop_ratio"] = json!(matches!(
+        selection,
+        Selection::GeometryHold | Selection::QualityHold
+    )
+    .then_some(TRACKED_PDOP_RATIO));
     track["satellite_names"] = json!(ids);
     track["scoring_truth"] = json!(truth);
     Ok(plan)
@@ -910,7 +1039,14 @@ mod tests {
     fn selection_uses_the_same_simulated_samples_for_common_packets() {
         let archive = include_str!("../../viewer/web/reports/overlap-flight.json");
         let case = |selection| {
-            let plan = paced_case(archive, 3, Some(600), Some(selection)).unwrap();
+            let plan = paced_case(
+                archive,
+                3,
+                Some(600),
+                Some(selection),
+                MeasurementOptions::default(),
+            )
+            .unwrap();
             plan["tracks"][0].clone()
         };
         let elevation = case(Selection::Elevation);
@@ -961,7 +1097,7 @@ mod tests {
     #[test]
     fn long_replay_keeps_each_period_and_does_not_bridge_a_missing_anchor() {
         let archive = include_str!("../../viewer/web/reports/overlap-flight.json");
-        let plan = paced_case(archive, 4, Some(600), None).unwrap();
+        let plan = paced_case(archive, 4, Some(600), None, MeasurementOptions::default()).unwrap();
         let track = &plan["tracks"][0];
         assert_eq!(track["period_count"], 3000);
         let common = track["common_satellites_by_period"].as_array().unwrap();
@@ -976,11 +1112,18 @@ mod tests {
             assert!((0.0..600_000.0).contains(&t));
             assert_eq!(sample["rover_ms"], known["rover_ms"]);
         }
-        assert!(paced_case(archive, 4, Some(601), None).is_err());
+        assert!(paced_case(archive, 4, Some(601), None, MeasurementOptions::default()).is_err());
 
         let mut broken: Value = serde_json::from_str(archive).unwrap();
         broken["epochs"].as_array_mut().unwrap().remove(1);
-        let plan = paced_case(&broken.to_string(), 4, Some(180), None).unwrap();
+        let plan = paced_case(
+            &broken.to_string(),
+            4,
+            Some(180),
+            None,
+            MeasurementOptions::default(),
+        )
+        .unwrap();
         let track = &plan["tracks"][0];
         assert_eq!(track["period_count"], 900);
         let common = track["common_satellites_by_period"].as_array().unwrap();

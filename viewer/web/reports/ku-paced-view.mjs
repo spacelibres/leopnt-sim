@@ -23,12 +23,14 @@ export function bindPacedView(panel, caseName) {
   const duration = get("ku-paced-duration"), mode = get("ku-paced-mode");
   const motion = get("ku-paced-motion-model");
   const archive = get("ku-paced-archive"), selection = get("ku-paced-selection");
+  const bias = get("ku-paced-bias"), weights = get("ku-paced-weights");
+  const correlation = get("ku-paced-correlation");
   const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
   bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
   let worker, plan, url;
-  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog, duration, mode, motion, archive, selection];
+  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog, duration, mode, motion, archive, selection, bias, weights, correlation];
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
       !referenceLog.files[0] || !roverLog.files[0];
@@ -43,7 +45,11 @@ export function bindPacedView(panel, caseName) {
     get("ku-paced-sats-label").hidden = !simulation;
     get("ku-paced-duration-label").hidden = !simulation;
     get("ku-paced-archive-label").hidden = !simulation;
-    get("ku-paced-selection-label").hidden = !simulation || (archive.value === "sample" && duration.value === "15");
+    const shortSample = archive.value === "sample" && duration.value === "15";
+    get("ku-paced-selection-label").hidden = !simulation || shortSample;
+    get("ku-paced-bias-label").hidden = !simulation || shortSample;
+    get("ku-paced-weights-label").hidden = !simulation || shortSample;
+    get("ku-paced-correlation-label").hidden = !simulation || shortSample || weights.value === "0";
     profile.disabled = !!worker || source.value === "native";
   }
   function close() {
@@ -70,7 +76,7 @@ export function bindPacedView(panel, caseName) {
     updateSources();
   }
   source.onchange = selections;
-  duration.onchange = archive.onchange = selections;
+  duration.onchange = archive.onchange = weights.onchange = selections;
   referenceLog.onchange = roverLog.onchange = updateSources;
   stop.onclick = () => {
     close();
@@ -100,9 +106,13 @@ export function bindPacedView(panel, caseName) {
       durationS: Number(duration.value), mode: mode.value,
       archive: archive.value,
       selection: archive.value === "sample" && duration.value === "15" ? null : selection.value,
+      measurement: get("ku-paced-bias-label").hidden ? undefined : {
+        bias_amplitude_m:Number(bias.value), zenith_sigma_m:Number(weights.value),
+        correlate_link_bias:weights.value !== "0" && correlation.value === "link",
+      },
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.5", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.6", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();

@@ -16,6 +16,10 @@ pub(crate) struct Observation {
     pub(crate) satellite_ecef_m: [f64; 3],
     pub(crate) range_m: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) sigma_m: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) link_bias_sigma_m: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) replay_delay_ms: Option<[f64; 2]>,
 }
 
@@ -136,6 +140,14 @@ pub(crate) fn tick(
     {
         return Err("差分回放时间参数无效");
     }
+    if observations.iter().any(|o| {
+        [o.sigma_m, o.link_bias_sigma_m]
+            .into_iter()
+            .flatten()
+            .any(|s| !s.is_finite() || s <= 0.0)
+    }) {
+        return Err("差分回放测距标准差无效");
+    }
 
     let start = f64::from(period) * PERIOD_MS;
     let cutoff = start + PERIOD_MS;
@@ -188,10 +200,17 @@ pub(crate) fn tick(
             time_from_endpoint_s: (p.rover_ms - endpoint) * 1e-3,
             satellite_ecef_m: p.satellite_ecef_m,
             range_m: p.range_m,
-            sigma_m: model.sigma_m,
+            sigma_m: p.sigma_m.unwrap_or(model.sigma_m),
         })
         .collect();
-    let fit = endpoint::fit(
+    let link_bias = if used.iter().any(|(p, _)| p.link_bias_sigma_m.is_some()) {
+        used.iter()
+            .map(|(p, _)| p.link_bias_sigma_m.map(|sigma| (p.fleet, sigma)))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let fit = endpoint::fit_with_link_bias(
         &measurements,
         model.seed_ecef_m,
         Options {
@@ -201,6 +220,7 @@ pub(crate) fn tick(
             max_residual_sigma: 4.0,
             clock: hold(model.clock.as_ref(), endpoint),
         },
+        &link_bias,
     );
     let receipt = used.iter().map(|p| p.1).reduce(f64::max);
     Ok(json!({
@@ -213,6 +233,8 @@ pub(crate) fn tick(
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
             "replay_delay_ms":p.replay_delay_ms,
+            "range_sigma_m":p.sigma_m.unwrap_or(model.sigma_m).hypot(p.link_bias_sigma_m.unwrap_or(0.0)),
+            "link_bias_sigma_m":p.link_bias_sigma_m,
         })).collect::<Vec<_>>()
     }))
 }
@@ -345,6 +367,8 @@ mod tests {
             fleet,
             satellite_ecef_m: [6_978_000.0, 0.0, 0.0],
             range_m: 599_689.0,
+            sigma_m: None,
+            link_bias_sigma_m: None,
             replay_delay_ms: None,
         }
     }

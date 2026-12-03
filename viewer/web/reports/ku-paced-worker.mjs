@@ -5,7 +5,7 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.6.5", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.6.6", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
@@ -13,6 +13,8 @@ function reportContext(plan, track, delivery, maxAgeMs) {
     archive_start_utc: track.archive_start_utc ?? null, satellite_names: track.satellite_names ?? null,
     common_satellites_by_period: track.common_satellites_by_period ?? null,
     selection: track.selection ?? null, selection_pdop_by_period: track.selection_pdop_by_period ?? null,
+    diagnostic_measurement: track.diagnostic_measurement ?? null,
+    selection_weighted_position_sigma_m_by_period: track.selection_weighted_position_sigma_m_by_period ?? null,
     selection_new_links_by_period: track.selection_new_links_by_period ?? null,
     selection_hold_pdop_ratio: track.selection_hold_pdop_ratio ?? null,
     archive_candidate_provenance: plan.archive_candidate_provenance ?? null,
@@ -118,6 +120,7 @@ self.onmessage = async ({ data }) => {
       plan = calculateSimulationCore("ku_paced_case", {
         case_json: caseJson, satellites: data.satellites, duration_s:data.durationS,
         selection: data.selection,
+        measurement: data.measurement,
       });
       plan.archive_candidate_provenance = provenance;
     }

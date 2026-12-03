@@ -120,7 +120,21 @@
             <label id="ku-paced-selection-label" hidden>选星策略
               <select id="ku-paced-selection"><option value="elevation">按双站仰角</option>
                 <option value="geometry">按视线几何</option>
-                <option value="geometry_hold">按几何保留跟踪星</option></select>
+                <option value="geometry_hold">按几何保留跟踪星</option>
+                <option value="quality_hold">按测距质量与几何保星</option></select>
+            </label>
+            <label id="ku-paced-bias-label" hidden>低仰角偏差
+              <select id="ku-paced-bias"><option value="0">不注入</option>
+                <option value="1">1 米天顶振幅</option><option value="3">3 米天顶振幅</option></select>
+            </label>
+            <label id="ku-paced-weights-label" hidden>测距权重
+              <select id="ku-paced-weights"><option value="0">等权</option>
+                <option value="1">仰角加权（附加 1 米 σ）</option>
+                <option value="3">仰角加权（附加 3 米 σ）</option></select>
+            </label>
+            <label id="ku-paced-correlation-label" hidden>附加误差时序
+              <select id="ku-paced-correlation"><option value="independent">逐观测独立</option>
+                <option value="link">同星窗口内相关</option></select>
             </label>
             <label>运行方式
               <select id="ku-paced-mode"><option value="wall">实时节拍</option><option value="deadline">快速截止评估</option></select>
@@ -1199,6 +1213,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.5"></script>
+    <script type="module" src="flight-lab.mjs?v=0.6.6"></script>
   </body>
 </html>
