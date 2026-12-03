@@ -68,7 +68,7 @@ export function bindPacedView(panel, caseName) {
     const job = { plan: source.value === "recording" ? plan : null, caseName: caseName(),
       satellites: Number(sats.value), track: source.value === "recording" ? Number(track.value) : 0,
       delivery: { ...profiles[profile.value], wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.3", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.4", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -155,6 +155,13 @@ function bindNativePaceLog(input, status, table) {
       const late = events.filter(event => event.event === "late_ku_observation").length;
       status.textContent = (report ? "原生定速回放完成" : "日志缺少结束记录") +
         " · " + periods.length + " 窗 · 按时报文 " + ready + " · 迟到 " + late;
+      if (start.skip_expired) {
+        const discarded = events.filter(event => event.event === "expired_ku_samples");
+        const samples = discarded.reduce((n, {range}) => n + range.end_sample_exclusive - range.start_sample, 0);
+        const locks = discarded.reduce((n, {range}) => n + range.locks_reset, 0);
+        status.textContent += " · 过期跳过 " + (samples / 250_000).toFixed(1) +
+          " ms · 重置锁定 " + locks + " 次";
+      }
       if (report?.pipeline) {
         const { source, decoder } = report.pipeline;
         const ms = ns => (ns / 1e6).toFixed(1) + " ms";

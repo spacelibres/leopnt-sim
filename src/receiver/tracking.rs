@@ -353,6 +353,13 @@ struct FleetLock {
 pub struct FleetBlock {
     pub settled_sample_end_exclusive: u64,
     pub packets: Vec<TrackedPacket>,
+    pub skipped: Option<SkippedBlock>,
+}
+
+/// Raw samples deliberately advanced past on the capture segment clock.
+pub struct SkippedBlock {
+    pub samples: Range<u64>,
+    pub locks_reset: usize,
 }
 
 /// Search for newly appearing fleets while maintaining independent
@@ -372,6 +379,16 @@ pub fn track_fleets(input: impl Read) -> Result<TrackingReport> {
 /// returned report contains totals; packets are delivered to `publish`.
 pub fn stream_fleets(
     input: impl Read,
+    publish: impl FnMut(FleetBlock) -> Result<()>,
+) -> Result<TrackingReport> {
+    stream_fleets_admitted(input, |_| true, publish)
+}
+
+/// Decide whether to search a block using the exclusive upper bound of the
+/// possible peak positions. Recheck after sample delivery before decoding.
+pub(crate) fn stream_fleets_admitted(
+    input: impl Read,
+    mut admit: impl FnMut(u64) -> bool,
     mut publish: impl FnMut(FleetBlock) -> Result<()>,
 ) -> Result<TrackingReport> {
     let mut adc = Adc::new(input);
@@ -382,14 +399,33 @@ pub fn stream_fleets(
     let block_samples = PERIOD_SAMPLES.ceil() as u64;
     loop {
         let end = start + block_samples;
+        let peak_limit = end + GATE_RADIUS;
+        let admitted = admit(peak_limit);
         // A prediction belongs to the block containing its centre. Retain
         // sample context for gates that straddle either boundary.
-        adc.read_window(
-            &(start.saturating_sub(GATE_RADIUS)..end + GATE_RADIUS),
-            PILOT_TAIL,
-        )?;
+        if admitted {
+            adc.read_window(&(start.saturating_sub(GATE_RADIUS)..peak_limit), PILOT_TAIL)?;
+        } else {
+            // Advance the stream with only the lookbehind needed by the
+            // following block. The producer still hashes the discarded IQ.
+            adc.read_window(&(end.saturating_sub(GATE_RADIUS)..end), 0)?;
+        }
         if start >= adc.end() {
             break;
+        }
+        if !admitted || !admit(peak_limit) {
+            let locks_reset = locks.len();
+            locks.clear();
+            publish(FleetBlock {
+                settled_sample_end_exclusive: start,
+                packets: Vec::new(),
+                skipped: Some(SkippedBlock {
+                    samples: start..end.min(adc.end()),
+                    locks_reset,
+                }),
+            })?;
+            start = end;
+            continue;
         }
         let mut packets = Vec::new();
         locks.retain(|&fleet, lock| {
@@ -472,6 +508,7 @@ pub fn stream_fleets(
                 end.saturating_sub(GATE_RADIUS)
             },
             packets,
+            skipped: None,
         })?;
         start = end;
     }
@@ -496,5 +533,30 @@ mod tests {
     #[test]
     fn decoded_counter_can_roll_over_between_received_frames() {
         assert_eq!(expected_counter(16_383, 5), 4);
+    }
+
+    #[test]
+    fn skipped_block_preserves_the_following_capture_offsets() {
+        let size = PERIOD_SAMPLES.ceil() as u64;
+        let bytes = vec![0; (size as usize * 2 + 31) * 4];
+        let mut blocks = Vec::new();
+        let result = stream_fleets_admitted(
+            bytes.as_slice(),
+            |end| end != 2 * size + GATE_RADIUS,
+            |block| {
+                blocks.push(block);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(result.source_samples, 2 * size + 31);
+        assert_eq!(result.acquisition_searches, 2);
+        assert_eq!(blocks.len(), 3);
+        let skipped = blocks[1].skipped.as_ref().unwrap();
+        assert_eq!(skipped.samples, size..2 * size);
+        assert_eq!(skipped.locks_reset, 0);
+        assert!(blocks[1].packets.is_empty());
+        assert!(blocks[2].skipped.is_none());
+        assert_eq!(blocks[2].settled_sample_end_exclusive, 2 * size + 31);
     }
 }

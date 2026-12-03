@@ -51,19 +51,37 @@ fn dispatch(args: &[String]) -> Result<()> {
         "capture250" => command_capture250(rest),
         #[cfg(not(target_arch = "wasm32"))]
         "track-paced250" => {
-            let (path, wait) = match rest {
-                [flag, path] if flag == "--sigmf" => (path, 60),
-                [flag, path, wait_flag, wait] if flag == "--sigmf" && wait_flag == "--wait-ms" => {
-                    (path, wait.parse::<u64>().map_err(|_| Error::InvalidNumber {
-                        field: "wait-ms", value: wait.to_owned(),
-                    })?)
-                }
-                _ => return Err(Error::InvalidArgument {
-                    message: "track-paced250 requires --sigmf FILE [--wait-ms N]".into(),
-                }),
+            let mut path = None;
+            let mut wait = None;
+            let mut skip_expired = false;
+            let argument_error = || Error::InvalidArgument {
+                message: "track-paced250 requires --sigmf FILE [--wait-ms N] [--skip-expired]".into(),
             };
+            let mut args = rest.iter().map(String::as_str);
+            while let Some(arg) = args.next() {
+                match arg {
+                    "--sigmf" if path.is_none() => {
+                        path = Some(args.next().ok_or_else(argument_error)?);
+                    }
+                    "--wait-ms" if wait.is_none() => {
+                        let value = args.next().ok_or_else(argument_error)?;
+                        wait = Some(value.parse::<u64>().map_err(|_| Error::InvalidNumber {
+                            field: "wait-ms", value: value.to_owned(),
+                        })?);
+                    }
+                    "--skip-expired" if !skip_expired => skip_expired = true,
+                    _ => return Err(argument_error()),
+                }
+            }
+            let path = path.ok_or_else(argument_error)?;
+            let wait = wait.unwrap_or(60);
             let input = starlink_downlink::iq::sigmf::Recording::open(std::path::Path::new(path))?;
-            input.track_paced_file(std::io::stdout().lock(), wait)
+            let output = std::io::stdout().lock();
+            if skip_expired {
+                input.track_paced_file_skipping_expired(output, wait)
+            } else {
+                input.track_paced_file(output, wait)
+            }
         }
         #[cfg(not(target_arch = "wasm32"))]
         "stream250" => {
@@ -110,7 +128,7 @@ fn print_usage() {
          Usage:\n\
          \x20 starlink-unpack validate [DATA_DIR]\n\
          \x20 starlink-unpack stream250 --sigmf FILE [--iq -] [--fixed-dwells]\n\
-         \x20 starlink-unpack track-paced250 --sigmf FILE [--wait-ms N]\n\
+         \x20 starlink-unpack track-paced250 --sigmf FILE [--wait-ms N] [--skip-expired]\n\
          \x20 starlink-unpack header [--blocks N] --words 0x...;0x...\n\
          \x20 starlink-unpack pn --slot S --carrier K\n\
          \x20 starlink-unpack map [--data-dir DIR] --frame LABEL\n\

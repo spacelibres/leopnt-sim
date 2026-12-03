@@ -4,7 +4,7 @@
 mod input;
 use self::input::{Chunk, QueuedIq, ReceiveTiming, VerifiedSource, CHUNK_BYTES, QUEUE_CHUNKS};
 use super::{invalid, line, Recording, Result};
-use crate::receiver::tracking::{stream_fleets, FleetBlock, TrackedPacket};
+use crate::receiver::tracking::{stream_fleets_admitted, FleetBlock, TrackedPacket};
 use serde::Serialize;
 use serde_json::json;
 use std::collections::{BTreeMap, VecDeque};
@@ -33,6 +33,12 @@ impl Span {
 
 fn elapsed_ns(origin: Instant) -> u64 {
     origin.elapsed().as_nanos() as u64
+}
+
+fn search_expired(span: Span, peak_end: u64, wait_ns: u64, now_ns: u64) -> bool {
+    let end_ns = (span.clock_start + peak_end.min(span.sample_count)) * SAMPLE_NS;
+    let last_period = (end_ns - 1) / PERIOD_NS;
+    now_ns > (last_period + 1) * PERIOD_NS + wait_ns
 }
 
 struct DecodedBlock {
@@ -79,6 +85,18 @@ struct Window {
     latest: BTreeMap<u16, Observation>,
 }
 
+#[derive(Serialize)]
+struct DiscardedRange {
+    segment_storage_offset: u64,
+    start_sample: u64,
+    end_sample_exclusive: u64,
+    clock_start_ns: u64,
+    clock_end_ns: u64,
+    first_recorded_ns: u64,
+    last_recorded_ns: u64,
+    locks_reset: usize,
+}
+
 struct Publication {
     spans: Vec<Span>,
     wait_ns: u64,
@@ -90,6 +108,9 @@ struct Publication {
     late: u64,
     on_time: u64,
     complete: u64,
+    skipped_samples: u64,
+    skipped_blocks: u64,
+    pending_discard: Option<DiscardedRange>,
 }
 
 impl Publication {
@@ -98,6 +119,36 @@ impl Publication {
     }
 
     fn observe(&mut self, block: DecodedBlock, out: &mut impl Write) -> Result<()> {
+        if let Some(skipped) = block.block.skipped {
+            let start = skipped.samples.start;
+            let end = skipped.samples.end;
+            self.skipped_samples += end - start;
+            self.skipped_blocks += 1;
+            let offset = block.span.storage_start;
+            let clock_end_ns = (block.span.clock_start + end) * SAMPLE_NS;
+            if let Some(previous) = self.pending_discard.as_mut().filter(|range| {
+                range.segment_storage_offset == offset && range.end_sample_exclusive == start
+            }) {
+                previous.end_sample_exclusive = end;
+                previous.clock_end_ns = clock_end_ns;
+                previous.last_recorded_ns = block.decode_ready_ns;
+                previous.locks_reset += skipped.locks_reset;
+            } else {
+                self.flush_discard(out)?;
+                self.pending_discard = Some(DiscardedRange {
+                    segment_storage_offset: offset,
+                    start_sample: start,
+                    end_sample_exclusive: end,
+                    clock_start_ns: (block.span.clock_start + start) * SAMPLE_NS,
+                    clock_end_ns,
+                    first_recorded_ns: block.decode_ready_ns,
+                    last_recorded_ns: block.decode_ready_ns,
+                    locks_reset: skipped.locks_reset,
+                });
+            }
+            return Ok(());
+        }
+        self.flush_discard(out)?;
         if self.current < self.total {
             self.progress.push_back((
                 block.decode_ready_ns,
@@ -142,6 +193,13 @@ impl Publication {
             {
                 window.latest.insert(fleet, observation);
             }
+        }
+        Ok(())
+    }
+
+    fn flush_discard(&mut self, out: &mut impl Write) -> Result<()> {
+        if let Some(range) = self.pending_discard.take() {
+            line(out, &json!({"event":"expired_ku_samples", "range":range}))?;
         }
         Ok(())
     }
@@ -199,6 +257,7 @@ fn decode(
     chunks: Receiver<Chunk>,
     spans: &[Span],
     origin: Instant,
+    expiry_wait_ns: Option<u64>,
     tx: &SyncSender<DecoderEvent>,
 ) -> Result<DecoderTiming> {
     let timing = ReceiveTiming::default();
@@ -207,7 +266,11 @@ fn decode(
     let mut input = QueuedIq::new(chunks, origin, &timing);
     for &span in spans {
         let source = (&mut input).take(span.sample_count * BYTES_PER_SAMPLE);
-        let report = stream_fleets(source, |block| {
+        let admit = |peak_end: u64| {
+            expiry_wait_ns
+                .is_none_or(|wait| !search_expired(span, peak_end, wait, elapsed_ns(origin)))
+        };
+        let report = stream_fleets_admitted(source, admit, |block| {
             let update = DecodedBlock {
                 span,
                 block,
@@ -288,6 +351,7 @@ fn run(
         }
     }
     let pipeline = pipeline.unwrap();
+    publication.flush_discard(&mut out)?;
     line(
         &mut out,
         &json!({
@@ -295,6 +359,7 @@ fn run(
             "pipeline": {"source":pipeline.source.timing, "decoder":pipeline.decoder},
             "period_count": publication.total, "fully_processed_period_count": publication.complete,
             "on_time_packet_count": publication.on_time, "late_packet_count": publication.late,
+            "skipped_sample_count": publication.skipped_samples, "skipped_block_count": publication.skipped_blocks,
             "finished_ns": elapsed_ns(origin)
         }),
     )
@@ -303,7 +368,24 @@ fn run(
 impl Recording {
     /// Replay local IQ at the nominal ADC sample rate while measuring
     /// independently scheduled 200 ms observation cutoffs.
-    pub fn track_paced_file(&self, mut output: impl Write, wait_ms: u64) -> Result<()> {
+    pub fn track_paced_file(&self, output: impl Write, wait_ms: u64) -> Result<()> {
+        self.track_paced_file_impl(output, wait_ms, false)
+    }
+
+    pub fn track_paced_file_skipping_expired(
+        &self,
+        output: impl Write,
+        wait_ms: u64,
+    ) -> Result<()> {
+        self.track_paced_file_impl(output, wait_ms, true)
+    }
+
+    fn track_paced_file_impl(
+        &self,
+        mut output: impl Write,
+        wait_ms: u64,
+        skip_expired: bool,
+    ) -> Result<()> {
         if self.bytes_per_tick != 4 {
             return Err(invalid("paced frame tracking requires one ci16 ADC lane"));
         }
@@ -357,6 +439,7 @@ impl Recording {
                 "expected_dataset_sha512": self.metadata.global.sha512,
                 "stored_samples": total_samples, "nominal_duration_ns": span_ns,
                 "input_chunk_bytes": CHUNK_BYTES, "input_queue_chunks": QUEUE_CHUNKS,
+                "skip_expired": skip_expired,
                 "period_ns": PERIOD_NS, "wait_ns": wait_ns, "spans": spans,
             }),
         )?;
@@ -369,7 +452,13 @@ impl Recording {
                 scope.spawn(move || input::feed(self, file, &source_spans, origin, send_chunks));
             let decoder_spans = spans.clone();
             scope.spawn(move || {
-                let decoder = decode(recv_chunks, &decoder_spans, origin, &tx);
+                let decoder = decode(
+                    recv_chunks,
+                    &decoder_spans,
+                    origin,
+                    skip_expired.then_some(wait_ns),
+                    &tx,
+                );
                 let result = source
                     .join()
                     .map_err(|_| invalid("paced file reader panicked"))
@@ -388,6 +477,9 @@ impl Recording {
                 late: 0,
                 on_time: 0,
                 complete: 0,
+                skipped_samples: 0,
+                skipped_blocks: 0,
+                pending_discard: None,
             };
             run(publication, rx, origin, output)
         })
@@ -398,6 +490,24 @@ impl Recording {
 mod tests {
     use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn an_open_boundary_gate_keeps_its_samples() {
+        let span = Span {
+            storage_start: 0,
+            sample_count: PERIOD_SAMPLES + 2,
+            clock_start: 0,
+        };
+        let wait = 60_000_000;
+        let expired = PERIOD_NS + wait + 1;
+        assert!(search_expired(span, PERIOD_SAMPLES, wait, expired));
+        assert!(!search_expired(span, PERIOD_SAMPLES + 1, wait, expired));
+        let truncated = Span {
+            sample_count: PERIOD_SAMPLES,
+            ..span
+        };
+        assert!(search_expired(truncated, PERIOD_SAMPLES + 1, wait, expired));
+    }
 
     #[test]
     fn cutoff_keeps_latest_ready_fleet_and_ignores_late_progress() {
@@ -417,11 +527,15 @@ mod tests {
             late: 0,
             on_time: 0,
             complete: 0,
+            skipped_samples: 0,
+            skipped_blocks: 0,
+            pending_discard: None,
         };
         let block = |ready, progress, sample, counter| DecodedBlock {
             span,
             block: FleetBlock {
                 settled_sample_end_exclusive: progress,
+                skipped: None,
                 packets: vec![TrackedPacket {
                     fleet_number: 7,
                     counter,
