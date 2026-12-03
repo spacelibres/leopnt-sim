@@ -23,7 +23,7 @@ const LEAD: u64 = 1024;
 const DETECTOR_TAIL: u64 = 1024;
 const PILOT_TAIL: u64 = 106_000;
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct TrackedPacket {
     pub fleet_number: u16,
     pub counter: u32,
@@ -344,14 +344,36 @@ fn track_impl(input: impl Read, reuse: bool) -> Result<TrackingReport> {
 }
 
 struct FleetLock {
-    last: usize,
+    last: TrackedPacket,
     fit: Option<FitReference>,
     steps: u16,
+}
+
+/// Completed decision block on the capture segment's sample clock.
+pub struct FleetBlock {
+    pub settled_sample_end_exclusive: u64,
+    pub packets: Vec<TrackedPacket>,
 }
 
 /// Search for newly appearing fleets while maintaining independent
 /// predictions and verified pilot references on the same ADC lane.
 pub fn track_fleets(input: impl Read) -> Result<TrackingReport> {
+    let mut packets = Vec::new();
+    let mut report = stream_fleets(input, |block| {
+        packets.extend(block.packets);
+        Ok(())
+    })?;
+    packets.sort_by(|a, b| a.pss_sample_offset.total_cmp(&b.pss_sample_offset));
+    report.packets = packets;
+    Ok(report)
+}
+
+/// Send each completed block as soon as the receiver has processed it. The
+/// returned report contains totals; packets are delivered to `publish`.
+pub fn stream_fleets(
+    input: impl Read,
+    mut publish: impl FnMut(FleetBlock) -> Result<()>,
+) -> Result<TrackingReport> {
     let mut adc = Adc::new(input);
     let mut report = TrackingReport::default();
     let mut locks = BTreeMap::<u16, FleetLock>::new();
@@ -369,10 +391,10 @@ pub fn track_fleets(input: impl Read) -> Result<TrackingReport> {
         if start >= adc.end() {
             break;
         }
-        let verified_start = report.packets.len();
+        let mut packets = Vec::new();
         locks.retain(|&fleet, lock| {
             while lock.steps <= MAX_MISSES {
-                let last = &report.packets[lock.last];
+                let last = &lock.last;
                 let predicted = predicted_sample(last, lock.steps);
                 if predicted >= end {
                     return true;
@@ -395,11 +417,11 @@ pub fn track_fleets(input: impl Read) -> Result<TrackingReport> {
                     let packet = probe.packets.pop().unwrap();
                     report.reused_pilot_packets +=
                         u64::from(packet.observed.reused_pilot_counter.is_some());
-                    lock.last = report.packets.len();
+                    lock.last = packet.observed.clone();
                     lock.fit = packet.fresh_fit.or(lock.fit);
                     lock.steps = 1;
                     latest_gps.insert(fleet, packet.observed.gps_ns);
-                    report.packets.push(packet.observed);
+                    packets.push(packet.observed);
                 } else {
                     report.predicted_searches_without_verified_match += 1;
                     lock.steps += 1;
@@ -410,12 +432,7 @@ pub fn track_fleets(input: impl Read) -> Result<TrackingReport> {
         });
 
         report.acquisition_searches += 1;
-        let probe = adc.probe_buffered(
-            &(start..end),
-            "acquisition",
-            None,
-            &report.packets[verified_start..],
-        );
+        let probe = adc.probe_buffered(&(start..end), "acquisition", None, &packets);
         let mut discovery = BTreeMap::new();
         for packet in probe.packets {
             let fleet = packet.observed.fleet_number;
@@ -437,21 +454,28 @@ pub fn track_fleets(input: impl Read) -> Result<TrackingReport> {
                 locks.insert(
                     fleet,
                     FleetLock {
-                        last: report.packets.len(),
+                        last: packet.observed.clone(),
                         fit: packet.fresh_fit,
                         steps: 1,
                     },
                 );
                 latest_gps.insert(fleet, packet.observed.gps_ns);
-                report.packets.push(packet.observed);
+                packets.push(packet.observed);
             }
         }
+        publish(FleetBlock {
+            // In the next block, a verified peak can land slightly before
+            // its predicted center. At EOF all remaining gates are final.
+            settled_sample_end_exclusive: if adc.eof && end >= adc.end() {
+                adc.end()
+            } else {
+                end.saturating_sub(GATE_RADIUS)
+            },
+            packets,
+        })?;
         start = end;
     }
     report.source_samples = adc.end();
-    report
-        .packets
-        .sort_by(|a, b| a.pss_sample_offset.total_cmp(&b.pss_sample_offset));
     Ok(report)
 }
 

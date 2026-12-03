@@ -2,6 +2,8 @@
 //! Payloads remain raw little-endian I/Q; acquisition metadata is out of band.
 mod burst;
 mod dwell;
+#[cfg(not(target_arch = "wasm32"))]
+mod tracking_pace;
 use burst::{BurstCapture, BurstObservations};
 use std::collections::BTreeSet;
 use std::fs::{self, File};

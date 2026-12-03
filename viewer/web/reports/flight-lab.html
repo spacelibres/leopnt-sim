@@ -118,6 +118,16 @@
             <p id="ku-paced-status" role="status"></p>
             <p id="ku-paced-latest"></p>
             <a id="ku-paced-export" download="ku-paced-replay.json" hidden>保存节拍发布日志</a>
+            <label class="iq-file">读取原生采集节拍日志
+              <input type="file" id="ku-native-pace-log" accept=".jsonl,.ndjson" />
+            </label>
+            <p id="ku-native-pace-status" role="status"></p>
+            <table id="ku-native-pace-periods" hidden>
+              <thead><tr><th scope="col">周期</th><th scope="col">采样覆盖（ms）</th><th scope="col">截止状态</th>
+                <th scope="col">按时报文</th><th scope="col">入选编号数</th>
+                <th scope="col">实际关窗偏差（ms）</th></tr></thead>
+              <tbody></tbody>
+            </table>
           </details>
           <details id="ku-station-pair">
             <summary>双测站定时对照</summary>
@@ -1165,6 +1175,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.5.1"></script>
+    <script type="module" src="flight-lab.mjs?v=0.5.2"></script>
   </body>
 </html>

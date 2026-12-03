@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V0.5.2](docs/versions/V0.5.2.md) · 原生多星 Ku 跟踪加入 ADC 定速回放和独立 200 ms 截止计时，三维页可读入节拍日志。
 - [V0.5.1](docs/versions/V0.5.1.md) · 单路 Ku IQ 增加多星独立帧跟踪对照，验证从混合波形分别捕获与恢复。
 - [V0.5.0](docs/versions/V0.5.0.md) · Ku 接收增加 AVX 两样点重采样，并加快 OFDM 载波频偏校正。
 - [V0.4.9](docs/versions/V0.4.9.md) · Ku PSS 精匹配先用 FFT 筛选候选，再沿用直接相关复算峰值及分数样点。

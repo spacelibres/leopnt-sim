@@ -17,6 +17,7 @@ export function bindPacedView(panel, caseName) {
   const sats = get("ku-paced-sats"), profile = get("ku-paced-delivery");
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
+  bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
   let worker, plan, url;
   const controls = [source, track, sats, profile, wait, start];
   function selections() {
@@ -67,7 +68,7 @@ export function bindPacedView(panel, caseName) {
     const job = { plan: source.value === "recording" ? plan : null, caseName: caseName(),
       satellites: Number(sats.value), track: source.value === "recording" ? Number(track.value) : 0,
       delivery: { ...profiles[profile.value], wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.1", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.2", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -109,4 +110,53 @@ export function bindPacedView(panel, caseName) {
   };
   setRecording(null);
   return { setRecording };
+}
+
+function bindNativePaceLog(input, status, table) {
+  const rows = table.tBodies[0];
+  let revision = 0;
+  input.onchange = async () => {
+    const [file] = input.files;
+    if (!file) return;
+    input.value = "";
+    const current = ++revision;
+    table.hidden = true;
+    rows.replaceChildren();
+    status.textContent = "正在读取采集节拍日志…";
+    try {
+      const events = (await file.text()).trim().split(/\r?\n/).map(line => JSON.parse(line));
+      if (current !== revision) return;
+      const start = events[0];
+      if (start.event !== "ku_observation_replay_start" || start.schema !== "leopnt-ku-paced-iq/v1") {
+        throw Error("日志格式与原生采集节拍不符");
+      }
+      const periods = events.filter(event => event.event === "ku_observation_period");
+      const terminal = events.at(-1);
+      const report = terminal.event === "ku_observation_replay_end" ? terminal : null;
+      const fragment = document.createDocumentFragment();
+      for (const period of periods) {
+        const row = document.createElement("tr");
+        const label = period.tracking_complete_at_deadline === null ? "该窗无样点" :
+          period.tracking_complete_at_deadline ? "按时处理完" : "截止时仍在解码";
+        for (const value of [
+          period.period + 1, (period.scheduled_capture_samples / 250_000).toFixed(1),
+          label, period.verified_on_time_count, period.selected.length,
+          ((period.published_ns - period.deadline_ns) / 1e6).toFixed(1),
+        ]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        fragment.append(row);
+      }
+      rows.append(fragment);
+      table.hidden = !periods.length;
+      const ready = periods.reduce((n, event) => n + event.verified_on_time_count, 0);
+      const late = events.filter(event => event.event === "late_ku_observation").length;
+      status.textContent = (report ? "原生定速回放完成" : "日志缺少结束记录") +
+        " · " + periods.length + " 窗 · 按时报文 " + ready + " · 迟到 " + late;
+    } catch (error) {
+      if (current === revision) status.textContent = "无法读取采集节拍日志 · " + error.message;
+    }
+  };
 }
