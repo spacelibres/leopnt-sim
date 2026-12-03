@@ -97,7 +97,11 @@ impl Ephemeris {
 }
 
 pub(super) fn number(line: &str, start: usize) -> Option<f64> {
-    line.get(start..start + 19)?
+    rinex_number(line.get(start..start + 19)?)
+}
+
+fn rinex_number(field: &str) -> Option<f64> {
+    field
         .trim()
         .replace(['D', 'd'], "E")
         .parse::<f64>()
@@ -173,7 +177,28 @@ fn parse_record(lines: &[&str], system: System, product_epoch: Option<f64>) -> O
     })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct GpsIonosphere {
+    pub(super) alpha: [f64; 4],
+    pub(super) beta: [f64; 4],
+    pub(super) product_epoch_gps_s: f64,
+}
+
+pub(super) struct NavProduct {
+    pub(super) ephemerides: Vec<Ephemeris>,
+    pub(super) gps_ionosphere: Option<GpsIonosphere>,
+}
+
+fn coefficients(line: &str) -> Option<[f64; 4]> {
+    let read = |i: usize| rinex_number(line.get(5 + 12 * i..17 + 12 * i)?);
+    Some([read(0)?, read(1)?, read(2)?, read(3)?])
+}
+
 pub(super) fn read(text: &str) -> Result<Vec<Ephemeris>, &'static str> {
+    Ok(read_product(text)?.ephemerides)
+}
+
+pub(super) fn read_product(text: &str) -> Result<NavProduct, &'static str> {
     let mut lines = text.lines().peekable();
     let first = lines.next().ok_or("RINEX 文件为空")?;
     let version = first.get(..9).and_then(|v| v.trim().parse::<f64>().ok());
@@ -182,6 +207,9 @@ pub(super) fn read(text: &str) -> Result<Vec<Ephemeris>, &'static str> {
         return Err("需要 RINEX 3 广播导航文件");
     }
     let mut product_epoch = None;
+    let mut gps_alpha = None;
+    let mut gps_beta = None;
+    let mut ambiguous_ionosphere = false;
     loop {
         let line = lines.next().ok_or("RINEX 缺少完整文件头")?;
         match line.get(60..).map(str::trim) {
@@ -207,6 +235,19 @@ pub(super) fn read(text: &str) -> Result<Vec<Ephemeris>, &'static str> {
                     Some((tai?.sec() - stkcraft_time::convert::gps_to_tai(0.0).sec()) as f64)
                 });
             }
+            Some("IONOSPHERIC CORR") => {
+                let coefficient = match line.get(..4) {
+                    Some("GPSA") => &mut gps_alpha,
+                    Some("GPSB") => &mut gps_beta,
+                    _ => continue,
+                };
+                match coefficients(line) {
+                    Some(values) if coefficient.map_or(true, |previous| previous == values) => {
+                        *coefficient = Some(values);
+                    }
+                    _ => ambiguous_ionosphere = true,
+                }
+            }
             _ => {}
         }
     }
@@ -227,5 +268,17 @@ pub(super) fn read(text: &str) -> Result<Vec<Ephemeris>, &'static str> {
             }
         }
     }
-    Ok(result)
+    let gps_ionosphere = gps_alpha
+        .zip(gps_beta)
+        .zip(product_epoch)
+        .filter(|_| !ambiguous_ionosphere)
+        .map(|((alpha, beta), product_epoch_gps_s)| GpsIonosphere {
+            alpha,
+            beta,
+            product_epoch_gps_s,
+        });
+    Ok(NavProduct {
+        ephemerides: result,
+        gps_ionosphere,
+    })
 }

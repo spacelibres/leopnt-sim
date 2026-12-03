@@ -798,6 +798,7 @@
               <div class="passive-flight-actions">
                 <label>RINEX 3 广播星历 <input id="usb-hybrid-observation-navigation" type="file" multiple></label>
                 <label>RTK 参考轨迹（GPST／ECEF） <input id="usb-hybrid-observation-rtk" type="file"></label>
+                <label><input id="usb-hybrid-observation-ionosphere" type="checkbox">GPS 广播电离层改正</label>
                 <button id="usb-hybrid-observation-solve" type="button">实测伪距定位</button>
               </div>
               <details>
@@ -816,8 +817,9 @@
                 </div>
                 <p id="usb-hybrid-observation-fix"></p>
                 <p id="usb-hybrid-observation-velocity"></p>
+                <p id="usb-hybrid-observation-ionosphere-status"></p>
                 <div class="usb-sky-table"><table>
-                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>残差（m）</th><th>定位状态</th><th>多普勒（Hz）</th><th>测速状态</th></tr></thead>
+                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>电离层改正（m）</th><th>残差（m）</th><th>定位状态</th><th>多普勒（Hz）</th><th>测速状态</th></tr></thead>
                   <tbody id="usb-hybrid-observation-ranges"></tbody>
                 </table></div>
               </div>
@@ -1091,6 +1093,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.3.2"></script>
+    <script type="module" src="flight-lab.mjs?v=0.3.3"></script>
   </body>
 </html>

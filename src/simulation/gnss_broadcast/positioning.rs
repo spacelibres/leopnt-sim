@@ -1,11 +1,15 @@
 //! Single-epoch code positioning with receiver-clock parameters per constellation.
+mod ionosphere;
 mod rtk_reference;
 mod velocity;
 
 use super::{checked_ecef, observations, orbit, propagation, rinex, scale, Vector, C};
 use crate::{
     geodesy::{ecef_to_geodetic, geodetic_to_ecef, local_enu, Geodetic, WGS84_MEAN_RADIUS_M},
-    navigation::{stationary::fit_code_epoch, RangeObservation},
+    navigation::{
+        stationary::{fit_code_epoch, CodeEpochFit},
+        RangeObservation,
+    },
     simulation::numerics::norm,
 };
 use serde::{Deserialize, Serialize};
@@ -20,6 +24,8 @@ pub(in crate::simulation) struct Request {
     navigation: Vec<String>,
     static_reference: Option<Coordinates>,
     rtk_reference: Option<String>,
+    #[serde(default)]
+    gps_ionosphere: bool,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -51,6 +57,7 @@ pub(super) struct Report {
     reference_rmse_m: Option<[f64; 3]>,
     reference_p95_3d_m: Option<f64>,
     reference_p99_3d_m: Option<f64>,
+    gps_ionosphere: Option<IonosphereComparison>,
     epochs: Vec<Fix>,
 }
 
@@ -76,6 +83,7 @@ struct Fix {
     code_residual_rms_m: Option<f64>,
     reference_epoch_matched: bool,
     reference_error: Option<ReferenceError>,
+    gps_ionosphere: Option<IonosphereEpoch>,
     velocity: velocity::Velocity,
     ranges: Vec<Range>,
 }
@@ -109,12 +117,29 @@ struct ReferenceCoverage {
 }
 
 #[derive(Serialize)]
+struct IonosphereEpoch {
+    model_product_gps_s: Option<f64>,
+    applied_satellites: usize,
+    reason: &'static str,
+    baseline_reference_error_3d_m: Option<f64>,
+}
+
+#[derive(Serialize)]
+struct IonosphereComparison {
+    applied_epochs: usize,
+    paired_reference_epochs: usize,
+    baseline_rmse_3d_m: Option<f64>,
+    corrected_rmse_3d_m: Option<f64>,
+}
+
+#[derive(Serialize)]
 struct Range {
     id: String,
     code: &'static str,
     observed_pseudorange_m: Option<f64>,
     observed_doppler_hz: Option<f64>,
     corrected_pseudorange_m: Option<f64>,
+    ionospheric_delay_m: Option<f64>,
     satellite_ecef_at_emission_m: Option<Vector>,
     emission_gps_s: Option<f64>,
     ephemeris_toe_gps_s: Option<f64>,
@@ -134,6 +159,7 @@ impl Range {
             observed_pseudorange_m: observation.pseudorange_m,
             observed_doppler_hz: observation.doppler_hz,
             corrected_pseudorange_m: None,
+            ionospheric_delay_m: None,
             satellite_ecef_at_emission_m: None,
             emission_gps_s: None,
             ephemeris_toe_gps_s: None,
@@ -226,12 +252,67 @@ fn constellation_seed(groups: &[Vec<RangeObservation>]) -> Option<Vector> {
         .then(|| scale(direction, WGS84_MEAN_RADIUS_M / magnitude))
 }
 
+fn pdop(fit: &CodeEpochFit) -> Option<f64> {
+    let axes: Vector = fit.unit_axes.as_slice().try_into().ok()?;
+    (fit.spatial_rank == 3).then(|| norm(axes))
+}
+
+struct IonosphericFit {
+    position_fit: CodeEpochFit,
+    point: Vector,
+    corrected_gps: Vec<RangeObservation>,
+    delays_m: Vec<f64>,
+}
+
+fn corrected_ionospheric_fit(
+    model: rinex::GpsIonosphere,
+    gps_s: f64,
+    mut point: Vector,
+    groups: &[Vec<RangeObservation>; 2],
+) -> Result<IonosphericFit, &'static str> {
+    let gps_ranges = &groups[0];
+    if gps_ranges.len() < 2 {
+        return Err("缺少可约束位置的 GPS L1 C/A 伪距");
+    }
+    let mut corrected = (*groups).clone();
+    for _ in 0..4 {
+        let delays_m = ionosphere::gps_delays(model, gps_s, point, gps_ranges)
+            .ok_or("有 GPS 信号缺少有效电离层视线")?;
+        corrected[0]
+            .iter_mut()
+            .zip(gps_ranges)
+            .zip(&delays_m)
+            .for_each(|((current, original), delay)| {
+                current.pseudorange_m = original.pseudorange_m - delay
+            });
+        let fit = fit_code_epoch(&corrected, point);
+        let updated = fit
+            .position
+            .filter(|&position| checked_ecef(position))
+            .filter(|_| pdop(&fit).is_some_and(|dop| dop <= MAX_GEOMETRY_DOP))
+            .ok_or("电离层改正后的解未通过几何和位置门限")?;
+        let shift = norm(std::array::from_fn(|i| updated[i] - point[i]));
+        point = updated;
+        if shift < 0.01 {
+            let [corrected_gps, _] = corrected;
+            return Ok(IonosphericFit {
+                position_fit: fit,
+                point,
+                corrected_gps,
+                delays_m,
+            });
+        }
+    }
+    Err("电离层视线迭代未收敛")
+}
+
 fn solve_epoch(
     epoch: &observations::RecordedEpoch,
     source: &observations::ObservationFile,
     nav: &NavIndex,
     seed: Option<Vector>,
     reference: Option<Vector>,
+    ionosphere_model: Option<Result<rinex::GpsIonosphere, &'static str>>,
 ) -> Fix {
     let rx_tag_gps = epoch.gps_seconds as f64 + epoch.gps_picoseconds as f64 * 1e-12;
     let mut groups = [Vec::new(), Vec::new()];
@@ -287,6 +368,12 @@ fn solve_epoch(
         code_residual_rms_m: None,
         reference_epoch_matched: reference.is_some(),
         reference_error: None,
+        gps_ionosphere: ionosphere_model.map(|model| IonosphereEpoch {
+            model_product_gps_s: model.ok().map(|value| value.product_epoch_gps_s),
+            applied_satellites: 0,
+            reason: model.err().unwrap_or("缺少有效位置用于确定电离层视线"),
+            baseline_reference_error_3d_m: None,
+        }),
         velocity: velocity::Velocity::awaiting_position(),
         ranges,
     };
@@ -304,13 +391,11 @@ fn solve_epoch(
     let Some(initial) = seed.or_else(|| constellation_seed(&groups)) else {
         return fix;
     };
-    let fit = fit_code_epoch(&groups, initial);
+    let mut fit = fit_code_epoch(&groups, initial);
     fix.rank = fit.spatial_rank;
     fix.condition_number = fit.condition;
-    if fit.unit_axes.len() == 3 && fit.spatial_rank == 3 {
-        fix.pdop = Some(norm([fit.unit_axes[0], fit.unit_axes[1], fit.unit_axes[2]]));
-    }
-    let Some(point) = fit.position else {
+    fix.pdop = pdop(&fit);
+    let Some(mut point) = fit.position else {
         if fit.spatial_rank == 3 {
             fix.reason = fit.reason;
         }
@@ -319,6 +404,25 @@ fn solve_epoch(
     if !checked_ecef(point) || fix.pdop.map_or(true, |value| value > MAX_GEOMETRY_DOP) {
         fix.reason = "位置几何条件或近地范围未通过门限";
         return fix;
+    }
+    if let (Some(assessment), Some(Ok(model))) = (fix.gps_ionosphere.as_mut(), ionosphere_model) {
+        match corrected_ionospheric_fit(model, rx_tag_gps, point, &groups) {
+            Ok(corrected) => {
+                assessment.applied_satellites = corrected.delays_m.len();
+                assessment.reason = "已应用 GPS L1 广播电离层改正";
+                assessment.baseline_reference_error_3d_m =
+                    reference.map(|reference| local_enu(reference, point).range_m);
+                for (&index, delay) in indices[0].iter().zip(corrected.delays_m) {
+                    fix.ranges[index].ionospheric_delay_m = Some(delay);
+                }
+                groups[0] = corrected.corrected_gps;
+                fit = corrected.position_fit;
+                point = corrected.point;
+                fix.condition_number = fit.condition;
+                fix.pdop = pdop(&fit);
+            }
+            Err(reason) => assessment.reason = reason,
+        }
     }
 
     let mut ss = 0.0;
@@ -390,8 +494,11 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
     }
     let source = observations::read(&input.observation)?;
     let mut nav = NavIndex::new();
+    let mut ionospheric_models = Vec::new();
     for file in &input.navigation {
-        for record in rinex::read(file)? {
+        let product = rinex::read_product(file)?;
+        ionospheric_models.extend(product.gps_ionosphere);
+        for record in product.ephemerides {
             nav.entry(record.id()).or_default().push(record);
         }
     }
@@ -427,6 +534,9 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
     let mut matched_reference_epochs = 0;
     let mut spatial_errors = Vec::new();
     let mut ss = [0.0; 3];
+    let mut iono_applied_epochs = 0;
+    let mut iono_comparisons = 0;
+    let mut iono_ss = [0.0; 2];
     let epochs = source
         .epochs
         .iter()
@@ -435,7 +545,11 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
                 track.at(epoch.gps_seconds, epoch.gps_picoseconds)
             });
             matched_reference_epochs += usize::from(reference.is_some());
-            let fix = solve_epoch(epoch, &source, &nav, seed, reference);
+            let gps_model = input.gps_ionosphere.then(|| {
+                let time = epoch.gps_seconds as f64 + epoch.gps_picoseconds as f64 * 1e-12;
+                ionosphere::at_epoch(&ionospheric_models, time)
+            });
+            let fix = solve_epoch(epoch, &source, &nav, seed, reference, gps_model);
             if let Some(point) = fix.position_ecef_m {
                 available_epochs += 1;
                 seed = Some(point);
@@ -446,6 +560,17 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
                 ss[0] += error.horizontal_m * error.horizontal_m;
                 ss[1] += error.up_m * error.up_m;
                 ss[2] += error.spatial_m * error.spatial_m;
+            }
+            if let Some(assessment) = &fix.gps_ionosphere {
+                iono_applied_epochs += usize::from(assessment.applied_satellites > 0);
+                if let (Some(baseline), Some(corrected)) = (
+                    assessment.baseline_reference_error_3d_m,
+                    &fix.reference_error,
+                ) {
+                    iono_comparisons += 1;
+                    iono_ss[0] += baseline.powi(2);
+                    iono_ss[1] += corrected.spatial_m.powi(2);
+                }
             }
             fix
         })
@@ -470,6 +595,14 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
             .then(|| ss.map(|value| (value / compared_epochs as f64).sqrt())),
         reference_p95_3d_m: percentile(95),
         reference_p99_3d_m: percentile(99),
+        gps_ionosphere: input.gps_ionosphere.then(|| IonosphereComparison {
+            applied_epochs: iono_applied_epochs,
+            paired_reference_epochs: iono_comparisons,
+            baseline_rmse_3d_m: (iono_comparisons > 0)
+                .then(|| (iono_ss[0] / iono_comparisons as f64).sqrt()),
+            corrected_rmse_3d_m: (iono_comparisons > 0)
+                .then(|| (iono_ss[1] / iono_comparisons as f64).sqrt()),
+        }),
         epochs,
     })
 }
@@ -567,7 +700,7 @@ mod tests {
     #[test]
     fn jointly_fits_five_codes_with_separate_clock_biases_and_no_reference() {
         let (file, nav, receiver) = fixture(None);
-        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None);
+        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
         assert_eq!(fix.status, "available", "{} {:?}", fix.reason, fix.pdop);
         assert_eq!(fix.used_counts, [3, 2]);
         assert_eq!(fix.rank, 3);
@@ -585,7 +718,14 @@ mod tests {
     fn withholds_a_point_when_navigation_or_clock_geometry_is_missing() {
         let (file, mut nav, receiver) = fixture(None);
         nav.remove("C12");
-        let partial = solve_epoch(&file.epochs[0], &file, &nav, Some(receiver), Some(receiver));
+        let partial = solve_epoch(
+            &file.epochs[0],
+            &file,
+            &nav,
+            Some(receiver),
+            Some(receiver),
+            None,
+        );
         assert_eq!(partial.status, "underdetermined");
         assert!(partial.rank < 3);
         assert!(partial.position_ecef_m.is_none());
@@ -594,7 +734,7 @@ mod tests {
             .ranges
             .iter()
             .any(|range| range.id == "C12" && range.reason.is_some()));
-        let empty = solve_epoch(&file.epochs[0], &file, &NavIndex::new(), None, None);
+        let empty = solve_epoch(&file.epochs[0], &file, &NavIndex::new(), None, None, None);
         assert_eq!(empty.status, "unavailable");
         assert_eq!(empty.rank, 0);
         assert!(empty.position_ecef_m.is_none());
@@ -607,7 +747,7 @@ mod tests {
         let mut conflicting = copies[0];
         conflicting.tgd += 1e-7;
         copies.push(conflicting);
-        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None);
+        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
         assert!(fix.position_ecef_m.is_none());
         assert!(
             fix.ranges
@@ -621,7 +761,7 @@ mod tests {
     fn resolves_doppler_velocity_and_rejects_rank_loss_without_losing_a_code_fix() {
         let truth = [2.0, -18.0, 27.0];
         let (mut file, nav, _) = fixture(Some(truth));
-        let result = solve_epoch(&file.epochs[0], &file, &nav, None, None);
+        let result = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
         let speed = result.velocity.ecef_m_s.unwrap();
         let error = norm(std::array::from_fn(|i| speed[i] - truth[i]));
         assert!(error < 0.02, "{speed:?}, error {error}");
@@ -632,8 +772,54 @@ mod tests {
             .find(|row| row.id == "C12")
             .unwrap();
         absent.doppler_hz = None;
-        let incomplete = solve_epoch(&file.epochs[0], &file, &nav, None, None);
+        let incomplete = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
         assert!(incomplete.position_ecef_m.is_some());
         assert!(incomplete.velocity.ecef_m_s.is_none());
+    }
+
+    #[test]
+    fn corrects_gps_slant_delay_and_does_not_substitute_missing_coefficients() {
+        let (mut file, nav, receiver) = fixture(None);
+        let gpst = file.epochs[0].gps_seconds as f64;
+        let model = rinex::GpsIonosphere {
+            alpha: [0.0; 4],
+            beta: [90_000.0, 0.0, 0.0, 0.0],
+            product_epoch_gps_s: gpst - 2400.0,
+        };
+        for observation in &mut file.epochs[0].observations {
+            if observation.system == rinex::System::Gps {
+                let eph = nav[&observation.id][0];
+                let (_, received, _) = super::super::light_path(eph, gpst, receiver);
+                let angle = local_enu(receiver, received).elevation_deg / 180.0;
+                let slant_delay = 5e-9 * C * (1.0 + 16.0 * (0.53 - angle).powi(3));
+                observation.pseudorange_m = observation.pseudorange_m.map(|p| p + slant_delay);
+            }
+        }
+        let baseline = solve_epoch(&file.epochs[0], &file, &nav, None, Some(receiver), None);
+        let corrected = solve_epoch(
+            &file.epochs[0],
+            &file,
+            &nav,
+            None,
+            Some(receiver),
+            Some(Ok(model)),
+        );
+        let baseline_error = baseline.reference_error.unwrap().spatial_m;
+        let corrected_error = corrected.reference_error.unwrap().spatial_m;
+        assert_eq!(corrected.gps_ionosphere.unwrap().applied_satellites, 3);
+        assert!(
+            corrected_error < 0.08 && corrected_error < baseline_error,
+            "{baseline_error} to {corrected_error}"
+        );
+        let missing = solve_epoch(
+            &file.epochs[0],
+            &file,
+            &nav,
+            None,
+            Some(receiver),
+            Some(Err("缺少电离层系数")),
+        );
+        assert_eq!(missing.position_ecef_m, baseline.position_ecef_m);
+        assert_eq!(missing.gps_ionosphere.unwrap().applied_satellites, 0);
     }
 }

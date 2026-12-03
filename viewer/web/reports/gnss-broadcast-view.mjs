@@ -60,7 +60,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.2", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.3", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -279,6 +279,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   const observationFile = el("observation-file");
   const observationNavigation = el("observation-navigation");
   const observationRtk = el("observation-rtk");
+  const observationIonosphere = el("observation-ionosphere");
   const observationSolve = el("observation-solve");
   const referenceFields = ["longitude", "latitude", "height"].map(field => el("reference-" + field));
   let measuredReport;
@@ -290,6 +291,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   }
   observationNavigation.onchange = clearMeasuredReport;
   observationRtk.onchange = clearMeasuredReport;
+  observationIonosphere.onchange = clearMeasuredReport;
   referenceFields.forEach(input => { input.onchange = clearMeasuredReport; });
   observationFile.onchange = async () => {
     clearMeasuredReport();
@@ -318,11 +320,13 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const epoch = measuredReport?.epochs[index];
     const details = el("observation-fix");
     const velocityDetails = el("observation-velocity");
+    const ionosphereDetails = el("observation-ionosphere-status");
     const rows = el("observation-ranges");
     rows.replaceChildren();
     if (!epoch) {
       details.textContent = "历元序号超出文件范围";
       velocityDetails.textContent = "";
+      ionosphereDetails.textContent = "";
       return;
     }
     const position = epoch.position_wgs84;
@@ -337,10 +341,12 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       ? "多普勒三维速率 " + formatMeters(velocity.speed_m_s) + " m/s · ECEF 速度 "
         + velocity.ecef_m_s.map(formatMeters).join("，") + " m/s"
       : velocity.reason;
+    ionosphereDetails.textContent = epoch.gps_ionosphere?.reason ?? "";
     for (const range of epoch.ranges) {
       const row = document.createElement("tr");
       for (const value of [
         range.id, range.code, formatMeters(range.observed_pseudorange_m), formatMeters(range.corrected_pseudorange_m),
+        formatMeters(range.ionospheric_delay_m),
         formatMeters(range.residual_m), range.used ? "参与" : range.reason ?? "本历元无有效解",
         formatMeters(range.observed_doppler_hz), range.doppler_used ? "参与" : range.doppler_reason ?? "—",
       ]) {
@@ -383,22 +389,28 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const [longitude_deg, latitude_deg, ellipsoid_height_m] = referenceFields.map(field => field.valueAsNumber);
       static_reference = { longitude_deg, latitude_deg, ellipsoid_height_m };
     }
-    const controls = [observationFile, observationNavigation, observationRtk, observationSolve, ...referenceFields];
+    const controls = [observationFile, observationNavigation, observationRtk, observationIonosphere, observationSolve, ...referenceFields];
     for (const control of controls) control.disabled = true;
     status.textContent = "正在按原始采样历元解算";
     try {
       const [observation, navigation, rtk_reference] = await Promise.all([
         fileText(file), Promise.all(files.map(fileText)), rtk ? fileText(rtk) : null,
       ]);
-      measuredReport = await offlineReport({ rinexPosition: { observation, navigation, static_reference, rtk_reference } });
+      measuredReport = await offlineReport({ rinexPosition: {
+        observation, navigation, static_reference, rtk_reference, gps_ionosphere: observationIonosphere.checked,
+      } });
       const result = measuredReport;
       const coverage = result.rtk_coverage;
+      const ionosphere = result.gps_ionosphere;
       status.textContent = "有效位置 " + result.available_epochs + " / " + result.epochs.length
         + " · 有效多普勒速度 " + result.velocity_epochs
         + (coverage ? " · RTK 固定解 " + coverage.fixed_epochs + " 个 · 同历元匹配 "
           + coverage.matched_observation_epochs + " 个 · 跳过非固定记录 " + coverage.nonfixed_rows + " 条" : "")
         + (result.reference_rmse_m ? " · 对比 " + result.compared_epochs + " 个历元 · 三维 RMSE "
-          + formatMeters(result.reference_rmse_m[2]) + " m · P95 " + formatMeters(result.reference_p95_3d_m) + " m" : "");
+          + formatMeters(result.reference_rmse_m[2]) + " m · P95 " + formatMeters(result.reference_p95_3d_m) + " m" : "")
+        + (ionosphere ? " · GPS 电离层改正 " + ionosphere.applied_epochs + " 个历元" : "")
+        + (ionosphere?.paired_reference_epochs ? " · 同批 " + ionosphere.paired_reference_epochs + " 历元三维 RMSE "
+          + formatMeters(ionosphere.baseline_rmse_3d_m) + " → " + formatMeters(ionosphere.corrected_rmse_3d_m) + " m" : "");
       const selector = el("observation-epoch");
       selector.max = result.epochs.length;
       selector.value = Math.max(1, 1 + result.epochs.findIndex(epoch => epoch.position_wgs84));
@@ -493,7 +505,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.2", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.3", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -618,7 +630,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.3.2",
+        schema_version: 3, viewer_version: "0.3.3",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,
