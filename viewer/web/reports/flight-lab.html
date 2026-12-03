@@ -767,11 +767,13 @@
               </label>
               <button id="usb-hybrid-start" type="button">以实测起点运行 5 Hz</button>
               <button id="usb-hybrid-stop" type="button" hidden>结束混合仿真</button>
+              <button id="usb-hybrid-log-export" type="button" disabled>导出运行日志</button>
               <label>本地广播星历（可选）
                 <input id="usb-hybrid-file" type="file" accept=".rnx,.nav,.gz" multiple>
               </label>
             </div>
             <p id="usb-hybrid-source" role="status"></p>
+            <p id="usb-hybrid-log" hidden></p>
             <div id="usb-hybrid-report" hidden>
               <p id="usb-hybrid-matched"></p>
               <p id="usb-hybrid-missing"></p>
@@ -1032,6 +1034,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.2.1"></script>
+    <script type="module" src="flight-lab.mjs?v=0.2.2"></script>
   </body>
 </html>

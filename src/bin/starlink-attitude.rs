@@ -5,6 +5,8 @@ mod broadcast;
 mod codec;
 #[path = "starlink-attitude/gnss.rs"]
 mod gnss;
+#[path = "starlink-attitude/run_log.rs"]
+mod run_log;
 #[path = "starlink-attitude/serial.rs"]
 mod serial;
 
@@ -117,17 +119,21 @@ fn response(
     history: &Mutex<History>,
     gnss: &Mutex<gnss::State>,
     archives: &broadcast::Store,
+    logs: &run_log::Store,
     clock: Instant,
     session: u128,
 ) -> io::Result<()> {
     const ALLOWED_ORIGINS: [&str; 2] = ["http://127.0.0.1:8769", "http://localhost:8769"];
     stream.set_read_timeout(Some(Duration::from_millis(250)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;
-    let mut request = BufReader::new((&stream).take(4096));
+    let mut reader = BufReader::new(&stream);
+    let mut request = reader.by_ref().take(4096);
     let mut line = String::new();
     request.read_line(&mut line)?;
     let first = line.trim_end().to_owned();
     let mut cors = String::new();
+    let mut length = None;
+    let mut text_body = false;
     loop {
         line.clear();
         if request.read_line(&mut line)? == 0 || line.trim().is_empty() {
@@ -141,13 +147,51 @@ fn response(
                 }
                 cors = format!("Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n");
             }
+            if key.eq_ignore_ascii_case("content-length") {
+                length = value.trim().parse::<usize>().ok();
+            }
+            if key.eq_ignore_ascii_case("content-type") {
+                text_body = value.trim().split(';').next() == Some("text/plain");
+            }
         }
     }
     let mut parts = first.split_ascii_whitespace();
-    if parts.next() != Some("GET") {
+    let method = parts.next();
+    let path = parts.next().unwrap_or_default();
+    if let (Some("POST"), Some(id)) = (method, path.strip_prefix(run_log::PREFIX)) {
+        let status = if cors.is_empty() {
+            "403 Forbidden"
+        } else if let Some(length) =
+            length.filter(|&n| text_body && n > 0 && n <= run_log::MAX_BODY)
+        {
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body)?;
+            match logs.append(id, &body) {
+                Ok(()) => "204 No Content",
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        io::ErrorKind::InvalidInput | io::ErrorKind::InvalidData
+                    ) =>
+                {
+                    "400 Bad Request"
+                }
+                Err(error) => {
+                    eprintln!("GNSS run log: {error}");
+                    "503 Service Unavailable"
+                }
+            }
+        } else {
+            "400 Bad Request"
+        };
+        return write!(
+            stream,
+            "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: 0\r\n{cors}\r\n"
+        );
+    }
+    if method != Some("GET") {
         return Ok(());
     }
-    let path = parts.next().unwrap_or_default();
     if let Some(day) = path.strip_prefix(broadcast::PREFIX) {
         return match archives.get(day) {
             Ok(data) => {
@@ -226,6 +270,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             println!("USB navigation listening on http://127.0.0.1:8772");
             let archives = Arc::new(broadcast::Store::default());
+            let logs = Arc::new(run_log::Store::new(
+                std::env::current_dir()?.join("logs").join("gnss-5hz"),
+            ));
             let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
             for stream in listener.incoming().flatten() {
                 use std::sync::atomic::Ordering::Relaxed;
@@ -233,14 +280,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     continue;
                 }
                 active.fetch_add(1, Relaxed);
-                let (history, gnss, archives, active) = (
+                let (history, gnss, archives, logs, active) = (
                     Arc::clone(&history),
                     Arc::clone(&gnss),
                     Arc::clone(&archives),
+                    Arc::clone(&logs),
                     Arc::clone(&active),
                 );
                 std::thread::spawn(move || {
-                    let _ = response(stream, &history, &gnss, &archives, clock, session);
+                    let _ = response(stream, &history, &gnss, &archives, &logs, clock, session);
                     active.fetch_sub(1, Relaxed);
                 });
             }

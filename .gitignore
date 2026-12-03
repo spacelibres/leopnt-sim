@@ -22,5 +22,8 @@ Starlink_Downlink_IQ.csv
 # Rust build artifacts
 /target/
 
+# Local flight trial diagnostics
+/logs/gnss-5hz/
+
 # Python caches from the flight data tools
 __pycache__/

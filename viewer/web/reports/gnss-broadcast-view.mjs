@@ -1,5 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { tangentFrame } from "./navigation.mjs";
+import { gnssRunLog } from "./gnss-run-log.mjs";
 
 const bridge = "http://127.0.0.1:8772";
 
@@ -8,7 +9,7 @@ function dayKey(date) {
   return String(date.getUTCFullYear()) + String(1 + Math.floor((date.getTime() - start) / 86400000)).padStart(3, "0");
 }
 
-async function archive(day) {
+async function archive(day, report) {
   let response;
   try {
     response = await fetch(bridge + "/gnss-broadcast?day=" + day, {
@@ -19,6 +20,7 @@ async function archive(day) {
       throw Error("等待 BKG 广播星历超时（UTC 年／年积日 " + day + "）。可以重试或选取本地 RINEX 文件。");
     throw Error("无法连接本地 USB 数据桥获取广播星历。请检查串口数据服务后重试。");
   }
+  report.http_status = response.status;
   if (!response.ok)
     throw Error("BKG 暂无可下载的广播星历（UTC 年／年积日 " + day + "）。可以重试或选取本地 RINEX 文件。");
   try {
@@ -28,12 +30,24 @@ async function archive(day) {
   }
 }
 
-async function filesFor(utc) {
+async function filesFor(utc, log) {
+  const request = async day => {
+    const start = performance.now();
+    const details = { day, http_status: null, reason: null };
+    try {
+      return await archive(day, details);
+    } catch (error) {
+      details.reason = error.message;
+      throw error;
+    } finally {
+      log.add("ephemeris", { ...details, elapsed_ms: performance.now() - start });
+    }
+  };
   const date = new Date(utc);
-  const current = archive(dayKey(date));
+  const current = request(dayKey(date));
   if (date.getUTCHours() >= 4) return [await current];
   const yesterday = new Date(date.getTime() - 86400000);
-  const results = await Promise.allSettled([current, archive(dayKey(yesterday))]);
+  const results = await Promise.allSettled([current, request(dayKey(yesterday))]);
   const available = results.filter(r => r.status === "fulfilled").map(r => r.value);
   if (!available.length) throw results[0].reason;
   return available;
@@ -59,7 +73,7 @@ function download(band, utc, elapsed) {
 
 export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   const el = id => panel.querySelector("#usb-hybrid-" + id);
-  let run;
+  let run, lastLog;
   const preview = el("iq");
   const ctx = preview.getContext("2d");
 
@@ -187,6 +201,18 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       return tr;
     }));
     showBand();
+    return {
+      outcome: estimate && error ? "fix" : "no_fix",
+      reason: estimate && error ? null : position.reason,
+      method: joint ? "joint" : "single", rank: published.rank,
+      link_count: signal.links.length, used_satellites: [...used],
+      window_s: joint ? (joint.window_s ?? run.windowSeconds) : null,
+      joint_epochs: joint?.epochs ?? null,
+      joint_reason: result.joint_fit?.reason ?? null,
+      spatial_error_m: error?.spatial_m ?? null,
+      horizontal_error_m: error?.horizontal_m ?? null,
+      height_error_m: error?.height_difference_m ?? null,
+    };
   }
 
   function counters() {
@@ -203,6 +229,139 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const band = run?.signal?.bands.find(b => b.system === el("band").value);
     if (band) download(band, run.plan.utc, run.signal.elapsed_s);
   };
+  el("log-export").onclick = () => lastLog?.download();
+
+  function logEpoch(step, details) {
+    run.log.add("epoch", {
+      step, epoch_utc: new Date(run.utcMs + step * 200).toISOString(),
+      processing_ms: null, dispatch_to_result_ms: null, publication_delay_ms: null,
+      imu_age_ms: null, observed_count: null, ...details,
+    });
+  }
+
+  function finish(reason) {
+    if (run.finished) return;
+    if (run.inFlight) {
+      logEpoch(run.inFlight.step, { outcome: "missed", reason: "stopped_before_result" });
+      run.missed++;
+    }
+    run.finished = true;
+    run.log.finish({
+      reason, scheduled: run.step + 1, planned: run.windows,
+      processed: run.processed, fixes: run.unique, missed: run.missed,
+      spatial_rmse_m: run.unique ? Math.sqrt(run.squares / run.unique) : null,
+      height_rmse_m: run.unique ? Math.sqrt(run.heightSquares / run.unique) : null,
+    });
+  }
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted) {
+      if (run) finish("page_closed");
+      else lastLog?.finish({ reason: "page_closed" });
+    }
+    void lastLog?.flush();
+  });
+
+  async function startTrial(duration, initial, stationary, windowSeconds, adaptive, files, log) {
+    const snapshot = await readFix();
+    const rinex = files.length ? await Promise.all(files.map(fileText)) : await filesFor(snapshot.fix.utc, log);
+    const { fix, satellites, ecef } = await readFix();
+    if (!files.length && dayKey(new Date(snapshot.fix.utc)) !== dayKey(new Date(fix.utc)))
+      throw Error("UTC 日界已切换，请按新历元重新开始");
+    const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
+      utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
+    }});
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.2", import.meta.url), { type: "module" });
+    try {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
+        worker.onmessage = ({ data }) => {
+          if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, stationary, adaptive });
+          if (!data.ready) return;
+          clearTimeout(timer);
+          resolve();
+        };
+        worker.onerror = () => {
+          clearTimeout(timer);
+          reject(Error("5 Hz 接收机加载失败"));
+        };
+      });
+    } catch (error) {
+      worker.terminate();
+      throw error;
+    }
+    const ggaHeightReference = stationary && Number.isFinite(fix.msl_m)
+      ? { ellipsoid_m: fix.ellipsoid_m, msl_m: fix.msl_m } : null;
+    run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary, windowSeconds, ggaHeightReference,
+      signal: null, initial, worker, log, step: -1,
+      windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
+      heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
+    log.add("ready", {
+      start_epoch_utc: plan.utc, planned: run.windows, input_satellites: satellites.length, rinex_files: rinex.length,
+      matched_satellites: plan.tracks.map(track => (track.eph.system === "GPS" ? "G" : "C") + String(track.eph.prn).padStart(2, "0")),
+      unmatched_satellites: plan.missing,
+    });
+    const current = run;
+    worker.onmessage = ({ data }) => {
+      if (run !== current || run.finished || run.inFlight?.step !== data.step) return;
+      const { step, dispatched, scheduled, imuAge, observedCount } = run.inFlight;
+      run.inFlight = null;
+      let result;
+      if (data.result && step === run.step) {
+        result = renderResult(data.result, data.processingMs);
+      } else {
+        run.missed++;
+        result = { outcome: "missed", reason: step === run.step ? "worker_failure" : "late_result",
+          error: data.failure ?? null };
+        if (step === run.step) clearEpoch(step, data.failure ?? "本周期缺测");
+      }
+      const now = performance.now();
+      logEpoch(step, { ...result, imu_age_ms: imuAge, observed_count: observedCount,
+        processing_ms: data.processingMs ?? null, dispatch_to_result_ms: now - dispatched,
+        publication_delay_ms: result.outcome === "fix" ? now - scheduled : null });
+      counters();
+      if (run.reachedEnd) finish("completed");
+      invalidate();
+    };
+    worker.onerror = () => {
+      if (run !== current || run.finished) return;
+      run.workerFailed = true;
+      if (run.inFlight) {
+        logEpoch(run.inFlight.step, { outcome: "missed", reason: "worker_crashed" });
+        run.missed++;
+        run.inFlight = null;
+      }
+      clearEpoch(run.step, "接收机线程异常");
+      counters();
+      if (run.reachedEnd) finish("completed");
+    };
+    el("source").textContent = (stationary ? "仿真固定起点 " : "实测起点 ") + fix.longitude_deg.toFixed(7) + "°, "
+      + fix.latitude_deg.toFixed(7) + "° · WGS84 椭球高 " + fix.ellipsoid_m.toFixed(2) + " m"
+      + (ggaHeightReference ? " · 起点 GGA 海拔高 " + fix.msl_m.toFixed(2) + " m" : "")
+      + " · " + plan.utc + " · " + (files.length ? "本地 RINEX" : "BKG RINEX");
+    const stats = ["GPS", "BDS"].map(system =>
+      system + " " + plan.tracks.filter(t => t.eph.system === system).length + " 颗");
+    const max = Math.max(...plan.tracks.map(t => t.angular_residual_deg));
+    el("matched").textContent = stats.join(" · ") + " · 最大实测天空方向差 " + max.toFixed(2) + "°";
+    el("missing").textContent = plan.missing.map(row => row.id + " " + row.reason).join(" · ");
+    el("report").hidden = false;
+    el("solution").textContent = "等待首个有效 ADC 窗";
+    el("position").textContent = "—";
+    el("reference").textContent = "—";
+    el("module").hidden = !stationary;
+    el("module").textContent = "等待同一试验时段的 COM4 三维解";
+    el("msl").hidden = !stationary;
+    el("msl").textContent = "等待本周期同基准海拔高";
+    el("joint").hidden = !windowSeconds;
+    el("joint").textContent = windowSeconds ? "等待联合观测就绪" : "";
+    el("joint-rms").hidden = !windowSeconds;
+    el("joint-rms").textContent = "";
+    el("epoch").textContent = "";
+    el("attitude").textContent = "";
+    el("rows").replaceChildren();
+    showBand();
+    counters();
+    invalidate();
+  }
 
   return {
     get active() { return !!run; },
@@ -213,89 +372,35 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     async start(duration, initial, stationary, windowSeconds, adaptive) {
       el("source").textContent = "正在核验模块 UTC 和广播星历";
       const files = Array.from(el("file").files);
-      const snapshot = await readFix();
-      const rinex = files.length ? await Promise.all(files.map(fileText)) : await filesFor(snapshot.fix.utc);
-      const { fix, satellites, ecef } = await readFix();
-      if (!files.length && dayKey(new Date(snapshot.fix.utc)) !== dayKey(new Date(fix.utc)))
-        throw Error("UTC 日界已切换，请按新历元重新开始");
-      const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
-        utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
-      }});
-      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.0", import.meta.url), { type: "module" });
+      const log = gnssRunLog(bridge, ({ name, saved, pending, failed }) => {
+        if (lastLog !== log) return;
+        el("log").textContent = (failed ? "日志落盘暂不可用，可导出浏览器副本 · " : "")
+          + "logs/gnss-5hz/" + name + " · 已写入 " + saved + " 条"
+          + (pending ? " · 待写入 " + pending + " 条" : "");
+      });
+      lastLog = log;
+      el("log").hidden = false;
+      el("log").textContent = "正在创建运行日志";
+      el("log-export").disabled = false;
+      log.add("start", {
+        schema_version: 1, viewer_version: "0.2.2",
+        mode: stationary ? "stationary" : "flight", duration_s: duration,
+        cadence_hz: 5, window_s: windowSeconds, adaptive,
+        ephemeris_source: files.length ? "local_rinex" : "bkg",
+      });
+      void log.flush();
       try {
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
-          worker.onmessage = ({ data }) => {
-            if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, stationary, adaptive });
-            if (!data.ready) return;
-            clearTimeout(timer);
-            resolve();
-          };
-          worker.onerror = () => {
-            clearTimeout(timer);
-            reject(Error("5 Hz 接收机加载失败"));
-          };
-        });
+        await startTrial(duration, initial, stationary, windowSeconds, adaptive, files, log);
       } catch (error) {
-        worker.terminate();
+        log.finish({ reason: "start_failed", error: error.message });
         throw error;
       }
-      const ggaHeightReference = stationary && Number.isFinite(fix.msl_m)
-        ? { ellipsoid_m: fix.ellipsoid_m, msl_m: fix.msl_m } : null;
-      run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary, windowSeconds, ggaHeightReference,
-        signal: null, initial, worker, step: -1,
-        windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
-        heightSquares: 0, busy: false, paired: { count: 0, single: 0, joint: 0 } };
-      const current = run;
-      worker.onmessage = ({ data }) => {
-        if (run !== current) return;
-        run.busy = false;
-        if (data.result && data.step === run.step) renderResult(data.result, data.processingMs);
-        else {
-          run.missed++;
-          if (data.step === run.step) clearEpoch(data.step, data.failure);
-        }
-        counters();
-        invalidate();
-      };
-      worker.onerror = () => {
-        if (run !== current) return;
-        run.workerFailed = true;
-        run.missed += Number(run.busy);
-        run.busy = false;
-        clearEpoch(run.step, "接收机线程异常");
-        counters();
-      };
-      el("source").textContent = (stationary ? "仿真固定起点 " : "实测起点 ") + fix.longitude_deg.toFixed(7) + "°, "
-        + fix.latitude_deg.toFixed(7) + "° · WGS84 椭球高 " + fix.ellipsoid_m.toFixed(2) + " m"
-        + (ggaHeightReference ? " · 起点 GGA 海拔高 " + fix.msl_m.toFixed(2) + " m" : "")
-        + " · " + plan.utc + " · " + (files.length ? "本地 RINEX" : "BKG RINEX");
-      const stats = ["GPS", "BDS"].map(system =>
-        system + " " + plan.tracks.filter(t => t.eph.system === system).length + " 颗");
-      const max = Math.max(...plan.tracks.map(t => t.angular_residual_deg));
-      el("matched").textContent = stats.join(" · ") + " · 最大实测天空方向差 " + max.toFixed(2) + "°";
-      el("missing").textContent = plan.missing.map(row => row.id + " " + row.reason).join(" · ");
-      el("report").hidden = false;
-      el("solution").textContent = "等待首个有效 ADC 窗";
-      el("position").textContent = "—";
-      el("reference").textContent = "—";
-      el("module").hidden = !stationary;
-      el("module").textContent = "等待同一试验时段的 COM4 三维解";
-      el("msl").hidden = !stationary;
-      el("msl").textContent = "等待本周期同基准海拔高";
-      el("joint").hidden = !windowSeconds;
-      el("joint").textContent = windowSeconds ? "等待联合观测就绪" : "";
-      el("joint-rms").hidden = !windowSeconds;
-      el("joint-rms").textContent = "";
-      el("epoch").textContent = "";
-      el("attitude").textContent = "";
-      el("rows").replaceChildren();
-      showBand();
-      counters();
-      invalidate();
     },
     stop() {
-      run?.worker.terminate();
+      if (run) {
+        finish("stopped");
+        run.worker.terminate();
+      }
       run = null;
       el("report").hidden = true;
       el("source").textContent = "";
@@ -303,10 +408,17 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     position(state) {
       return run.stationary ? [0, 0, 0] : state.position.map((x, i) => x - run.initial.position[i]);
     },
-    update(time, at, measurePose, observedIds) {
-      if (!run) return;
+    update(time, at, measurePose, observedIds, started) {
+      if (!run || run.finished) return;
+      if (time >= run.plan.duration_s) run.reachedEnd = true;
       const step = Math.min(run.windows - 1, Math.floor(Math.max(0, time) * 5 + 1e-8));
-      if (step <= run.step) return;
+      if (step <= run.step) {
+        if (run.reachedEnd && !run.inFlight) finish("completed");
+        return;
+      }
+      if (step > run.step + 1) {
+        run.log.add("gap", { first_step: run.step + 1, last_step: step - 1, reason: "browser_skipped_epoch" });
+      }
       run.missed += step - run.step - 1;
       run.step = step;
       const t = step / 5;
@@ -314,20 +426,26 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const pose = measurePose(this.position(state), run.stationary ? null : state.velocity);
       const ids = observedIds();
       const hasPose = run.stationary ? pose?.mount : pose?.mount?.velocity;
-      if (run.busy || run.workerFailed || !hasPose || !ids?.length) {
+      if (run.inFlight || run.workerFailed || !hasPose || !ids?.length) {
         run.missed++;
         el("attitude").textContent = run.workerFailed ? "接收机线程异常"
-          : run.busy ? "接收机仍在处理上一窗"
+          : run.inFlight ? "接收机仍在处理上一窗"
           : !ids?.length ? "本周期模块可追踪星表缺失"
           : "本周期缺少连续有效的 IMU 姿态";
+        const reason = run.workerFailed ? "worker_crashed" : run.inFlight ? "worker_busy"
+          : !ids?.length ? "missing_satellite_observations" : "missing_imu";
+        logEpoch(step, { outcome: "missed", reason, imu_age_ms: pose?.ageMs ?? null,
+          observed_count: ids?.length ?? null });
         clearEpoch(step, "本周期缺测");
         counters();
+        if (run.reachedEnd && !run.inFlight) finish("completed");
         return;
       }
       run.antenna = run.stationary ? [0, 0, 0] : pose.mount.position;
       const receiver_ecef_m = run.anchor.toECEF(run.antenna);
       const receiver_velocity_ecef_m_s = run.stationary ? [0, 0, 0] : run.anchor.vectorToECEF(pose.mount.velocity);
-      run.busy = true;
+      run.inFlight = { step, dispatched: performance.now(), scheduled: started + step * 200,
+        imuAge: pose.ageMs, observedCount: ids.length };
       el("attitude").textContent = "机顶天线跟随实测 IMU · 用于本周期的样本龄 " + pose.ageMs.toFixed(0) + " ms";
       run.worker.postMessage({ step, input: {
         elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s, observed_ids: ids,

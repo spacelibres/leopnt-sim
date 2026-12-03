@@ -13,8 +13,8 @@ self.onmessage = ({ data }) => {
     return;
   }
   const { step, input } = data;
+  const start = performance.now();
   try {
-    const start = performance.now();
     const result = calculateSimulationCore("gnss_trial_epoch", {
       input: { ...input, plan, include_corrected_ranges: windowEpochs > 0 },
     });
@@ -40,7 +40,7 @@ self.onmessage = ({ data }) => {
     }
     self.postMessage({ step, result, processingMs: performance.now() - start });
   } catch (error) {
-    self.postMessage({ step, failure: error.message });
+    self.postMessage({ step, failure: error.message, processingMs: performance.now() - start });
   }
 };
 self.postMessage({ loaded: true });

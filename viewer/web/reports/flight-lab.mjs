@@ -54,7 +54,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.2.0";
 import { passiveFlightView } from "./passive-view.mjs?v=0.2.0";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.2.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.1";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.2";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -3052,7 +3052,7 @@ function paint(now) {
       updateUsbSky(state, orbit);
       if (hybrid.active) {
         hybrid.update(time, seconds => sample(m, seconds), (position, velocity) =>
-          usbNav.livePose(tangentFrame, usbMountModel(), position, velocity), () => usbNav.currentSatellites());
+          usbNav.livePose(tangentFrame, usbMountModel(), position, velocity), () => usbNav.currentSatellites(), hybridStarted);
         usbNav.updateHybridSky(hybrid.sky);
         el("time").value = time;
       }
