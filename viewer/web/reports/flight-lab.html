@@ -113,6 +113,15 @@
               <select id="ku-paced-duration"><option value="15">15 秒</option><option value="60">60 秒</option>
                 <option value="180">180 秒</option><option value="600">600 秒</option></select>
             </label>
+            <label id="ku-paced-archive-label">轨道候选
+              <select id="ku-paced-archive"><option value="sample">11 颗样例星</option>
+                <option value="catalogue">已归档星座</option></select>
+            </label>
+            <label id="ku-paced-selection-label" hidden>选星策略
+              <select id="ku-paced-selection"><option value="elevation">按双站仰角</option>
+                <option value="geometry">按视线几何</option>
+                <option value="geometry_hold">按几何保留跟踪星</option></select>
+            </label>
             <label>运行方式
               <select id="ku-paced-mode"><option value="wall">实时节拍</option><option value="deadline">快速截止评估</option></select>
             </label>
@@ -1190,6 +1199,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.4"></script>
+    <script type="module" src="flight-lab.mjs?v=0.6.5"></script>
   </body>
 </html>

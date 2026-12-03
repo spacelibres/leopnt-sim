@@ -22,12 +22,13 @@ export function bindPacedView(panel, caseName) {
   const sats = get("ku-paced-sats"), profile = get("ku-paced-delivery");
   const duration = get("ku-paced-duration"), mode = get("ku-paced-mode");
   const motion = get("ku-paced-motion-model");
+  const archive = get("ku-paced-archive"), selection = get("ku-paced-selection");
   const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
   bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
   let worker, plan, url;
-  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog, duration, mode, motion];
+  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog, duration, mode, motion, archive, selection];
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
       !referenceLog.files[0] || !roverLog.files[0];
@@ -37,9 +38,12 @@ export function bindPacedView(panel, caseName) {
     selections();
   }
   function selections() {
+    const simulation = source.value === "simulation";
     get("ku-paced-track-label").hidden = source.value === "simulation";
-    get("ku-paced-sats-label").hidden = source.value !== "simulation";
-    get("ku-paced-duration-label").hidden = source.value !== "simulation";
+    get("ku-paced-sats-label").hidden = !simulation;
+    get("ku-paced-duration-label").hidden = !simulation;
+    get("ku-paced-archive-label").hidden = !simulation;
+    get("ku-paced-selection-label").hidden = !simulation || (archive.value === "sample" && duration.value === "15");
     profile.disabled = !!worker || source.value === "native";
   }
   function close() {
@@ -66,6 +70,7 @@ export function bindPacedView(panel, caseName) {
     updateSources();
   }
   source.onchange = selections;
+  duration.onchange = archive.onchange = selections;
   referenceLog.onchange = roverLog.onchange = updateSources;
   stop.onclick = () => {
     close();
@@ -93,9 +98,11 @@ export function bindPacedView(panel, caseName) {
       referenceLog: native ? referenceLog.files[0] : null, roverLog: native ? roverLog.files[0] : null,
       satellites: Number(sats.value), track: source.value === "simulation" ? 0 : Number(track.value),
       durationS: Number(duration.value), mode: mode.value,
+      archive: archive.value,
+      selection: archive.value === "sample" && duration.value === "15" ? null : selection.value,
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.4", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.5", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -132,6 +139,9 @@ export function bindPacedView(panel, caseName) {
             " · 整窗迟到 " + (r.status_counts.current_pairs_late ?? 0);
           if (r.simulation_position_p95_m != null) {
             status.textContent += " · 仿真三维误差 P95 " + r.simulation_position_p95_m.toFixed(2) + " m";
+          }
+          if (r.archive_candidate_provenance) {
+            status.textContent += " · 归档候选 " + r.archive_candidate_provenance.candidate_objects + " 颗";
           }
         } else {
           status.textContent = "回放完成 · 发布 " + r.published + "/" + r.periods +

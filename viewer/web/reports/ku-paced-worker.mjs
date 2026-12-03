@@ -5,13 +5,17 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.6.4", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.6.5", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
     observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
     archive_start_utc: track.archive_start_utc ?? null, satellite_names: track.satellite_names ?? null,
     common_satellites_by_period: track.common_satellites_by_period ?? null,
+    selection: track.selection ?? null, selection_pdop_by_period: track.selection_pdop_by_period ?? null,
+    selection_new_links_by_period: track.selection_new_links_by_period ?? null,
+    selection_hold_pdop_ratio: track.selection_hold_pdop_ratio ?? null,
+    archive_candidate_provenance: plan.archive_candidate_provenance ?? null,
     capture_segments: track.segments, delivery, window_ms: plan.model.window_ms, max_position_age_ms: maxAgeMs,
     motion_model: plan.model.acceleration ? "constant_acceleration" : "constant_velocity",
   };
@@ -106,9 +110,16 @@ self.onmessage = async ({ data }) => {
         throw Error("未知轨道算例");
       const response = await fetch(new URL(data.caseName + ".json", import.meta.url));
       if (!response.ok) throw Error("无法读取本地 OCM 算例");
+      let caseJson = await response.text(), provenance = null;
+      if (data.archive === "catalogue") {
+        const { expandKuArchiveCase } = await import("./ku-archive-case.mjs");
+        ({ caseJson, provenance } = await expandKuArchiveCase(caseJson));
+      }
       plan = calculateSimulationCore("ku_paced_case", {
-        case_json: await response.text(), satellites: data.satellites, duration_s:data.durationS,
+        case_json: caseJson, satellites: data.satellites, duration_s:data.durationS,
+        selection: data.selection,
       });
+      plan.archive_candidate_provenance = provenance;
     }
     if (data.motionModel) plan = { ...plan, model:{ ...plan.model, ...data.motionModel } };
     if (data.mode === "deadline") {
