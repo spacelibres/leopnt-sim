@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::pps::{counter, Time};
 
+pub mod rover;
+
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 struct Broadcast<'a> {
     allocation: &'a str,
@@ -110,6 +112,29 @@ struct Pair {
     arrival_guard_ns: f64,
 }
 
+fn phase_time(record: &Value) -> Result<(Time, f64), &'static str> {
+    let arrival = &record["absolute"]["phase_centre_arrival"];
+    let time = Time::from_json(arrival).ok_or("phase_centre_time_unavailable")?;
+    let bound = record["absolute"]["declared_phase_centre_delay_bound_ns"]
+        .as_f64()
+        .filter(|&b| b.is_finite() && b > 0.0)
+        .ok_or("phase_centre_delay_bound_unavailable")?;
+    Ok((time, bound))
+}
+
+fn time_guard(sat: [f64; 3], distance_bound_m: f64, margin_ns: f64) -> Result<f64, &'static str> {
+    // Bound extra slant-range variation due to different receive rotations.
+    let rotation_fraction = crate::geodesy::EARTH_ROTATION_RAD_S * sat[0].hypot(sat[1]) / C;
+    if !rotation_fraction.is_finite() || rotation_fraction >= 1.0 {
+        return Err("invalid_station_geometry");
+    }
+    let bound = distance_bound_m / (1.0 - rotation_fraction) / C * 1e9 + margin_ns;
+    bound
+        .is_finite()
+        .then_some(bound)
+        .ok_or("invalid_station_geometry")
+}
+
 fn compare(
     a: &Station<'_>,
     b: &Station<'_>,
@@ -129,27 +154,14 @@ fn compare(
         return Err("shared_satellite_state_mismatch");
     }
 
-    let phase_time = |record: &Value| {
-        let arrival = &record["absolute"]["phase_centre_arrival"];
-        let time = Time::from_json(arrival).ok_or("phase_centre_time_unavailable")?;
-        let bound = record["absolute"]["declared_phase_centre_delay_bound_ns"]
-            .as_f64()
-            .filter(|&b| b.is_finite() && b > 0.0)
-            .ok_or("phase_centre_delay_bound_unavailable")?;
-        Ok::<_, &'static str>((time, bound))
-    };
     let (ta, ua) = phase_time(first)?;
     let (tb, ub) = phase_time(second)?;
     let observed_ns = tb.difference_ns(&ta);
-    // Bound the extra slant-range variation due to the different receive
-    // rotations at the two stations. Rotation about z depends on x and y.
-    let rotation_fraction = crate::geodesy::EARTH_ROTATION_RAD_S * sat[0].hypot(sat[1]) / C;
-    if !rotation_fraction.is_finite() || rotation_fraction >= 1.0 {
-        return Err("invalid_station_geometry");
-    }
-    let geometry_bound =
-        (baseline_m + a.survey_bound_m + b.survey_bound_m) / (1.0 - rotation_fraction) / C * 1e9;
-    let arrival_guard_ns = geometry_bound + ua + ub + margin_ns;
+    let arrival_guard_ns = time_guard(
+        sat,
+        baseline_m + a.survey_bound_m + b.survey_bound_m,
+        ua + ub + margin_ns,
+    )?;
     if !arrival_guard_ns.is_finite() || observed_ns.abs() > arrival_guard_ns {
         return Err("arrivals_exceed_baseline_time_guard");
     }

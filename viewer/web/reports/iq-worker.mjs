@@ -1,17 +1,12 @@
-import { replayAntennaPort, replayGate } from "./gate-recording.mjs";
-import {
-  assessFlightFiles,
-  checkRecordingClock,
-  decodeRecording,
-  inspectAdcPps,
-  inspectKuSite,
-} from "./iq-receiver.mjs?v=0.4.2";
-
 let receiverModule;
 
 self.onmessage = async ({ data }) => {
   const performanceStages = {};
   try {
+    const {
+      assessFlightFiles, checkRecordingClock, decodeRecording,
+      inspectAdcPps, inspectKuSite, inspectKuRover,
+    } = await import("./iq-receiver.mjs?v=0.4.3");
     let metadata,
       meta,
       iq,
@@ -59,7 +54,7 @@ self.onmessage = async ({ data }) => {
     const wasmStarted = performance.now();
     const reusedModule = receiverModule !== undefined;
     if (!receiverModule) {
-      const res = await fetch(new URL("./browser-receiver.wasm?v=0.4.2", import.meta.url));
+      const res = await fetch(new URL("./browser-receiver.wasm?v=0.4.3", import.meta.url));
       if (!res.ok) throw Error("无法加载 250 MS/s 解码器");
       receiverModule = await WebAssembly.compile(await res.arrayBuffer());
     }
@@ -102,9 +97,16 @@ self.onmessage = async ({ data }) => {
     const siteFiles = files.filter((f) => f.name.endsWith(".ku-site.json"));
     if (siteFiles.length > 1) throw Error("每次只选择一份固定测站文件");
     const site = siteFiles[0];
-    if ((pps || site) && (!iq || data.replayArchive))
+    const roverFiles = files.filter((f) => f.name.endsWith(".ku-rover.json"));
+    const references = files.filter((f) => f.name.endsWith(".ku-site-report.json"));
+    if (roverFiles.length > 1 || references.length > 1)
+      throw Error("请各选择一份移动端配置和参考站报告");
+    const rover = roverFiles[0], reference = references[0];
+    if (Boolean(rover) !== Boolean(reference))
+      throw Error("移动端差分需要同时选择 .ku-rover.json 配置与 .ku-site-report.json 参考站报告");
+    if ((pps || site || rover) && (!iq || data.replayArchive))
       throw Error("硬件 PPS 或固定测站文件须随对应的实机 SigMF 录波导入");
-    if (pps || site) files = files.filter((f) => f !== pps && f !== site);
+    files = files.filter((f) => f !== pps && f !== site && f !== rover && f !== reference);
     let flight = null;
     if (files.length && !data.replayArchive) {
       postMessage({ kind: "reading_flight" });
@@ -140,11 +142,12 @@ self.onmessage = async ({ data }) => {
       isPort ||
       (metadata?.global && Object.hasOwn(metadata.global, "leopnt:gate"))
     )) {
-      if (pps || site) throw Error("PPS 与固定测站核对需要实机录波");
+      if (pps || site || rover) throw Error("PPS 与固定测站核对需要实机录波");
       const res = await fetch(
         new URL("./navigation-case.json", import.meta.url),
       );
       if (!res.ok) throw Error("无法读取虚拟接收参考模板与 OCM");
+      const { replayAntennaPort, replayGate } = await import("./gate-recording.mjs");
       const replay = isPort ? replayAntennaPort : replayGate;
       const gate = await replay(
         metadata,
@@ -206,6 +209,7 @@ self.onmessage = async ({ data }) => {
     const validationStarted = performance.now();
     if (pps) result.adc_pps_timing = await inspectAdcPps(module, result, await pps.arrayBuffer());
     if (site) result.ku_fixed_site = await inspectKuSite(module, result, await site.arrayBuffer());
+    if (rover) result.ku_rover = await inspectKuRover(module, result, await reference.arrayBuffer(), await rover.arrayBuffer());
     const clockCheck = await checkRecordingClock(module, flight, result);
     if (clockCheck) result.iq_clock_check = clockCheck;
     if (!result.end.diagnostic && result.windows.some(w => w.verified_code5_records.length)) {

@@ -72,6 +72,10 @@ impl Time {
         })
     }
 
+    pub(in crate::iq) fn whole_gps_ns(&self) -> u64 {
+        self.gps_ns
+    }
+
     pub(in crate::iq) fn difference_ns(&self, prior: &Self) -> f64 {
         (i128::from(self.gps_ns) - i128::from(prior.gps_ns)) as f64 + self.fraction_ns
             - prior.fraction_ns

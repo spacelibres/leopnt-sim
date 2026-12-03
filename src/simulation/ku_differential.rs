@@ -332,6 +332,7 @@ fn score(groups: &[Vec<Pair>], flight: Flight, acc: &mut BTreeMap<(usize, u32, u
                             let t = latest.time_s;
                             // Simulated independent timing comparison; the orbit and ranges are not used to obtain it.
                             endpoint::ClockPrior {
+                                time_from_endpoint_s: 0.0,
                                 offset_m: (model_clock_ns(t) - 12.0 + (3.3 * t).sin()) * 1e-9 * C,
                                 drift_m_s: (8.0 + 0.5 * (2.7 * t).cos()) * 1e-9 * C,
                                 offset_sigma_m: 1e-9 * C,

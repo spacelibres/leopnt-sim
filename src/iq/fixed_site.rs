@@ -1,7 +1,10 @@
 //! Independent fixed-site timing check. A decoded Code 5 epoch is a tested
 //! hypothesis for transmission, never an input certified as an emission time.
 
-use super::pps::{counter, digest_matches, peak_fraction, Time};
+use super::{
+    phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey},
+    pps::{counter, digest_matches, peak_fraction},
+};
 use crate::{
     doppler::SPEED_OF_LIGHT_M_S as C,
     geodesy::{geodetic_to_ecef, Geodetic},
@@ -28,17 +31,6 @@ struct Site {
     sample_end_exclusive: String,
     #[serde(default)]
     antenna_paths: Vec<InputPath>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct InputPath {
-    segment_start: String,
-    channel_index: u64,
-    rf_reference_plane: String,
-    phase_centre_to_rf_delay_ns: f64,
-    delay_bound_ns: f64,
-    source: String,
 }
 
 #[derive(Serialize)]
@@ -157,35 +149,12 @@ fn observe<'a>(
     })
 }
 
-type PacketKey<'a> = (u64, u64, u64, &'a str); // segment, lane, sample and allocation
-
 fn absolute<'a>(
     observation: &Observed<'_>,
-    paths: &'a BTreeMap<(u64, u64), InputPath>,
-    timings: &BTreeMap<PacketKey<'_>, Option<&Value>>,
-    nominal_paths: &BTreeMap<(u64, u64), Option<&'a str>>,
+    paths: &'a Corrections,
+    arrivals: &Arrivals<'_>,
 ) -> Result<Absolute<'a>, &'static str> {
-    let key = (observation.segment, observation.channel);
-    let correction = paths
-        .get(&key)
-        .ok_or("fixed_site_phase_centre_path_missing")?;
-    let plane = nominal_paths
-        .get(&key)
-        .copied()
-        .flatten()
-        .ok_or("fixed_site_rf_path_missing")?;
-    if plane != correction.rf_reference_plane {
-        return Err("fixed_site_rf_reference_plane_mismatch");
-    }
-    let id = observation.key();
-    let packet = timings
-        .get(&id)
-        .copied()
-        .flatten()
-        .ok_or("fixed_site_rf_timestamp_missing")?;
-    let phase_centre = Time::from_json(&packet["rf_reference_arrival"])
-        .and_then(|t| t.apply(-correction.phase_centre_to_rf_delay_ns))
-        .ok_or("fixed_site_rf_timestamp_missing")?;
+    let (phase_centre, correction) = arrivals.antenna_time(observation.key(), paths)?;
     let interval = phase_centre.since_epoch_ns(observation.message);
     let residual = interval - observation.vacuum_m / C * 1e9;
     if !residual.is_finite() {
@@ -196,7 +165,7 @@ fn absolute<'a>(
         message_to_phase_centre_ns: interval,
         closure_ns: residual,
         closure_equivalent_m: residual * 1e-9 * C,
-        reference_plane: plane,
+        reference_plane: &correction.rf_reference_plane,
         phase_centre_to_rf_delay_ns: correction.phase_centre_to_rf_delay_ns,
         declared_phase_centre_delay_bound_ns: correction.delay_bound_ns,
         correction_source: &correction.source,
@@ -269,76 +238,11 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
     let (s_lon, c_lon) = site.longitude_deg.to_radians().sin_cos();
     let up = [c_lat * c_lon, c_lat * s_lon, s_lat];
 
-    let mut corrections = BTreeMap::new();
-    for path in site.antenna_paths {
-        let Ok(segment) = path.segment_start.parse::<u64>() else {
-            return unavailable("invalid_fixed_site_antenna_path");
-        };
-        if path.rf_reference_plane.trim().is_empty()
-            || path.source.trim().is_empty()
-            || !path.phase_centre_to_rf_delay_ns.is_finite()
-            || path.phase_centre_to_rf_delay_ns < 0.0
-            || !path.delay_bound_ns.is_finite()
-            || path.delay_bound_ns <= 0.0
-            || corrections
-                .insert((segment, path.channel_index), path)
-                .is_some()
-        {
-            return unavailable("invalid_fixed_site_antenna_path");
-        }
-    }
-
-    let (mut pps_rates, mut timestamps, mut rf_planes) =
-        (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
-    let bound_pps = pps["dataset_sha512"] == dataset["dataset_sha512"]
-        && pps["metadata_sha256"] == dataset["metadata_sha256"];
-    if bound_pps {
-        for row in pps["spans"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|r| r["reason"].is_null())
-        {
-            if let Some((segment, rate)) = counter(&row["segment_start"]).zip(
-                row["clock_rate_hz"]
-                    .as_f64()
-                    .filter(|&r| r.is_finite() && r > 0.0),
-            ) {
-                pps_rates.insert(segment, rate);
-            }
-        }
-        for row in pps["packets"].as_array().into_iter().flatten() {
-            if let (Some(segment), Some(lane), Some(sample), Some(allocation)) = (
-                counter(&row["segment_start"]),
-                counter(&row["channel_index"]),
-                counter(&row["storage_index"]),
-                row["allocation_sha256"].as_str(),
-            ) {
-                timestamps
-                    .entry((segment, lane, sample, allocation))
-                    .and_modify(|entry| *entry = None)
-                    .or_insert(Some(row));
-            }
-        }
-        for row in pps["rf_paths"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|r| r["reason"].is_null())
-        {
-            if let (Some(segment), Some(channel), Some(plane)) = (
-                counter(&row["segment_start"]),
-                counter(&row["channel_index"]),
-                row["fit"]["reference_plane"].as_str(),
-            ) {
-                rf_planes
-                    .entry((segment, channel))
-                    .and_modify(|entry| *entry = None)
-                    .or_insert(Some(plane));
-            }
-        }
-    }
-
+    let Some(corrections) = phase_centre::corrections(site.antenna_paths) else {
+        return unavailable("invalid_fixed_site_antenna_path");
+    };
+    let arrivals = Arrivals::from_pps(dataset, pps);
+    let bound_pps = arrivals.bound;
     let mut anchors: BTreeMap<(u64, u64, u64), Observed<'_>> = BTreeMap::new();
     let mut table = Vec::new();
     let (mut relatives, mut absolutes) = (Vec::new(), Vec::new());
@@ -359,6 +263,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     row["vacuum_range_m"] = json!(obs.vacuum_m);
                     row["elevation_deg"] = json!(obs.elevation_deg);
                     row["fleet_number"] = json!(obs.fleet);
+                    row["capture_segment_start"] = json!(obs.segment.to_string());
                     row["frame_counter"] = record["counter"].clone();
                     row["message_gps_ns"] = json!(obs.message.to_string());
                     row["satellite_ecef_m"] = record["satellite_position_ecef_m"].clone();
@@ -367,15 +272,11 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     let key = (obs.segment, obs.channel, obs.fleet);
 
                     if let Some(reference) = anchors.get(&key) {
-                        let clock_bound = [obs.key(), reference.key()].into_iter().all(|key| {
-                            timestamps
-                                .get(&key)
-                                .copied()
-                                .flatten()
-                                .is_some_and(|p| !p["adc_gps_ns"].is_null())
-                        });
+                        let clock_bound = [obs.key(), reference.key()]
+                            .into_iter()
+                            .all(|key| arrivals.adc_epoch_available(key));
                         let calibrated_rate = clock_bound
-                            .then(|| pps_rates.get(&obs.segment).copied())
+                            .then(|| arrivals.rates.get(&obs.segment).copied())
                             .flatten();
                         let result = obs.relative(
                             reference,
@@ -392,7 +293,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     } else {
                         row["relative_reason"] = json!("fixed_site_relative_reference");
                     }
-                    let result = absolute(&obs, &corrections, &timestamps, &rf_planes);
+                    let result = absolute(&obs, &corrections, &arrivals);
                     if let Ok(row) = &result {
                         absolutes.push(row.closure_ns);
                     }

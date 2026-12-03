@@ -24,7 +24,7 @@ if (window.jointView) {
     document.getElementById("archive-layout").remove();
     document.title = source.title;
     document.body.replaceChildren(...source.body.childNodes);
-    await import("./flight-lab.mjs?v=0.4.2");
+    await import("./flight-lab.mjs?v=0.4.3");
   } catch (error) {
     const status = document.createElement("section");
     status.style.cssText = "padding: 24px; color: #e3eeee; background: #13232a;";

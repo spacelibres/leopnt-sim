@@ -416,6 +416,31 @@ mod browser {
     }
 
     #[no_mangle]
+    pub extern "C" fn inspect_ku_rover() -> i32 {
+        status(REQUEST.with_borrow(|raw| {
+            let mut parts = raw.splitn(3, |&b| b == 0);
+            let input: Value = serde_json::from_slice(parts.next().ok_or("missing rover request")?)
+                .map_err(|e| e.to_string())?;
+            let reference = parts.next().ok_or("missing reference report")?;
+            let settings = parts.next().ok_or("missing rover settings")?;
+            let windows = input["windows"].as_array().ok_or("missing IQ windows")?;
+            let report = starlink_downlink::iq::station_pair::rover::inspect(
+                reference,
+                settings,
+                &input["end"],
+                windows,
+                &input["pps"],
+            );
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"ku_rover", "report":report})
+            )
+            .map_err(|e| e.to_string())
+        }))
+    }
+
+    #[no_mangle]
     pub extern "C" fn inspect_station_pair() -> i32 {
         status(REQUEST.with_borrow(|raw| {
             let mut parts = raw.splitn(3, |&b| b == 0);

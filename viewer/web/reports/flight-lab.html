@@ -40,6 +40,7 @@
             可同时选择 SigMF 元数据及 IQ、硬件 PPS 日志（.adc-pps.json）、固定测站（.ku-site.json）、硬件锁定日志、飞行姿态、天线文件和
             OCM。文件在本机处理。
           </p>
+          <p class="note">移动端差分导入移动端 IQ、对应 PPS 日志、.ku-rover.json 和参考站的 .ku-site-report.json。</p>
           <label class="iq-file"
             >选择本地文件<input type="file" id="iq-files" multiple
           /></label>
@@ -1137,6 +1138,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.4.2"></script>
+    <script type="module" src="flight-lab.mjs?v=0.4.3"></script>
   </body>
 </html>

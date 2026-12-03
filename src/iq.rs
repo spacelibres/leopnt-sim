@@ -226,6 +226,7 @@ mod tests {
 }
 
 pub mod fixed_site;
+mod phase_centre;
 pub mod pps;
 pub mod sigmf;
 pub mod spectrum;

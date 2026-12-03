@@ -1,5 +1,5 @@
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.4.2";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.4.2";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.4.3";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.4.3";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -158,6 +158,45 @@ function fixedSiteRows(dataset, record) {
       ? packet.absolute.closure_ns.toFixed(3) + " ns · 距离等效 " + packet.absolute.closure_equivalent_m.toFixed(2) + " m"
       : "不可用 · " + reason(packet?.absolute_reason ?? packet?.reason ?? site.reason)],
   );
+  return rows;
+}
+
+function roverTimingRows(dataset) {
+  const report = dataset.ku_rover;
+  if (!report) return [];
+  const labels = {
+    no_qualified_broadcast_pairs: "缺少通过配对与校准检查的同播发观测",
+    no_qualified_endpoint: "当前观测几何或残差未通过定位条件",
+    rover_pps_recording_unavailable: "缺少同一录波的 PPS 与接收链路校准记录",
+    rover_recording_digest_mismatch: "移动端配置与录波摘要不一致",
+    same_recording_at_both_stations: "两站报告指向同一份 IQ",
+    invalid_rover_settings: "移动端配置字段或数值无效",
+    invalid_rover_antenna_paths: "移动端天线路径延迟配置无效",
+    no_observations: "观测时间跨度不足",
+    geometry_unresolved: "几何秩或条件数不足",
+    weak_position_axis: "位置不确定度超限",
+    inconsistent_observations: "拟合残差超限",
+    outside_coarse_region: "结果超出声明的活动范围",
+    no_redundancy: "缺少冗余观测",
+  };
+  const last = report.solutions.at(-1);
+  const prefix = report.diagnostic ? "诊断 · " : "";
+  const point = last?.estimated_wgs84;
+  const rows = [["移动端差分", prefix + report.matched + " 对候选 · " + report.fits + " 个有效解"]];
+  if (!last) {
+    rows.push(["移动端末端解", labels[report.reason] ?? report.reason]);
+    return rows;
+  }
+  rows.push(["定位历元", last.endpoint.gps_ns + " ns（GPST） · 状态秩 " +
+    last.state_rank + "/" + last.state_dimension]);
+  if (point) {
+    rows.push(["末端经度、纬度、椭球高",
+      point.longitude_deg.toFixed(7) + "° / " + point.latitude_deg.toFixed(7) +
+      "° / " + point.ellipsoid_height_m.toFixed(2) + " m"]);
+    rows.push(["位置不确定度最弱轴", last.longest_position_axis_m.toFixed(2) + " m"]);
+  } else {
+    rows.push(["移动端末端解", labels[last.status] ?? last.status]);
+  }
   return rows;
 }
 
@@ -652,6 +691,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       ["数据文件", dataset.filename],
       ...adcTimingRows(dataset, w, r),
       ...fixedSiteRows(dataset, r),
+      ...roverTimingRows(dataset),
       ...(match ? [
         ["当前报文的 OCM 对象", match.object ?? "不可用 · " + match.reason],
         ...(match.object ? [["轨道消息版本", match.message_id]] : []),
@@ -1123,7 +1163,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.2", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.3", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1190,12 +1230,13 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         if (dataset?.end.code5_bursts && data.metaFile)
           exports.push([data.metaFile, "保存元数据"], [iqFile, "保存单端口 IQ"]);
         for (const [key, name, label] of [
+          ["ku_rover", "ku-rover-replay-report.json", "保存移动端差分报告"],
           ["adc_pps_timing", "ku-adc-pps-report.json", "保存 PPS 核对日志"],
           ["ku_fixed_site", "ku-site-" + (dataset?.end.dataset_sha512 ?? "").slice(0, 12) + ".ku-site-report.json", "保存测站核对日志"],
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.4.2",
+            viewer_version: "0.4.3",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],

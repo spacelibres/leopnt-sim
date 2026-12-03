@@ -455,7 +455,7 @@ async function timingRequest(module, fields, payloads, operation, resultEvent, r
   return timing;
 }
 
-async function inspectTiming(module, dataset, logBytes, operation, resultEvent, resultKey) {
+async function inspectTiming(module, dataset, payloads, operation, resultEvent, resultKey) {
   const end = dataset.end;
   const windows = dataset.windows.map((w) => ({
     capture_segment_sample_start: w.capture_segment_sample_start,
@@ -471,7 +471,7 @@ async function inspectTiming(module, dataset, logBytes, operation, resultEvent, 
       decoded_gps_ns, satellite_position_ecef_m, fleet_number, counter,
     })),
   }));
-  return timingRequest(module, { end, windows, pps: dataset.adc_pps_timing }, [logBytes],
+  return timingRequest(module, { end, windows, pps: dataset.adc_pps_timing }, payloads,
     operation, resultEvent, resultKey);
 }
 
@@ -481,11 +481,15 @@ export function inspectStationPair(module, first, second, marginNs) {
 }
 
 export function inspectAdcPps(module, dataset, logBytes) {
-  return inspectTiming(module, dataset, logBytes, "inspect_adc_pps", "adc_pps_timing", "timing");
+  return inspectTiming(module, dataset, [logBytes], "inspect_adc_pps", "adc_pps_timing", "timing");
 }
 
 export function inspectKuSite(module, dataset, siteBytes) {
-  return inspectTiming(module, dataset, siteBytes, "inspect_ku_site", "ku_fixed_site", "report");
+  return inspectTiming(module, dataset, [siteBytes], "inspect_ku_site", "ku_fixed_site", "report");
+}
+
+export function inspectKuRover(module, dataset, referenceBytes, roverBytes) {
+  return inspectTiming(module, dataset, [referenceBytes, roverBytes], "inspect_ku_rover", "ku_rover", "report");
 }
 
 export async function assessFlightFiles(module, files, gateUtc = null) {

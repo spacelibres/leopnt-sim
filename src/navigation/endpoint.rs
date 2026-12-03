@@ -14,6 +14,7 @@ pub(crate) struct Range {
 
 #[derive(Clone, Copy)]
 pub(crate) struct ClockPrior {
+    pub(crate) time_from_endpoint_s: f64,
     pub(crate) offset_m: f64,
     pub(crate) drift_m_s: f64,
     pub(crate) offset_sigma_m: f64,
@@ -75,6 +76,8 @@ fn converge<const N: usize>(ranges: &[Range], seed: Vector3, options: Options) -
             ![c.offset_sigma_m, c.drift_sigma_m_s]
                 .iter()
                 .all(|x| x.is_finite() && *x > 0.0)
+                || !c.time_from_endpoint_s.is_finite()
+                || c.time_from_endpoint_s > 0.0
                 || !c.offset_m.is_finite()
                 || !c.drift_m_s.is_finite()
         })
@@ -121,10 +124,12 @@ fn converge<const N: usize>(ranges: &[Range], seed: Vector3, options: Options) -
             let mut offset = [0.0; N];
             let mut drift = [0.0; N];
             offset[6] = clock.offset_sigma_m.recip();
+            let clock_t = clock.time_from_endpoint_s / span;
+            offset[7] = clock_t * offset[6];
             drift[7] = (span * clock.drift_sigma_m_s).recip();
             rows.extend([offset, drift]);
             residuals.extend([
-                (clock.offset_m - state[6]) * offset[6],
+                (clock.offset_m - state[6] - clock_t * state[7]) * offset[6],
                 (clock.drift_m_s * span - state[7]) * drift[7],
             ]);
         }
