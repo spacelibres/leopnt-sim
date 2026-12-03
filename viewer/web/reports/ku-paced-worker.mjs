@@ -5,11 +5,12 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.7.5", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.7.6", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
     observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
+    recorded_rate_source: plan.model.use_range_rate ? plan.recorded_rate_source ?? null : null,
     archive_start_utc: track.archive_start_utc ?? null, satellite_names: track.satellite_names ?? null,
     common_satellites_by_period: track.common_satellites_by_period ?? null,
     simulated_link_budget: track.simulated_link_budget ?? null,
@@ -140,9 +141,13 @@ self.onmessage = async ({ data }) => {
       });
       plan.archive_candidate_provenance = provenance;
     }
+    const recordingRateReady = plan.source === "qualified_recording_pairs" &&
+      plan.recorded_rate_source === "calibrated_pilot_frequency_assuming_common_emission" &&
+      plan.tracks[data.track]?.samples.some(sample => sample.rate && sample.rate_acquisition_ms);
     plan = { ...plan, model:{
       ...plan.model, ...data.motionModel, exclude_one_link:data.excludeOneLink === true,
-      use_range_rate: data.useRangeRate === true && plan.diagnostic === true && !data.plan,
+      use_range_rate: data.useRangeRate === true && plan.diagnostic === true &&
+        (!data.plan || recordingRateReady),
       motion_limits: data.motionLimits ?? null,
     } };
     if (data.mode === "deadline") {

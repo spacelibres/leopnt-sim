@@ -146,6 +146,9 @@
               <select id="ku-paced-rate"><option value="off">关闭</option>
                 <option value="ranges">仅伪距对照</option><option value="joint">伪距与测距率联合</option></select>
             </label>
+            <label id="ku-paced-recorded-rate-label" hidden>
+              <input type="checkbox" id="ku-paced-recorded-rate" /> 加入录波导频测距率（同次发射假设）
+            </label>
             <label id="ku-paced-rate-sigma-label" hidden>测距率 σ（m/s）
               <input id="ku-paced-rate-sigma" type="number" value="0.25" min="0.000001" step="any" required /></label>
             <label id="ku-paced-rate-bias-label" hidden>测距率链路偏差振幅（m/s）
@@ -1268,6 +1271,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.7.5"></script>
+    <script type="module" src="flight-lab.mjs?v=0.7.6"></script>
   </body>
 </html>

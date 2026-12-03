@@ -264,6 +264,8 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                 "relative":null, "absolute":null, "vacuum_range_m":null,
                 "pilot_carrier":pilot, "calibrated_rf_carrier":null,
                 "calibrated_rf_carrier_reason":"fixed_site_packet_unavailable",
+                "rate_adc_support_after_arrival_ms":null,
+                "rate_adc_support_reason":"fixed_site_packet_unavailable",
             });
             match observe(window, record, first..end, receiver, up) {
                 Err(reason) => row["reason"] = json!(reason),
@@ -275,7 +277,8 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     row["frame_counter"] = record["counter"].clone();
                     row["message_gps_ns"] = json!(obs.message.to_string());
                     row["satellite_ecef_m"] = record["satellite_position_ecef_m"].clone();
-                    row["satellite_velocity_ecef_m_s"] = record["satellite_velocity_ecef_m_s"].clone();
+                    row["satellite_velocity_ecef_m_s"] =
+                        record["satellite_velocity_ecef_m_s"].clone();
                     row["nominal_center_frequency_hz"] =
                         window["metadata_center_frequency_hz"].clone();
                     let key = (obs.segment, obs.channel, obs.fleet);
@@ -298,6 +301,21 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     calibrated_rf_count += usize::from(received_frequency.is_ok());
                     row["calibrated_rf_carrier"] = json!(received_frequency.as_ref().ok());
                     row["calibrated_rf_carrier_reason"] = json!(received_frequency.as_ref().err());
+                    let support_after_arrival = (|| {
+                        let carrier = received_frequency.as_ref().map_err(|&reason| reason)?;
+                        let (arrival, _) = arrivals.antenna_time(obs.key(), &corrections)?;
+                        let tick = counter(&record["pss_sample"]["original_stream_index"])
+                            .ok_or("rate_adc_pss_tick_missing")?;
+                        let end = carrier
+                            .support_end_sample()
+                            .ok_or("rate_adc_end_sample_missing")?;
+                        arrivals
+                            .support_after_arrival_ms(obs.key(), tick, end, &arrival)
+                            .ok_or("rate_end_sample_not_bound_to_adc_clock")
+                    })();
+                    row["rate_adc_support_after_arrival_ms"] =
+                        json!(support_after_arrival.as_ref().ok());
+                    row["rate_adc_support_reason"] = json!(support_after_arrival.as_ref().err());
 
                     if let Some(reference) = anchors.get(&key) {
                         let clock_bound = [obs.key(), reference.key()]
@@ -354,7 +372,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
         "provenance":{
             "decoded":"Code 5 fleet, position, velocity and message epoch",
             "measured":"IQ PSS sample, pilot frequency, formal fit metrics and supplied survey or calibration observations",
-            "derived":"rotating-Earth vacuum geometry, timing differences and calibrated received RF frequency",
+            "derived":"rotating-Earth vacuum geometry, timing differences, calibrated received RF frequency and ADC support timing",
             "fitted_nuisance":["RF mapping slope and RF value at lower calibration tone"],
             "unavailable":"measured pseudorange, true emission time, emitted RF frequency, and independently solved station position",
         },

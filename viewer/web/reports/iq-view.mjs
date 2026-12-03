@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.7.5";
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.7.5";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.7.5";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.7.6";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.7.6";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.7.6";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -201,6 +201,11 @@ function roverTimingRows(dataset) {
   const prefix = report.diagnostic ? "诊断 · " : "";
   const point = last?.estimated_wgs84;
   const rows = [["移动端差分", prefix + report.matched + " 对候选 · " + report.fits + " 个有效解"]];
+  if (report.conditional_range_rate) {
+    rows.push(["录波导频测距率（同次发射假设）",
+      report.conditional_range_rate.qualified_pairs + " 对通过检查 · " +
+      (report.matched - report.conditional_range_rate.qualified_pairs) + " 对仅有伪距"]);
+  }
   if (!last) {
     rows.push(["移动端末端解", labels[report.reason] ?? report.reason]);
     return rows;
@@ -1193,7 +1198,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.7.5", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.7.6", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1322,7 +1327,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.7.5",
+            viewer_version: "0.7.6",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],

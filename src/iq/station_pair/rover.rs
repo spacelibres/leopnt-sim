@@ -3,16 +3,17 @@
 use super::{finite_magnitude, hex, phase_time, time_guard, vector, Broadcast, Station, Time, C};
 use crate::{
     iq::{
+        carrier::{calibration, PilotCarrier},
         phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey},
         pps::{counter, digest_matches, peak_fraction},
     },
     navigation::{
-        endpoint::{self, ClockPrior, Options, Range},
+        endpoint::{self, ClockPrior, Options, Range, Rate},
         paced,
     },
     simulation::propagation::stationary_range,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -38,6 +39,17 @@ struct Setup {
     #[serde(default)]
     clock_transfer: Option<Clock>,
     antenna_paths: Vec<InputPath>,
+    #[serde(default)]
+    rf_frequency_paths: Vec<calibration::Input>,
+    #[serde(default)]
+    conditional_range_rate: Option<RateSetup>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct RateSetup {
+    additional_sigma_m_s: f64,
+    uncertainty_source: String,
 }
 
 #[derive(Deserialize)]
@@ -85,7 +97,7 @@ impl Clock {
 struct RoverPacket<'a> {
     address: PacketKey<'a>,
     center_hz: Option<f64>,
-    satellite: &'a Value,
+    record: &'a Value,
     broadcast: Broadcast<'a>,
 }
 
@@ -97,12 +109,22 @@ struct Match {
     segments: [u64; 2],
     fleet: u64,
     delivery_binding: Option<super::delivery::Binding>,
+    rate: Option<QualifiedRate>,
+}
+
+#[derive(Serialize)]
+struct QualifiedRate {
+    rate: Rate,
+    reference_geometry_m_s: f64,
+    frequency_rate: super::doppler::FrequencyRate,
+    received_rf: [calibration::Received; 2],
+    adc_support_after_arrival_ms: [f64; 2],
 }
 
 fn pair(
     base: &Station<'_>,
     reference: &Value,
-    rover: RoverPacket<'_>,
+    rover: &RoverPacket<'_>,
     config: &Setup,
     distance_bound_m: f64,
     arrivals: &Arrivals<'_>,
@@ -115,7 +137,7 @@ fn pair(
     }
     let satellite =
         vector(&reference["satellite_ecef_m"]).ok_or("shared_satellite_state_missing")?;
-    if vector(rover.satellite) != Some(satellite) {
+    if vector(&rover.record["satellite_position_ecef_m"]) != Some(satellite) {
         return Err("shared_satellite_state_mismatch");
     }
     let base_segment =
@@ -145,6 +167,74 @@ fn pair(
             reference,
             rover.address,
         ),
+        rate: None,
+    })
+}
+
+fn qualify_rate(
+    (base, reference): (&Station<'_>, &Value),
+    rover: &RoverPacket<'_>,
+    matched: &Match,
+    arrivals: &Arrivals<'_>,
+    path: &InputPath,
+    fits: &calibration::PathFits,
+    config: &RateSetup,
+) -> Result<QualifiedRate, &'static str> {
+    PilotCarrier::compare(reference, rover.record)?;
+    let velocity = vector(&reference["satellite_velocity_ecef_m_s"])
+        .ok_or("shared_satellite_velocity_unavailable")?;
+    if vector(&rover.record["satellite_velocity_ecef_m_s"]) != Some(velocity) {
+        return Err("shared_satellite_velocity_mismatch");
+    }
+    let a = calibration::Received::read(reference).ok_or("reference_rf_frequency_unavailable")?;
+    if !a.at_reference_plane(reference["absolute"]["reference_plane"].as_str()) {
+        return Err("rf_frequency_calibration_plane_mismatch");
+    }
+    let key = rover.address;
+    let fit = fits
+        .get(&(key.0, key.1))
+        .ok_or("rover_rf_frequency_calibration_missing")?
+        .as_ref()
+        .map_err(|&reason| reason)?;
+    let pilot =
+        PilotCarrier::from_record(rover.record).ok_or("second_pilot_carrier_unavailable")?;
+    let b = fit.receive(
+        pilot,
+        key.2,
+        rover.center_hz,
+        Some(&path.rf_reference_plane),
+    )?;
+    let reference_support = reference["rate_adc_support_after_arrival_ms"]
+        .as_f64()
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .ok_or("reference_rate_adc_support_unavailable")?;
+    let rover_support = counter(&rover.record["pss_sample"]["original_stream_index"])
+        .zip(b.support_end_sample())
+        .and_then(|(tick, end)| arrivals.support_after_arrival_ms(key, tick, end, &matched.time))
+        .ok_or("rover_rate_adc_support_unavailable")?;
+    let reference_geometry_m_s =
+        super::doppler::fixed_geometry_rate(matched.sat, velocity, base.site_ecef)
+            .ok_or("invalid_rate_geometry")?;
+    let frequency_rate =
+        super::doppler::from_frequencies([a.reading(), b.reading()], reference_geometry_m_s)?;
+    let [lower, upper] = frequency_rate.calibration_interval_m_s;
+    let differential = frequency_rate.differential_m_s;
+    let rate = Rate {
+        satellite_velocity_ecef_m_s: velocity,
+        value_m_s: reference_geometry_m_s + differential,
+        sigma_m_s: config.additional_sigma_m_s
+            + frequency_rate.formal_sigma_sum_m_s
+            + (differential - lower).max(upper - differential),
+    };
+    if !rate.valid() {
+        return Err("rf_frequency_result_invalid");
+    }
+    Ok(QualifiedRate {
+        rate,
+        reference_geometry_m_s,
+        frequency_rate,
+        received_rf: [a, b],
+        adc_support_after_arrival_ms: [reference_support, rover_support],
     })
 }
 
@@ -180,7 +270,7 @@ fn match_records<'a>(windows: &'a [Value]) -> BTreeMap<Broadcast<'a>, Option<Rov
             let packet = RoverPacket {
                 address: (segment, lane, sample, allocation),
                 center_hz,
-                satellite: &p["satellite_position_ecef_m"],
+                record: p,
                 broadcast: key,
             };
             by_key
@@ -314,7 +404,11 @@ fn replay_plan(
                         sigma_m: None,
                         link_bias_sigma_m: None,
                         replay_delay_ms: None,
-                        rate: None,
+                        rate: m.rate.as_ref().map(|r| r.rate),
+                        rate_acquisition_ms: m
+                            .rate
+                            .as_ref()
+                            .map(|r| r.adc_support_after_arrival_ms),
                     })
                     .collect(),
             })
@@ -331,7 +425,7 @@ fn replay_plan(
             window_ms: config.window_seconds * 1000.0,
             acceleration: config.estimate_acceleration,
             exclude_one_link: false,
-            use_range_rate:false,
+            use_range_rate: false,
             motion_limits: None,
             clock: None,
         },
@@ -344,6 +438,9 @@ fn replay_plan(
             matches.iter().map(|m| &m.delivery_binding).collect::<Vec<_>>()
         ).collect::<Vec<_>>(),
     });
+    if groups.values().flatten().any(|m| m.rate.is_some()) {
+        plan["recorded_rate_source"] = json!("calibrated_pilot_frequency_assuming_common_emission");
+    }
     plan
 }
 
@@ -382,6 +479,11 @@ pub fn inspect(
             .clock_transfer
             .as_ref()
             .is_some_and(|c| c.interval().is_none())
+        || config.conditional_range_rate.as_ref().is_some_and(|r| {
+            !r.additional_sigma_m_s.is_finite()
+                || r.additional_sigma_m_s <= 0.0
+                || r.uncertainty_source.trim().is_empty()
+        })
     {
         return unavailable("invalid_rover_settings");
     }
@@ -411,26 +513,47 @@ pub fn inspect(
         return unavailable("rover_pps_recording_unavailable");
     }
 
-    let diagnostic = config.diagnostic || base.diagnostic || pps["diagnostic"] == true;
+    let diagnostic = config.diagnostic
+        || base.diagnostic
+        || pps["diagnostic"] == true
+        || config.conditional_range_rate.is_some();
     let Some(paths) = phase_centre::corrections(std::mem::take(&mut config.antenna_paths)) else {
         return unavailable("invalid_rover_antenna_paths");
     };
     let mut groups: BTreeMap<[u64; 2], Vec<Match>> = BTreeMap::new();
     let mut rejections = BTreeMap::new();
+    let frequency_paths = calibration::read(std::mem::take(&mut config.rf_frequency_paths));
+    let mut rate_rejections = BTreeMap::new();
+    let mut rate_pairs = Vec::new();
     let mut matched = 0;
     let candidates = match_records(windows);
     let broadcast_keys = candidates.len();
     for (key, packet) in candidates {
         let result = match (base.packets.get(&key), packet) {
             (Some(Some(reference_packet)), Some(packet)) => pair(
-                &base,
-                reference_packet,
-                packet,
-                &config,
-                distance_bound,
-                &arrivals,
-                &paths,
-            ),
+                &base, reference_packet, &packet, &config, distance_bound, &arrivals, &paths,
+            ).map(|mut joined| {
+                if let Some(rate_setup) = &config.conditional_range_rate {
+                    let path = &paths[&(packet.address.0, packet.address.1)];
+                    let rate = frequency_paths.as_ref().map_err(|&reason| reason).and_then(|fits| {
+                        qualify_rate((&base, reference_packet), &packet, &joined, &arrivals, path, fits, rate_setup)
+                    });
+                    match rate {
+                        Ok(rate) => {
+                            rate_pairs.push(json!({
+                                "broadcast":{ "allocation_sha256":key.allocation, "fleet":key.fleet,
+                                    "frame_counter":key.counter, "message_gps_ns":key.message_gps_ns.to_string() },
+                                "reference_arrival":joined.reference_time.as_json(), "rover_arrival":joined.time.as_json(),
+                                "sample_binding":joined.delivery_binding,
+                                "evidence":rate,
+                            }));
+                            joined.rate = Some(rate);
+                        }
+                        Err(reason) => *rate_rejections.entry(reason).or_insert(0) += 1,
+                    }
+                }
+                joined
+            }),
             (Some(None), _) | (_, None) => Err("ambiguous_broadcast_occurrence"),
             (None, _) => Err("broadcast_missing_at_reference"),
         };
@@ -463,6 +586,18 @@ pub fn inspect(
         "window_seconds":config.window_seconds, "differential_sigma_ns":config.differential_sigma_ns,
         "uncertainty_source":config.uncertainty_source,
         "paced_replay":paced_replay,
+        "conditional_range_rate":config.conditional_range_rate.as_ref().map(|settings| json!({
+            "assumption":"common_emission", "settings":settings, "qualified_pairs":rate_pairs.len(),
+            "pairs":rate_pairs, "rejection_counts":rate_rejections,
+            "rover_rf_frequency_calibrations":frequency_paths.as_ref().ok().map(calibration::audit),
+            "provenance":{
+                "decoded":"matched broadcast identity and satellite ECEF velocity",
+                "measured":"two calibrated pilot RF estimates over the same symbol interval",
+                "derived":"frequency-ratio differential range rate and earliest ADC availability",
+                "fitted_nuisance":"common RF range-rate bias in joint replay",
+                "unavailable":"independent common-emission confirmation, live range-rate delivery and dynamic accuracy"
+            },
+        })),
         "clock_transfer_source":config.clock_transfer.map(|c| c.source),
         "max_position_axis_m":100.0, "max_residual_sigma":4.0,
         "matched":matched, "retained_at_5hz":retained, "fits":fits, "broadcast_keys":broadcast_keys, "rejection_counts":rejections, "solutions":solutions,
@@ -610,6 +745,145 @@ mod tests {
                 < 1e-4
         );
         assert!(!last["clock_transfer_used"].as_bool().unwrap());
+    }
+
+    #[test]
+    fn calibrated_pilot_pairs_feed_moving_endpoint_only_with_both_clock_supports() {
+        let (mut base, mut setup, dataset, mut windows, mut pps, t_end) = fixture();
+        let fixed = vector(&base["ku_fixed_site"]["survey_ecef_m"]).unwrap();
+        let center = CENTER as f64;
+        let satellite_velocity = [0.0, 2300.0, 0.0];
+        let center_offset = 17_000.0;
+        setup["conditional_range_rate"] = json!({
+            "additional_sigma_m_s":0.2,"uncertainty_source":"synthetic diagnostic"
+        });
+        setup["rf_frequency_paths"] = json!([{
+            "segment_start":"0","channel_index":0,"nominal_center_frequency_hz":center,
+            "reference_plane":"input","source":"synthetic diagnostic",
+            "sample_start":"0","sample_end_exclusive":"700000000","declared_bound_hz":0.25,
+            "endpoints":[{"adc_hz_nominal":-1e6,"known_rf_hz":center-1e6},
+                {"adc_hz_nominal":1e6,"known_rf_hz":center+1e6}],
+            "holdout":[{"adc_hz_nominal":0.0,"known_rf_hz":center+0.125}],
+        }]);
+        pps["spans"] = json!([{"segment_start":"0","first_tick":"0","last_tick":"700000000",
+            "clock_rate_hz":250_000_000.0}]);
+        let pilot = |hz: f64| {
+            json!({
+                "baseband_offset_hz_nominal":hz,"formal_sigma_hz":0.5,
+                "phase_residual_rms_rad":0.1,"phase_coherence":0.99,"first_slot":2,"last_slot":301,
+                "grid":"nominal_adc","adc_fit":{"offset_hz_nominal":hz,"formal_sigma_hz":0.5,
+                    "slot_spacing_ratio":1.0},
+            })
+        };
+        for (i, packet) in windows
+            .iter_mut()
+            .flat_map(|w| w["verified_code5_records"].as_array_mut().unwrap())
+            .enumerate()
+        {
+            let sample = counter(&packet["pss_sample"]["storage_index"]).unwrap();
+            let t = sample as f64 / 250e6;
+            let satellite = vector(&packet["satellite_position_ecef_m"]).unwrap();
+            // Finite-difference a retarded path around the observed reception
+            // epoch. The test signal has a shared but unknown emission offset.
+            let rate = |receiver: &dyn Fn(f64) -> [f64; 3]| {
+                let nominal_range = stationary_range(satellite, receiver(t), true).unwrap().0;
+                let distance = |dt: f64| {
+                    let mut range = nominal_range;
+                    for _ in 0..8 {
+                        let dt_emit = dt - (range - nominal_range) / C;
+                        let emit = std::array::from_fn(|axis| {
+                            satellite[axis] + satellite_velocity[axis] * dt_emit
+                        });
+                        range = stationary_range(emit, receiver(t + dt), true).unwrap().0;
+                    }
+                    range
+                };
+                (distance(1e-3) - distance(-1e-3)) / 2e-3
+            };
+            let f = |rate: f64| (center + center_offset) * (1.0 - rate / C);
+            let reference = &mut base["ku_fixed_site"]["packets"][i];
+            let ref_frequency = f(rate(&|_| fixed));
+            let ref_sample = counter(&reference["storage_index"]).unwrap();
+            reference["pilot_carrier"] = pilot(ref_frequency - center);
+            reference["satellite_velocity_ecef_m_s"] = json!(satellite_velocity);
+            reference["absolute"]["reference_plane"] = json!("input");
+            reference["calibrated_rf_carrier"] = json!({
+                "received_rf_hz":ref_frequency,"formal_sigma_hz":0.5,
+                "declared_calibration_bound_hz":0.25,"source":"synthetic diagnostic",
+                "reference_plane":"input","adc_support_start":(ref_sample-32).to_string(),
+                "adc_support_end_exclusive":(ref_sample+335_000).to_string()
+            });
+            reference["rate_adc_support_after_arrival_ms"] = json!(1.340);
+            packet["satellite_velocity_ecef_m_s"] = json!(satellite_velocity);
+            packet["pilot_carrier"] = pilot(f(rate(&trajectory)) - center);
+            packet["pss_sample"]["original_stream_index"] = json!(sample.to_string());
+            pps["packets"][i]["adc_gps_ns"] = json!((BASE + sample * 4).to_string());
+        }
+        base["ku_fixed_site"]["packets"][0]["rate_adc_support_after_arrival_ms"] = Value::Null;
+        windows[0]["verified_code5_records"][1]["pss_sample"]["original_stream_index"] =
+            Value::Null;
+        let report = run(&base, &setup, &dataset, &windows, &pps);
+        assert_eq!(report["matched"], 56);
+        let conditional = &report["conditional_range_rate"];
+        assert_eq!(conditional["qualified_pairs"], 54);
+        assert_eq!(
+            conditional["rejection_counts"]["reference_rate_adc_support_unavailable"],
+            1
+        );
+        assert_eq!(
+            conditional["rejection_counts"]["rover_rate_adc_support_unavailable"],
+            1
+        );
+        let plan = &report["paced_replay"];
+        assert_eq!(plan["model"]["use_range_rate"], false);
+        let samples: Vec<paced::Observation> =
+            serde_json::from_value(plan["tracks"][0]["samples"].clone()).unwrap();
+        let mut model: paced::Model = serde_json::from_value(plan["model"].clone()).unwrap();
+        model.use_range_rate = true;
+        let result = paced::tick(
+            13,
+            model,
+            paced::Delivery {
+                rover_delay_ms: 0.0,
+                reference_delay_ms: 0.0,
+                reference_burst_delay_ms: 0.0,
+                burst_every_periods: 0,
+                wait_ms: 0.0,
+                rate: None,
+            },
+            &samples,
+            None,
+        )
+        .unwrap();
+        assert_eq!(result["status"], "fit");
+        assert_eq!(result["state_rank"], 9);
+        let point = vector(&result["estimated_ecef_m"]).unwrap();
+        let expected = trajectory(t_end);
+        assert!(finite_magnitude(std::array::from_fn(|i| point[i] - expected[i])).unwrap() < 1e-3);
+        let velocity = vector(&result["estimated_velocity_ecef_m_s"]).unwrap();
+        let expected = [1.5, 27.0, -0.4];
+        assert!(
+            finite_magnitude(std::array::from_fn(|i| velocity[i] - expected[i])).unwrap() < 1e-3
+        );
+        assert!(result["used_range_rates"].as_u64().unwrap() > 0);
+        for row in result["used_rates"].as_array().unwrap() {
+            let support = &row["rate_acquisition_ms"];
+            let earliest = (row["rover_ms"].as_f64().unwrap() + support[1].as_f64().unwrap())
+                .max(row["reference_ms"].as_f64().unwrap() + support[0].as_f64().unwrap());
+            assert!(earliest <= row["delivery_ms"].as_f64().unwrap());
+        }
+        let timed = super::super::delivery::prepare(
+            plan.clone(),
+            &timing_fixture(plan, "reference", false),
+            &timing_fixture(plan, "rover", false),
+        )
+        .unwrap();
+        assert!(timed["recorded_rate_source"].is_null());
+        assert!(timed["tracks"][0]["samples"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|sample| sample["rate"].is_null()));
     }
 
     fn timing_fixture(plan: &Value, side: &str, stalled: bool) -> String {

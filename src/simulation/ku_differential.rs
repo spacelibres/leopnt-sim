@@ -697,6 +697,7 @@ pub(super) fn paced_case(
                     .flat_map(|group| {
                         group.iter().enumerate().map(|(i, p)| paced::Observation {
                             replay_delay_ms: None,
+                            rate_acquisition_ms: None,
                             sigma_m: None,
                             link_bias_sigma_m: None,
                             rover_ms: (p.time_s - START_S) * 1000.0,
@@ -1083,6 +1084,7 @@ fn long_paced_case(
                         .then(|| measurement.sigma_m(pair.satellite)),
                     link_bias_sigma_m: modeled_bias,
                     replay_delay_ms: None,
+                    rate_acquisition_ms: None,
                     rate: pair.simulated_rate.map(|mut r| {
                         let link = (id as f64 * 2.39).sin();
                         r.value_m_s += rate_rng.normal(r.sigma_m_s)

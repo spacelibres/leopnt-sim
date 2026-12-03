@@ -41,6 +41,7 @@ pub(super) fn corrections(paths: Vec<InputPath>) -> Option<Corrections> {
 pub(super) struct Arrivals<'a> {
     pub(super) bound: bool,
     pub(super) rates: BTreeMap<u64, f64>,
+    clock_coverage: BTreeMap<u64, [u64; 2]>,
     timestamps: BTreeMap<PacketKey<'a>, Option<&'a Value>>,
     planes: BTreeMap<(u64, u64), Option<&'a str>>,
 }
@@ -54,6 +55,7 @@ impl<'a> Arrivals<'a> {
         let mut data = Self {
             bound,
             rates: BTreeMap::new(),
+            clock_coverage: BTreeMap::new(),
             timestamps: BTreeMap::new(),
             planes: BTreeMap::new(),
         };
@@ -72,6 +74,11 @@ impl<'a> Arrivals<'a> {
                     .filter(|&r| r.is_finite() && r > 0.0),
             ) {
                 data.rates.insert(segment, rate);
+                if let Some((first, last)) =
+                    counter(&row["first_tick"]).zip(counter(&row["last_tick"]))
+                {
+                    data.clock_coverage.insert(segment, [first, last]);
+                }
             }
         }
         for row in pps["packets"].as_array().into_iter().flatten() {
@@ -113,6 +120,30 @@ impl<'a> Arrivals<'a> {
             .copied()
             .flatten()
             .is_some_and(|p| !p["adc_gps_ns"].is_null())
+    }
+
+    /// Conservative acquisition support through the last ADC data needed by
+    /// the pilot estimate, relative to the calibrated antenna arrival.
+    pub(super) fn support_after_arrival_ms(
+        &self,
+        key: PacketKey<'_>,
+        original_pss_tick: u64,
+        support_end_sample: u64,
+        arrival: &Time,
+    ) -> Option<f64> {
+        let clock_rate_hz = *self.rates.get(&key.0)?;
+        let [first, last] = *self.clock_coverage.get(&key.0)?;
+        let sample_count = support_end_sample.checked_sub(key.2)?;
+        let last_needed = original_pss_tick.checked_add(sample_count)?;
+        if original_pss_tick < first || last_needed > last {
+            return None;
+        }
+        let packet = self.timestamps.get(&key).copied().flatten()?;
+        let sampled_ns = counter(&packet["adc_gps_ns"])?;
+        let difference_ns = -arrival.since_epoch_ns(sampled_ns);
+        // Add one nanosecond to cover rounding in the integer ADC epoch.
+        let support_ms = difference_ns * 1e-6 + sample_count as f64 * 1e3 / clock_rate_hz + 1e-6;
+        (support_ms.is_finite() && support_ms >= 0.0).then_some(support_ms)
     }
 
     pub(super) fn antenna_time<'b>(

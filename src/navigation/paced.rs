@@ -33,6 +33,8 @@ pub(crate) struct Observation {
     pub(crate) replay_delay_ms: Option<[f64; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) rate: Option<endpoint::Rate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) rate_acquisition_ms: Option<[f64; 2]>,
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize)]
@@ -146,10 +148,11 @@ impl Delivery {
             + self.reference_delay_ms
             + burst_delay(self.burst_every_periods, self.reference_burst_delay_ms);
         let rate = self.rate.unwrap_or_default();
+        let [reference_support, rover_support] = p.rate_acquisition_ms.unwrap_or([0.0; 2]);
         [
             rover.max(reference),
-            (rover + rate.rover_extra_ms).max(
-                reference
+            (rover.max(p.rover_ms + rover_support) + rate.rover_extra_ms).max(
+                reference.max(p.reference_ms + reference_support)
                     + rate.reference_extra_ms
                     + burst_delay(rate.burst_every_periods, rate.reference_burst_extra_ms),
             ),
@@ -284,6 +287,8 @@ pub(crate) fn tick(
                 && o.reference_ms.is_finite()
                 && o.replay_delay_ms
                     .is_none_or(|delays| delays.into_iter().all(|v| v.is_finite() && v >= 0.0))
+                && o.rate_acquisition_ms
+                    .is_none_or(|support| support.into_iter().all(|v| v.is_finite() && v >= 0.0))
         })
     {
         return Err("差分回放时间参数无效");
@@ -503,6 +508,7 @@ pub(crate) fn tick(
         "used_rates":used_rates.iter().map(|(p,ready)|json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,
             "delivery_ms":ready,"range_rate":p.rate,
+            "rate_acquisition_ms":p.rate_acquisition_ms,
         })).collect::<Vec<_>>(),
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
@@ -696,7 +702,44 @@ mod tests {
             link_bias_sigma_m: None,
             replay_delay_ms: None,
             rate: None,
+            rate_acquisition_ms: None,
         }
+    }
+
+    #[test]
+    fn recorded_rate_waits_for_both_adc_supports_without_postponing_range() {
+        let observed = Observation {
+            reference_ms: 180.0,
+            rate: Some(endpoint::Rate {
+                satellite_velocity_ecef_m_s: [0.0, 7600.0, 0.0],
+                value_m_s: 18.0,
+                sigma_m_s: 0.25,
+            }),
+            rate_acquisition_ms: Some([25.0, 8.0]),
+            ..pair(190.0, 1)
+        };
+        let d = Delivery {
+            rover_delay_ms: 0.0,
+            reference_delay_ms: 0.0,
+            reference_burst_delay_ms: 0.0,
+            burst_every_periods: 0,
+            wait_ms: 0.0,
+            rate: None,
+        };
+        let m = Model {
+            use_range_rate: true,
+            ..model()
+        };
+        let first = tick(0, m, d, &[observed], None).unwrap();
+        assert_eq!(first["used"][0]["delivery_ms"], json!(190.0));
+        assert_eq!(first["late_current_rate_candidates"], 1);
+        assert_eq!(first["used_rates"], json!([]));
+        let next = tick(1, m, d, &[observed, pair(390.0, 1)], None).unwrap();
+        assert_eq!(next["used_rates"][0]["delivery_ms"], json!(205.0));
+        assert_eq!(
+            next["used_rates"][0]["rate_acquisition_ms"],
+            json!([25.0, 8.0])
+        );
     }
 
     #[test]

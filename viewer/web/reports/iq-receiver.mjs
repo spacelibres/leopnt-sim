@@ -550,7 +550,7 @@ async function inspectTiming(module, dataset, payloads, operation, resultEvent, 
     }) => ({
       allocation_sha256, channel_index, pss_sample, pss_sample_offset,
       decoded_gps_ns, satellite_position_ecef_m, fleet_number, counter,
-      ...(operation === "inspect_ku_site" ? { pilot_carrier, satellite_velocity_ecef_m_s } : {}),
+      pilot_carrier, satellite_velocity_ecef_m_s,
     })),
   }));
   return timingRequest(module, { end, windows, pps: dataset.adc_pps_timing }, payloads,

@@ -35,6 +35,7 @@ export function bindPacedView(panel, caseName) {
   const correlation = get("ku-paced-correlation");
   const fault = get("ku-paced-fault"), integrity = get("ku-paced-integrity");
   const rate = get("ku-paced-rate"), rateSigma = get("ku-paced-rate-sigma"), rateBias = get("ku-paced-rate-bias");
+  const recordedRate = get("ku-paced-recorded-rate");
   const rateRoverDelay = get("ku-paced-rate-rover-delay"), rateReferenceDelay = get("ku-paced-rate-reference-delay");
   const rateBurst = get("ku-paced-rate-burst");
   const motionCheck = get("ku-paced-motion-check"), accelerationLimit = get("ku-paced-motion-acceleration");
@@ -47,8 +48,10 @@ export function bindPacedView(panel, caseName) {
   let worker, plan, url;
   const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog,
     duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity,
-    motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias, rateRoverDelay, rateReferenceDelay, rateBurst];
+    motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias, rateRoverDelay, rateReferenceDelay, rateBurst, recordedRate];
   const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4 && rate.value === "off";
+  const hasRecordedRates = () => source.value === "recording" && plan?.recorded_rate_source &&
+    plan.tracks[Number(track.value)]?.samples.some(sample => sample.rate && sample.rate_acquisition_ms);
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
       !referenceLog.files[0] || !roverLog.files[0];
@@ -72,7 +75,9 @@ export function bindPacedView(panel, caseName) {
     get("ku-paced-rate-label").hidden = !simulation;
     get("ku-paced-rate-sigma-label").hidden = !simulation || rate.value === "off";
     get("ku-paced-rate-bias-label").hidden = !simulation || rate.value === "off";
-    get("ku-paced-rate-delivery").hidden = !simulation || rate.value === "off";
+    get("ku-paced-recorded-rate-label").hidden = !hasRecordedRates();
+    get("ku-paced-rate-delivery").hidden = !(simulation && rate.value !== "off" ||
+      hasRecordedRates() && recordedRate.checked);
     for (const option of motion.querySelectorAll("[data-simulation]")) {
       if (!simulation && option.selected) motion.value = "default";
       option.disabled = option.hidden = !simulation;
@@ -94,6 +99,7 @@ export function bindPacedView(panel, caseName) {
       status.textContent = "录波已切换";
     }
     plan = value;
+    recordedRate.checked = false;
     track.replaceChildren();
     const list = plan?.tracks ?? [];
     for (const [index, segment] of list.entries()) {
@@ -104,7 +110,7 @@ export function bindPacedView(panel, caseName) {
     if (source.options[1].disabled && source.value === "recording") source.value = "simulation";
     updateSources();
   }
-  source.onchange = selections;
+  source.onchange = track.onchange = recordedRate.onchange = selections;
   duration.onchange = archive.onchange = weights.onchange = sats.onchange = rate.onchange = selections;
   motionCheck.onchange = selections;
   referenceLog.onchange = roverLog.onchange = updateSources;
@@ -121,7 +127,10 @@ export function bindPacedView(panel, caseName) {
     }
     if (motionCheck.checked && (!accelerationLimit.reportValidity() || !motionAge.reportValidity())) return;
     const simulateRate = source.value === "simulation" && rate.value !== "off";
-    if (simulateRate && [rateSigma, rateBias, rateRoverDelay, rateReferenceDelay].some(input => !input.reportValidity()))
+    const useRecordedRate = !!hasRecordedRates() && recordedRate.checked;
+    if (simulateRate && [rateSigma, rateBias].some(input => !input.reportValidity()))
+      return;
+    if ((simulateRate || useRecordedRate) && [rateRoverDelay, rateReferenceDelay].some(input => !input.reportValidity()))
       return;
     if (url) URL.revokeObjectURL(url);
     url = null;
@@ -133,7 +142,8 @@ export function bindPacedView(panel, caseName) {
     const native = source.value === "native";
     const delivery = native ? { rover_delay_ms:0, reference_delay_ms:0,
       reference_burst_delay_ms:0, burst_every_periods:0 } : profiles[profile.value];
-    const timingLabel = native ? "两端独立回放用时" : "模拟交付";
+    const timingLabel = native ? "两端独立回放用时" :
+      useRecordedRate ? "录波测距率诊断 · 模拟交付" : "模拟交付";
     const job = { plan: source.value === "simulation" ? null : plan, caseName: caseName(),
       referenceLog: native ? referenceLog.files[0] : null, roverLog: native ? roverLog.files[0] : null,
       satellites: Number(sats.value), track: source.value === "simulation" ? 0 : Number(track.value),
@@ -147,7 +157,7 @@ export function bindPacedView(panel, caseName) {
         range_rate_sigma_m_s:simulateRate ? rateSigma.valueAsNumber : null,
         rate_link_bias_amplitude_m_s:simulateRate ? rateBias.valueAsNumber : 0,
       },
-      useRangeRate: simulateRate && rate.value === "joint",
+      useRangeRate: simulateRate && rate.value === "joint" || useRecordedRate,
       excludeOneLink: integrity.checked,
       motionLimits: motionCheck.checked ? {
         max_acceleration_m_s2:accelerationLimit.valueAsNumber,
@@ -155,14 +165,14 @@ export function bindPacedView(panel, caseName) {
       } : null,
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs,
-        ...(simulateRate ? { rate:{
+        ...(simulateRate || useRecordedRate ? { rate:{
           rover_extra_ms:rateRoverDelay.valueAsNumber,
           reference_extra_ms:rateReferenceDelay.valueAsNumber,
           reference_burst_extra_ms:Number(rateBurst.value),
           burst_every_periods:5,
         } } : {}),
       }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.5", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.6", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -267,7 +277,7 @@ function bindReferenceComparison(panel) {
     }
     if (fields.some(([input]) => !input.reportValidity())) return;
     const limits = Object.fromEntries(fields.map(([input, key]) => [key, input.valueAsNumber]));
-    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.5", import.meta.url), { type:"module" });
+    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.6", import.meta.url), { type:"module" });
     function finish() {
       worker.terminate();
       for (const input of controls) input.disabled = false;

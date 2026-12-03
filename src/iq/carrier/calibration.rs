@@ -192,7 +192,7 @@ impl Fit {
     }
 }
 
-type PathFits = BTreeMap<(u64, u64), Result<Fit, &'static str>>;
+pub(in crate::iq) type PathFits = BTreeMap<(u64, u64), Result<Fit, &'static str>>;
 
 pub(in crate::iq) fn read(inputs: Vec<Input>) -> Result<PathFits, &'static str> {
     let mut paths = BTreeMap::new();
@@ -225,7 +225,7 @@ pub(in crate::iq) fn audit(paths: &PathFits) -> Vec<Value> {
 }
 
 impl Received {
-    fn read(record: &Value) -> Option<Self> {
+    pub(in crate::iq) fn read(record: &Value) -> Option<Self> {
         let row: Self = serde_json::from_value(record["calibrated_rf_carrier"].clone()).ok()?;
         (in_rf_band(row.received_rf_hz)
             && row.formal_sigma_hz.is_finite()
@@ -235,6 +235,22 @@ impl Received {
             && !row.reference_plane.trim().is_empty()
             && !row.source.trim().is_empty())
         .then_some(row)
+    }
+
+    pub(in crate::iq) fn reading(&self) -> Reading {
+        Reading {
+            hz: self.received_rf_hz,
+            formal_sigma_hz: self.formal_sigma_hz,
+            calibration_bound_hz: self.declared_calibration_bound_hz,
+        }
+    }
+
+    pub(in crate::iq) fn support_end_sample(&self) -> Option<u64> {
+        self.adc_support_end_exclusive.parse().ok()
+    }
+
+    pub(in crate::iq) fn at_reference_plane(&self, plane: Option<&str>) -> bool {
+        plane == Some(self.reference_plane.as_str())
     }
 
     pub(in crate::iq) fn compare(first: &Value, second: &Value) -> Result<Pair, &'static str> {
@@ -251,11 +267,7 @@ impl Received {
             second_minus_reference_hz: b.received_rf_hz - a.received_rf_hz,
             declared_calibration_bound_sum_hz: calibration,
             formal_sigma_sum_hz: sigma,
-            readings: [a, b].map(|carrier| Reading {
-                hz: carrier.received_rf_hz,
-                formal_sigma_hz: carrier.formal_sigma_hz,
-                calibration_bound_hz: carrier.declared_calibration_bound_hz,
-            }),
+            readings: [a.reading(), b.reading()],
         })
     }
 }

@@ -296,6 +296,10 @@ pub(crate) fn prepare(mut plan: Value, reference: &str, rover: &str) -> Result<V
             })();
             match result {
                 Ok(delays) => {
+                    if let Some(fields) = sample.as_object_mut() {
+                        fields.remove("rate");
+                        fields.remove("rate_acquisition_ms");
+                    }
                     sample["replay_delay_ms"] = json!(delays);
                     kept.push(sample);
                     bound += 1;
@@ -307,6 +311,8 @@ pub(crate) fn prepare(mut plan: Value, reference: &str, rover: &str) -> Result<V
         track["period_count"] = json!(periods);
     }
     plan.as_object_mut().unwrap().remove("native_bindings");
+    plan.as_object_mut().unwrap().remove("recorded_rate_source");
+    plan["model"]["use_range_rate"] = json!(false);
     plan["source"] = json!("qualified_recording_pairs_with_measured_replay_delays");
     plan["delivery_audit"] = json!({
         "method":"independent_wall_replays_aligned_at_calibrated_packet_epochs",
