@@ -97,6 +97,7 @@ enum Request {
     KuPacedCase {
         case_json: String,
         satellites: usize,
+        duration_s: Option<u32>,
     },
     KuPacedAttachDelivery {
         plan: Value,
@@ -108,6 +109,9 @@ enum Request {
         model: crate::navigation::paced::Model,
         delivery: crate::navigation::paced::Delivery,
         observations: Vec<crate::navigation::paced::Observation>,
+    },
+    KuPacedEvaluate {
+        input: crate::navigation::paced::Evaluation,
     },
     KuDifferentialTrial {
         case_json: String,
@@ -168,11 +172,13 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
     use Request::*;
     let request: Request = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
     Ok(match request {
-        KuPacedCase { case_json, satellites } => super::ku_differential::paced_case(&case_json, satellites)?,
+        KuPacedCase { case_json, satellites, duration_s } =>
+            super::ku_differential::paced_case(&case_json, satellites, duration_s)?,
         KuPacedAttachDelivery { plan, reference_log, rover_log } =>
             crate::iq::station_pair::delivery::prepare(plan, &reference_log, &rover_log)?,
         KuPacedTick { period, model, delivery, observations } =>
             crate::navigation::paced::tick(period, model, delivery, &observations)?,
+        KuPacedEvaluate { input } => crate::navigation::paced::evaluate(input)?,
         KuDifferentialTrial { case_json } => super::ku_differential::run(&case_json)?,
         AssembleAirframe { params } => json!(airframe::assemble(params)),
         AirframeSteps {

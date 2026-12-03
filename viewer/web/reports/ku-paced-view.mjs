@@ -4,6 +4,11 @@ const profiles = {
   burst: { rover_delay_ms:25, reference_delay_ms:35, wait_ms:60,
     reference_burst_delay_ms:450, burst_every_periods:5 },
 };
+const motionModels = {
+  "1600cv": { window_ms:1600, acceleration:false },
+  "3000ca": { window_ms:3000, acceleration:true },
+  "5000ca": { window_ms:5000, acceleration:true },
+};
 const statusNames = {
   fit: "有解", no_current_observation: "本周期缺少配对观测",
   current_pairs_late: "本周期参考或移动端交付迟到",
@@ -15,12 +20,14 @@ export function bindPacedView(panel, caseName) {
   const get = (id) => panel.querySelector("#" + id);
   const source = get("ku-paced-source"), track = get("ku-paced-track");
   const sats = get("ku-paced-sats"), profile = get("ku-paced-delivery");
+  const duration = get("ku-paced-duration"), mode = get("ku-paced-mode");
+  const motion = get("ku-paced-motion-model");
   const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
   bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
   let worker, plan, url;
-  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog];
+  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog, duration, mode, motion];
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
       !referenceLog.files[0] || !roverLog.files[0];
@@ -32,6 +39,7 @@ export function bindPacedView(panel, caseName) {
   function selections() {
     get("ku-paced-track-label").hidden = source.value === "simulation";
     get("ku-paced-sats-label").hidden = source.value !== "simulation";
+    get("ku-paced-duration-label").hidden = source.value !== "simulation";
     profile.disabled = !!worker || source.value === "native";
   }
   function close() {
@@ -84,8 +92,10 @@ export function bindPacedView(panel, caseName) {
     const job = { plan: source.value === "simulation" ? null : plan, caseName: caseName(),
       referenceLog: native ? referenceLog.files[0] : null, roverLog: native ? roverLog.files[0] : null,
       satellites: Number(sats.value), track: source.value === "simulation" ? 0 : Number(track.value),
+      durationS: Number(duration.value), mode: mode.value,
+      motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.3", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.4", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -116,9 +126,18 @@ export function bindPacedView(panel, caseName) {
         close();
         const r = data.report;
         const age = r.p95_publish_age_ms;
-        status.textContent = "回放完成 · 发布 " + r.published + "/" + r.periods +
-          " · 跳过 " + r.scheduler_skipped + " · 超龄 " + r.dropped_late_fits +
-          " · 发布年龄 P95 " + (age == null ? "—" : age.toFixed(1) + " ms");
+        if (r.mode === "deadline_evaluation") {
+          status.textContent = "快速评估完成 · 截止时有解 " + r.fits_at_deadline + "/" + r.periods +
+            " · 缺测 " + (r.status_counts.no_current_observation ?? 0) +
+            " · 整窗迟到 " + (r.status_counts.current_pairs_late ?? 0);
+          if (r.simulation_position_p95_m != null) {
+            status.textContent += " · 仿真三维误差 P95 " + r.simulation_position_p95_m.toFixed(2) + " m";
+          }
+        } else {
+          status.textContent = "回放完成 · 发布 " + r.published + "/" + r.periods +
+            " · 跳过 " + r.scheduler_skipped + " · 超龄 " + r.dropped_late_fits +
+            " · 发布年龄 P95 " + (age == null ? "—" : age.toFixed(1) + " ms");
+        }
         if (r.delivery_audit) {
           status.textContent += " · 本段绑定 " + r.timed_samples + " 对报文";
         }

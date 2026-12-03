@@ -109,6 +109,18 @@
             <label id="ku-paced-sats-label">仿真星数
               <select id="ku-paced-sats"><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
             </label>
+            <label id="ku-paced-duration-label">仿真时长
+              <select id="ku-paced-duration"><option value="15">15 秒</option><option value="60">60 秒</option>
+                <option value="180">180 秒</option><option value="600">600 秒</option></select>
+            </label>
+            <label>运行方式
+              <select id="ku-paced-mode"><option value="wall">实时节拍</option><option value="deadline">快速截止评估</option></select>
+            </label>
+            <label>末端解算模型
+              <select id="ku-paced-motion-model"><option value="default">沿用解算设置</option>
+                <option value="1600cv">1.6 秒匀速</option><option value="3000ca">3 秒匀加速</option>
+                <option value="5000ca">5 秒匀加速</option></select>
+            </label>
             <label>链路
               <select id="ku-paced-delivery">
                 <option value="steady">平稳交付</option>
@@ -1178,6 +1190,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.3"></script>
+    <script type="module" src="flight-lab.mjs?v=0.6.4"></script>
   </body>
 </html>

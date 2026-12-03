@@ -3,6 +3,20 @@ import { passiveQueue } from "./passive-queue.mjs";
 
 const periodMs = 200;
 
+function reportContext(plan, track, delivery, maxAgeMs) {
+  return {
+    viewer_version: "0.6.4", diagnostic_delivery: true, observation_source: plan.source,
+    observation_source_digest: plan.source_digest,
+    delivery_audit: plan.delivery_audit ?? null,
+    timed_samples: plan.delivery_audit ? track.samples.length : null,
+    observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
+    archive_start_utc: track.archive_start_utc ?? null, satellite_names: track.satellite_names ?? null,
+    common_satellites_by_period: track.common_satellites_by_period ?? null,
+    capture_segments: track.segments, delivery, window_ms: plan.model.window_ms, max_position_age_ms: maxAgeMs,
+    motion_model: plan.model.acceleration ? "constant_acceleration" : "constant_velocity",
+  };
+}
+
 function replay(plan, selected, delivery, maxAgeMs) {
   const track = plan.tracks[selected];
   if (!track || (!track.samples.length && !track.period_count)) throw Error("所选采集段缺少已配对观测");
@@ -23,11 +37,7 @@ function replay(plan, selected, delivery, maxAgeMs) {
       return values.length ? values[Math.ceil(.95 * values.length) - 1] : null;
     };
     self.postMessage({ kind: "complete", report: {
-      viewer_version: "0.6.3", diagnostic_delivery: true, observation_source: plan.source,
-      observation_source_digest: plan.source_digest,
-      delivery_audit: plan.delivery_audit ?? null, timed_samples: plan.delivery_audit ? samples.length : null,
-      observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
-      capture_segments: track.segments, delivery, window_ms: model.window_ms, max_position_age_ms: maxAgeMs,
+      ...reportContext(plan, track, delivery, maxAgeMs), mode: "wall_replay",
       periods: total, scheduler_skipped: skipped, published: published.length,
       late_periods: rows.filter((r) => r.status === "current_pairs_late").length,
       dropped_late_fits: rows.filter((r) => r.publication === "expired").length,
@@ -48,12 +58,17 @@ function replay(plan, selected, delivery, maxAgeMs) {
       const due = Math.floor((now - delivery.wait_ms) / periodMs) - 1;
       if (due < next) return schedule();
       // If the host stalls, do not process a FIFO of obsolete period jobs.
+      const through = Math.min(due, total);
+      for (let period = next; period < through; period++) {
+        rows.push({ period, deadline_ms:(period + 1) * periodMs + delivery.wait_ms,
+          status:"scheduler_skipped", publication:"skipped", observation_ms:null,
+          estimated_ecef_m:null, release_started_ms:null, completed_ms:null, publish_age_ms:null, used:[] });
+      }
+      skipped += through - next;
       if (due >= total) {
-        skipped += total - next;
         next = total;
         return finish();
       }
-      skipped += due - next;
       const cutoff = (due + 1) * periodMs;
       const begin = cutoff - periodMs - model.window_ms;
       while (low < samples.length && samples[low].rover_ms < begin) low++;
@@ -92,10 +107,26 @@ self.onmessage = async ({ data }) => {
       const response = await fetch(new URL(data.caseName + ".json", import.meta.url));
       if (!response.ok) throw Error("无法读取本地 OCM 算例");
       plan = calculateSimulationCore("ku_paced_case", {
-        case_json: await response.text(), satellites: data.satellites,
+        case_json: await response.text(), satellites: data.satellites, duration_s:data.durationS,
       });
     }
-    replay(plan, data.track, data.delivery, data.maxAgeMs);
+    if (data.motionModel) plan = { ...plan, model:{ ...plan.model, ...data.motionModel } };
+    if (data.mode === "deadline") {
+      const track = plan.tracks[data.track];
+      if (!track) throw Error("所选采集段不存在");
+      const context = reportContext(plan, track, data.delivery, data.maxAgeMs);
+      const before = performance.now();
+      const result = calculateSimulationCore("ku_paced_evaluate", { input:{
+        period_count:track.period_count, observations:track.samples,
+        model:{ ...plan.model, clock:track.clock }, delivery:data.delivery,
+        max_age_ms:data.maxAgeMs, scoring_truth:plan.diagnostic ? track.scoring_truth : null,
+      }});
+      self.postMessage({kind:"complete",report:{
+        ...context, ...result, evaluation_wall_ms:performance.now() - before,
+      }});
+    } else {
+      replay(plan, data.track, data.delivery, data.maxAgeMs);
+    }
   } catch (error) {
     self.postMessage({ kind: "error", error: error.message });
   }

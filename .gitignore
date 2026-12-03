@@ -24,6 +24,7 @@ Starlink_Downlink_IQ.csv
 
 # Local flight trial diagnostics
 /logs/gnss-5hz/
+/logs/ku-paced/
 
 # Python caches from the flight data tools
 __pycache__/

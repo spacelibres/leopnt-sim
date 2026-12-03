@@ -19,7 +19,7 @@ pub(crate) struct Observation {
     pub(crate) replay_delay_ms: Option<[f64; 2]>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 pub(crate) struct PaceClock {
     pub(crate) sample_ms: f64,
     pub(crate) valid_through_ms: f64,
@@ -29,7 +29,7 @@ pub(crate) struct PaceClock {
     pub(crate) drift_sigma_m_s: f64,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize)]
 pub(crate) struct Model {
     pub(crate) seed_ecef_m: [f64; 3],
     pub(crate) radius_m: f64,
@@ -63,6 +63,22 @@ pub(crate) struct Delivery {
     pub(crate) reference_burst_delay_ms: f64,
     pub(crate) burst_every_periods: u32,
     pub(crate) wait_ms: f64,
+}
+
+#[derive(Serialize, Deserialize)]
+pub(crate) struct ScoringPoint {
+    pub(crate) rover_ms: f64,
+    pub(crate) ecef_m: [f64; 3],
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Evaluation {
+    model: Model,
+    delivery: Delivery,
+    period_count: Option<u32>,
+    max_age_ms: f64,
+    observations: Vec<Observation>,
+    scoring_truth: Option<Vec<ScoringPoint>>,
 }
 
 impl Delivery {
@@ -191,11 +207,107 @@ pub(crate) fn tick(
         "period":period, "deadline_ms":deadline, "status":fit.status,
         "current_candidates":current, "late_current_candidates":late,
         "observation_ms":endpoint, "position_axis_m":fit.longest_axis_m, "state_rank":fit.rank,
+        "state_dimension":if model.acceleration {11} else {8},
+        "condition_number":fit.condition,"residual_sigma":fit.residual_sigma,
         "estimated_ecef_m":fit.position_ecef_m, "latest_delivery_ms":receipt,
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
             "replay_delay_ms":p.replay_delay_ms,
         })).collect::<Vec<_>>()
+    }))
+}
+
+pub(crate) fn evaluate(mut trial: Evaluation) -> Result<Value, &'static str> {
+    if !trial.max_age_ms.is_finite() || trial.max_age_ms < 0.0 {
+        return Err("最大位置年龄无效");
+    }
+    trial
+        .observations
+        .sort_by(|a, b| a.rover_ms.total_cmp(&b.rover_ms));
+    let periods = trial
+        .period_count
+        .or_else(|| {
+            let endpoint = trial.observations.last()?.rover_ms / PERIOD_MS;
+            (0.0..f64::from(u32::MAX))
+                .contains(&endpoint)
+                .then(|| endpoint.floor() as u32 + 1)
+        })
+        .filter(|&n| n > 0)
+        .ok_or("缺少可评估的接收周期")?;
+    if !trial
+        .observations
+        .iter()
+        .all(|sample| (0.0..f64::from(periods) * PERIOD_MS).contains(&sample.rover_ms))
+    {
+        return Err("差分观测历元超出评估时间轴");
+    }
+    let mut truth = trial.scoring_truth.unwrap_or_default();
+    truth.sort_by(|a, b| a.rover_ms.total_cmp(&b.rover_ms));
+    let mut rows = Vec::new();
+    let mut errors = Vec::new();
+    let mut statuses = BTreeMap::new();
+    let (mut low, mut high) = (0, 0);
+    for index in 0..periods {
+        let start = f64::from(index) * PERIOD_MS;
+        let end = start + PERIOD_MS;
+        while low < trial.observations.len()
+            && trial.observations[low].rover_ms < start - trial.model.window_ms
+        {
+            low += 1;
+        }
+        while high < trial.observations.len() && trial.observations[high].rover_ms < end {
+            high += 1;
+        }
+        let mut row = tick(
+            index,
+            trial.model,
+            trial.delivery,
+            &trial.observations[low.min(high)..high],
+        )?;
+        let mut status = row["status"].as_str().unwrap_or("unavailable");
+        let mut error = None;
+        let age = row["observation_ms"]
+            .as_f64()
+            .map(|t| end + trial.delivery.wait_ms - t);
+        if status == "fit" {
+            if age.is_some_and(|m| m > trial.max_age_ms) {
+                status = "stale_at_deadline";
+            } else {
+                status = "fit_at_deadline";
+                if let (Some(time), Ok(point)) = (
+                    row["observation_ms"].as_f64(),
+                    serde_json::from_value::<[f64; 3]>(row["estimated_ecef_m"].clone()),
+                ) {
+                    if let Ok(i) = truth.binary_search_by(|p| p.rover_ms.total_cmp(&time)) {
+                        let offset: [f64; 3] =
+                            std::array::from_fn(|k| point[k] - truth[i].ecef_m[k]);
+                        let distance = offset[0].hypot(offset[1]).hypot(offset[2]);
+                        if distance.is_finite() {
+                            errors.push(distance);
+                            error = Some(distance);
+                        }
+                    }
+                }
+            }
+        }
+        *statuses.entry(status.to_owned()).or_insert(0usize) += 1;
+        row["deadline_outcome"] = json!(status);
+        row["age_at_deadline_ms"] = json!(age);
+        row["simulation_position_error_m"] = json!(error);
+        rows.push(row);
+    }
+    errors.sort_unstable_by(f64::total_cmp);
+    let rmse = (!errors.is_empty())
+        .then(|| (errors.iter().map(|v| v * v).sum::<f64>() / errors.len() as f64).sqrt());
+    let p95 =
+        (!errors.is_empty()).then(|| errors[(errors.len() as f64 * 0.95).ceil() as usize - 1]);
+    Ok(json!({
+        "mode":"deadline_evaluation",
+        "periods":periods,"status_counts":statuses,
+        "fits_at_deadline":statuses.get("fit_at_deadline").copied().unwrap_or(0),
+        "published":null,"p95_publish_age_ms":null,
+        "scored_periods":errors.len(),"simulation_position_rmse_m":rmse,"simulation_position_p95_m":p95,
+        "rows":rows,
     }))
 }
 

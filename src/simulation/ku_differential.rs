@@ -16,7 +16,7 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const START_S: f64 = 18.0;
 const GROUPS: usize = 75;
@@ -88,6 +88,7 @@ struct Pair {
     single_m: f64,
     single_clean_m: f64,
     differential_m: f64,
+    common_elevation_sin: Option<f64>,
 }
 
 fn receiver_path(sat: Vector, transmit_s: f64, flight: Flight) -> Option<f64> {
@@ -125,15 +126,34 @@ fn model_clock_ns(t: f64) -> f64 {
     25.0 + 8.0 * (t - START_S)
 }
 
-fn sample_pair(sat: Vector, orbit: usize, t: f64, flight: Flight, rng: &mut Noise) -> Option<Pair> {
+fn sample_pair(
+    sat: Vector,
+    orbit: usize,
+    t: f64,
+    flight: Flight,
+    rng: &mut Noise,
+    base_up: Option<Vector>,
+) -> Option<Pair> {
     let path_r = receiver_path(sat, t, flight)?;
     let path_b = propagation::stationary_range(sat, flight.base(), true)?.0 / C;
     let receive_r = t + path_r;
     let receive_b = t + path_b;
+    let common_elevation_sin = base_up.map(|up| {
+        let elevation = |receiver, up, light| {
+            let ray = sub(propagation::rotate_to_receive(sat, light), receiver);
+            dot(ray, up) / norm(ray)
+        };
+        let rover = flight.at(receive_r);
+        elevation(flight.base(), up, path_b).min(elevation(rover, up_at(rover), path_r))
+    });
+    if common_elevation_sin.is_some_and(|e| e < 15.0f64.to_radians().sin()) {
+        return None;
+    }
     let adc_r = receive_r + model_clock_ns(receive_r) * 1e-9 + rng.time_s();
     let adc_b = receive_b + 12.0e-9 + rng.time_s();
     // The disclosed code clock error and orbit offset are shared by the two receivers.
-    let n = orbit as f64;
+    // Keep the original suite of 11 perturbations bounded for larger archives.
+    let n = (orbit % 11) as f64;
     let stamp_error_s = (260.0 * (0.9 * t + 2.1 * n).sin() + 35.0 * (n - 2.0)) * 1e-6;
     let broadcast = add(sat, [15.0 + n, -7.0 + 3.0 * n, 18.0 - 2.0 * n]);
     let predicted_base = propagation::stationary_range(broadcast, flight.base(), true)?.0;
@@ -145,6 +165,7 @@ fn sample_pair(sat: Vector, orbit: usize, t: f64, flight: Flight, rng: &mut Nois
         single_m: C * (adc_r - t - stamp_error_s),
         single_clean_m: C * (adc_r - t),
         differential_m: predicted_base + C * (adc_r - adc_b),
+        common_elevation_sin,
     })
 }
 
@@ -221,6 +242,7 @@ fn observations(
                         t,
                         flight,
                         rng,
+                        None,
                     )
                 })
                 .collect()
@@ -442,11 +464,18 @@ pub(super) fn run(case_json: &str) -> Result<Value, String> {
     }))
 }
 
-pub(super) fn paced_case(case_json: &str, satellites: usize) -> Result<Value, String> {
+pub(super) fn paced_case(
+    case_json: &str,
+    satellites: usize,
+    duration_s: Option<u32>,
+) -> Result<Value, String> {
     if !(1..=4).contains(&satellites) {
         return Err("差分节拍回放可选 1 至 4 颗卫星".into());
     }
     let (case, flight) = prepare(case_json)?;
+    if let Some(duration) = duration_s.filter(|&s| s != 15) {
+        return long_paced_case(case_json, &case, flight, satellites, duration);
+    }
     let mut rng = Noise(71);
     for anchors in case.epochs.windows(2) {
         let Some(dt) = arc_span(anchors) else {
@@ -502,9 +531,217 @@ pub(super) fn paced_case(case_json: &str, satellites: usize) -> Result<Value, St
     Err("该算例没有同时可见所选星数的诊断轨道段".into())
 }
 
+fn up_at(receiver: Vector) -> Vector {
+    let geo = ecef_to_geodetic(receiver);
+    let (sin_lon, cos_lon) = geo.longitude_deg.to_radians().sin_cos();
+    let (sin_lat, cos_lat) = geo.latitude_deg.to_radians().sin_cos();
+    [cos_lat * cos_lon, cos_lat * sin_lon, sin_lat]
+}
+
+fn long_paced_case(
+    case_json: &str,
+    case: &Case,
+    flight: Flight,
+    satellites: usize,
+    duration_s: u32,
+) -> Result<Value, String> {
+    let elapsed_ns = |a: &Anchor| -> Result<i128, String> {
+        Epoch::parse_utc(&a.utc)
+            .map_err(|_| "轨道档案的 UTC 历元无效".to_string())?
+            .unix_ns
+            .ok_or_else(|| "轨道档案缺少绝对 UTC 历元".to_string())
+    };
+    let first = elapsed_ns(&case.epochs[0])?;
+    let epochs: Vec<i128> = case
+        .epochs
+        .iter()
+        .map(elapsed_ns)
+        .collect::<Result<_, _>>()?;
+    let span_ns = epochs.last().unwrap() - first;
+    if duration_s == 0
+        || i128::from(duration_s) * 1_000_000_000 > span_ns
+        || epochs.windows(2).any(|s| s[1] <= s[0])
+    {
+        return Err("轨道档案的正序覆盖时长不足".into());
+    }
+    let ids: BTreeSet<_> = case
+        .epochs
+        .iter()
+        .flat_map(|epoch| epoch.positions_ecef_m.keys())
+        .collect();
+    let base_up = up_at(flight.base());
+    let periods = duration_s as usize * HZ;
+    let mut rng = Noise(71);
+    let mut observations = Vec::new();
+    let mut truth = Vec::new();
+    let mut common_by_period = vec![None; periods];
+    let mut candidates = Vec::with_capacity(ids.len());
+    let mut position = Vec::new();
+    for (i, anchors) in case.epochs.windows(2).enumerate() {
+        let begin_ns = epochs[i] - first;
+        let end_ns = epochs[i + 1] - first;
+        let start_s = begin_ns as f64 / 1e9;
+        let end_s = end_ns as f64 / 1e9;
+        if start_s >= f64::from(duration_s) {
+            break;
+        }
+        let width = (end_ns - begin_ns) as f64 / 1e9;
+        if width > orbit_display::MAX_ARC_SECONDS {
+            continue;
+        }
+        let orbits: Vec<_> = ids
+            .iter()
+            .enumerate()
+            .filter_map(|(order, id)| {
+                let state = positions(&anchors[0], &anchors[1], id)?;
+                let knots = orbit_display::build_track(&state, width, true)?;
+                Some(Orbit { knots, order })
+            })
+            .collect();
+        let begin_period = (begin_ns * HZ as i128 + 999_999_999) / 1_000_000_000;
+        let end_period = (end_ns * HZ as i128 + 999_999_999) / 1_000_000_000;
+        let end_period = periods.min(end_period as usize);
+        for (period, count) in common_by_period
+            .iter_mut()
+            .enumerate()
+            .take(end_period)
+            .skip(begin_period as usize)
+        {
+            candidates.clear();
+            let mut modeled = false;
+            for orbit in &orbits {
+                let t = period as f64 / HZ as f64 + 0.12 * orbit.order as f64 / ids.len() as f64;
+                if t >= end_s
+                    || !orbit_display::positions_at(&orbit.knots, width, t - start_s, &mut position)
+                {
+                    continue;
+                }
+                let Ok(satellite) = position.as_slice().try_into() else {
+                    continue;
+                };
+                modeled = true;
+                if let Some(pair) =
+                    sample_pair(satellite, orbit.order, t, flight, &mut rng, Some(base_up))
+                {
+                    candidates.push((orbit.order, pair));
+                }
+            }
+            *count = modeled.then_some(candidates.len());
+            candidates.sort_by(|a, b| {
+                b.1.common_elevation_sin
+                    .unwrap()
+                    .total_cmp(&a.1.common_elevation_sin.unwrap())
+                    .then_with(|| a.0.cmp(&b.0))
+            });
+            candidates.truncate(satellites);
+            candidates.sort_by(|a, b| a.1.time_s.total_cmp(&b.1.time_s));
+            for &(id, pair) in &candidates {
+                let rover_ms = pair.time_s * 1000.0;
+                observations.push(paced::Observation {
+                    rover_ms,
+                    reference_ms: pair.reference_time_s * 1000.0,
+                    fleet: id as u64,
+                    satellite_ecef_m: pair.satellite,
+                    range_m: pair.differential_m,
+                    replay_delay_ms: None,
+                });
+                truth.push(paced::ScoringPoint {
+                    rover_ms,
+                    ecef_m: flight.at(pair.actual_receive_s),
+                });
+            }
+        }
+    }
+    let mut plan = json!(paced::Plan {
+        source: "continuous_archive_simulation_pairs",
+        source_digest: crate::bits::sha256_hex(case_json.as_bytes()),
+        diagnostic: true,
+        model: paced::Model {
+            seed_ecef_m: flight.initial(),
+            radius_m: COARSE_RADIUS_M,
+            sigma_m: SIGMA_NS * 1e-9 * C * 2.0_f64.sqrt(),
+            window_ms: 1000.0,
+            acceleration: false,
+            clock: None,
+        },
+        tracks: vec![paced::Track {
+            origin_gps_ns: None,
+            segments: None,
+            clock: Some(paced::PaceClock {
+                sample_ms: 0.0,
+                valid_through_ms: f64::from(duration_s) * 1000.0,
+                offset_m: (model_clock_ns(0.0) - 12.0) * 1e-9 * C,
+                drift_m_s: 8.0e-9 * C,
+                offset_sigma_m: 1e-9 * C,
+                drift_sigma_m_s: 0.5e-9 * C,
+            }),
+            samples: observations,
+        }],
+    });
+    let track = &mut plan["tracks"][0];
+    track["period_count"] = json!(periods);
+    track["archive_start_utc"] = json!(case.epochs[0].utc);
+    track["common_satellites_by_period"] = json!(common_by_period);
+    track["satellite_names"] = json!(ids);
+    track["scoring_truth"] = json!(truth);
+    Ok(plan)
+}
+
 fn arc_span(anchors: &[Anchor]) -> Option<f64> {
     let timestamp = |a: &Anchor| -> Option<i128> { Epoch::parse_utc(&a.utc).ok()?.unix_ns };
     let dt = (timestamp(&anchors[1])? - timestamp(&anchors[0])?) as f64 / 1e9;
     (dt >= START_S + GROUPS as f64 / HZ as f64 && dt <= orbit_display::MAX_ARC_SECONDS)
         .then_some(dt)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simulated_orbit_bias_does_not_grow_with_the_catalogue_index() {
+        let archive = include_str!("../../viewer/web/reports/overlap-flight.json");
+        let (case, flight) = prepare(archive).unwrap();
+        let satellite = *case.epochs[0].positions_ecef_m.values().next().unwrap();
+        let first = sample_pair(satellite, 2, 0.1, flight, &mut Noise(71), None).unwrap();
+        let expanded = sample_pair(satellite, 1102, 0.1, flight, &mut Noise(71), None).unwrap();
+        assert_eq!(first.satellite, expanded.satellite);
+        assert_eq!(first.differential_m, expanded.differential_m);
+        assert_eq!(first.single_m, expanded.single_m);
+    }
+
+    #[test]
+    fn long_replay_keeps_each_period_and_does_not_bridge_a_missing_anchor() {
+        let archive = include_str!("../../viewer/web/reports/overlap-flight.json");
+        let plan = paced_case(archive, 4, Some(600)).unwrap();
+        let track = &plan["tracks"][0];
+        assert_eq!(track["period_count"], 3000);
+        let common = track["common_satellites_by_period"].as_array().unwrap();
+        assert_eq!(common.len(), 3000);
+        assert!(common.iter().all(Value::is_number));
+        assert!(common.windows(2).any(|pair| pair[0] != pair[1]));
+        let samples = track["samples"].as_array().unwrap();
+        let truth = track["scoring_truth"].as_array().unwrap();
+        assert_eq!(samples.len(), truth.len());
+        for (sample, known) in samples.iter().zip(truth) {
+            let t = sample["rover_ms"].as_f64().unwrap();
+            assert!((0.0..600_000.0).contains(&t));
+            assert_eq!(sample["rover_ms"], known["rover_ms"]);
+        }
+        assert!(paced_case(archive, 4, Some(601)).is_err());
+
+        let mut broken: Value = serde_json::from_str(archive).unwrap();
+        broken["epochs"].as_array_mut().unwrap().remove(1);
+        let plan = paced_case(&broken.to_string(), 4, Some(180)).unwrap();
+        let track = &plan["tracks"][0];
+        assert_eq!(track["period_count"], 900);
+        let common = track["common_satellites_by_period"].as_array().unwrap();
+        assert!(common[..600].iter().all(Value::is_null));
+        assert!(common[600..].iter().all(Value::is_number));
+        assert!(track["samples"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| { p["rover_ms"].as_f64().unwrap() >= 120_000.0 }));
+    }
 }
