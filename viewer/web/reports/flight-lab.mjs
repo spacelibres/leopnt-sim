@@ -54,7 +54,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.2.0";
 import { passiveFlightView } from "./passive-view.mjs?v=0.2.0";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.2.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.4";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.5";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -366,7 +366,8 @@ async function startHybrid(duration) {
   const movingMode = el("usb-hybrid-moving").value;
   const moving = {
     adaptive: movingMode === "adaptive",
-    robust: movingMode === "robust",
+    robust: movingMode === "robust" || movingMode === "quality",
+    quality: movingMode === "quality",
     screen: movingMode === "screen" || movingMode === "screen-age",
     age_weight: movingMode === "age" || movingMode === "screen-age",
   };

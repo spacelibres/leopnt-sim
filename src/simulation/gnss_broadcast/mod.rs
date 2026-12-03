@@ -1,6 +1,7 @@
 //! Diagnostic GNSS ranging signals driven by a hardware fix and broadcast orbits.
 mod code;
 mod interference;
+mod quality;
 mod receiver;
 mod rinex;
 
@@ -73,6 +74,8 @@ pub(super) struct Burst {
     observed_ids: Option<Vec<String>>,
     #[serde(default)]
     include_corrected_ranges: bool,
+    #[serde(default)]
+    preceding_range_quality: Option<Vec<quality::PreviousEpoch>>,
 }
 
 #[derive(Serialize)]
@@ -457,9 +460,13 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
         diagnostic: true,
         channel_diagnostics: position.channel_diagnostics(&signal.links),
         signal,
-        corrected_ranges: input
-            .include_corrected_ranges
-            .then(|| position.corrected_ranges()),
+        corrected_ranges: input.include_corrected_ranges.then(|| {
+            position.corrected_ranges(
+                coarse_position,
+                input.elapsed_s,
+                input.preceding_range_quality.as_deref(),
+            )
+        }),
         position,
         reference_ecef_m: input.receiver_ecef_m,
         error,

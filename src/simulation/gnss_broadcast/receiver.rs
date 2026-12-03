@@ -4,7 +4,7 @@
 //! It only gets a 10 km grid of the starting position to resolve the integer
 //! millisecond ambiguity of the repeating ranging codes.
 use super::{
-    carrier, code, interference, light_path, orbit, propagation,
+    carrier, code, interference, light_path, orbit, propagation, quality,
     rinex::{Ephemeris, System},
     scale, sub, Band, Track, Vector, C,
 };
@@ -66,6 +66,12 @@ pub(super) struct CorrectedRange {
     id: String,
     #[serde(flatten)]
     observation: RangeObservation,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    single_residual_m: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    quality: Option<quality::Factors>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    quality_sigma_m: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -78,13 +84,49 @@ pub(super) struct ChannelDiagnostic {
 }
 
 impl Solution {
-    pub(super) fn corrected_ranges(&self) -> Vec<CorrectedRange> {
-        self.pseudoranges
+    pub(super) fn corrected_ranges(
+        &self,
+        coarse: Vector,
+        elapsed_s: f64,
+        preceding: Option<&[quality::PreviousEpoch]>,
+    ) -> Vec<CorrectedRange> {
+        let eligible: Vec<_> = self
+            .pseudoranges
             .iter()
             .filter(|p| p.used || self.status == "underdetermined")
-            .map(|p| CorrectedRange {
-                id: p.id.clone(),
-                observation: p.corrected,
+            .collect();
+        let reference = preceding.map(|_| {
+            [b'G', b'C'].map(|system| {
+                quality::peak_reference(
+                    eligible
+                        .iter()
+                        .filter(|p| p.id.as_bytes().first() == Some(&system))
+                        .map(|p| p.psr_peak_ratio)
+                        .collect(),
+                )
+            })
+        });
+        eligible
+            .into_iter()
+            .map(|p| {
+                let quality = preceding.zip(reference).map(|(history, peaks)| {
+                    quality::weight(
+                        &p.id,
+                        coarse,
+                        p.corrected.satellite_m,
+                        p.psr_peak_ratio,
+                        peaks[usize::from(!p.id.starts_with('G'))],
+                        elapsed_s,
+                        history,
+                    )
+                });
+                CorrectedRange {
+                    id: p.id.clone(),
+                    observation: p.corrected,
+                    single_residual_m: preceding.and(p.postfit_residual_m),
+                    quality,
+                    quality_sigma_m: quality.map(|q| p.corrected.sigma_m / q.applied.sqrt()),
+                }
             })
             .collect()
     }
