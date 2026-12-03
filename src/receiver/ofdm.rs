@@ -5,6 +5,8 @@ use crate::fft::Fft;
 use crate::receiver::CP_SAMPLES;
 use crate::receiver::{loaded_carriers, FFT_SIZE, SYMBOL_SAMPLES};
 use crate::{Error, Result};
+use std::f64::consts::PI;
+use std::sync::OnceLock;
 
 /// One captured frame on the 480 MS/s grid.
 #[derive(Clone, Debug)]
@@ -65,17 +67,7 @@ pub fn sinc_sample(values: &[Complex32], points: &[f64]) -> Result<Vec<Complex64
         // fractional delay. Recompute whenever the actual fraction changes,
         // including when the representable spacing of the indices changes.
         if fraction != previous_fraction {
-            taps = 0;
-            weight_sum = 0.0;
-            for index in first..=last {
-                let delta = point - index as f64;
-                if delta.abs() < 8.0 {
-                    let weight = sinc(delta) * sinc(delta / 8.0);
-                    weights[taps] = weight;
-                    weight_sum += weight;
-                    taps += 1;
-                }
-            }
+            (taps, weight_sum) = windowed_sinc_weights(fraction, &mut weights);
             previous_fraction = fraction;
         }
         if weight_sum == 0.0 {
@@ -92,6 +84,42 @@ pub fn sinc_sample(values: &[Complex32], points: &[f64]) -> Result<Vec<Complex64
         output.push(Complex64::new(re / weight_sum, im / weight_sum));
     }
     Ok(output)
+}
+
+fn windowed_sinc_weights(fraction: f64, weights: &mut [f64; 16]) -> (usize, f64) {
+    const PHASES: usize = 4096;
+    static TABLE: OnceLock<Vec<[f64; 16]>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| {
+        // The two padding rows evaluate the same continuous kernel just
+        // outside [0, 1]. They provide the cubic stencil near the edges.
+        (-1..=PHASES as i32 + 1)
+            .map(|phase| {
+                let fraction = f64::from(phase) / PHASES as f64;
+                std::array::from_fn(|tap| {
+                    let delta = fraction - (tap as f64 - 7.0);
+                    sinc(delta) * sinc(delta / 8.0)
+                })
+            })
+            .collect()
+    });
+    let phase = fraction * PHASES as f64;
+    let index = phase.floor() as usize;
+    let t = phase - index as f64;
+    let left = (t - 1.0) * (t - 2.0);
+    let right = (t + 1.0) * t;
+    let c0 = -t * left / 6.0;
+    let c1 = (t + 1.0) * left / 2.0;
+    let c2 = -right * (t - 2.0) / 2.0;
+    let c3 = right * (t - 1.0) / 6.0;
+    let rows = &table[index..index + 4];
+    let count = if fraction == 0.0 { 15 } else { 16 };
+    let mut sum = 0.0;
+    for (tap, output) in weights[..count].iter_mut().enumerate() {
+        let weight = c0 * rows[0][tap] + c1 * rows[1][tap] + c2 * rows[2][tap] + c3 * rows[3][tap];
+        *output = weight;
+        sum += weight;
+    }
+    (count, sum)
 }
 
 /// Capture slots 1..=301 for one candidate.
@@ -164,7 +192,7 @@ fn sinc(value: f64) -> f64 {
     if value.abs() < 1e-15 {
         1.0
     } else {
-        let argument = std::f64::consts::PI * value;
+        let argument = PI * value;
         argument.sin() / argument
     }
 }
@@ -198,13 +226,24 @@ mod tests {
     }
 
     #[test]
-    fn reused_sinc_weights_match_direct_evaluation_at_repeated_and_varying_delays() {
+    fn sinc_weights_agree_with_direct_evaluation_across_fractional_delays() {
         let values: Vec<_> = (0..2048)
             .map(|n| Complex32::new((n % 7) as f32 - 4.0, (n % 13) as f32 - 9.0))
             .collect();
-        let points = [
-            7.0, 8.0, 15.375, 16.375, 31.375, 32.375, 1023.41, 1024.42, 2039.42,
+        let mut points = vec![
+            7.0,
+            8.0,
+            15.375,
+            16.375,
+            31.375,
+            32.375,
+            1023.41,
+            1024.42,
+            2039.42,
+            f64::from_bits(8.0f64.to_bits() - 1),
+            f64::from_bits(8.0f64.to_bits() + 1),
         ];
+        points.extend((0..4096).map(|i| 42.0 + (i as f64 + 0.5) / 4096.0));
         let actual = sinc_sample(&values, &points).unwrap();
         for (&point, actual) in points.iter().zip(actual) {
             let center = point.floor() as usize;
@@ -218,8 +257,14 @@ mod tests {
                     expected.im += f64::from(values[index].im) * weight;
                 }
             }
-            assert_eq!(actual.re.to_bits(), (expected.re / sum).to_bits());
-            assert_eq!(actual.im.to_bits(), (expected.im / sum).to_bits());
+            assert!(
+                (actual.re - expected.re / sum).abs() < 1e-13,
+                "real at {point}"
+            );
+            assert!(
+                (actual.im - expected.im / sum).abs() < 1e-13,
+                "imag at {point}"
+            );
         }
     }
 }
