@@ -98,6 +98,50 @@ fn tracks_two_sources_across_late_acquisition_loss_and_reentry() {
     assert_eq!(report.packets.len(), expected.len());
     assert_eq!(report.drops_to_acquisition, 1);
     assert!(report.reused_pilot_packets > 0);
+
+    // Shift a burst after the short pilot age limit. The other fleet has
+    // no burst over this interval. The extended reuse must refit, keeping
+    // the same verified control record.
+    let shifted_frame = report
+        .packets
+        .iter()
+        .find(|p| p.fleet_number == fleet_ids[0] && p.counter == 8_020)
+        .unwrap();
+    let pilot_origin = report
+        .packets
+        .iter()
+        .find(|p| {
+            p.fleet_number == shifted_frame.fleet_number
+                && Some(p.counter) == shifted_frame.reused_pilot_counter
+        })
+        .unwrap();
+    assert!(shifted_frame.pss_sample_offset - pilot_origin.pss_sample_offset > 16e-3 * 250e6);
+    let (start, digest, gps_ns) = &expected[&(shifted_frame.fleet_number, shifted_frame.counter)];
+    let mut shifted = bytes.clone();
+    for (n, adc) in shifted[start * 4..(start + 315_000) * 4]
+        .chunks_exact_mut(4)
+        .enumerate()
+    {
+        let phase = std::f64::consts::TAU * 225_000.0 * n as f64 / 250_000_000.0;
+        let (im, re) = phase.sin_cos();
+        let i = f64::from(i16::from_le_bytes([adc[0], adc[1]]));
+        let q = f64::from(i16::from_le_bytes([adc[2], adc[3]]));
+        adc[..2].copy_from_slice(&((i * re - q * im).round() as i16).to_le_bytes());
+        adc[2..].copy_from_slice(&((i * im + q * re).round() as i16).to_le_bytes());
+    }
+    let recovered = track_fleets(shifted.as_slice()).unwrap();
+    assert_eq!(recovered.packets.len(), expected.len());
+    assert!(recovered.full_pilot_retries > report.full_pilot_retries);
+    let refitted = recovered
+        .packets
+        .iter()
+        .find(|p| {
+            p.fleet_number == shifted_frame.fleet_number && p.counter == shifted_frame.counter
+        })
+        .unwrap();
+    assert!(refitted.reused_pilot_counter.is_none());
+    assert_eq!(&refitted.allocation_sha256, digest);
+    assert_eq!(refitted.gps_ns, *gps_ns);
     for packet in report.packets {
         let (start, sha, gps_ns) = expected
             .remove(&(packet.fleet_number, packet.counter))

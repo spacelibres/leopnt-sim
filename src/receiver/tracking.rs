@@ -16,6 +16,7 @@ use std::ops::Range;
 const PERIOD_SAMPLES: f64 = SOURCE_RATE_HZ / FRAME_RATE_HZ as f64;
 const GATE_RADIUS: u64 = 256;
 const MAX_MISSES: u16 = 12;
+const MAX_VALIDATED_PILOT_AGE_FRAMES: u16 = 36;
 const COUNTER_MODULUS: u16 = 1 << 14;
 // The detector searches within the PSS repetition, and focused decoding
 // needs enough subsequent pilot symbols to estimate residual clock drift.
@@ -423,6 +424,21 @@ struct FleetLock {
     steps: u16,
 }
 
+impl FleetLock {
+    fn pilot_hint(&self, predicted: u64) -> Option<FitReference> {
+        let fit = self.fit?;
+        // Credit the most recent verified packet only when it was decoded
+        // using this fit. Keep the original fit time and a fixed age limit.
+        let age_limit = if self.last.reused_pilot_counter == Some(fit.counter) {
+            MAX_VALIDATED_PILOT_AGE_FRAMES
+        } else {
+            MAX_MISSES
+        };
+        let age = predicted as f64 - fit.pss_sample_offset;
+        (age <= f64::from(age_limit) * PERIOD_SAMPLES).then_some(fit)
+    }
+}
+
 /// Completed decision block on the capture segment's sample clock.
 pub struct FleetBlock {
     pub settled_sample_end_exclusive: u64,
@@ -532,7 +548,7 @@ impl FleetTracker {
                 if gate.start >= window.end() {
                     return true;
                 }
-                let hint = reusable_fit(lock.fit, predicted);
+                let hint = lock.pilot_hint(predicted);
                 let matches = |p: &Packet| follows(p, last, lock.steps);
                 let mut probe = window.probe(&gate, "tracked", hint, &[], None);
                 probe.packets.retain(matches);
