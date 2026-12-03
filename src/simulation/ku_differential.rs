@@ -9,7 +9,10 @@ use crate::{
     doppler::SPEED_OF_LIGHT_M_S as C,
     ephemeris::ocm::Epoch,
     geodesy::ecef_to_geodetic,
-    navigation::endpoint::{self, Range},
+    navigation::{
+        endpoint::{self, Range},
+        paced,
+    },
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -78,6 +81,7 @@ impl Flight {
 
 #[derive(Clone, Copy)]
 struct Pair {
+    reference_time_s: f64,
     time_s: f64,
     actual_receive_s: f64,
     satellite: Vector,
@@ -134,6 +138,7 @@ fn sample_pair(sat: Vector, orbit: usize, t: f64, flight: Flight, rng: &mut Nois
     let broadcast = add(sat, [15.0 + n, -7.0 + 3.0 * n, 18.0 - 2.0 * n]);
     let predicted_base = propagation::stationary_range(broadcast, flight.base(), true)?.0;
     Some(Pair {
+        reference_time_s: adc_b,
         time_s: adc_r,
         actual_receive_s: receive_r,
         satellite: broadcast,
@@ -363,7 +368,7 @@ fn score(groups: &[Vec<Pair>], flight: Flight, acc: &mut BTreeMap<(usize, u32, u
     }
 }
 
-pub(super) fn run(case_json: &str) -> Result<Value, String> {
+fn prepare(case_json: &str) -> Result<(Case, Flight), String> {
     let case: Case = serde_json::from_str(case_json).map_err(|e| e.to_string())?;
     if !case.diagnostic
         || case.frame != "ITRF2000"
@@ -381,18 +386,18 @@ pub(super) fn run(case_json: &str) -> Result<Value, String> {
         north: [-sin_lat * cos_lon, -sin_lat * sin_lon, cos_lat],
         up: [cos_lat * cos_lon, cos_lat * sin_lon, sin_lat],
     };
+    Ok((case, flight))
+}
+
+pub(super) fn run(case_json: &str) -> Result<Value, String> {
+    let (case, flight) = prepare(case_json)?;
     let mut rng = Noise(71);
     let mut acc = BTreeMap::new();
     let mut valid_arcs = 0;
     for anchors in case.epochs.windows(2) {
-        let timestamp = |a: &Anchor| -> Option<i128> { Epoch::parse_utc(&a.utc).ok()?.unix_ns };
-        let (Some(first), Some(last)) = (timestamp(&anchors[0]), timestamp(&anchors[1])) else {
+        let Some(dt) = arc_span(anchors) else {
             continue;
         };
-        let dt = (last - first) as f64 / 1e9;
-        if dt < START_S + GROUPS as f64 / HZ as f64 || dt > orbit_display::MAX_ARC_SECONDS {
-            continue;
-        }
         let orbits = tracks(&anchors[0], &anchors[1], dt, flight);
         if orbits.is_empty() {
             continue;
@@ -435,4 +440,70 @@ pub(super) fn run(case_json: &str) -> Result<Value, String> {
         },
         "results":results,
     }))
+}
+
+pub(super) fn paced_case(case_json: &str, satellites: usize) -> Result<Value, String> {
+    if !(1..=4).contains(&satellites) {
+        return Err("差分节拍回放可选 1 至 4 颗卫星".into());
+    }
+    let (case, flight) = prepare(case_json)?;
+    let mut rng = Noise(71);
+    for anchors in case.epochs.windows(2) {
+        let Some(dt) = arc_span(anchors) else {
+            continue;
+        };
+        let orbits = tracks(&anchors[0], &anchors[1], dt, flight);
+        if orbits.len() < satellites {
+            continue;
+        }
+        let Some(groups) = observations(&orbits[..satellites], dt, flight, &mut rng) else {
+            continue;
+        };
+        let plan = paced::Plan {
+            source: "orbit_simulation_pairs",
+            source_digest: crate::bits::sha256_hex(case_json.as_bytes()),
+            diagnostic: true,
+            model: paced::Model {
+                seed_ecef_m: flight.initial(),
+                radius_m: COARSE_RADIUS_M,
+                sigma_m: SIGMA_NS * 1e-9 * C * 2.0_f64.sqrt(),
+                window_ms: 1000.0,
+                acceleration: false,
+                clock: None,
+            },
+            tracks: vec![paced::Track {
+                origin_gps_ns: None,
+                segments: None,
+                clock: Some(paced::PaceClock {
+                    sample_ms: 0.0,
+                    valid_through_ms: GROUPS as f64 * 1000.0 / HZ as f64,
+                    offset_m: (model_clock_ns(START_S) - 12.0) * 1e-9 * C,
+                    drift_m_s: 8.0e-9 * C,
+                    offset_sigma_m: 1e-9 * C,
+                    drift_sigma_m_s: 0.5e-9 * C,
+                }),
+                samples: groups
+                    .iter()
+                    .flat_map(|group| {
+                        group.iter().enumerate().map(|(i, p)| paced::Observation {
+                            rover_ms: (p.time_s - START_S) * 1000.0,
+                            reference_ms: (p.reference_time_s - START_S) * 1000.0,
+                            fleet: i as u64,
+                            satellite_ecef_m: p.satellite,
+                            range_m: p.differential_m,
+                        })
+                    })
+                    .collect(),
+            }],
+        };
+        return Ok(json!(plan));
+    }
+    Err("该算例没有同时可见所选星数的诊断轨道段".into())
+}
+
+fn arc_span(anchors: &[Anchor]) -> Option<f64> {
+    let timestamp = |a: &Anchor| -> Option<i128> { Epoch::parse_utc(&a.utc).ok()?.unix_ns };
+    let dt = (timestamp(&anchors[1])? - timestamp(&anchors[0])?) as f64 / 1e9;
+    (dt >= START_S + GROUPS as f64 / HZ as f64 && dt <= orbit_display::MAX_ARC_SECONDS)
+        .then_some(dt)
 }

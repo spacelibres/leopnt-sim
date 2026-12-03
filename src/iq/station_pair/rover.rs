@@ -6,7 +6,10 @@ use crate::{
         phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey},
         pps::{counter, digest_matches, peak_fraction},
     },
-    navigation::endpoint::{self, ClockPrior, Options, Range},
+    navigation::{
+        endpoint::{self, ClockPrior, Options, Range},
+        paced,
+    },
     simulation::propagation::stationary_range,
 };
 use serde::Deserialize;
@@ -86,6 +89,7 @@ struct RoverPacket<'a> {
 }
 
 struct Match {
+    reference_time: Time,
     time: Time,
     sat: [f64; 3],
     range_m: f64,
@@ -128,6 +132,7 @@ fn pair(
     let (reference_range, _) =
         stationary_range(satellite, base.site_ecef, true).ok_or("invalid_station_geometry")?;
     Ok(Match {
+        reference_time: anchor_time,
         time,
         sat: satellite,
         range_m: reference_range + delta * C * 1e-9,
@@ -265,6 +270,59 @@ fn solve_windows(
     (output, retained)
 }
 
+fn replay_plan(
+    groups: &BTreeMap<[u64; 2], Vec<Match>>,
+    config: &Setup,
+    diagnostic: bool,
+) -> paced::Plan {
+    let tracks = groups
+        .iter()
+        .filter_map(|(segments, matches)| {
+            let first = matches.iter().map(|m| m.time.whole_gps_ns()).min()?;
+            let origin = first / PERIOD_NS * PERIOD_NS;
+            Some(paced::Track {
+                origin_gps_ns: Some(origin.to_string()),
+                segments: Some(segments.map(|s| s.to_string())),
+                clock: config.clock_transfer.as_ref().and_then(|c| {
+                    let (start, end) = c.interval()?;
+                    Some(paced::PaceClock {
+                        sample_ms: (i128::from(start) - i128::from(origin)) as f64 * 1e-6,
+                        valid_through_ms: (i128::from(end) - i128::from(origin)) as f64 * 1e-6,
+                        offset_m: c.rover_minus_reference_ns * C * 1e-9,
+                        drift_m_s: c.drift_ns_per_s * C * 1e-9,
+                        offset_sigma_m: c.offset_sigma_ns * C * 1e-9,
+                        drift_sigma_m_s: c.drift_sigma_ns_per_s * C * 1e-9,
+                    })
+                }),
+                samples: matches
+                    .iter()
+                    .map(|m| paced::Observation {
+                        rover_ms: m.time.since_epoch_ns(origin) * 1e-6,
+                        reference_ms: m.reference_time.since_epoch_ns(origin) * 1e-6,
+                        fleet: m.fleet,
+                        satellite_ecef_m: m.sat,
+                        range_m: m.range_m,
+                    })
+                    .collect(),
+            })
+        })
+        .collect();
+    paced::Plan {
+        source: "qualified_recording_pairs",
+        source_digest: Some(config.dataset_sha512.clone()),
+        diagnostic,
+        model: paced::Model {
+            seed_ecef_m: config.coarse_ecef_m,
+            radius_m: config.search_radius_m,
+            sigma_m: config.differential_sigma_ns * C * 1e-9,
+            window_ms: config.window_seconds * 1000.0,
+            acceleration: config.estimate_acceleration,
+            clock: None,
+        },
+        tracks,
+    }
+}
+
 pub fn inspect(
     reference: &[u8],
     settings: &[u8],
@@ -361,6 +419,7 @@ pub fn inspect(
         }
     }
 
+    let paced_replay = replay_plan(&groups, &config, diagnostic);
     let (solutions, retained) = solve_windows(&mut groups, &config);
     let fits = solutions.iter().filter(|r| r["status"] == "fit").count();
     let status = if fits > 0 {
@@ -379,6 +438,7 @@ pub fn inspect(
         "reference_dataset_sha512":base.digest, "rover_dataset_sha512":dataset["dataset_sha512"],
         "window_seconds":config.window_seconds, "differential_sigma_ns":config.differential_sigma_ns,
         "uncertainty_source":config.uncertainty_source,
+        "paced_replay":paced_replay,
         "clock_transfer_source":config.clock_transfer.map(|c| c.source),
         "max_position_axis_m":100.0, "max_residual_sigma":4.0,
         "matched":matched, "retained_at_5hz":retained, "fits":fits, "broadcast_keys":broadcast_keys, "rejection_counts":rejections, "solutions":solutions,

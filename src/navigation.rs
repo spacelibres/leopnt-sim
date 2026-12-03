@@ -5,6 +5,7 @@
 
 pub(crate) mod endpoint;
 pub mod inertial;
+pub(crate) mod paced;
 pub(crate) mod rates;
 pub(crate) mod stationary;
 

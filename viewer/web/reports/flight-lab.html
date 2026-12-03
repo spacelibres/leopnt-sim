@@ -92,6 +92,31 @@
             </div>
             <a id="ku-diff-export" download="ku-differential-flight.json" hidden>保存动点差分仿真日志</a>
           </details>
+          <details id="ku-paced">
+            <summary>5 Hz 差分节拍回放</summary>
+            <label>观测
+              <select id="ku-paced-source">
+                <option value="simulation">上方轨道仿真</option>
+                <option value="recording" disabled>本次录波差分配对</option>
+              </select>
+            </label>
+            <label id="ku-paced-track-label" hidden>采集段 <select id="ku-paced-track"></select></label>
+            <label id="ku-paced-sats-label">仿真星数
+              <select id="ku-paced-sats"><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
+            </label>
+            <label>链路
+              <select id="ku-paced-delivery">
+                <option value="steady">平稳交付</option>
+                <option value="burst">参考站每 5 窗额外延迟 450 ms</option>
+              </select>
+            </label>
+            <label>关窗后等待（ms） <input type="number" id="ku-paced-wait" min="0" step="any" value="60" /></label>
+            <button type="button" id="ku-paced-start">开始节拍回放</button>
+            <button type="button" id="ku-paced-stop" hidden>停止节拍回放</button>
+            <p id="ku-paced-status" role="status"></p>
+            <p id="ku-paced-latest"></p>
+            <a id="ku-paced-export" download="ku-paced-replay.json" hidden>保存节拍发布日志</a>
+          </details>
           <details id="ku-station-pair">
             <summary>双测站定时对照</summary>
             <label class="iq-file">参考站核对报告<input id="ku-pair-first" type="file" accept=".json" /></label>
@@ -1138,6 +1163,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.4.3"></script>
+    <script type="module" src="flight-lab.mjs?v=0.4.4"></script>
   </body>
 </html>
