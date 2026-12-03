@@ -802,6 +802,7 @@
                 <label>伪距残差 σ 门限（m，可选） <input id="usb-hybrid-observation-code-limit" type="number" min="0" step="any"></label>
                 <label>相位差分残差 σ 门限（m，可选） <input id="usb-hybrid-observation-tdcp-limit" type="number" min="0" step="any"></label>
                 <label>相位与多普勒测距差门限（m，可选） <input id="usb-hybrid-observation-tdcp-doppler-limit" type="number" min="0" step="any"></label>
+                <label>载波相位平滑窗口（s，可选） <input id="usb-hybrid-observation-smoothing-window" type="number" min="0" step="any"></label>
                 <button id="usb-hybrid-observation-solve" type="button">实测伪距定位</button>
               </div>
               <details>
@@ -821,10 +822,11 @@
                 <p id="usb-hybrid-observation-fix"></p>
                 <p id="usb-hybrid-observation-velocity"></p>
                 <p id="usb-hybrid-observation-tdcp"></p>
+                <p id="usb-hybrid-observation-smoothing"></p>
                 <p id="usb-hybrid-observation-ionosphere-status"></p>
                 <p id="usb-hybrid-observation-code-quality"></p>
                 <div class="usb-sky-table"><table>
-                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>电离层改正（m）</th><th>残差（m）</th><th>定位状态</th><th>多普勒（Hz）</th><th>测速状态</th><th>载波相位（周）</th><th>LLI</th><th>相位与多普勒测距差（m）</th><th>相位差分残差（m）／状态</th></tr></thead>
+                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>电离层改正（m）</th><th>残差（m）</th><th>定位状态</th><th>多普勒（Hz）</th><th>测速状态</th><th>载波相位（周）</th><th>LLI</th><th>相位与多普勒测距差（m）</th><th>相位差分残差（m）／状态</th><th>平滑伪距（m）</th><th>平滑采样数</th></tr></thead>
                   <tbody id="usb-hybrid-observation-ranges"></tbody>
                 </table></div>
               </div>
@@ -1098,6 +1100,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.3.6"></script>
+    <script type="module" src="flight-lab.mjs?v=0.3.7"></script>
   </body>
 </html>

@@ -1,4 +1,5 @@
 //! Single-epoch code positioning with receiver-clock parameters per constellation.
+mod carrier_smoothing;
 mod code_quality;
 mod ionosphere;
 mod rtk_reference;
@@ -31,6 +32,7 @@ pub(in crate::simulation) struct Request {
     code_residual_limit_m: Option<f64>,
     tdcp_residual_limit_m: Option<f64>,
     tdcp_doppler_limit_m: Option<f64>,
+    carrier_smoothing_window_s: Option<f64>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -65,6 +67,7 @@ pub(super) struct Report {
     gps_ionosphere: Option<IonosphereComparison>,
     code_quality: Option<CodeQualityComparison>,
     tdcp: Option<tdcp::Summary>,
+    carrier_smoothing: Option<carrier_smoothing::Summary>,
     epochs: Vec<Fix>,
 }
 
@@ -94,6 +97,7 @@ struct Fix {
     code_quality: Option<CodeQualityEpoch>,
     velocity: velocity::Velocity,
     tdcp: Option<tdcp::Solution>,
+    carrier_smoothing: Option<carrier_smoothing::Solution>,
     ranges: Vec<Range>,
 }
 
@@ -187,6 +191,7 @@ struct Range {
     tdcp_residual_m: Option<f64>,
     tdcp_doppler_difference_m: Option<f64>,
     tdcp_reason: Option<&'static str>,
+    carrier_smoothing: Option<carrier_smoothing::SmoothedRange>,
     #[serde(skip)]
     nav_record_index: Option<usize>,
     #[serde(skip)]
@@ -215,6 +220,7 @@ impl Range {
             tdcp_residual_m: None,
             tdcp_doppler_difference_m: None,
             tdcp_reason: None,
+            carrier_smoothing: None,
             nav_record_index: None,
             satellite_clock_s: None,
         }
@@ -441,6 +447,7 @@ fn solve_epoch(
         }),
         velocity: velocity::Velocity::awaiting_position(),
         tdcp: None,
+        carrier_smoothing: None,
         ranges,
     };
     if groups.iter().all(Vec::is_empty) {
@@ -608,6 +615,17 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
     if tdcp_limits.is_none() && input.tdcp_doppler_limit_m.is_some() {
         return Err("使用多普勒检查时需同时填写相位差分残差门限".into());
     }
+    if let Some(window_s) = input.carrier_smoothing_window_s {
+        if !window_s.is_finite() || window_s <= 0.0 {
+            return Err("载波相位平滑窗口须为大于 0 的有限秒数".into());
+        }
+        if input.tdcp_doppler_limit_m.is_none() {
+            return Err("载波相位平滑需要启用相位差分和多普勒复核".into());
+        }
+    }
+    let mut smoother = input
+        .carrier_smoothing_window_s
+        .map(carrier_smoothing::Smoother::new);
     let source = observations::read(&input.observation)?;
     let mut nav = NavIndex::new();
     let mut ionospheric_models = Vec::new();
@@ -706,6 +724,9 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
                 limits,
             ));
         }
+        if let Some(smoother) = &mut smoother {
+            fix.carrier_smoothing = Some(smoother.process(&mut fix, input.code_residual_limit_m));
+        }
         epochs.push(fix);
     }
     spatial_errors.sort_unstable_by(f64::total_cmp);
@@ -740,6 +761,9 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
             .code_residual_limit_m
             .map(|limit| code_quality_comparison(limit, &epochs)),
         tdcp: tdcp_limits.map(|limits| tdcp::summarize(limits, &epochs)),
+        carrier_smoothing: input
+            .carrier_smoothing_window_s
+            .map(|window| carrier_smoothing::summarize(window, &epochs)),
         epochs,
     })
 }
