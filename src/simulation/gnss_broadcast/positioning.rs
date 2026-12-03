@@ -2,6 +2,7 @@
 mod code_quality;
 mod ionosphere;
 mod rtk_reference;
+mod tdcp;
 mod velocity;
 
 use super::{checked_ecef, observations, orbit, propagation, rinex, scale, Vector, C};
@@ -28,6 +29,8 @@ pub(in crate::simulation) struct Request {
     #[serde(default)]
     gps_ionosphere: bool,
     code_residual_limit_m: Option<f64>,
+    tdcp_residual_limit_m: Option<f64>,
+    tdcp_doppler_limit_m: Option<f64>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -61,6 +64,7 @@ pub(super) struct Report {
     reference_p99_3d_m: Option<f64>,
     gps_ionosphere: Option<IonosphereComparison>,
     code_quality: Option<CodeQualityComparison>,
+    tdcp: Option<tdcp::Summary>,
     epochs: Vec<Fix>,
 }
 
@@ -89,6 +93,7 @@ struct Fix {
     gps_ionosphere: Option<IonosphereEpoch>,
     code_quality: Option<CodeQualityEpoch>,
     velocity: velocity::Velocity,
+    tdcp: Option<tdcp::Solution>,
     ranges: Vec<Range>,
 }
 
@@ -167,6 +172,7 @@ struct Range {
     code: &'static str,
     observed_pseudorange_m: Option<f64>,
     observed_doppler_hz: Option<f64>,
+    observed_carrier_phase: Option<observations::CarrierPhase>,
     corrected_pseudorange_m: Option<f64>,
     ionospheric_delay_m: Option<f64>,
     satellite_ecef_at_emission_m: Option<Vector>,
@@ -178,6 +184,13 @@ struct Range {
     doppler_used: bool,
     range_rate_residual_m_s: Option<f64>,
     doppler_reason: Option<&'static str>,
+    tdcp_residual_m: Option<f64>,
+    tdcp_doppler_difference_m: Option<f64>,
+    tdcp_reason: Option<&'static str>,
+    #[serde(skip)]
+    nav_record_index: Option<usize>,
+    #[serde(skip)]
+    satellite_clock_s: Option<f64>,
 }
 
 impl Range {
@@ -187,6 +200,7 @@ impl Range {
             code: observation.code,
             observed_pseudorange_m: observation.pseudorange_m,
             observed_doppler_hz: observation.doppler_hz,
+            observed_carrier_phase: observation.carrier_phase,
             corrected_pseudorange_m: None,
             ionospheric_delay_m: None,
             satellite_ecef_at_emission_m: None,
@@ -198,6 +212,11 @@ impl Range {
             doppler_used: false,
             range_rate_residual_m_s: None,
             doppler_reason: None,
+            tdcp_residual_m: None,
+            tdcp_doppler_difference_m: None,
+            tdcp_reason: None,
+            nav_record_index: None,
+            satellite_clock_s: None,
         }
     }
 }
@@ -209,6 +228,8 @@ struct MatchedCode {
     eph: rinex::Ephemeris,
     emission_gps_s: f64,
     ephemeris_toe_gps_s: f64,
+    nav_record_index: usize,
+    satellite_clock_s: f64,
 }
 
 fn code_observation(
@@ -221,9 +242,10 @@ fn code_observation(
     let records = nav.get(id).ok_or("缺少该卫星的健康广播星历")?;
     let mut candidates = records
         .iter()
+        .enumerate()
         .rev()
-        .filter(|e| e.available(apparent_tx, apparent_tx));
-    let eph = candidates.next().ok_or("缺少覆盖发射历元的健康广播星历")?;
+        .filter(|(_, e)| e.available(apparent_tx, apparent_tx));
+    let (nav_record_index, eph) = candidates.next().ok_or("缺少覆盖发射历元的健康广播星历")?;
     let orbit_parameters = |e: rinex::Ephemeris| rinex::Ephemeris {
         product_epoch: None,
         transmission: None,
@@ -231,8 +253,8 @@ fn code_observation(
         ..e
     };
     if candidates
-        .take_while(|other| other.recency() == eph.recency())
-        .any(|other| orbit_parameters(*other) != orbit_parameters(*eph))
+        .take_while(|(_, other)| other.recency() == eph.recency())
+        .any(|(_, other)| orbit_parameters(*other) != orbit_parameters(*eph))
     {
         return Err("同发射历元的广播星历参数冲突");
     }
@@ -264,6 +286,8 @@ fn code_observation(
         },
         emission_gps_s: tx,
         ephemeris_toe_gps_s: eph.toe + eph.system.epoch_in_gps(),
+        nav_record_index,
+        satellite_clock_s: state.clock_s,
     })
 }
 
@@ -365,6 +389,8 @@ fn solve_epoch(
                 range.satellite_ecef_at_emission_m = Some(value.range.satellite_m);
                 range.emission_gps_s = Some(value.emission_gps_s);
                 range.ephemeris_toe_gps_s = Some(value.ephemeris_toe_gps_s);
+                range.nav_record_index = Some(value.nav_record_index);
+                range.satellite_clock_s = Some(value.satellite_clock_s);
                 let group = usize::from(observation.system == rinex::System::Bds);
                 groups[group].push(value.range);
                 indices[group].push(ranges.len());
@@ -414,6 +440,7 @@ fn solve_epoch(
             excluded_satellite: None,
         }),
         velocity: velocity::Velocity::awaiting_position(),
+        tdcp: None,
         ranges,
     };
     if groups.iter().all(Vec::is_empty) {
@@ -562,6 +589,25 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
     {
         return Err("伪距残差门限须为大于 0 的有限米数".into());
     }
+    if input
+        .tdcp_residual_limit_m
+        .is_some_and(|limit| !limit.is_finite() || limit <= 0.0)
+    {
+        return Err("载波相位残差门限须为大于 0 的有限米数".into());
+    }
+    if input
+        .tdcp_doppler_limit_m
+        .is_some_and(|limit| !limit.is_finite() || limit <= 0.0)
+    {
+        return Err("相位与多普勒测距差门限须为大于 0 的有限米数".into());
+    }
+    let tdcp_limits = input.tdcp_residual_limit_m.map(|residual_m| tdcp::Limits {
+        residual_m,
+        doppler_difference_m: input.tdcp_doppler_limit_m,
+    });
+    if tdcp_limits.is_none() && input.tdcp_doppler_limit_m.is_some() {
+        return Err("使用多普勒检查时需同时填写相位差分残差门限".into());
+    }
     let source = observations::read(&input.observation)?;
     let mut nav = NavIndex::new();
     let mut ionospheric_models = Vec::new();
@@ -607,52 +653,61 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
     let mut iono_applied_epochs = 0;
     let mut iono_comparisons = 0;
     let mut iono_ss = [0.0; 2];
-    let epochs = source
-        .epochs
-        .iter()
-        .map(|epoch| {
-            let reference = track.as_ref().map_or(reference, |track| {
-                track.at(epoch.gps_seconds, epoch.gps_picoseconds)
-            });
-            matched_reference_epochs += usize::from(reference.is_some());
-            let gps_model = input.gps_ionosphere.then(|| {
-                let time = epoch.gps_seconds as f64 + epoch.gps_picoseconds as f64 * 1e-12;
-                ionosphere::at_epoch(&ionospheric_models, time)
-            });
-            let fix = solve_epoch(
+    let mut epochs = Vec::with_capacity(source.epochs.len());
+    for (index, epoch) in source.epochs.iter().enumerate() {
+        let reference = track.as_ref().map_or(reference, |track| {
+            track.at(epoch.gps_seconds, epoch.gps_picoseconds)
+        });
+        matched_reference_epochs += usize::from(reference.is_some());
+        let gps_model = input.gps_ionosphere.then(|| {
+            let time = epoch.gps_seconds as f64 + epoch.gps_picoseconds as f64 * 1e-12;
+            ionosphere::at_epoch(&ionospheric_models, time)
+        });
+        let mut fix = solve_epoch(
+            epoch,
+            &source,
+            &nav,
+            seed,
+            reference,
+            gps_model,
+            input.code_residual_limit_m,
+        );
+        if let Some(point) = fix.position_ecef_m {
+            available_epochs += 1;
+            seed = Some(point);
+        }
+        velocity_epochs += usize::from(fix.velocity.ecef_m_s.is_some());
+        if let Some(error) = &fix.reference_error {
+            spatial_errors.push(error.spatial_m);
+            ss[0] += error.horizontal_m * error.horizontal_m;
+            ss[1] += error.up_m * error.up_m;
+            ss[2] += error.spatial_m * error.spatial_m;
+        }
+        if let Some(assessment) = &fix.gps_ionosphere {
+            iono_applied_epochs += usize::from(assessment.applied_satellites > 0);
+            if let (Some(baseline), Some(corrected)) = (
+                assessment.baseline_reference_error_3d_m,
+                assessment.corrected_reference_error_3d_m,
+            ) {
+                iono_comparisons += 1;
+                iono_ss[0] += baseline.powi(2);
+                iono_ss[1] += corrected.powi(2);
+            }
+        }
+        if let Some(limits) = tdcp_limits {
+            let previous = epochs
+                .last()
+                .zip(index.checked_sub(1).map(|i| &source.epochs[i]));
+            fix.tdcp = Some(tdcp::solve(
+                &mut fix,
                 epoch,
-                &source,
-                &nav,
-                seed,
-                reference,
-                gps_model,
-                input.code_residual_limit_m,
-            );
-            if let Some(point) = fix.position_ecef_m {
-                available_epochs += 1;
-                seed = Some(point);
-            }
-            velocity_epochs += usize::from(fix.velocity.ecef_m_s.is_some());
-            if let Some(error) = &fix.reference_error {
-                spatial_errors.push(error.spatial_m);
-                ss[0] += error.horizontal_m * error.horizontal_m;
-                ss[1] += error.up_m * error.up_m;
-                ss[2] += error.spatial_m * error.spatial_m;
-            }
-            if let Some(assessment) = &fix.gps_ionosphere {
-                iono_applied_epochs += usize::from(assessment.applied_satellites > 0);
-                if let (Some(baseline), Some(corrected)) = (
-                    assessment.baseline_reference_error_3d_m,
-                    assessment.corrected_reference_error_3d_m,
-                ) {
-                    iono_comparisons += 1;
-                    iono_ss[0] += baseline.powi(2);
-                    iono_ss[1] += corrected.powi(2);
-                }
-            }
-            fix
-        })
-        .collect::<Vec<_>>();
+                previous,
+                source.declared_interval_s,
+                limits,
+            ));
+        }
+        epochs.push(fix);
+    }
     spatial_errors.sort_unstable_by(f64::total_cmp);
     let compared_epochs = spatial_errors.len();
     let percentile = |percent: usize| {
@@ -684,6 +739,7 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
         code_quality: input
             .code_residual_limit_m
             .map(|limit| code_quality_comparison(limit, &epochs)),
+        tdcp: tdcp_limits.map(|limits| tdcp::summarize(limits, &epochs)),
         epochs,
     })
 }

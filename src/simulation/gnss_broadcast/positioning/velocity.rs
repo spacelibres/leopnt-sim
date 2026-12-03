@@ -30,10 +30,10 @@ struct Uncertainty {
 }
 
 #[derive(Serialize)]
-struct ClockDrift {
-    system: rinex::System,
-    drift_m_s: f64,
-    provenance: &'static str,
+pub(super) struct ClockDrift {
+    pub(super) system: rinex::System,
+    pub(super) drift_m_s: f64,
+    pub(super) provenance: &'static str,
 }
 
 impl Velocity {

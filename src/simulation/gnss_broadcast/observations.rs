@@ -24,6 +24,7 @@ pub(super) struct ObservationFile {
     time_scale: TimeScale,
     receiver_clock_offset_applied: bool,
     cn0_unit_declared: bool,
+    pub(super) declared_interval_s: Option<f64>,
     pub(super) approximate_marker_m: Option<[f64; 3]>,
     pub(super) applied_code_biases: BTreeSet<u8>,
     pub(super) epochs: Vec<RecordedEpoch>,
@@ -36,6 +37,7 @@ pub(super) struct RecordedEpoch {
     pub(super) gps_picoseconds: u64,
     receiver_clock_offset_s: Option<f64>,
     power_interruption: bool,
+    pub(super) phase_break_before: bool,
     pub(super) observations: Vec<RecordedObservation>,
 }
 
@@ -46,8 +48,20 @@ pub(super) struct RecordedObservation {
     pub(super) code: &'static str,
     pub(super) pseudorange_m: Option<f64>,
     pub(super) doppler_hz: Option<f64>,
+    pub(super) carrier_phase: Option<CarrierPhase>,
     signal_strength: Option<f64>,
     cn0_db_hz: Option<f64>,
+}
+
+#[derive(Clone, Copy, Serialize)]
+pub(super) struct CarrierPhase {
+    pub(super) cycles: f64,
+    pub(super) loss_of_lock_indicator: Option<u8>,
+}
+
+pub(super) fn interval_s(previous: &RecordedEpoch, current: &RecordedEpoch) -> f64 {
+    (current.gps_seconds - previous.gps_seconds) as f64
+        + (current.gps_picoseconds as f64 - previous.gps_picoseconds as f64) * 1e-12
 }
 
 impl ObservationFile {
@@ -55,15 +69,17 @@ impl ObservationFile {
         let counts = |system| {
             let mut pseudoranges = 0;
             let mut doppler = 0;
+            let mut carrier_phase = 0;
             let mut cn0 = 0;
             for observation in self.epochs.iter().flat_map(|epoch| &epoch.observations) {
                 if observation.system == system {
                     pseudoranges += usize::from(observation.pseudorange_m.is_some());
                     doppler += usize::from(observation.doppler_hz.is_some());
+                    carrier_phase += usize::from(observation.carrier_phase.is_some());
                     cn0 += usize::from(observation.cn0_db_hz.is_some());
                 }
             }
-            serde_json::json!({ "pseudoranges": pseudoranges, "doppler": doppler, "cn0": cn0 })
+            serde_json::json!({ "pseudoranges": pseudoranges, "doppler": doppler, "carrier_phase": carrier_phase, "cn0": cn0 })
         };
         let mut intervals: Vec<_> = self
             .epochs
@@ -72,8 +88,7 @@ impl ObservationFile {
                 let [previous, current] = pair else {
                     unreachable!()
                 };
-                (current.gps_seconds - previous.gps_seconds) as f64
-                    + (current.gps_picoseconds as f64 - previous.gps_picoseconds as f64) * 1e-12
+                interval_s(previous, current)
             })
             .collect();
         intervals.sort_unstable_by(f64::total_cmp);
@@ -85,6 +100,7 @@ impl ObservationFile {
             "time_scale": self.time_scale,
             "receiver_clock_offset_applied": self.receiver_clock_offset_applied,
             "cn0_unit_declared": self.cn0_unit_declared,
+            "declared_interval_s": self.declared_interval_s,
             "epochs": self.epochs.len(),
             "first_epoch": &self.epochs[0].original_time,
             "last_epoch": &self.epochs[self.epochs.len() - 1].original_time,
@@ -101,11 +117,35 @@ struct Types {
 }
 
 impl Types {
+    fn field_start(&self, code: &str) -> Option<usize> {
+        self.codes
+            .iter()
+            .position(|value| value == code)
+            .map(|index| 3 + 16 * index)
+    }
+
     fn measurement(&self, line: &str, code: &str) -> Result<Option<f64>, &'static str> {
-        let Some(index) = self.codes.iter().position(|value| value == code) else {
+        let Some(start) = self.field_start(code) else {
             return Ok(None);
         };
-        fixed_number(line, 3 + 16 * index, 14)
+        fixed_number(line, start, 14)
+    }
+
+    fn carrier_phase(&self, line: &str, code: &str) -> Option<CarrierPhase> {
+        let start = self.field_start(code)?;
+        let cycles = fixed_number(line, start, 14).ok()??;
+        if cycles == 0.0 {
+            return None;
+        }
+        let loss_of_lock_indicator = match line.as_bytes().get(start + 14).copied() {
+            None | Some(b' ') => None,
+            Some(flag @ b'0'..=b'7') => Some(flag - b'0'),
+            _ => return None,
+        };
+        Some(CarrierPhase {
+            cycles,
+            loss_of_lock_indicator,
+        })
     }
 }
 
@@ -200,6 +240,7 @@ pub(super) fn read(text: &str) -> Result<ObservationFile, &'static str> {
     let mut time_scale = None;
     let mut receiver_clock_offset_applied = false;
     let mut cn0_unit_declared = false;
+    let mut declared_interval_s = None;
     let mut approximate_marker_m = None;
     let mut applied_code_biases = BTreeSet::new();
     let mut types = BTreeMap::<u8, Types>::new();
@@ -254,6 +295,13 @@ pub(super) fn read(text: &str) -> Result<ObservationFile, &'static str> {
                 };
             }
             "SIGNAL STRENGTH UNIT" => cn0_unit_declared = content.trim() == "DBHZ",
+            "INTERVAL" => {
+                declared_interval_s = content
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|value| value.is_finite() && *value > 0.0);
+            }
             "APPROX POSITION XYZ" => {
                 if let (Some(x), Some(y), Some(z)) = (
                     fixed_number(content, 0, 14)?,
@@ -309,6 +357,7 @@ pub(super) fn read(text: &str) -> Result<ObservationFile, &'static str> {
         time_scale,
         receiver_clock_offset_applied,
         cn0_unit_declared,
+        declared_interval_s,
         approximate_marker_m,
         applied_code_biases,
         epochs,
@@ -322,6 +371,7 @@ fn for_epoch<'a>(
     cn0_unit_declared: bool,
     epochs: &mut Vec<RecordedEpoch>,
 ) -> Result<(), &'static str> {
+    let mut phase_break = false;
     while let Some(line) = lines.next() {
         if line.trim().is_empty() {
             continue;
@@ -351,6 +401,7 @@ fn for_epoch<'a>(
                 if lines.by_ref().take(usize::from(count)).count() != usize::from(count) {
                     return Err("RINEX 历元事件记录不完整");
                 }
+                phase_break = true;
                 continue;
             }
             4 => return Err("当前不处理历元内更新观测文件头的 RINEX 记录"),
@@ -376,9 +427,9 @@ fn for_epoch<'a>(
             if !seen.insert(id) {
                 return Err("同一 RINEX 历元包含重复卫星");
             }
-            let (system, code, doppler, strength) = match system {
-                b'G' => (System::Gps, "C1C", "D1C", "S1C"),
-                b'C' => (System::Bds, "C2I", "D2I", "S2I"),
+            let (system, code, doppler, phase, strength) = match system {
+                b'G' => (System::Gps, "C1C", "D1C", "L1C", "S1C"),
+                b'C' => (System::Bds, "C2I", "D2I", "L2I", "S2I"),
                 _ => continue,
             };
             let item = types
@@ -394,6 +445,7 @@ fn for_epoch<'a>(
                 code,
                 pseudorange_m,
                 doppler_hz,
+                carrier_phase: item.carrier_phase(line, phase),
                 signal_strength,
                 cn0_db_hz,
             });
@@ -404,8 +456,10 @@ fn for_epoch<'a>(
             gps_picoseconds,
             receiver_clock_offset_s,
             power_interruption: flag == 1,
+            phase_break_before: flag == 1 || phase_break,
             observations,
         });
+        phase_break = false;
     }
     Ok(())
 }
@@ -488,5 +542,44 @@ mod tests {
     fn rejects_truncated_numbers_and_allows_absent_trailing_fields() {
         assert_eq!(fixed_number("G01", 3, 14), Ok(None));
         assert!(fixed_number("G01  25000000.", 3, 14).is_err());
+    }
+
+    #[test]
+    fn keeps_phase_cycles_flags_and_event_boundary_without_losing_code() {
+        let mut text = fixture("G", None).replace(
+            "                                                            END OF HEADER",
+            &format!("{}{:60}END OF HEADER", header("0.200", "INTERVAL"), ""),
+        );
+        for (i, phase, flag) in [
+            (0, -9_876.125, ' '),
+            (1, -9_879.5, '3'),
+            (2, 0.0, ' '),
+            (3, 5.0, '9'),
+        ] {
+            if i == 1 {
+                text += "> 2026 12 03 00 00  0.1000000  6  0\n";
+            }
+            text += &format!("> 2026 12 03 00 00  {:9.7}  0  1\n", i as f64 * 0.2);
+            text += &format!("G07{:14.3}  {phase:14.3}{flag} \n", 25_000_000.0);
+        }
+        let file = read(&text).unwrap();
+        assert_eq!(file.declared_interval_s, Some(0.2));
+        let first = file.epochs[0].observations[0].carrier_phase.unwrap();
+        assert_eq!(first.cycles, -9_876.125);
+        assert_eq!(first.loss_of_lock_indicator, None);
+        let second = &file.epochs[1];
+        assert!(second.phase_break_before);
+        assert_eq!(
+            second.observations[0]
+                .carrier_phase
+                .unwrap()
+                .loss_of_lock_indicator,
+            Some(3)
+        );
+        assert!(!file.epochs[2].phase_break_before);
+        assert!(file.epochs[2..]
+            .iter()
+            .all(|epoch| epoch.observations[0].carrier_phase.is_none()
+                && epoch.observations[0].pseudorange_m == Some(25_000_000.0)));
     }
 }
