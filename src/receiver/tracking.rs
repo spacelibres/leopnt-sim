@@ -2,7 +2,7 @@
 //! narrow searches at the nominal OFDM frame period.
 
 use super::{
-    focus::{self, PilotFit},
+    focus::{self, PilotFit, RawPeaks},
     resample, SOURCE_RATE_HZ,
 };
 use crate::complex::Complex32;
@@ -22,6 +22,7 @@ const COUNTER_MODULUS: u16 = 1 << 14;
 const LEAD: u64 = 1024;
 const DETECTOR_TAIL: u64 = 1024;
 const PILOT_TAIL: u64 = 106_000;
+const BLOCK_SAMPLES: u64 = (SOURCE_RATE_HZ as u64).div_ceil(FRAME_RATE_HZ as u64);
 
 #[derive(Clone, Debug, Serialize)]
 pub struct TrackedPacket {
@@ -92,7 +93,7 @@ impl<R: Read> Adc<R> {
     fn read_window(&mut self, gate: &Range<u64>, tail: u64) -> Result<()> {
         // Align each crop to the original polyphase grid. Keep the receive
         // filter stencil and the detector context before the earliest peak.
-        let first = gate.start.saturating_sub(LEAD) / resample::DOWN as u64 * resample::DOWN as u64;
+        let first = aligned_first(gate.start);
         let end = gate.end + tail;
         let discard = first
             .saturating_sub(self.first)
@@ -139,97 +140,170 @@ impl<R: Read> Adc<R> {
             PILOT_TAIL
         };
         self.read_window(gate, tail)?;
-        Ok(self.decode_samples(&self.samples, self.first, gate, source, hint, &[]))
+        Ok(self
+            .window()
+            .decode_samples(self.window(), gate, source, hint, &[], None))
     }
 
-    fn probe_buffered(
-        &self,
+    fn window(&self) -> SampleWindow<'_> {
+        SampleWindow {
+            first: self.first,
+            samples: &self.samples,
+            eof: self.eof,
+        }
+    }
+
+    fn read_block(
+        &mut self,
+        gate: &Range<u64>,
+        admit: &mut impl FnMut(u64) -> bool,
+    ) -> Result<bool> {
+        let peak_limit = gate.end + GATE_RADIUS;
+        let admitted = admit(peak_limit);
+        if admitted {
+            self.read_window(
+                &(gate.start.saturating_sub(GATE_RADIUS)..peak_limit),
+                PILOT_TAIL,
+            )?;
+        } else {
+            // Keep the following block's lookbehind while advancing discarded IQ.
+            self.read_window(&(gate.end.saturating_sub(GATE_RADIUS)..gate.end), 0)?;
+        }
+        Ok(admitted && admit(peak_limit))
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn take_block_buffer(&mut self, next_start: u64) -> Vec<Complex32> {
+        // Move the processed buffer. Only the overlap needed by the next
+        // block's filter and prediction gate stays with the reader.
+        let next_first = aligned_first(next_start.saturating_sub(GATE_RADIUS));
+        let drop = next_first
+            .saturating_sub(self.first)
+            .min(self.samples.len() as u64) as usize;
+        self.first += drop as u64;
+        let overlap = self.samples[drop..].to_vec();
+        std::mem::replace(&mut self.samples, overlap)
+    }
+}
+
+fn aligned_first(first: u64) -> u64 {
+    first.saturating_sub(LEAD) / resample::DOWN as u64 * resample::DOWN as u64
+}
+
+#[derive(Clone, Copy)]
+struct SampleWindow<'a> {
+    first: u64,
+    samples: &'a [Complex32],
+    eof: bool,
+}
+
+impl<'a> SampleWindow<'a> {
+    fn end(self) -> u64 {
+        self.first + self.samples.len() as u64
+    }
+
+    fn crop(self, gate: &Range<u64>, tail: u64) -> Self {
+        let first = aligned_first(gate.start).max(self.first);
+        let end = (gate.end + tail).min(self.end());
+        Self {
+            first,
+            samples: &self.samples[(first - self.first) as usize..(end - self.first) as usize],
+            eof: self.eof,
+        }
+    }
+
+    fn search(self, gate: &Range<u64>) -> Range<usize> {
+        let start = gate.start.saturating_sub(128).saturating_sub(self.first) as usize;
+        let end = ((gate.end + DETECTOR_TAIL).min(self.end()) - self.first) as usize;
+        start..end
+    }
+
+    fn probe(
+        self,
         gate: &Range<u64>,
         source: &'static str,
         hint: Option<FitReference>,
         already_verified: &[TrackedPacket],
+        peaks: Option<RawPeaks>,
     ) -> Probe {
         if self.end() <= gate.start {
             return Probe::default();
         }
-        let first = gate.start.saturating_sub(LEAD) / resample::DOWN as u64 * resample::DOWN as u64;
-        let first = first.max(self.first);
         let tail = if hint.is_some() {
             focus::WARM_TAIL_SAMPLES
         } else {
             PILOT_TAIL
         };
-        let end = (gate.end + tail).min(self.end());
-        let samples = &self.samples[(first - self.first) as usize..(end - self.first) as usize];
-        self.decode_samples(samples, first, gate, source, hint, already_verified)
+        self.decode_samples(
+            self.crop(gate, tail),
+            gate,
+            source,
+            hint,
+            already_verified,
+            peaks,
+        )
     }
 
     fn decode_samples(
-        &self,
-        samples: &[Complex32],
-        origin: u64,
+        self,
+        crop: Self,
         gate: &Range<u64>,
         source: &'static str,
         hint: Option<FitReference>,
         already_verified: &[TrackedPacket],
+        peaks: Option<RawPeaks>,
     ) -> Probe {
         let mut probe = Probe::default();
         if self.end() <= gate.start {
             return probe;
         }
-        let search_start = gate.start.saturating_sub(128).saturating_sub(origin) as usize;
-        let search_end =
-            ((gate.end + DETECTOR_TAIL).min(origin + samples.len() as u64) - origin) as usize;
+        let peaks = peaks.unwrap_or_else(|| focus::raw_peaks(crop.samples, crop.search(gate)));
         let storage_sample =
-            |epoch| origin as f64 + epoch * (resample::DOWN as f64 / resample::UP as f64);
-        probe.packets = focus::decode_selected(
-            samples,
-            search_start..search_end,
-            hint.map(|last| last.pilot),
-            |epoch| {
+            |epoch| crop.first as f64 + epoch * (resample::DOWN as f64 / resample::UP as f64);
+        probe.packets =
+            focus::decode_peaks(crop.samples, peaks, hint.map(|last| last.pilot), |epoch| {
                 let pss = storage_sample(epoch);
                 // A different cropping origin can round the same peak by
                 // a few floating-point steps. Skip only a matching peak.
                 !already_verified
                     .iter()
                     .any(|p| (p.pss_sample_offset - pss).abs() < 1e-6)
-            },
-        )
-        .into_iter()
-        .filter_map(|f| {
-            let pss = storage_sample(f.pss_epoch?);
-            if !(gate.start as f64..gate.end as f64).contains(&pss) {
-                return None;
-            }
-            probe.pss_in_gate = true;
-            let record = f.record.as_ref()?;
-            let fresh_fit = f
-                .sampling_scale
-                .filter(|_| hint.is_none())
-                .map(|scale| FitReference {
-                    pilot: PilotFit {
-                        scale,
-                        cfo_hz: f.cfo_hz,
-                    },
-                    counter: record.counter,
-                    pss_sample_offset: pss,
-                });
-            Some(Packet {
-                fresh_fit,
-                observed: TrackedPacket {
-                    fleet_number: record.fleet_number,
-                    counter: record.counter,
-                    counter_14bit: record.counter_14bit,
-                    gps_ns: record.gps.total_nanoseconds()?,
-                    allocation_sha256: f.allocation_sha256()?,
-                    pss_sample_offset: pss,
-                    input_available_through_sample_exclusive: self.end(),
-                    source,
-                    reused_pilot_counter: hint.map(|reference| reference.counter),
-                },
             })
-        })
-        .collect::<Vec<_>>();
+            .into_iter()
+            .filter_map(|f| {
+                let pss = storage_sample(f.pss_epoch?);
+                if !(gate.start as f64..gate.end as f64).contains(&pss) {
+                    return None;
+                }
+                probe.pss_in_gate = true;
+                let record = f.record.as_ref()?;
+                let fresh_fit =
+                    f.sampling_scale
+                        .filter(|_| hint.is_none())
+                        .map(|scale| FitReference {
+                            pilot: PilotFit {
+                                scale,
+                                cfo_hz: f.cfo_hz,
+                            },
+                            counter: record.counter,
+                            pss_sample_offset: pss,
+                        });
+                Some(Packet {
+                    fresh_fit,
+                    observed: TrackedPacket {
+                        fleet_number: record.fleet_number,
+                        counter: record.counter,
+                        counter_14bit: record.counter_14bit,
+                        gps_ns: record.gps.total_nanoseconds()?,
+                        allocation_sha256: f.allocation_sha256()?,
+                        pss_sample_offset: pss,
+                        input_available_through_sample_exclusive: self.end(),
+                        source,
+                        reused_pilot_counter: hint.map(|reference| reference.counter),
+                    },
+                })
+            })
+            .collect::<Vec<_>>();
         probe.packets.sort_by(|a, b| {
             a.observed
                 .pss_sample_offset
@@ -392,41 +466,60 @@ pub(crate) fn stream_fleets_admitted(
     mut publish: impl FnMut(FleetBlock) -> Result<()>,
 ) -> Result<TrackingReport> {
     let mut adc = Adc::new(input);
-    let mut report = TrackingReport::default();
-    let mut locks = BTreeMap::<u16, FleetLock>::new();
-    let mut latest_gps = BTreeMap::<u16, i64>::new();
-    let mut start = 0u64;
-    let block_samples = PERIOD_SAMPLES.ceil() as u64;
+    let mut tracker = FleetTracker::default();
+    let mut start = 0;
     loop {
-        let end = start + block_samples;
-        let peak_limit = end + GATE_RADIUS;
-        let admitted = admit(peak_limit);
-        // A prediction belongs to the block containing its centre. Retain
-        // sample context for gates that straddle either boundary.
-        if admitted {
-            adc.read_window(&(start.saturating_sub(GATE_RADIUS)..peak_limit), PILOT_TAIL)?;
-        } else {
-            // Advance the stream with only the lookbehind needed by the
-            // following block. The producer still hashes the discarded IQ.
-            adc.read_window(&(end.saturating_sub(GATE_RADIUS)..end), 0)?;
-        }
+        let end = start + BLOCK_SAMPLES;
+        let gate = start..end;
+        let admitted = adc.read_block(&gate, &mut admit)?;
         if start >= adc.end() {
             break;
         }
-        if !admitted || !admit(peak_limit) {
-            let locks_reset = locks.len();
-            locks.clear();
-            publish(FleetBlock {
-                settled_sample_end_exclusive: start,
-                packets: Vec::new(),
-                skipped: Some(SkippedBlock {
-                    samples: start..end.min(adc.end()),
-                    locks_reset,
-                }),
-            })?;
-            start = end;
-            continue;
+        let block = if admitted {
+            tracker.search(adc.window(), gate, None)
+        } else {
+            tracker.skip(gate, adc.end())
+        };
+        publish(block)?;
+        start = end;
+    }
+    tracker.report.source_samples = adc.end();
+    Ok(tracker.report)
+}
+
+#[derive(Default)]
+pub(crate) struct FleetTracker {
+    report: TrackingReport,
+    locks: BTreeMap<u16, FleetLock>,
+    latest_gps: BTreeMap<u16, i64>,
+}
+
+impl FleetTracker {
+    fn skip(&mut self, gate: Range<u64>, source_end: u64) -> FleetBlock {
+        let locks_reset = self.locks.len();
+        self.locks.clear();
+        FleetBlock {
+            settled_sample_end_exclusive: gate.start,
+            packets: Vec::new(),
+            skipped: Some(SkippedBlock {
+                samples: gate.start..gate.end.min(source_end),
+                locks_reset,
+            }),
         }
+    }
+
+    fn search(
+        &mut self,
+        window: SampleWindow<'_>,
+        gate: Range<u64>,
+        peaks: Option<RawPeaks>,
+    ) -> FleetBlock {
+        let Self {
+            report,
+            locks,
+            latest_gps,
+        } = self;
+        let end = gate.end;
         let mut packets = Vec::new();
         locks.retain(|&fleet, lock| {
             while lock.steps <= MAX_MISSES {
@@ -436,16 +529,16 @@ pub(crate) fn stream_fleets_admitted(
                     return true;
                 }
                 let gate = predicted_gate(predicted);
-                if gate.start >= adc.end() {
+                if gate.start >= window.end() {
                     return true;
                 }
                 let hint = reusable_fit(lock.fit, predicted);
                 let matches = |p: &Packet| follows(p, last, lock.steps);
-                let mut probe = adc.probe_buffered(&gate, "tracked", hint, &[]);
+                let mut probe = window.probe(&gate, "tracked", hint, &[], None);
                 probe.packets.retain(matches);
                 if hint.is_some() && probe.pss_in_gate && probe.packets.is_empty() {
                     report.full_pilot_retries += 1;
-                    probe = adc.probe_buffered(&gate, "tracked", None, &[]);
+                    probe = window.probe(&gate, "tracked", None, &[], None);
                     probe.packets.retain(matches);
                 }
                 report.predicted_searches += 1;
@@ -468,7 +561,7 @@ pub(crate) fn stream_fleets_admitted(
         });
 
         report.acquisition_searches += 1;
-        let probe = adc.probe_buffered(&(start..end), "acquisition", None, &packets);
+        let probe = window.probe(&gate, "acquisition", None, &packets, peaks);
         let mut discovery = BTreeMap::new();
         for packet in probe.packets {
             let fleet = packet.observed.fleet_number;
@@ -499,21 +592,104 @@ pub(crate) fn stream_fleets_admitted(
                 packets.push(packet.observed);
             }
         }
-        publish(FleetBlock {
+        FleetBlock {
             // In the next block, a verified peak can land slightly before
             // its predicted center. At EOF all remaining gates are final.
-            settled_sample_end_exclusive: if adc.eof && end >= adc.end() {
-                adc.end()
+            settled_sample_end_exclusive: if window.eof && end >= window.end() {
+                window.end()
             } else {
                 end.saturating_sub(GATE_RADIUS)
             },
             packets,
             skipped: None,
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn consume(
+        &mut self,
+        block: PreparedFleetBlock,
+        admit: impl FnOnce(u64) -> bool,
+    ) -> FleetBlock {
+        let gate = block.gate;
+        match block.input {
+            Some(input) if admit(gate.end + GATE_RADIUS) => {
+                let window = SampleWindow {
+                    first: input.first,
+                    samples: &input.samples,
+                    eof: input.eof,
+                };
+                self.search(window, gate, Some(input.peaks))
+            }
+            _ => self.skip(gate, block.source_end),
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+struct PreparedSamples {
+    first: u64,
+    samples: Vec<Complex32>,
+    eof: bool,
+    peaks: RawPeaks,
+}
+
+/// A frame search block with only its wide coarse search completed.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) struct PreparedFleetBlock {
+    gate: Range<u64>,
+    source_end: u64,
+    input: Option<PreparedSamples>,
+    pub(crate) coarse_search_ns: u64,
+}
+
+/// Read complete ADC blocks and compute only the lock-independent search.
+/// The consumer owns refinement, fleet state and deadline admission.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn prepare_fleet_blocks(
+    input: impl Read,
+    mut admit: impl FnMut(u64) -> bool,
+    mut publish: impl FnMut(PreparedFleetBlock) -> Result<()>,
+) -> Result<u64> {
+    let mut adc = Adc::new(input);
+    let mut start = 0;
+    loop {
+        let end = start + BLOCK_SAMPLES;
+        let gate = start..end;
+        let admitted = adc.read_block(&gate, &mut admit)?;
+        let source_end = adc.end();
+        if start >= source_end {
+            return Ok(source_end);
+        }
+        let (input, coarse_search_ns) = if admitted {
+            let window = adc.window();
+            let crop = window.crop(&gate, PILOT_TAIL);
+            let started = std::time::Instant::now();
+            let peaks = focus::raw_peaks(crop.samples, crop.search(&gate));
+            let elapsed = started.elapsed().as_nanos() as u64;
+            let first = window.first;
+            let eof = window.eof;
+            let samples = adc.take_block_buffer(end);
+            (
+                Some(PreparedSamples {
+                    first,
+                    samples,
+                    eof,
+                    peaks,
+                }),
+                elapsed,
+            )
+        } else {
+            (None, 0)
+        };
+        publish(PreparedFleetBlock {
+            gate,
+            source_end,
+            input,
+            coarse_search_ns,
         })?;
         start = end;
     }
-    report.source_samples = adc.end();
-    Ok(report)
 }
 
 #[cfg(test)]
@@ -533,6 +709,45 @@ mod tests {
     #[test]
     fn decoded_counter_can_roll_over_between_received_frames() {
         assert_eq!(expected_counter(16_383, 5), 4);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn preparing_ahead_preserves_sample_support_and_can_expire_before_decode() {
+        let samples = 3 * BLOCK_SAMPLES + 31;
+        let mut bytes = Vec::with_capacity(samples as usize * 4);
+        for n in 0..samples {
+            let value = (n.wrapping_mul(4051)) as i16;
+            bytes.extend(value.to_le_bytes());
+            bytes.extend(value.wrapping_mul(77).to_le_bytes());
+        }
+        let admit = |end| end != 2 * BLOCK_SAMPLES + GATE_RADIUS;
+        let mut serial_admit = admit;
+        let mut serial = Adc::new(bytes.as_slice());
+        let mut blocks = 0;
+        let count = prepare_fleet_blocks(bytes.as_slice(), admit, |block| {
+            let gate = blocks * BLOCK_SAMPLES..(blocks + 1) * BLOCK_SAMPLES;
+            assert_eq!(block.gate, gate);
+            let admitted = serial.read_block(&gate, &mut serial_admit)?;
+            assert_eq!(serial.end(), block.source_end);
+            assert_eq!(admitted, block.input.is_some());
+            if let Some(input) = &block.input {
+                assert_eq!(input.first, serial.first);
+                assert_eq!(input.samples, serial.samples);
+                assert_eq!(input.eof, serial.eof);
+            }
+            if blocks == 2 {
+                let expired = FleetTracker::default().consume(block, |_| false);
+                assert!(expired.packets.is_empty());
+                assert_eq!(expired.settled_sample_end_exclusive, gate.start);
+                assert_eq!(expired.skipped.unwrap().samples, gate);
+            }
+            blocks += 1;
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(count, samples);
+        assert_eq!(blocks, 4);
     }
 
     #[test]

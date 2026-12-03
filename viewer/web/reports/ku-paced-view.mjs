@@ -68,7 +68,7 @@ export function bindPacedView(panel, caseName) {
     const job = { plan: source.value === "recording" ? plan : null, caseName: caseName(),
       satellites: Number(sats.value), track: source.value === "recording" ? Number(track.value) : 0,
       delivery: { ...profiles[profile.value], wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.6", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.5.7", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -163,12 +163,16 @@ function bindNativePaceLog(input, status, table) {
           " ms · 重置锁定 " + locks + " 次";
       }
       if (report?.pipeline) {
-        const { source, decoder } = report.pipeline;
+        const { source, preparation, decoder } = report.pipeline;
         const ms = ns => (ns / 1e6).toFixed(1) + " ms";
         status.textContent += " · 文件读取 " + ms(source.file_read_ns) +
-          " · SHA-512 " + ms(source.sha512_ns) +
-          " · 解码处理 " + ms(decoder.processing_ns) +
-          " · 队列满等待 " + ms(source.full_queue_wait_ns);
+          " · SHA-512 " + ms(source.sha512_ns);
+        if (preparation) {
+          status.textContent += " · 粗搜索 " + ms(preparation.coarse_search_ns) +
+            " · 粗搜交付等待 " + ms(preparation.block_delivery_ns);
+        }
+        status.textContent += " · 解码处理 " + ms(decoder.processing_ns) +
+          " · 供数队列满等待 " + ms(source.full_queue_wait_ns);
       }
     } catch (error) {
       if (current === revision) status.textContent = "无法读取采集节拍日志 · " + error.message;

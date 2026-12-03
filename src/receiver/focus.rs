@@ -37,8 +37,10 @@ fn product(samples: &[Complex32], i: usize) -> (Complex64, f64, f64) {
     (b * a.conj(), a.norm_sqr(), b.norm_sqr())
 }
 
+pub(super) type RawPeaks = Vec<(usize, f64)>;
+
 // Coarse only: a peak here is never published as a measured TOA.
-fn raw_peaks(samples: &[Complex32], span: Range<usize>) -> Vec<(usize, f64)> {
+pub(super) fn raw_peaks(samples: &[Complex32], span: Range<usize>) -> RawPeaks {
     let end = span
         .end
         .min(samples.len().saturating_sub(REPETITION_LAG + CORRELATION));
@@ -134,7 +136,15 @@ pub(super) fn decode_selected(
     fit: Option<PilotFit>,
     select: impl Fn(f64) -> bool,
 ) -> Vec<FrameReport> {
-    let mut peaks = raw_peaks(input, search);
+    decode_peaks(input, raw_peaks(input, search), fit, select)
+}
+
+pub(super) fn decode_peaks(
+    input: &[Complex32],
+    mut peaks: RawPeaks,
+    fit: Option<PilotFit>,
+    select: impl Fn(f64) -> bool,
+) -> Vec<FrameReport> {
     if peaks.is_empty() {
         return Vec::new();
     }

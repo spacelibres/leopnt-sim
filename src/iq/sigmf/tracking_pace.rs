@@ -4,7 +4,9 @@
 mod input;
 use self::input::{Chunk, QueuedIq, ReceiveTiming, VerifiedSource, CHUNK_BYTES, QUEUE_CHUNKS};
 use super::{invalid, line, Recording, Result};
-use crate::receiver::tracking::{stream_fleets_admitted, FleetBlock, TrackedPacket};
+use crate::receiver::tracking::{
+    prepare_fleet_blocks, FleetBlock, FleetTracker, PreparedFleetBlock, TrackedPacket,
+};
 use serde::Serialize;
 use serde_json::json;
 use std::collections::{BTreeMap, VecDeque};
@@ -17,6 +19,7 @@ const BYTES_PER_SAMPLE: u64 = 4;
 const PERIOD_NS: u64 = 200_000_000;
 const PERIOD_SAMPLES: u64 = PERIOD_NS / SAMPLE_NS;
 const QUEUE_BLOCKS: usize = 32;
+const PREPARED_QUEUE_BLOCKS: usize = 2;
 
 #[derive(Clone, Copy, Serialize)]
 struct Span {
@@ -55,6 +58,15 @@ enum DecoderEvent {
 }
 
 #[derive(Serialize)]
+struct PreparationTiming {
+    elapsed_ns: u64,
+    input_wait_ns: u64,
+    input_copy_ns: u64,
+    coarse_search_ns: u64,
+    block_delivery_ns: u64,
+}
+
+#[derive(Serialize)]
 struct DecoderTiming {
     elapsed_ns: u64,
     input_wait_ns: u64,
@@ -65,7 +77,15 @@ struct DecoderTiming {
 
 struct Pipeline {
     source: VerifiedSource,
+    preparation: PreparationTiming,
     decoder: DecoderTiming,
+}
+
+struct PreparedBlock {
+    span: Span,
+    block: PreparedFleetBlock,
+    last_input_chunk_ready_ns: u64,
+    last_input_read_ns: u64,
 }
 
 #[derive(Serialize)]
@@ -253,38 +273,43 @@ impl Publication {
     }
 }
 
-fn decode(
+fn admit_block(span: Span, peak_end: u64, origin: Instant, expiry_wait_ns: Option<u64>) -> bool {
+    expiry_wait_ns.is_none_or(|wait| !search_expired(span, peak_end, wait, elapsed_ns(origin)))
+}
+
+fn prepare(
     chunks: Receiver<Chunk>,
     spans: &[Span],
     origin: Instant,
     expiry_wait_ns: Option<u64>,
-    tx: &SyncSender<DecoderEvent>,
-) -> Result<DecoderTiming> {
+    tx: SyncSender<PreparedBlock>,
+) -> Result<PreparationTiming> {
     let timing = ReceiveTiming::default();
     let started = Instant::now();
+    let mut search = 0;
     let mut delivery = 0;
     let mut input = QueuedIq::new(chunks, origin, &timing);
     for &span in spans {
         let source = (&mut input).take(span.sample_count * BYTES_PER_SAMPLE);
-        let admit = |peak_end: u64| {
-            expiry_wait_ns
-                .is_none_or(|wait| !search_expired(span, peak_end, wait, elapsed_ns(origin)))
-        };
-        let report = stream_fleets_admitted(source, admit, |block| {
-            let update = DecodedBlock {
-                span,
-                block,
-                last_input_chunk_ready_ns: timing.last_source_ready_ns.get(),
-                last_input_read_ns: timing.last_read_ns.get(),
-                decode_ready_ns: elapsed_ns(origin),
-            };
-            let start = Instant::now();
-            tx.send(DecoderEvent::Block(update))
-                .map_err(|_| invalid("paced observation publisher disconnected"))?;
-            delivery += elapsed_ns(start);
-            Ok(())
-        })?;
-        if report.source_samples != span.sample_count {
+        let count = prepare_fleet_blocks(
+            source,
+            |peak_end| admit_block(span, peak_end, origin, expiry_wait_ns),
+            |block| {
+                search += block.coarse_search_ns;
+                let update = PreparedBlock {
+                    span,
+                    block,
+                    last_input_chunk_ready_ns: timing.last_source_ready_ns.get(),
+                    last_input_read_ns: timing.last_read_ns.get(),
+                };
+                let start = Instant::now();
+                tx.send(update)
+                    .map_err(|_| invalid("paced frame decoder disconnected"))?;
+                delivery += elapsed_ns(start);
+                Ok(())
+            },
+        )?;
+        if count != span.sample_count {
             return Err(invalid(
                 "paced input ended before the declared segment boundary",
             ));
@@ -293,15 +318,86 @@ fn decode(
     if input.read(&mut [0])? != 0 {
         return Err(invalid("paced input grew after recording validation"));
     }
+    Ok(PreparationTiming {
+        elapsed_ns: elapsed_ns(started),
+        input_wait_ns: timing.wait_ns.get(),
+        input_copy_ns: timing.copy_ns.get(),
+        coarse_search_ns: search,
+        block_delivery_ns: delivery,
+    })
+}
+
+fn decode_prepared(
+    rx: Receiver<PreparedBlock>,
+    origin: Instant,
+    expiry_wait_ns: Option<u64>,
+    tx: &SyncSender<DecoderEvent>,
+) -> Result<DecoderTiming> {
+    let started = Instant::now();
+    let mut input_wait_ns = 0;
+    let mut delivery = 0;
+    let mut tracker = FleetTracker::default();
+    let mut last_segment = None;
+    loop {
+        let start = Instant::now();
+        let prepared = rx.recv();
+        input_wait_ns += elapsed_ns(start);
+        let Ok(PreparedBlock {
+            span,
+            block,
+            last_input_chunk_ready_ns,
+            last_input_read_ns,
+        }) = prepared
+        else {
+            break;
+        };
+        if last_segment != Some(span.storage_start) {
+            tracker = FleetTracker::default();
+            last_segment = Some(span.storage_start);
+        }
+        let block = tracker.consume(block, |peak_end| {
+            admit_block(span, peak_end, origin, expiry_wait_ns)
+        });
+        let update = DecodedBlock {
+            span,
+            block,
+            last_input_chunk_ready_ns,
+            last_input_read_ns,
+            decode_ready_ns: elapsed_ns(origin),
+        };
+        let start = Instant::now();
+        tx.send(DecoderEvent::Block(update))
+            .map_err(|_| invalid("paced observation publisher disconnected"))?;
+        delivery += elapsed_ns(start);
+    }
     let elapsed_ns = elapsed_ns(started);
-    let input_wait_ns = timing.wait_ns.get();
-    let input_copy_ns = timing.copy_ns.get();
     Ok(DecoderTiming {
         elapsed_ns,
         input_wait_ns,
-        input_copy_ns,
+        // Prepared samples transfer by ownership. Byte copies are timed
+        // by the input reader in the preparation stage.
+        input_copy_ns: 0,
         block_delivery_ns: delivery,
-        processing_ns: elapsed_ns.saturating_sub(input_wait_ns + input_copy_ns + delivery),
+        processing_ns: elapsed_ns.saturating_sub(input_wait_ns + delivery),
+    })
+}
+
+fn decode(
+    chunks: Receiver<Chunk>,
+    spans: &[Span],
+    origin: Instant,
+    expiry_wait_ns: Option<u64>,
+    tx: &SyncSender<DecoderEvent>,
+) -> Result<(PreparationTiming, DecoderTiming)> {
+    std::thread::scope(|scope| {
+        let (prepared_tx, prepared_rx) = mpsc::sync_channel(PREPARED_QUEUE_BLOCKS);
+        let feeder =
+            scope.spawn(move || prepare(chunks, spans, origin, expiry_wait_ns, prepared_tx));
+        let decoder = decode_prepared(prepared_rx, origin, expiry_wait_ns, tx)?;
+        let preparation = feeder
+            .join()
+            .map_err(|_| invalid("paced coarse search panicked"))??;
+        Ok((preparation, decoder))
     })
 }
 
@@ -356,7 +452,7 @@ fn run(
         &mut out,
         &json!({
             "event": "ku_observation_replay_end", "dataset_sha512": pipeline.source.sha512,
-            "pipeline": {"source":pipeline.source.timing, "decoder":pipeline.decoder},
+            "pipeline": {"source":pipeline.source.timing, "preparation":pipeline.preparation, "decoder":pipeline.decoder},
             "period_count": publication.total, "fully_processed_period_count": publication.complete,
             "on_time_packet_count": publication.on_time, "late_packet_count": publication.late,
             "skipped_sample_count": publication.skipped_samples, "skipped_block_count": publication.skipped_blocks,
@@ -439,6 +535,7 @@ impl Recording {
                 "expected_dataset_sha512": self.metadata.global.sha512,
                 "stored_samples": total_samples, "nominal_duration_ns": span_ns,
                 "input_chunk_bytes": CHUNK_BYTES, "input_queue_chunks": QUEUE_CHUNKS,
+                "prepared_queue_blocks": PREPARED_QUEUE_BLOCKS,
                 "skip_expired": skip_expired,
                 "period_ns": PERIOD_NS, "wait_ns": wait_ns, "spans": spans,
             }),
@@ -463,7 +560,13 @@ impl Recording {
                     .join()
                     .map_err(|_| invalid("paced file reader panicked"))
                     .and_then(|source| source)
-                    .and_then(|source| decoder.map(|decoder| Pipeline { source, decoder }));
+                    .and_then(|source| {
+                        decoder.map(|(preparation, decoder)| Pipeline {
+                            source,
+                            preparation,
+                            decoder,
+                        })
+                    });
                 let _ = tx.send(DecoderEvent::Finished(result));
             });
             let publication = Publication {
