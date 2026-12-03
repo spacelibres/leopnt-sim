@@ -24,26 +24,28 @@ pub(super) struct ObservationFile {
     time_scale: TimeScale,
     receiver_clock_offset_applied: bool,
     cn0_unit_declared: bool,
-    epochs: Vec<RecordedEpoch>,
+    pub(super) approximate_marker_m: Option<[f64; 3]>,
+    pub(super) applied_code_biases: BTreeSet<u8>,
+    pub(super) epochs: Vec<RecordedEpoch>,
 }
 
 #[derive(Serialize)]
-struct RecordedEpoch {
-    original_time: String,
-    gps_seconds: i64,
-    gps_picoseconds: u64,
+pub(super) struct RecordedEpoch {
+    pub(super) original_time: String,
+    pub(super) gps_seconds: i64,
+    pub(super) gps_picoseconds: u64,
     receiver_clock_offset_s: Option<f64>,
     power_interruption: bool,
-    observations: Vec<RecordedObservation>,
+    pub(super) observations: Vec<RecordedObservation>,
 }
 
 #[derive(Serialize)]
-struct RecordedObservation {
-    id: String,
-    system: System,
-    code: &'static str,
-    pseudorange_m: Option<f64>,
-    doppler_hz: Option<f64>,
+pub(super) struct RecordedObservation {
+    pub(super) id: String,
+    pub(super) system: System,
+    pub(super) code: &'static str,
+    pub(super) pseudorange_m: Option<f64>,
+    pub(super) doppler_hz: Option<f64>,
     signal_strength: Option<f64>,
     cn0_db_hz: Option<f64>,
 }
@@ -193,6 +195,8 @@ pub(super) fn read(text: &str) -> Result<ObservationFile, &'static str> {
     let mut time_scale = None;
     let mut receiver_clock_offset_applied = false;
     let mut cn0_unit_declared = false;
+    let mut approximate_marker_m = None;
+    let mut applied_code_biases = BTreeSet::new();
     let mut types = BTreeMap::<u8, Types>::new();
     let mut last_system = None;
     loop {
@@ -245,6 +249,22 @@ pub(super) fn read(text: &str) -> Result<ObservationFile, &'static str> {
                 };
             }
             "SIGNAL STRENGTH UNIT" => cn0_unit_declared = content.trim() == "DBHZ",
+            "APPROX POSITION XYZ" => {
+                if let (Some(x), Some(y), Some(z)) = (
+                    fixed_number(content, 0, 14)?,
+                    fixed_number(content, 14, 14)?,
+                    fixed_number(content, 28, 14)?,
+                ) {
+                    approximate_marker_m = Some([x, y, z]);
+                }
+            }
+            "SYS / DCBS APPLIED" => {
+                if let Some((&system, metadata)) = content.as_bytes().split_first() {
+                    if metadata.iter().any(|value| !value.is_ascii_whitespace()) {
+                        applied_code_biases.insert(system);
+                    }
+                }
+            }
             "RCV CLOCK OFFS APPL" => {
                 receiver_clock_offset_applied = match content.trim() {
                     "0" => false,
@@ -284,6 +304,8 @@ pub(super) fn read(text: &str) -> Result<ObservationFile, &'static str> {
         time_scale,
         receiver_clock_offset_applied,
         cn0_unit_declared,
+        approximate_marker_m,
+        applied_code_biases,
         epochs,
     })
 }

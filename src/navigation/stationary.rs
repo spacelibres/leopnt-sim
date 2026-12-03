@@ -190,7 +190,32 @@ pub(crate) fn fit(
             weight: 1.0,
         })
         .collect();
-    fit_epochs(&epochs, coarse, coarse, search_radius_m, robust)
+    fit_epochs(&epochs, coarse, coarse, search_radius_m, robust, 2)
+}
+
+/// Result of fitting one position and an independent clock per range group.
+/// The axes have the units of position divided by the input range sigma.
+pub(crate) struct CodeEpochFit {
+    pub(crate) position: Option<Vector3>,
+    pub(crate) spatial_rank: usize,
+    pub(crate) condition: Option<f64>,
+    pub(crate) unit_axes: Vec<f64>,
+    pub(crate) reason: &'static str,
+}
+
+pub(crate) fn fit_code_epoch(groups: &[Vec<RangeObservation>], seed: Vector3) -> CodeEpochFit {
+    let epochs: Vec<_> = groups
+        .iter()
+        .map(|ranges| Epoch { offset_s: 0.0, ranges, weight: 1.0 })
+        .collect();
+    let fit = fit_epochs(&epochs, seed, seed, f64::INFINITY, false, 1);
+    CodeEpochFit {
+        position: fit.position_ecef_m,
+        spatial_rank: fit.rank,
+        condition: fit.uncertainty.condition_number,
+        unit_axes: fit.uncertainty.axes,
+        reason: fit.reason,
+    }
 }
 
 fn fit_epochs<const N: usize>(
@@ -199,6 +224,7 @@ fn fit_epochs<const N: usize>(
     coarse: Vector3,
     search_radius_m: f64,
     robust: bool,
+    minimum_groups: usize,
 ) -> Solution {
     let mut result = Solution {
         position_ecef_m: None,
@@ -249,7 +275,7 @@ fn fit_epochs<const N: usize>(
         result.reason = "伪距权重无效";
         return result;
     }
-    if epochs.len() < 2 {
+    if epochs.len() < minimum_groups {
         return result;
     }
     let Some((mut point, mut residuals, mut clock)) = converge(
@@ -372,7 +398,7 @@ fn isolated_epoch(
             .filter(|(j, _)| *j != i)
             .map(|(_, (_, window))| *window)
             .collect();
-        let model = fit_epochs(&support, seed, coarse, radius, false);
+        let model = fit_epochs(&support, seed, coarse, radius, false, 2);
         let (Some(point), Some(velocity)) = (model.position_ecef_m, model.velocity_ecef_m_s) else {
             continue;
         };
@@ -462,9 +488,9 @@ pub(crate) fn fit_moving(
         };
         let mut solution = if options.estimate_acceleration {
             let initial = [seed[0], seed[1], seed[2], 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
-            fit_epochs(&accepted, initial, coarse, search_radius_m, options.robust)
+            fit_epochs(&accepted, initial, coarse, search_radius_m, options.robust, 2)
         } else {
-            fit_epochs(&accepted, seed, coarse, search_radius_m, options.robust)
+            fit_epochs(&accepted, seed, coarse, search_radius_m, options.robust, 2)
         };
         if rejected_step == Some(step) {
             solution.reason = "当前观测窗未通过跨历元一致性筛选";

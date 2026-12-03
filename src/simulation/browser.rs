@@ -100,6 +100,9 @@ enum Request {
     InspectGnssRinexObservations {
         text: String,
     },
+    SolveGnssRinexObservations {
+        input: super::gnss_broadcast::CodePositionRequest,
+    },
     SkyDirections {
         observer_ecef_m: [f64; 3],
         satellites_ecef_m: Vec<[f64; 3]>,
@@ -219,6 +222,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             json!(super::gnss_broadcast::quality_fit_with_recovery(origin_ecef_m, &epochs, step, options, recover_short)?),
         CompareGnssObservations { jsonl } => super::compare_gnss_observations(&jsonl)?,
         InspectGnssRinexObservations { text } => super::gnss_broadcast::inspect_rinex_observations(&text)?,
+        SolveGnssRinexObservations { input } => super::gnss_broadcast::solve_rinex_observations(input)?,
         SkyDirections {
             observer_ecef_m,
             satellites_ecef_m,

@@ -60,7 +60,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.9", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.0", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -276,13 +276,26 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   el("receiver-noise").onchange = () => {
     el("noise-seed-label").hidden = el("receiver-noise").value === "ideal";
   };
-  el("observation-file").onchange = async () => {
-    const control = el("observation-file");
-    const file = control.files[0];
+  const observationFile = el("observation-file");
+  const observationNavigation = el("observation-navigation");
+  const observationSolve = el("observation-solve");
+  const referenceFields = ["longitude", "latitude", "height"].map(field => el("reference-" + field));
+  let measuredReport;
+  const formatMeters = value => value == null ? "—" : value.toFixed(2);
+  function clearMeasuredReport() {
+    measuredReport = null;
+    el("observation-report").hidden = true;
+    el("observation-solve-status").textContent = "";
+  }
+  observationNavigation.onchange = clearMeasuredReport;
+  referenceFields.forEach(input => { input.onchange = clearMeasuredReport; });
+  observationFile.onchange = async () => {
+    clearMeasuredReport();
+    const file = observationFile.files[0];
     if (!file) return;
     const status = el("observation-status");
     status.textContent = "正在检查实测观测";
-    control.disabled = true;
+    observationFile.disabled = observationSolve.disabled = true;
     try {
       const result = await offlineReport({ observationFile: await fileText(file) });
       const counts = (label, band) => label + " · " + band.pseudoranges + " 条伪距，"
@@ -293,9 +306,86 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
         + counts("GPS L1 C/A", result.gps) + " · " + counts("北斗 B1I", result.bds);
     } catch (error) {
       status.textContent = error.message;
+      observationFile.value = "";
     } finally {
-      control.value = "";
-      control.disabled = false;
+      observationFile.disabled = observationSolve.disabled = false;
+    }
+  };
+  function showMeasuredEpoch() {
+    const index = el("observation-epoch").valueAsNumber - 1;
+    const epoch = measuredReport?.epochs[index];
+    const details = el("observation-fix");
+    const rows = el("observation-ranges");
+    rows.replaceChildren();
+    if (!epoch) {
+      details.textContent = "历元序号超出文件范围";
+      return;
+    }
+    const position = epoch.position_wgs84;
+    details.textContent = "文件历元 " + epoch.original_time + " · " + epoch.reason
+      + " · 空间秩 " + epoch.rank + "/3 · PDOP " + formatMeters(epoch.pdop)
+      + (position ? " · " + position.longitude_deg.toFixed(7) + "°，"
+        + position.latitude_deg.toFixed(7) + "°，椭球高 " + formatMeters(position.ellipsoid_height_m) + " m" : "")
+      + (epoch.reference_error ? " · 独立参考三维误差 " + formatMeters(epoch.reference_error.spatial_m) + " m" : "");
+    for (const range of epoch.ranges) {
+      const row = document.createElement("tr");
+      for (const value of [
+        range.id, range.code, formatMeters(range.observed_pseudorange_m), formatMeters(range.corrected_pseudorange_m),
+        formatMeters(range.residual_m), range.used ? "参与" : range.reason ?? "本历元无有效解",
+      ]) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      rows.append(row);
+    }
+  }
+  el("observation-epoch").oninput = showMeasuredEpoch;
+  el("observation-export").onclick = () => {
+    if (!measuredReport) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(measuredReport)], { type: "application/json" }));
+    link.download = "gnss-rinex-position.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  observationSolve.onclick = async () => {
+    clearMeasuredReport();
+    const status = el("observation-solve-status");
+    const file = observationFile.files[0];
+    const files = Array.from(observationNavigation.files);
+    if (!file || !files.length) {
+      status.textContent = "请选择观测文件和覆盖其历元的广播星历";
+      return;
+    }
+    let static_reference = null;
+    if (referenceFields.some(field => field.value !== "")) {
+      if (referenceFields.some(field => !field.validity.valid || !Number.isFinite(field.valueAsNumber))) {
+        status.textContent = "请完整填写独立参考点的经度、纬度与椭球高";
+        return;
+      }
+      const [longitude_deg, latitude_deg, ellipsoid_height_m] = referenceFields.map(field => field.valueAsNumber);
+      static_reference = { longitude_deg, latitude_deg, ellipsoid_height_m };
+    }
+    const controls = [observationFile, observationNavigation, observationSolve, ...referenceFields];
+    for (const control of controls) control.disabled = true;
+    status.textContent = "正在按原始采样历元解算";
+    try {
+      const [observation, ...navigation] = await Promise.all([file, ...files].map(fileText));
+      measuredReport = await offlineReport({ rinexPosition: { observation, navigation, static_reference } });
+      const result = measuredReport;
+      status.textContent = "有效位置 " + result.available_epochs + " / " + result.epochs.length
+        + (result.reference_rmse_m ? " · 独立参考三维 RMSE " + formatMeters(result.reference_rmse_m[2])
+          + " m · 对比 " + result.compared_epochs + " 个历元" : "");
+      const selector = el("observation-epoch");
+      selector.max = result.epochs.length;
+      selector.value = Math.max(1, 1 + result.epochs.findIndex(epoch => epoch.position_wgs84));
+      showMeasuredEpoch();
+      el("observation-report").hidden = false;
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      for (const control of controls) control.disabled = false;
     }
   };
   el("replay-file").onchange = async () => {
@@ -381,7 +471,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.9", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.0", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -506,7 +596,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.2.9",
+        schema_version: 3, viewer_version: "0.3.0",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,

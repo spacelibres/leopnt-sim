@@ -795,6 +795,30 @@
               <summary>检视实测 RINEX 观测</summary>
               <label>RINEX 3／4 观测文件 <input id="usb-hybrid-observation-file" type="file"></label>
               <p id="usb-hybrid-observation-status" role="status"></p>
+              <div class="passive-flight-actions">
+                <label>RINEX 3 广播星历 <input id="usb-hybrid-observation-navigation" type="file" multiple></label>
+                <button id="usb-hybrid-observation-solve" type="button">实测伪距定位</button>
+              </div>
+              <details>
+                <summary>静止天线独立参考坐标（可选）</summary>
+                <div class="passive-flight-actions">
+                  <label>经度（°） <input id="usb-hybrid-reference-longitude" type="number" min="-180" max="180" step="any"></label>
+                  <label>纬度（°） <input id="usb-hybrid-reference-latitude" type="number" min="-90" max="90" step="any"></label>
+                  <label>椭球高（m） <input id="usb-hybrid-reference-height" type="number" step="any"></label>
+                </div>
+              </details>
+              <p id="usb-hybrid-observation-solve-status" role="status"></p>
+              <div id="usb-hybrid-observation-report" hidden>
+                <div class="passive-flight-actions">
+                  <label>历元序号 <input id="usb-hybrid-observation-epoch" type="number" min="1" step="1" value="1"></label>
+                  <button id="usb-hybrid-observation-export" type="button">导出定位与观测</button>
+                </div>
+                <p id="usb-hybrid-observation-fix"></p>
+                <div class="usb-sky-table"><table>
+                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>残差（m）</th><th>定位状态</th></tr></thead>
+                  <tbody id="usb-hybrid-observation-ranges"></tbody>
+                </table></div>
+              </div>
             </details>
             <details>
               <summary>重放运行日志</summary>
@@ -1065,6 +1089,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.2.9"></script>
+    <script type="module" src="flight-lab.mjs?v=0.3.0"></script>
   </body>
 </html>

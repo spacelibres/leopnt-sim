@@ -40,7 +40,7 @@ impl System {
     }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub(super) struct Ephemeris {
     pub system: System,
     pub prn: u8,

@@ -2,6 +2,7 @@
 mod code;
 mod interference;
 mod observations;
+mod positioning;
 mod quality;
 mod receiver;
 mod replay;
@@ -509,6 +510,13 @@ pub(super) use replay::compare as compare_observations;
 
 pub(super) fn inspect_rinex_observations(text: &str) -> Result<serde_json::Value, &'static str> {
     Ok(observations::read(text)?.summary())
+}
+
+pub(super) use positioning::Request as CodePositionRequest;
+
+pub(super) fn solve_rinex_observations(input: CodePositionRequest) -> Result<serde_json::Value, String> {
+    let report = positioning::solve(input)?;
+    serde_json::to_value(report).map_err(|error| error.to_string())
 }
 
 fn coarse_grid(origin: Vector) -> Vector {
