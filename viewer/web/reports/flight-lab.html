@@ -68,6 +68,20 @@
           </figure>
           <div id="iq-export" class="gate-actions" hidden></div>
           <dl id="iq-evidence"></dl>
+          <details id="ku-station-pair">
+            <summary>双测站定时对照</summary>
+            <label class="iq-file">参考站核对报告<input id="ku-pair-first" type="file" accept=".json" /></label>
+            <label class="iq-file">第二站核对报告<input id="ku-pair-second" type="file" accept=".json" /></label>
+            <label>额外关联容差（ns） <input id="ku-pair-margin" type="number" min="0" step="any" value="0" /></label>
+            <button id="ku-pair-run" type="button">核对双站时差</button>
+            <p id="ku-pair-status" role="status"></p>
+            <details id="ku-pair-details" hidden>
+              <summary>逐报文配对结果</summary>
+              <pre id="ku-pair-rows"></pre>
+            </details>
+            <a id="ku-pair-export" download="ku-station-pair-report.json" hidden>保存双站核对报告</a>
+          </details>
+
           <details id="flight-evidence-details" hidden>
             <summary>历元数据与来源</summary>
             <pre></pre>
@@ -1100,6 +1114,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.4.0"></script>
+    <script type="module" src="flight-lab.mjs?v=0.4.1"></script>
   </body>
 </html>

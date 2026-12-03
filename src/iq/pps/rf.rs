@@ -55,13 +55,37 @@ pub(super) struct AntennaTime {
     fraction_ns: f64,
 }
 
-pub(super) struct Time {
+pub(in crate::iq) struct Time {
     gps_ns: u64,
     fraction_ns: f64,
 }
 
 impl Time {
-    pub(super) fn apply(&self, delta_ns: f64) -> Option<Self> {
+    pub(in crate::iq) fn from_json(value: &serde_json::Value) -> Option<Self> {
+        let gps_ns = super::counter(&value["gps_ns"])?;
+        let fraction_ns = value["fraction_ns"]
+            .as_f64()
+            .filter(|f| (0.0..1.0).contains(f))?;
+        Some(Self {
+            gps_ns,
+            fraction_ns,
+        })
+    }
+
+    pub(in crate::iq) fn difference_ns(&self, prior: &Self) -> f64 {
+        (i128::from(self.gps_ns) - i128::from(prior.gps_ns)) as f64 + self.fraction_ns
+            - prior.fraction_ns
+    }
+
+    pub(in crate::iq) fn since_epoch_ns(&self, gps_ns: u64) -> f64 {
+        (i128::from(self.gps_ns) - i128::from(gps_ns)) as f64 + self.fraction_ns
+    }
+
+    pub(in crate::iq) fn as_json(&self) -> serde_json::Value {
+        serde_json::json!({"gps_ns":self.gps_ns.to_string(), "fraction_ns":self.fraction_ns})
+    }
+
+    pub(in crate::iq) fn apply(&self, delta_ns: f64) -> Option<Self> {
         let ns = self.fraction_ns + delta_ns;
         let whole = ns.floor();
         if !whole.is_finite() || whole.abs() >= i64::MAX as f64 {

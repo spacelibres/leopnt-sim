@@ -1,3 +1,4 @@
+import { bindStationPair } from "./station-pair-view.mjs?v=0.4.1";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -160,6 +161,7 @@ function fixedSiteRows(dataset, record) {
 }
 
 export function receiverView({ changeMode, changeRecord, changeWave }) {
+  bindStationPair(el("ku-station-pair"));
   const requestedFixedDwells =
     new URLSearchParams(location.search).get("reception") === "fixed";
   let fixedNavigation = false;
@@ -1119,7 +1121,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.0", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.4.1", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1187,11 +1189,11 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
           exports.push([data.metaFile, "保存元数据"], [iqFile, "保存单端口 IQ"]);
         for (const [key, name, label] of [
           ["adc_pps_timing", "ku-adc-pps-report.json", "保存 PPS 核对日志"],
-          ["ku_fixed_site", "ku-fixed-site-report.json", "保存测站核对日志"],
+          ["ku_fixed_site", "ku-site-" + (dataset?.end.dataset_sha512 ?? "").slice(0, 12) + ".ku-site-report.json", "保存测站核对日志"],
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.4.0",
+            viewer_version: "0.4.1",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],
@@ -1199,7 +1201,8 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
           exports.push([new File([JSON.stringify(report, null, 2)], name, {
             type: "application/json",
           }), label]);
-        }        for (const [file, label] of exports) {
+        }
+        for (const [file, label] of exports) {
           const link = document.createElement("a");
           link.href = URL.createObjectURL(file);
           exportUrls.push(link.href);

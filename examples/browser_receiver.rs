@@ -416,6 +416,28 @@ mod browser {
     }
 
     #[no_mangle]
+    pub extern "C" fn inspect_station_pair() -> i32 {
+        status(REQUEST.with_borrow(|raw| {
+            let mut parts = raw.splitn(3, |&b| b == 0);
+            let header: Value =
+                serde_json::from_slice(parts.next().ok_or("missing pair settings")?)
+                    .map_err(|e| e.to_string())?;
+            let first = parts.next().ok_or("missing reference station report")?;
+            let second = parts.next().ok_or("missing second station report")?;
+            let limit = header["additional_margin_ns"]
+                .as_f64()
+                .ok_or("missing association margin")?;
+            let report = starlink_downlink::iq::station_pair::inspect(first, second, limit);
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"ku_station_pair", "report":report})
+            )
+            .map_err(|e| e.to_string())
+        }))
+    }
+
+    #[no_mangle]
     pub extern "C" fn inspect_ku_site() -> i32 {
         status(REQUEST.with_borrow(|raw| {
             let separator = raw

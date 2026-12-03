@@ -1,7 +1,7 @@
 //! Independent fixed-site timing check. A decoded Code 5 epoch is a tested
 //! hypothesis for transmission, never an input certified as an emission time.
 
-use super::pps::{counter, digest_matches, peak_fraction};
+use super::pps::{counter, digest_matches, peak_fraction, Time};
 use crate::{
     doppler::SPEED_OF_LIGHT_M_S as C,
     geodesy::{geodetic_to_ecef, Geodetic},
@@ -43,6 +43,7 @@ struct InputPath {
 
 #[derive(Serialize)]
 struct Absolute<'a> {
+    phase_centre_arrival: Value,
     message_to_phase_centre_ns: f64,
     closure_ns: f64,
     closure_equivalent_m: f64,
@@ -182,19 +183,16 @@ fn absolute<'a>(
         .copied()
         .flatten()
         .ok_or("fixed_site_rf_timestamp_missing")?;
-    let rx = &packet["rf_reference_arrival"];
-    let integer = counter(&rx["gps_ns"]).ok_or("fixed_site_rf_timestamp_missing")?;
-    let fraction = rx["fraction_ns"]
-        .as_f64()
-        .filter(|f| (0.0..1.0).contains(f))
+    let phase_centre = Time::from_json(&packet["rf_reference_arrival"])
+        .and_then(|t| t.apply(-correction.phase_centre_to_rf_delay_ns))
         .ok_or("fixed_site_rf_timestamp_missing")?;
-    let interval = (i128::from(integer) - i128::from(observation.message)) as f64 + fraction
-        - correction.phase_centre_to_rf_delay_ns;
+    let interval = phase_centre.since_epoch_ns(observation.message);
     let residual = interval - observation.vacuum_m / C * 1e9;
     if !residual.is_finite() {
         return Err("fixed_site_invalid_timing");
     }
     Ok(Absolute {
+        phase_centre_arrival: phase_centre.as_json(),
         message_to_phase_centre_ns: interval,
         closure_ns: residual,
         closure_equivalent_m: residual * 1e-9 * C,
@@ -361,6 +359,11 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     row["vacuum_range_m"] = json!(obs.vacuum_m);
                     row["elevation_deg"] = json!(obs.elevation_deg);
                     row["fleet_number"] = json!(obs.fleet);
+                    row["frame_counter"] = record["counter"].clone();
+                    row["message_gps_ns"] = json!(obs.message.to_string());
+                    row["satellite_ecef_m"] = record["satellite_position_ecef_m"].clone();
+                    row["nominal_center_frequency_hz"] =
+                        window["metadata_center_frequency_hz"].clone();
                     let key = (obs.segment, obs.channel, obs.fleet);
 
                     if let Some(reference) = anchors.get(&key) {
@@ -406,6 +409,10 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
         "reason":(relatives.is_empty() && absolutes.is_empty()).then_some("no_fixed_site_timing_comparisons"),
         "diagnostic":site.diagnostic || (bound_pps && pps["diagnostic"] == true),
         "evidence_sha256":crate::bits::sha256_hex(bytes),
+        "schema":"leopnt.ku-station-report/v1",
+        "dataset_sha512":dataset["dataset_sha512"],
+        "metadata_sha256":dataset["metadata_sha256"],
+        "clock_source":(bound_pps && pps["pps_source"].is_string()).then(|| &pps["pps_source"]),
         "survey_source":site.survey_source, "declared_survey_bound_m":site.survey_bound_m,
         "survey_ecef_m":receiver,
         "model":"rotating_wgs84_vacuum_with_code5_epoch_hypothesis",

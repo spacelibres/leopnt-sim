@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 mod rf;
+pub(super) use rf::Time;
 
 const NS_PER_SEC: u64 = 1_000_000_000;
 

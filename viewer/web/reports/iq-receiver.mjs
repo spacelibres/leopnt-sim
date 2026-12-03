@@ -423,6 +423,38 @@ export async function checkRecordingClock(module, report, dataset) {
 }
 
 // Keep the independent PPS log byte-exact for hashing and schema validation.
+async function timingRequest(module, fields, payloads, operation, resultEvent, resultKey) {
+  const request = new TextEncoder().encode(JSON.stringify(fields));
+  let api, timing, error;
+  api = (await WebAssembly.instantiate(module, {
+    receiver: {
+      read_iq() {
+        throw Error("时标核对使用已经验证的报文记录");
+      },
+      output_line(ptr, count) {
+        const event = eventFromJson(textDecoder.decode(
+          new Uint8Array(api.memory.buffer, ptr, count),
+        ));
+        if (event.event === resultEvent) timing = event[resultKey];
+        else error = event.reason || "接收机返回未知时标核对事件";
+      },
+    },
+  })).exports;
+  const size = payloads.reduce((n, bytes) => n + 1 + bytes.byteLength, request.length);
+  const ptr = api.reserve_request(size);
+  const input = new Uint8Array(api.memory.buffer, ptr, size);
+  input.set(request);
+  let offset = request.length;
+  for (const bytes of payloads) {
+    input[offset++] = 0;
+    input.set(new Uint8Array(bytes), offset);
+    offset += bytes.byteLength;
+  }
+  if (api[operation]() || error || !timing)
+    throw Error(error || "录波时标核对结果缺失");
+  return timing;
+}
+
 async function inspectTiming(module, dataset, logBytes, operation, resultEvent, resultKey) {
   const end = dataset.end;
   const windows = dataset.windows.map((w) => ({
@@ -431,36 +463,21 @@ async function inspectTiming(module, dataset, logBytes, operation, resultEvent, 
     metadata_center_frequency_hz: w.metadata_center_frequency_hz,
     sample_start: w.sample_start,
     sample_count: w.sample_count,
-    verified_code5_records: w.verified_code5_records.map(
-      ({ allocation_sha256, channel_index, pss_sample, pss_sample_offset, decoded_gps_ns, satellite_position_ecef_m, fleet_number }) => ({
-        allocation_sha256, channel_index, pss_sample, pss_sample_offset, decoded_gps_ns, satellite_position_ecef_m, fleet_number,
-      }),
-    ),
+    verified_code5_records: w.verified_code5_records.map(({
+      allocation_sha256, channel_index, pss_sample, pss_sample_offset,
+      decoded_gps_ns, satellite_position_ecef_m, fleet_number, counter,
+    }) => ({
+      allocation_sha256, channel_index, pss_sample, pss_sample_offset,
+      decoded_gps_ns, satellite_position_ecef_m, fleet_number, counter,
+    })),
   }));
-  const request = new TextEncoder().encode(JSON.stringify({ end, windows, pps: dataset.adc_pps_timing }));
-  let api, timing, error;
-  api = (await WebAssembly.instantiate(module, {
-    receiver: {
-      read_iq() {
-        throw Error("PPS 和固定测站核对读取已验证的样点地址");
-      },
-      output_line(ptr, count) {
-        const event = eventFromJson(textDecoder.decode(
-          new Uint8Array(api.memory.buffer, ptr, count),
-        ));
-        if (event.event === resultEvent) timing = event[resultKey];
-        else error = event.reason || "接收机返回未知 PPS 核对事件";
-      },
-    },
-  })).exports;
-  const ptr = api.reserve_request(request.length + 1 + logBytes.byteLength);
-  const input = new Uint8Array(api.memory.buffer, ptr, request.length + 1 + logBytes.byteLength);
-  input.set(request);
-  input[request.length] = 0;
-  input.set(new Uint8Array(logBytes), request.length + 1);
-  if (api[operation]() || error || !timing)
-    throw Error(error || "录波时标核对结果缺失");
-  return timing;
+  return timingRequest(module, { end, windows, pps: dataset.adc_pps_timing }, [logBytes],
+    operation, resultEvent, resultKey);
+}
+
+export function inspectStationPair(module, first, second, marginNs) {
+  return timingRequest(module, { additional_margin_ns: marginNs }, [first, second],
+    "inspect_station_pair", "ku_station_pair", "report");
 }
 
 export function inspectAdcPps(module, dataset, logBytes) {
