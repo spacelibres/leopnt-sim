@@ -1,20 +1,32 @@
 //! RTKLIB ECEF position output in GPST. Keys retain exact reported epochs.
-use super::super::{checked_ecef, observations, Vector};
+use super::{checked_ecef, observations, Vector};
 use std::collections::BTreeMap;
 
+pub(crate) type Epoch = (i64, u64);
+pub(crate) type Fix = (Epoch, Vector);
+
 #[derive(Debug, Default)]
-pub(super) struct Track {
-    fixed: BTreeMap<(i64, u64), Vector>,
-    pub(super) nonfixed_rows: usize,
+pub(crate) struct Track {
+    fixed: BTreeMap<Epoch, Vector>,
+    pub(crate) nonfixed_rows: usize,
 }
 
 impl Track {
-    pub(super) fn fixed_count(&self) -> usize {
+    pub(crate) fn fixed_count(&self) -> usize {
         self.fixed.len()
     }
 
-    pub(super) fn at(&self, gps_seconds: i64, gps_picoseconds: u64) -> Option<Vector> {
+    pub(crate) fn at(&self, gps_seconds: i64, gps_picoseconds: u64) -> Option<Vector> {
         self.fixed.get(&(gps_seconds, gps_picoseconds)).copied()
+    }
+
+    pub(crate) fn around(&self, epoch: Epoch) -> [Option<Fix>; 2] {
+        if let Some(point) = self.at(epoch.0, epoch.1) {
+            return [Some((epoch, point)), None];
+        }
+        let before = self.fixed.range(..epoch).next_back();
+        let after = self.fixed.range(epoch..).next();
+        [before, after].map(|fix| fix.map(|(&time, &point)| (time, point)))
     }
 }
 
@@ -49,7 +61,7 @@ fn time_tag(first: &str, second: &str) -> Option<(i64, u64)> {
     ))
 }
 
-pub(super) fn read(text: &str) -> Result<Track, String> {
+pub(crate) fn read(text: &str) -> Result<Track, String> {
     let mut supported_header = false;
     let mut track = Track::default();
     for (i, line) in text.lines().enumerate() {

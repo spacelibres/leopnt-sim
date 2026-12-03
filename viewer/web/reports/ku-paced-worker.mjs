@@ -5,7 +5,7 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.6.9", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.7.0", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
@@ -109,6 +109,13 @@ function replay(plan, selected, delivery, maxAgeMs) {
 
 self.onmessage = async ({ data }) => {
   try {
+    if (data.referenceComparison) {
+      const { replay, reference, limits } = data.referenceComparison;
+      const [replay_text, rtk_text] = await Promise.all([replay.text(), reference.text()]);
+      const report = calculateSimulationCore("ku_paced_reference", { input:{ replay_text, rtk_text, limits } });
+      self.postMessage({ kind:"reference_comparison", report });
+      return;
+    }
     let plan = data.plan;
     if (data.referenceLog && data.roverLog) {
       const [reference_log, rover_log] = await Promise.all([data.referenceLog.text(), data.roverLog.text()]);

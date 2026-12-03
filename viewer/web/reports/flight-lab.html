@@ -167,6 +167,18 @@
             <p id="ku-paced-status" role="status"></p>
             <p id="ku-paced-latest"></p>
             <a id="ku-paced-export" download="ku-paced-replay.json" hidden>保存节拍发布日志</a>
+            <details id="ku-reference">
+              <summary>与独立 RTK 轨迹对照</summary>
+              <label class="iq-file">Ku 节拍发布日志 <input id="ku-reference-replay" type="file" accept=".json" /></label>
+              <label class="iq-file">参考 RTKLIB POS（GPST／ECEF）<input id="ku-reference-pos" type="file" accept=".pos,.txt" /></label>
+              <label>最大配对历元差（ms）<input id="ku-reference-skew" type="number" min="0" step="any" required /></label>
+              <label>天线速度上限（m/s）<input id="ku-reference-speed" type="number" min="0" step="any" required /></label>
+              <label>参考位置界限（m，含天线偏移）<input id="ku-reference-position" type="number" min="0" step="any" required /></label>
+              <label>相对时标误差界限（ms）<input id="ku-reference-clock" type="number" min="0" step="any" required /></label>
+              <button id="ku-reference-run" type="button">对照轨迹</button>
+              <p id="ku-reference-status" role="status"></p>
+              <a id="ku-reference-export" download="ku-rtk-reference-comparison.json" hidden>保存参考对照日志</a>
+            </details>
             <label class="iq-file">读取原生采集节拍日志
               <input type="file" id="ku-native-pace-log" accept=".jsonl,.ndjson" />
             </label>
@@ -1235,6 +1247,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.9"></script>
+    <script type="module" src="flight-lab.mjs?v=0.7.0"></script>
   </body>
 </html>

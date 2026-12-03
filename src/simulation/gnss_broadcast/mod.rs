@@ -7,6 +7,7 @@ mod quality;
 mod receiver;
 mod replay;
 mod rinex;
+pub(crate) mod rtk_reference;
 mod thermal;
 
 use super::{
@@ -189,7 +190,7 @@ fn orbit_rates(e: Ephemeris, gps: f64) -> (Vector, f64) {
     (scale(sub(right.position, left.position), 2.0), (right.clock_s - left.clock_s) * 2.0)
 }
 
-fn checked_ecef(position: Vector) -> bool {
+pub(crate) fn checked_ecef(position: Vector) -> bool {
     position.iter().all(|v| v.is_finite())
         && (6.3e6..6.5e6).contains(&dot(position, position).sqrt())
 }

@@ -38,6 +38,7 @@ export function bindPacedView(panel, caseName) {
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
   bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
+  bindReferenceComparison(get("ku-reference"));
   let worker, plan, url;
   const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog,
     duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity,
@@ -135,7 +136,7 @@ export function bindPacedView(panel, caseName) {
       } : null,
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.9", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.0", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -200,6 +201,65 @@ export function bindPacedView(panel, caseName) {
   };
   setRecording(null);
   return { setRecording };
+}
+
+function bindReferenceComparison(panel) {
+  const get = (name) => panel.querySelector("#ku-reference-" + name);
+  const replay = get("replay"), reference = get("pos"), run = get("run");
+  const status = get("status"), save = get("export");
+  const fields = [
+    [get("skew"), "max_skew_ms"], [get("speed"), "max_speed_m_s"],
+    [get("position"), "reference_position_bound_m"], [get("clock"), "relative_clock_bound_ms"],
+  ];
+  const controls = [replay, reference, run, ...fields.map(([input]) => input)];
+  let url;
+  function clear() {
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+    save.hidden = true;
+    status.textContent = "";
+  }
+  for (const input of controls) input.onchange = clear;
+  run.onclick = () => {
+    clear();
+    if (!replay.files[0] || !reference.files[0]) {
+      status.textContent = "请选择 Ku 节拍发布日志及独立 RTKLIB POS 文件。";
+      return;
+    }
+    if (fields.some(([input]) => !input.reportValidity())) return;
+    const limits = Object.fromEntries(fields.map(([input, key]) => [key, input.valueAsNumber]));
+    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.0", import.meta.url), { type:"module" });
+    function finish() {
+      worker.terminate();
+      for (const input of controls) input.disabled = false;
+    }
+    for (const input of controls) input.disabled = true;
+    status.textContent = "正在核对位置观测历元和参考时标…";
+    worker.onerror = (event) => {
+      status.textContent = event.message || "参考对照模块启动失败";
+      finish();
+    };
+    worker.onmessage = ({ data }) => {
+      if (data.kind === "ready") {
+        worker.postMessage({ referenceComparison:{ replay:replay.files[0], reference:reference.files[0], limits } });
+      } else if (data.kind === "error") {
+        status.textContent = data.error;
+        finish();
+      } else if (data.kind === "reference_comparison") {
+        const r = data.report;
+        const interval = r.p95_position_error_band_3d_m;
+        const count = r.mode === "wall_replay" ? "发布" : "截止有解";
+        status.textContent = (r.diagnostic ? "诊断 · " : "") + count + " " + r.admitted_fixes +
+          "/" + r.periods + " · 有参考 " + r.scored_fixes + "/" + r.admitted_fixes +
+          " · 三维 P95 " + (interval ? interval.map((v) => v.toFixed(3)).join("–") + " m（按所填界限）" : "—") +
+          " · 最长连续无解 " + r.longest_run_without_admitted_fix_ms.toFixed(0) + " ms";
+        url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], {type:"application/json"}));
+        save.href = url;
+        save.hidden = false;
+        finish();
+      }
+    };
+  };
 }
 
 function bindNativePaceLog(input, status, table) {

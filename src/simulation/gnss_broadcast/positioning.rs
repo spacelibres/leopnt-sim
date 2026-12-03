@@ -2,11 +2,10 @@
 mod carrier_smoothing;
 mod code_quality;
 mod ionosphere;
-mod rtk_reference;
 mod tdcp;
 mod velocity;
 
-use super::{checked_ecef, observations, orbit, propagation, rinex, scale, Vector, C};
+use super::{checked_ecef, observations, orbit, propagation, rinex, rtk_reference, scale, Vector, C};
 use crate::{
     geodesy::{ecef_to_geodetic, geodetic_to_ecef, local_enu, Geodetic, WGS84_MEAN_RADIUS_M},
     navigation::{

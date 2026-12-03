@@ -7,6 +7,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) mod motion;
+pub(crate) mod reference;
 
 pub(crate) const PERIOD_MS: f64 = 200.0;
 const RESIDUAL_TAIL_RISK: f64 = 0.001;

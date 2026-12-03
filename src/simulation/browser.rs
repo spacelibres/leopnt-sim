@@ -121,6 +121,9 @@ enum Request {
     KuPacedEvaluate {
         input: crate::navigation::paced::Evaluation,
     },
+    KuPacedReference {
+        input: crate::navigation::paced::reference::Request,
+    },
     KuDifferentialTrial {
         case_json: String,
     },
@@ -189,6 +192,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         KuPacedTick { period, model, delivery, observations, motion_reference } =>
             crate::navigation::paced::tick(period, model, delivery, &observations, motion_reference)?,
         KuPacedEvaluate { input } => crate::navigation::paced::evaluate(input)?,
+        KuPacedReference { input } => crate::navigation::paced::reference::compare(input)?,
         KuDifferentialTrial { case_json } => super::ku_differential::run(&case_json)?,
         AssembleAirframe { params } => json!(airframe::assemble(params)),
         AirframeSteps {
