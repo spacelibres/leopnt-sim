@@ -91,18 +91,21 @@ struct PreparedBlock {
 #[derive(Serialize)]
 struct Observation {
     packet: TrackedPacket,
+    broadcast_gps_ns: String,
     segment_storage_offset: u64,
     receive_offset_ns: f64,
     input_scheduled_available_ns: u64,
     input_chunk_ready_ns: u64,
     input_observed_read_ns: u64,
     decode_ready_ns: u64,
+    publisher_observed_ns: u64,
 }
 
 #[derive(Default)]
 struct Window {
     on_time_packets: usize,
     latest: BTreeMap<u16, Observation>,
+    other_on_time: Vec<Observation>,
 }
 
 #[derive(Serialize)]
@@ -119,6 +122,7 @@ struct DiscardedRange {
 
 struct Publication {
     spans: Vec<Span>,
+    audit_packets: bool,
     wait_ns: u64,
     total: u64,
     current: u64,
@@ -138,7 +142,12 @@ impl Publication {
         (period + 1) * PERIOD_NS + self.wait_ns
     }
 
-    fn observe(&mut self, block: DecodedBlock, out: &mut impl Write) -> Result<()> {
+    fn observe(
+        &mut self,
+        block: DecodedBlock,
+        observed_ns: u64,
+        out: &mut impl Write,
+    ) -> Result<()> {
         if let Some(skipped) = block.block.skipped {
             let start = skipped.samples.start;
             let end = skipped.samples.end;
@@ -188,6 +197,8 @@ impl Publication {
                 input_chunk_ready_ns: block.last_input_chunk_ready_ns,
                 input_observed_read_ns: block.last_input_read_ns,
                 decode_ready_ns: block.decode_ready_ns,
+                publisher_observed_ns: observed_ns,
+                broadcast_gps_ns: packet.gps_ns.to_string(),
                 packet,
             };
             if period >= self.total {
@@ -206,12 +217,17 @@ impl Publication {
             let window = self.pending.entry(period).or_default();
             window.on_time_packets += 1;
             let fleet = observation.packet.fleet_number;
-            if window
+            let other = if window
                 .latest
                 .get(&fleet)
                 .is_none_or(|old| observation.receive_offset_ns > old.receive_offset_ns)
             {
-                window.latest.insert(fleet, observation);
+                window.latest.insert(fleet, observation)
+            } else {
+                Some(observation)
+            };
+            if self.audit_packets {
+                window.other_on_time.extend(other);
             }
         }
         Ok(())
@@ -252,9 +268,7 @@ impl Publication {
         self.complete += u64::from(tracked == Some(true));
         let window = self.pending.remove(&index).unwrap_or_default();
         let observations = window.latest.into_values().collect::<Vec<_>>();
-        line(
-            out,
-            &json!({
+        let mut row = json!({
                 "event": "ku_observation_period",
                 "period": index, "start_ns": first * SAMPLE_NS, "end_ns": end * SAMPLE_NS,
                 "deadline_ns": deadline, "published_ns": now_ns,
@@ -266,8 +280,11 @@ impl Publication {
                 "dataset_verification": "pending_until_replay_end",
                 "position_ecef_m": null,
                 "position_unavailable_reason": "requires calibrated ranging and an observable navigation solution"
-            }),
-        )?;
+        });
+        if self.audit_packets {
+            row["other_on_time"] = json!(window.other_on_time);
+        }
+        line(out, &row)?;
         self.current += 1;
         Ok(())
     }
@@ -414,7 +431,9 @@ fn run(
                 .recv()
                 .map_err(|_| invalid("paced decoder disconnected"))?
             {
-                DecoderEvent::Block(block) => publication.observe(block, &mut out)?,
+                DecoderEvent::Block(block) => {
+                    publication.observe(block, elapsed_ns(origin), &mut out)?
+                }
                 DecoderEvent::Finished(result) => pipeline = Some(result?),
             }
             continue;
@@ -425,7 +444,9 @@ fn run(
             std::thread::sleep(wait);
         } else {
             match rx.recv_timeout(wait) {
-                Ok(DecoderEvent::Block(block)) => publication.observe(block, &mut out)?,
+                Ok(DecoderEvent::Block(block)) => {
+                    publication.observe(block, elapsed_ns(origin), &mut out)?
+                }
                 Ok(DecoderEvent::Finished(result)) => pipeline = Some(result?),
                 Err(RecvTimeoutError::Timeout) => (),
                 Err(RecvTimeoutError::Disconnected) => {
@@ -438,7 +459,9 @@ fn run(
         if elapsed_ns(origin) >= publication.deadline(publication.current) {
             for _ in 0..QUEUE_BLOCKS {
                 match rx.try_recv() {
-                    Ok(DecoderEvent::Block(block)) => publication.observe(block, &mut out)?,
+                    Ok(DecoderEvent::Block(block)) => {
+                        publication.observe(block, elapsed_ns(origin), &mut out)?
+                    }
                     Ok(DecoderEvent::Finished(result)) => pipeline = Some(result?),
                     Err(_) => break,
                 }
@@ -465,7 +488,7 @@ impl Recording {
     /// Replay local IQ at the nominal ADC sample rate while measuring
     /// independently scheduled 200 ms observation cutoffs.
     pub fn track_paced_file(&self, output: impl Write, wait_ms: u64) -> Result<()> {
-        self.track_paced_file_impl(output, wait_ms, false)
+        self.track_paced_file_impl(output, wait_ms, false, false)
     }
 
     pub fn track_paced_file_skipping_expired(
@@ -473,7 +496,17 @@ impl Recording {
         output: impl Write,
         wait_ms: u64,
     ) -> Result<()> {
-        self.track_paced_file_impl(output, wait_ms, true)
+        self.track_paced_file_impl(output, wait_ms, true, false)
+    }
+
+    /// Include timely packets that were displaced by another packet of the same fleet.
+    pub fn track_paced_file_with_packet_audit(
+        &self,
+        output: impl Write,
+        wait_ms: u64,
+        skip_expired: bool,
+    ) -> Result<()> {
+        self.track_paced_file_impl(output, wait_ms, skip_expired, true)
     }
 
     fn track_paced_file_impl(
@@ -481,6 +514,7 @@ impl Recording {
         mut output: impl Write,
         wait_ms: u64,
         skip_expired: bool,
+        audit_packets: bool,
     ) -> Result<()> {
         if self.bytes_per_tick != 4 {
             return Err(invalid("paced frame tracking requires one ci16 ADC lane"));
@@ -537,6 +571,7 @@ impl Recording {
                 "input_chunk_bytes": CHUNK_BYTES, "input_queue_chunks": QUEUE_CHUNKS,
                 "prepared_queue_blocks": PREPARED_QUEUE_BLOCKS,
                 "skip_expired": skip_expired,
+                "audit_packets": audit_packets,
                 "period_ns": PERIOD_NS, "wait_ns": wait_ns, "spans": spans,
             }),
         )?;
@@ -571,6 +606,7 @@ impl Recording {
             });
             let publication = Publication {
                 spans,
+                audit_packets,
                 wait_ns,
                 total,
                 current: 0,
@@ -621,6 +657,7 @@ mod tests {
         };
         let mut publication = Publication {
             spans: vec![span],
+            audit_packets: true,
             wait_ns: 60_000_000,
             total: 2,
             current: 0,
@@ -643,7 +680,7 @@ mod tests {
                     fleet_number: 7,
                     counter,
                     counter_14bit: counter as u16,
-                    gps_ns: 1_450_000_000_000_000_000,
+                    gps_ns: 1_450_000_000_000_000_003,
                     allocation_sha256: "test".into(),
                     pss_sample_offset: sample,
                     input_available_through_sample_exclusive: progress,
@@ -657,17 +694,33 @@ mod tests {
         };
         let mut out = Vec::new();
         publication
-            .observe(block(250_000_000, PERIOD_SAMPLES - 1, 20.0, 1), &mut out)
+            .observe(
+                block(250_000_000, PERIOD_SAMPLES - 1, 20.0, 1),
+                250_000_001,
+                &mut out,
+            )
             .unwrap();
         publication
-            .observe(block(260_000_000, PERIOD_SAMPLES - 1, 21.0, 2), &mut out)
+            .observe(
+                block(260_000_000, PERIOD_SAMPLES - 1, 21.0, 2),
+                260_000_001,
+                &mut out,
+            )
             .unwrap();
         publication
-            .observe(block(260_000_001, PERIOD_SAMPLES, 22.0, 3), &mut out)
+            .observe(
+                block(260_000_001, PERIOD_SAMPLES, 22.0, 3),
+                260_000_002,
+                &mut out,
+            )
             .unwrap();
         publication.close(270_000_000, &mut out).unwrap();
         publication
-            .observe(block(280_000_000, PERIOD_SAMPLES, 23.0, 4), &mut out)
+            .observe(
+                block(280_000_000, PERIOD_SAMPLES, 23.0, 4),
+                280_000_001,
+                &mut out,
+            )
             .unwrap();
         publication.close(460_000_000, &mut out).unwrap();
         let rows: Vec<Value> = std::str::from_utf8(&out)
@@ -678,6 +731,12 @@ mod tests {
         assert_eq!(rows[1]["tracking_complete_at_deadline"], false);
         assert_eq!(rows[1]["selected"][0]["packet"]["counter"], 2);
         assert_eq!(rows[1]["verified_on_time_count"], 2);
+        assert_eq!(rows[1]["other_on_time"][0]["packet"]["counter"], 1);
+        assert_eq!(
+            rows[1]["other_on_time"][0]["broadcast_gps_ns"],
+            "1450000000000000003"
+        );
+        assert_eq!(rows[1]["selected"][0]["publisher_observed_ns"], 260_000_001);
         assert_eq!(rows[2]["event"], "late_ku_observation");
         assert_eq!(rows[3]["selected"], json!([]));
         assert_eq!(publication.late, 2);

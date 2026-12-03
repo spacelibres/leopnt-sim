@@ -54,8 +54,9 @@ fn dispatch(args: &[String]) -> Result<()> {
             let mut path = None;
             let mut wait = None;
             let mut skip_expired = false;
+            let mut audit_packets = false;
             let argument_error = || Error::InvalidArgument {
-                message: "track-paced250 requires --sigmf FILE [--wait-ms N] [--skip-expired]".into(),
+                message: "track-paced250 requires --sigmf FILE [--wait-ms N] [--skip-expired] [--audit-packets]".into(),
             };
             let mut args = rest.iter().map(String::as_str);
             while let Some(arg) = args.next() {
@@ -70,6 +71,7 @@ fn dispatch(args: &[String]) -> Result<()> {
                         })?);
                     }
                     "--skip-expired" if !skip_expired => skip_expired = true,
+                    "--audit-packets" if !audit_packets => audit_packets = true,
                     _ => return Err(argument_error()),
                 }
             }
@@ -77,7 +79,9 @@ fn dispatch(args: &[String]) -> Result<()> {
             let wait = wait.unwrap_or(60);
             let input = starlink_downlink::iq::sigmf::Recording::open(std::path::Path::new(path))?;
             let output = std::io::stdout().lock();
-            if skip_expired {
+            if audit_packets {
+                input.track_paced_file_with_packet_audit(output, wait, skip_expired)
+            } else if skip_expired {
                 input.track_paced_file_skipping_expired(output, wait)
             } else {
                 input.track_paced_file(output, wait)
@@ -128,7 +132,7 @@ fn print_usage() {
          Usage:\n\
          \x20 starlink-unpack validate [DATA_DIR]\n\
          \x20 starlink-unpack stream250 --sigmf FILE [--iq -] [--fixed-dwells]\n\
-         \x20 starlink-unpack track-paced250 --sigmf FILE [--wait-ms N] [--skip-expired]\n\
+         \x20 starlink-unpack track-paced250 --sigmf FILE [--wait-ms N] [--skip-expired] [--audit-packets]\n\
          \x20 starlink-unpack header [--blocks N] --words 0x...;0x...\n\
          \x20 starlink-unpack pn --slot S --carrier K\n\
          \x20 starlink-unpack map [--data-dir DIR] --frame LABEL\n\

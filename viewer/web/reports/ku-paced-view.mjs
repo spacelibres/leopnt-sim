@@ -68,7 +68,7 @@ export function bindPacedView(panel, caseName) {
     const job = { plan: source.value === "recording" ? plan : null, caseName: caseName(),
       satellites: Number(sats.value), track: source.value === "recording" ? Number(track.value) : 0,
       delivery: { ...profiles[profile.value], wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.1", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.2", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -133,6 +133,11 @@ function bindNativePaceLog(input, status, table) {
       const periods = events.filter(event => event.event === "ku_observation_period");
       const terminal = events.at(-1);
       const report = terminal.event === "ku_observation_replay_end" ? terminal : null;
+      const audit = start.audit_packets === true;
+      if (audit && periods.some(period => !Array.isArray(period.other_on_time) ||
+          period.selected.length + period.other_on_time.length !== period.verified_on_time_count)) {
+        throw Error("逐帧日志与按时报文计数不一致");
+      }
       const fragment = document.createDocumentFragment();
       for (const period of periods) {
         const row = document.createElement("tr");
@@ -141,6 +146,7 @@ function bindNativePaceLog(input, status, table) {
         for (const value of [
           period.period + 1, (period.scheduled_capture_samples / 250_000).toFixed(1),
           label, period.verified_on_time_count, period.selected.length,
+          audit ? period.other_on_time.length : "—",
           ((period.published_ns - period.deadline_ns) / 1e6).toFixed(1),
         ]) {
           const cell = document.createElement("td");
@@ -155,6 +161,10 @@ function bindNativePaceLog(input, status, table) {
       const late = events.filter(event => event.event === "late_ku_observation").length;
       status.textContent = (report ? "原生定速回放完成" : "日志缺少结束记录") +
         " · " + periods.length + " 窗 · 按时报文 " + ready + " · 迟到 " + late;
+      if (audit) {
+        const other = periods.reduce((n, event) => n + event.other_on_time.length, 0);
+        status.textContent += " · 已保留其余按时报文 " + other;
+      }
       if (start.skip_expired) {
         const discarded = events.filter(event => event.event === "expired_ku_samples");
         const samples = discarded.reduce((n, {range}) => n + range.end_sample_exclusive - range.start_sample, 0);
