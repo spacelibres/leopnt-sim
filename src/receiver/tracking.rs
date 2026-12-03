@@ -9,6 +9,7 @@ use crate::complex::Complex32;
 use crate::grid::FRAME_RATE_HZ;
 use crate::{Error, Result};
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::io::Read;
 use std::ops::Range;
 
@@ -74,6 +75,16 @@ struct Adc<R> {
 }
 
 impl<R: Read> Adc<R> {
+    fn new(input: R) -> Self {
+        Self {
+            input,
+            first: 0,
+            samples: Vec::new(),
+            bytes: Vec::new(),
+            eof: false,
+        }
+    }
+
     fn end(&self) -> u64 {
         self.first + self.samples.len() as u64
     }
@@ -128,21 +139,65 @@ impl<R: Read> Adc<R> {
             PILOT_TAIL
         };
         self.read_window(gate, tail)?;
+        Ok(self.decode_samples(&self.samples, self.first, gate, source, hint, &[]))
+    }
+
+    fn probe_buffered(
+        &self,
+        gate: &Range<u64>,
+        source: &'static str,
+        hint: Option<FitReference>,
+        already_verified: &[TrackedPacket],
+    ) -> Probe {
+        if self.end() <= gate.start {
+            return Probe::default();
+        }
+        let first = gate.start.saturating_sub(LEAD) / resample::DOWN as u64 * resample::DOWN as u64;
+        let first = first.max(self.first);
+        let tail = if hint.is_some() {
+            focus::WARM_TAIL_SAMPLES
+        } else {
+            PILOT_TAIL
+        };
+        let end = (gate.end + tail).min(self.end());
+        let samples = &self.samples[(first - self.first) as usize..(end - self.first) as usize];
+        self.decode_samples(samples, first, gate, source, hint, already_verified)
+    }
+
+    fn decode_samples(
+        &self,
+        samples: &[Complex32],
+        origin: u64,
+        gate: &Range<u64>,
+        source: &'static str,
+        hint: Option<FitReference>,
+        already_verified: &[TrackedPacket],
+    ) -> Probe {
         let mut probe = Probe::default();
         if self.end() <= gate.start {
-            return Ok(probe);
+            return probe;
         }
-        let origin = self.first;
         let search_start = gate.start.saturating_sub(128).saturating_sub(origin) as usize;
-        let search_end = ((gate.end + DETECTOR_TAIL).min(self.end()) - origin) as usize;
-        probe.packets = focus::decode_with_fit(
-            &self.samples,
+        let search_end =
+            ((gate.end + DETECTOR_TAIL).min(origin + samples.len() as u64) - origin) as usize;
+        let storage_sample =
+            |epoch| origin as f64 + epoch * (resample::DOWN as f64 / resample::UP as f64);
+        probe.packets = focus::decode_selected(
+            samples,
             search_start..search_end,
             hint.map(|last| last.pilot),
+            |epoch| {
+                let pss = storage_sample(epoch);
+                // A different cropping origin can round the same peak by
+                // a few floating-point steps. Skip only a matching peak.
+                !already_verified
+                    .iter()
+                    .any(|p| (p.pss_sample_offset - pss).abs() < 1e-6)
+            },
         )
         .into_iter()
         .filter_map(|f| {
-            let pss = origin as f64 + f.pss_epoch? * (resample::DOWN as f64 / resample::UP as f64);
+            let pss = storage_sample(f.pss_epoch?);
             if !(gate.start as f64..gate.end as f64).contains(&pss) {
                 return None;
             }
@@ -180,12 +235,32 @@ impl<R: Read> Adc<R> {
                 .pss_sample_offset
                 .total_cmp(&b.observed.pss_sample_offset)
         });
-        Ok(probe)
+        probe
     }
 }
 
 fn expected_counter(last: u16, steps: u16) -> u16 {
     (last + steps) % COUNTER_MODULUS
+}
+
+fn predicted_sample(last: &TrackedPacket, steps: u16) -> u64 {
+    (last.pss_sample_offset + f64::from(steps) * PERIOD_SAMPLES).round() as u64
+}
+
+fn predicted_gate(sample: u64) -> Range<u64> {
+    sample.saturating_sub(GATE_RADIUS)..sample + GATE_RADIUS + 1
+}
+
+fn reusable_fit(fit: Option<FitReference>, predicted: u64) -> Option<FitReference> {
+    fit.filter(|fit| {
+        predicted as f64 - fit.pss_sample_offset <= f64::from(MAX_MISSES) * PERIOD_SAMPLES
+    })
+}
+
+fn follows(p: &Packet, last: &TrackedPacket, steps: u16) -> bool {
+    p.observed.fleet_number == last.fleet_number
+        && p.observed.gps_ns > last.gps_ns
+        && p.observed.counter_14bit == expected_counter(last.counter_14bit, steps)
 }
 
 /// Replay interleaved ci16 I/Q for one ADC lane and one continuous capture
@@ -202,13 +277,7 @@ pub fn track_reusing(input: impl Read) -> Result<TrackingReport> {
 }
 
 fn track_impl(input: impl Read, reuse: bool) -> Result<TrackingReport> {
-    let mut adc = Adc {
-        input,
-        first: 0,
-        samples: Vec::new(),
-        bytes: Vec::new(),
-        eof: false,
-    };
+    let mut adc = Adc::new(input);
     let mut report = TrackingReport::default();
     let mut cursor = 0;
     let mut steps = 1;
@@ -234,19 +303,15 @@ fn track_impl(input: impl Read, reuse: bool) -> Result<TrackingReport> {
             continue;
         }
         let last = report.packets.last().unwrap();
-        let predicted = (last.pss_sample_offset + f64::from(steps) * PERIOD_SAMPLES).round() as u64;
-        let gate = predicted.saturating_sub(GATE_RADIUS)..predicted + GATE_RADIUS + 1;
+        let predicted = predicted_sample(last, steps);
+        let gate = predicted_gate(predicted);
         cursor = gate.end;
-        let hint = reference.filter(|fit| {
-            reuse
-                && (predicted as f64 - fit.pss_sample_offset)
-                    <= f64::from(MAX_MISSES) * PERIOD_SAMPLES
-        });
-        let eligible = |p: &Packet| {
-            p.observed.fleet_number == last.fleet_number
-                && p.observed.gps_ns > last.gps_ns
-                && p.observed.counter_14bit == expected_counter(last.counter_14bit, steps)
+        let hint = if reuse {
+            reusable_fit(reference, predicted)
+        } else {
+            None
         };
+        let eligible = |p: &Packet| follows(p, last, steps);
         let mut probe = adc.probe(&gate, "tracked", hint)?;
         probe.packets.retain(eligible);
         if hint.is_some() && probe.pss_in_gate && probe.packets.is_empty() {
@@ -275,6 +340,118 @@ fn track_impl(input: impl Read, reuse: bool) -> Result<TrackingReport> {
         }
     }
     report.source_samples = adc.end();
+    Ok(report)
+}
+
+struct FleetLock {
+    last: usize,
+    fit: Option<FitReference>,
+    steps: u16,
+}
+
+/// Search for newly appearing fleets while maintaining independent
+/// predictions and verified pilot references on the same ADC lane.
+pub fn track_fleets(input: impl Read) -> Result<TrackingReport> {
+    let mut adc = Adc::new(input);
+    let mut report = TrackingReport::default();
+    let mut locks = BTreeMap::<u16, FleetLock>::new();
+    let mut latest_gps = BTreeMap::<u16, i64>::new();
+    let mut start = 0u64;
+    let block_samples = PERIOD_SAMPLES.ceil() as u64;
+    loop {
+        let end = start + block_samples;
+        // A prediction belongs to the block containing its centre. Retain
+        // sample context for gates that straddle either boundary.
+        adc.read_window(
+            &(start.saturating_sub(GATE_RADIUS)..end + GATE_RADIUS),
+            PILOT_TAIL,
+        )?;
+        if start >= adc.end() {
+            break;
+        }
+        let verified_start = report.packets.len();
+        locks.retain(|&fleet, lock| {
+            while lock.steps <= MAX_MISSES {
+                let last = &report.packets[lock.last];
+                let predicted = predicted_sample(last, lock.steps);
+                if predicted >= end {
+                    return true;
+                }
+                let gate = predicted_gate(predicted);
+                if gate.start >= adc.end() {
+                    return true;
+                }
+                let hint = reusable_fit(lock.fit, predicted);
+                let matches = |p: &Packet| follows(p, last, lock.steps);
+                let mut probe = adc.probe_buffered(&gate, "tracked", hint, &[]);
+                probe.packets.retain(matches);
+                if hint.is_some() && probe.pss_in_gate && probe.packets.is_empty() {
+                    report.full_pilot_retries += 1;
+                    probe = adc.probe_buffered(&gate, "tracked", None, &[]);
+                    probe.packets.retain(matches);
+                }
+                report.predicted_searches += 1;
+                if probe.packets.len() == 1 {
+                    let packet = probe.packets.pop().unwrap();
+                    report.reused_pilot_packets +=
+                        u64::from(packet.observed.reused_pilot_counter.is_some());
+                    lock.last = report.packets.len();
+                    lock.fit = packet.fresh_fit.or(lock.fit);
+                    lock.steps = 1;
+                    latest_gps.insert(fleet, packet.observed.gps_ns);
+                    report.packets.push(packet.observed);
+                } else {
+                    report.predicted_searches_without_verified_match += 1;
+                    lock.steps += 1;
+                }
+            }
+            report.drops_to_acquisition += 1;
+            false
+        });
+
+        report.acquisition_searches += 1;
+        let probe = adc.probe_buffered(
+            &(start..end),
+            "acquisition",
+            None,
+            &report.packets[verified_start..],
+        );
+        let mut discovery = BTreeMap::new();
+        for packet in probe.packets {
+            let fleet = packet.observed.fleet_number;
+            if !locks.contains_key(&fleet)
+                && latest_gps
+                    .get(&fleet)
+                    .is_none_or(|&gps| packet.observed.gps_ns > gps)
+            {
+                // Multiple verified candidates for one untracked identity
+                // in a block are ambiguous. Leave that identity unlocked.
+                discovery
+                    .entry(fleet)
+                    .and_modify(|p| *p = None)
+                    .or_insert(Some(packet));
+            }
+        }
+        for (fleet, packet) in discovery {
+            if let Some(packet) = packet {
+                locks.insert(
+                    fleet,
+                    FleetLock {
+                        last: report.packets.len(),
+                        fit: packet.fresh_fit,
+                        steps: 1,
+                    },
+                );
+                latest_gps.insert(fleet, packet.observed.gps_ns);
+                report.packets.push(packet.observed);
+            }
+        }
+        start = end;
+    }
+    report.source_samples = adc.end();
+    report
+        .packets
+        .sort_by(|a, b| a.pss_sample_offset.total_cmp(&b.pss_sample_offset));
     Ok(report)
 }
 

@@ -115,6 +115,15 @@ pub(super) fn decode_with_fit(
     search: Range<usize>,
     fit: Option<PilotFit>,
 ) -> Vec<FrameReport> {
+    decode_selected(input, search, fit, |_| true)
+}
+
+pub(super) fn decode_selected(
+    input: &[Complex32],
+    search: Range<usize>,
+    fit: Option<PilotFit>,
+    select: impl Fn(f64) -> bool,
+) -> Vec<FrameReport> {
     let mut peaks = raw_peaks(input, search);
     if peaks.is_empty() {
         return Vec::new();
@@ -176,6 +185,9 @@ pub(super) fn decode_with_fit(
                 continue;
             }
             found.push(origin as i64);
+            if !select(pss.epoch) {
+                continue;
+            }
             let prefix = if fit.is_some() { WARM_PREFIX } else { PREFIX };
             fill(
                 input,

@@ -434,6 +434,13 @@ enum Windows {
     FixedDwell,
 }
 
+#[derive(Clone, Copy)]
+enum PilotMode {
+    Refit,
+    Reuse,
+    TrackFleets,
+}
+
 impl Windows {
     fn samples(self) -> usize {
         match self {
@@ -826,15 +833,19 @@ impl Recording {
     /// Independent single-lane tracking experiment on the same SigMF data.
     /// The tracker never projects its lock across a declared capture boundary.
     pub fn track_code5(&self, input: impl Read) -> Result<Value> {
-        self.track_code5_impl(input, false)
+        self.track_code5_impl(input, PilotMode::Refit)
     }
 
     pub fn track_code5_reusing(&self, input: impl Read) -> Result<Value> {
-        self.track_code5_impl(input, true)
+        self.track_code5_impl(input, PilotMode::Reuse)
     }
 
-    fn track_code5_impl(&self, input: impl Read, reuse_pilots: bool) -> Result<Value> {
-        use crate::receiver::tracking::{track, track_reusing};
+    pub fn track_code5_fleets(&self, input: impl Read) -> Result<Value> {
+        self.track_code5_impl(input, PilotMode::TrackFleets)
+    }
+
+    fn track_code5_impl(&self, input: impl Read, mode: PilotMode) -> Result<Value> {
+        use crate::receiver::tracking::{track, track_fleets, track_reusing};
         if self.bytes_per_tick != 4 {
             return Err(invalid("frame tracking requires one ci16 ADC lane"));
         }
@@ -851,7 +862,11 @@ impl Recording {
                 })
                 .transpose()?;
             let segment = (&mut input).take(bytes.unwrap_or(u64::MAX));
-            let report = if reuse_pilots { track_reusing(segment) } else { track(segment) }?;
+            let report = match mode {
+                PilotMode::Refit => track(segment),
+                PilotMode::Reuse => track_reusing(segment),
+                PilotMode::TrackFleets => track_fleets(segment),
+            }?;
             if report.source_samples == 0
                 || declared_count.is_some_and(|count| count != report.source_samples)
             {
@@ -869,7 +884,11 @@ impl Recording {
         Ok(json!({
             "event": "code5_tracking",
             "schema": "leopnt-ku-tracking/v1",
-            "pilot_mode": if reuse_pilots { "reuse_or_refit" } else { "refit_each_frame" },
+            "pilot_mode": match mode {
+                PilotMode::Refit => "refit_each_frame",
+                PilotMode::Reuse => "reuse_or_refit",
+                PilotMode::TrackFleets => "independent_fleet_locks",
+            },
             "dataset_sha512": digest,
             "metadata_sha256": self.metadata_sha256,
             "sample_count": start - self.metadata.global.offset,

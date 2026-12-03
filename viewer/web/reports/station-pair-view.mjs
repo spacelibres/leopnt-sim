@@ -1,4 +1,4 @@
-import { inspectStationPair } from "./iq-receiver.mjs?v=0.5.0";
+import { inspectStationPair } from "./iq-receiver.mjs?v=0.5.1";
 
 const reasons = {
   invalid_pair_margin: "额外关联容差须为非负数",
@@ -52,7 +52,7 @@ export function bindStationPair(panel) {
     run.disabled = first.disabled = second.disabled = margin.disabled = true;
     status.textContent = "正在核对两站的报文与时标…";
     try {
-      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.5.0", import.meta.url))
+      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.5.1", import.meta.url))
         .then((response) => {
           if (!response.ok) throw Error("无法载入双站核对模块");
           return response.arrayBuffer();

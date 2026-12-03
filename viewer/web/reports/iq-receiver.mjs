@@ -163,17 +163,17 @@ async function nativeRecording({
       result.tracking_comparison = {status: "unavailable",
         reason: "帧跟踪对照需要连续扫描模式下的单通道实录"};
     } else {
-      const runTracking = (reuse) => {
-        onTracking?.(reuse);
+      const runTracking = (mode, expectedMode) => {
+        onTracking?.(mode);
         offset = 0;
         tracked = null;
         error = null;
         const start = performance.now();
-        const trackStatus = api.track_code5_file(reuse ? 1 : 0);
+        const trackStatus = api.track_code5_file(mode);
         const trackMs = performance.now() - start;
         if (trackStatus || !tracked || offset !== size ||
           tracked.schema !== "leopnt-ku-tracking/v1" ||
-          tracked.pilot_mode !== (reuse ? "reuse_or_refit" : "refit_each_frame") ||
+          tracked.pilot_mode !== expectedMode ||
           tracked.sample_count !== end.sample_count ||
           tracked.dataset_sha512 !== end.dataset_sha512 ||
           tracked.metadata_sha256 !== end.metadata_sha256) {
@@ -181,9 +181,10 @@ async function nativeRecording({
         }
         return compareTrackedPackets(result, tracked, blindMs, trackMs);
       };
-      result.tracking_comparison = runTracking(false);
+      result.tracking_comparison = runTracking(0, "refit_each_frame");
       if (result.tracking_comparison.status === "available") {
-        result.tracking_comparison.reuse = runTracking(true);
+        result.tracking_comparison.reuse = runTracking(1, "reuse_or_refit");
+        result.tracking_comparison.independent = runTracking(2, "independent_fleet_locks");
       }
     }
   }

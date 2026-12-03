@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.5.0";
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.5.0";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.5.0";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.5.1";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.5.1";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.5.1";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -1168,7 +1168,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.5.0", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.5.1", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1192,9 +1192,11 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
           return;
         }
         if (data.kind === "tracking") {
-          el("iq-status").textContent = data.reuse
-            ? "正在核验复用导频估计的短窗解码…"
-            : "正在对照单星预测窗和实测同步峰…";
+          el("iq-status").textContent = [
+            "正在对照单星预测窗和实测同步峰…",
+            "正在核验复用导频估计的短窗解码…",
+            "正在从同一路 IQ 独立跟踪各卫星…",
+          ][data.mode];
           return;
         }
         if (data.kind === "progress") {
@@ -1264,6 +1266,17 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
             } else if (reuse) {
               output.textContent += " · 复用模式 " + reuse.reason;
             }
+            const independent = comparison.independent;
+            if (independent?.status === "available") {
+              const fleets = new Set(independent.tracked.segments.flatMap(s =>
+                s.tracking.packets.map(p => p.fleet_number)));
+              output.textContent += " · 多星模式解出 " + fleets.size +
+                " 个编号、" + independent.tracked_count + " 条报文，匹配 " +
+                independent.pairs.length + "/" + independent.blind_count + " 条，" +
+                (independent.tracked_decode_ms / 1000).toFixed(2) + " s";
+            } else if (independent) {
+              output.textContent += " · 多星模式 " + independent.reason;
+            }
             exports.push([new File([JSON.stringify(comparison, null, 2)], "ku-frame-tracking.json",
               {type: "application/json"}), "保存帧跟踪对照"]);
           } else {
@@ -1280,7 +1293,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.5.0",
+            viewer_version: "0.5.1",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],

@@ -113,6 +113,16 @@ fn decodes_the_complete_250ms_capture() {
         }
     }
 
+    let independent = starlink_downlink::receiver::tracking::track_fleets(raw.as_slice()).unwrap();
+    assert_eq!(independent.packets.len(), tracking.packets.len());
+    assert_eq!(independent.source_samples, tracking.source_samples);
+    assert_eq!(independent.drops_to_acquisition, 0);
+    for (observed, original) in independent.packets.iter().zip(&tracking.packets) {
+        assert_eq!(observed.allocation_sha256, original.allocation_sha256);
+        assert_eq!(observed.gps_ns, original.gps_ns);
+        assert!(4.0 * (observed.pss_sample_offset - original.pss_sample_offset).abs() < 0.01);
+    }
+
     // Digital test of a frequency step (e.g. a receiver retune) across the
     // second known burst. The cold path must recover the valid allocation.
     let mut shifted = raw.clone();
