@@ -1,6 +1,6 @@
 [package]
 name = "starlink-viewer"
-version = "0.4.4"
+version = "0.4.5"
 edition = "2024"
 rust-version = "1.97.1"
 description = "Bevy 0.20 viewer for OCM-derived Starlink geometry"

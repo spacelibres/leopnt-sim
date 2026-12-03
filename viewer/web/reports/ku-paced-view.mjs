@@ -67,7 +67,7 @@ export function bindPacedView(panel, caseName) {
     const job = { plan: source.value === "recording" ? plan : null, caseName: caseName(),
       satellites: Number(sats.value), track: source.value === "recording" ? Number(track.value) : 0,
       delivery: { ...profiles[profile.value], wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.4.4", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.4.5", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();

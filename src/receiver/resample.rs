@@ -33,16 +33,46 @@ pub fn output_length(input_length: usize) -> usize {
 
 /// Resample `input` onto the 48/25 grid.
 pub fn resample(input: &[Complex32]) -> Vec<Complex32> {
-    resample_with(input, filter(), UP, DOWN)
+    let mut output = vec![Complex32::ZERO; output_length(input.len())];
+    receive_range(input, 0, &mut output);
+    output
 }
 
 /// Fill a slice of the exact rational receive grid, with the same phase and
 /// filter context as a full capture. The caller supplies ownership of the
 /// range and retains the ADC samples on both sides of it.
 pub(super) fn receive_range(input: &[Complex32], start: usize, output: &mut [Complex32]) {
-    let taps = filter();
+    static PHASES: OnceLock<[Vec<f64>; UP]> = OnceLock::new();
+    let phases = PHASES.get_or_init(|| {
+        let taps = filter();
+        std::array::from_fn(|phase| {
+            taps[phase..]
+                .iter()
+                .step_by(UP)
+                .map(|&w| f64::from(w))
+                .collect()
+        })
+    });
     for (index, value) in (start..).zip(output) {
-        *value = rational_sample(input, taps, UP as isize, DOWN, index);
+        let base = index * DOWN + TAPS / 2;
+        let newest = base / UP;
+        let branch = &phases[base % UP];
+        let skip = (newest + 1).saturating_sub(input.len()).min(branch.len());
+        let stop = (newest + 1).min(input.len());
+        let count = (branch.len() - skip).min(stop);
+        let mut re = 0.0f64;
+        let mut im = 0.0f64;
+        // Keep the original newest-to-oldest accumulation, including at
+        // the edges where the samples outside the capture are absent.
+        for (sample, &weight) in input[stop - count..stop]
+            .iter()
+            .rev()
+            .zip(&branch[skip..skip + count])
+        {
+            re += f64::from(sample.re) * weight;
+            im += f64::from(sample.im) * weight;
+        }
+        *value = Complex32::new(re as f32, im as f32);
     }
 }
 
@@ -222,6 +252,24 @@ mod tests {
         for value in &output[100..output.len() - 100] {
             assert!((value.re - 1.0).abs() < 1e-3, "real {}", value.re);
             assert!((value.im + 0.5).abs() < 1e-3, "imag {}", value.im);
+        }
+    }
+
+    #[test]
+    fn receive_phase_bank_preserves_full_filter_and_subrange_at_both_edges() {
+        for len in [0, 1, 19, 135, 509] {
+            let input: Vec<_> = (0..len)
+                .map(|n| Complex32::new((n % 17) as f32 - 8.0, 5.0 - (n % 11) as f32))
+                .collect();
+            let expected = resample_with(&input, filter(), UP, DOWN);
+            let mut actual = vec![Complex32::ZERO; expected.len()];
+            for (index, chunk) in actual.chunks_mut(37).enumerate() {
+                receive_range(&input, index * 37, chunk);
+            }
+            for (a, b) in actual.iter().zip(expected) {
+                assert_eq!(a.re.to_bits(), b.re.to_bits());
+                assert_eq!(a.im.to_bits(), b.im.to_bits());
+            }
         }
     }
 
