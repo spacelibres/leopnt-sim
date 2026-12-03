@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::pps::{counter, Time};
 
-pub mod rover;
 pub(crate) mod delivery;
+pub mod rover;
 
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 struct Broadcast<'a> {
@@ -108,9 +108,131 @@ impl<'a> Station<'a> {
 }
 
 struct Pair {
+    reference_time: Time,
+    second_time: Time,
     observed_ns: f64,
     expected_ns: f64,
+    vacuum_ns: [f64; 2],
     arrival_guard_ns: f64,
+}
+
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+struct Track {
+    fleet: u64,
+    center_hz_bits: u64,
+    paths: [[u64; 2]; 2],
+}
+
+impl Track {
+    fn from_packets(fleet: u64, first: &Value, second: &Value) -> Option<Self> {
+        let path = |packet: &Value| {
+            Some([
+                counter(&packet["capture_segment_start"])?,
+                counter(&packet["channel_index"])?,
+            ])
+        };
+        Some(Self {
+            fleet,
+            center_hz_bits: first["nominal_center_frequency_hz"].as_f64()?.to_bits(),
+            paths: [path(first)?, path(second)?],
+        })
+    }
+}
+
+struct TimingSample<'a> {
+    row: usize,
+    broadcast: Broadcast<'a>,
+    pair: Pair,
+}
+
+fn median(sorted: &[f64]) -> f64 {
+    let middle = sorted.len() / 2;
+    if sorted.len() % 2 == 0 {
+        sorted[middle - 1] * 0.5 + sorted[middle] * 0.5
+    } else {
+        sorted[middle]
+    }
+}
+
+fn timing_diagnostics(
+    rows: &mut [Value],
+    tracks: BTreeMap<Track, Vec<TimingSample<'_>>>,
+) -> Vec<Value> {
+    let mut groups = Vec::with_capacity(tracks.len());
+    for (track, mut samples) in tracks {
+        samples.sort_by(|a, b| {
+            a.pair
+                .reference_time
+                .difference_ns(&b.pair.reference_time)
+                .total_cmp(&0.0)
+        });
+        let mut jumps = 0;
+        for (previous, current) in samples.iter().zip(samples.iter().skip(1)) {
+            let reference_ns = current
+                .pair
+                .reference_time
+                .difference_ns(&previous.pair.reference_time);
+            let second_ns = current
+                .pair
+                .second_time
+                .difference_ns(&previous.pair.second_time);
+            let row = &mut rows[current.row];
+            if reference_ns <= 0.0 || second_ns <= 0.0 {
+                row["timing_change_reason"] = json!("nonincreasing_pair_arrival_time");
+                continue;
+            }
+            let message_ns = (i128::from(current.broadcast.message_gps_ns)
+                - i128::from(previous.broadcast.message_gps_ns))
+                as f64;
+            let path_ns = [reference_ns, second_ns];
+            let change: [f64; 2] = std::array::from_fn(|i| {
+                (path_ns[i] - message_ns) - (current.pair.vacuum_ns[i] - previous.pair.vacuum_ns[i])
+            });
+            let differential = (current.pair.observed_ns - current.pair.expected_ns)
+                - (previous.pair.observed_ns - previous.pair.expected_ns);
+            row["timing_change_reason"] = Value::Null;
+            row["timing_change"] = json!({
+                "previous_allocation_sha256":previous.broadcast.allocation,
+                "previous_frame_counter":previous.broadcast.counter,
+                "previous_message_gps_ns":previous.broadcast.message_gps_ns.to_string(),
+                "reference_arrival_interval_ns":reference_ns,
+                "second_arrival_interval_ns":second_ns,
+                "message_interval_ns":message_ns,
+                "reference_closure_change_ns":change[0],
+                "second_closure_change_ns":change[1],
+                "differential_closure_change_ns":differential,
+                "differential_closure_change_equivalent_m":differential * 1e-9 * C,
+            });
+            jumps += 1;
+        }
+
+        let mut closures: Vec<_> = samples
+            .iter()
+            .map(|s| s.pair.observed_ns - s.pair.expected_ns)
+            .collect();
+        closures.sort_by(f64::total_cmp);
+        let centre = median(&closures);
+        let mut deviations: Vec<_> = closures.iter().map(|v| (v - centre).abs()).collect();
+        deviations.sort_by(f64::total_cmp);
+        let mut absolute: Vec<_> = closures.iter().map(|v| v.abs()).collect();
+        absolute.sort_by(f64::total_cmp);
+        let p95 = absolute[(0.95 * absolute.len() as f64).ceil() as usize - 1];
+        groups.push(json!({
+            "fleet_number":track.fleet,
+            "nominal_center_frequency_hz":f64::from_bits(track.center_hz_bits),
+            "reference":{"capture_segment_start":track.paths[0][0].to_string(), "channel_index":track.paths[0][1]},
+            "second":{"capture_segment_start":track.paths[1][0].to_string(), "channel_index":track.paths[1][1]},
+            "matched_count":samples.len(),
+            "adjacent_change_count":jumps,
+            "reference_first_arrival":samples[0].pair.reference_time.as_json(),
+            "reference_last_arrival":samples[samples.len() - 1].pair.reference_time.as_json(),
+            "closure_median_ns":centre,
+            "closure_mad_ns":median(&deviations),
+            "closure_abs_p95_ns":p95,
+            "closure_abs_p95_equivalent_m":p95 * 1e-9 * C,
+        }));
+    }
+    groups
 }
 
 fn phase_time(record: &Value) -> Result<(Time, f64), &'static str> {
@@ -169,8 +291,11 @@ fn compare(
     let (ra, _) = stationary_range(sat, a.site_ecef, true).ok_or("invalid_station_geometry")?;
     let (rb, _) = stationary_range(sat, b.site_ecef, true).ok_or("invalid_station_geometry")?;
     Ok(Pair {
+        reference_time: ta,
+        second_time: tb,
         observed_ns,
         expected_ns: (rb - ra) * 1e9 / C,
+        vacuum_ns: [ra * 1e9 / C, rb * 1e9 / C],
         arrival_guard_ns,
     })
 }
@@ -181,7 +306,7 @@ fn compare(
 pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Value {
     let unavailable = |reason| {
         json!({
-            "status":"unavailable", "reason":reason, "pairs":[], "matched_count":0,
+            "status":"unavailable", "reason":reason, "pairs":[], "matched_count":0, "timing_tracks":[],
             "receiver_position":null, "true_transmission_epoch":null
         })
     };
@@ -213,8 +338,11 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
     let keys: BTreeSet<_> = a.packets.keys().chain(b.packets.keys()).copied().collect();
     let mut pairs = Vec::new();
     let mut residuals = Vec::new();
+    let mut tracks: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for key in keys {
-        let result = match (a.packets.get(&key), b.packets.get(&key)) {
+        let first = a.packets.get(&key);
+        let second = b.packets.get(&key);
+        let result = match (first, second) {
             (Some(Some(first)), Some(Some(second))) => {
                 compare(&a, &b, first, second, baseline, margin_ns)
             }
@@ -223,8 +351,19 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
             (_, None) => Err("broadcast_missing_at_second_station"),
         };
         let details = result.as_ref().ok();
+        let sources = first.copied().flatten().zip(second.copied().flatten());
+        let track =
+            sources.and_then(|(first, second)| Track::from_packets(key.fleet, first, second));
         let residual = details.map(|m| m.observed_ns - m.expected_ns);
         residuals.extend(residual);
+        let path_start =
+            |record: &Value| counter(&record["capture_segment_start"]).map(|i| i.to_string());
+        let angle = |record: &Value| {
+            record["elevation_deg"]
+                .as_f64()
+                .filter(|x| (-90.0..=90.0).contains(x))
+        };
+        let row = pairs.len();
         pairs.push(json!({
             "allocation_sha256":key.allocation,
             "fleet_number":key.fleet,
@@ -232,15 +371,36 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
             "message_gps_ns":key.message_gps_ns.to_string(),
             "status":if residual.is_some() { "timing_pair_candidate" } else { "unavailable" },
             "reason":result.as_ref().err(),
-            "reference_storage_index":a.packets.get(&key).copied().flatten().map(|r| &r["storage_index"]),
-            "second_station_storage_index":b.packets.get(&key).copied().flatten().map(|r| &r["storage_index"]),
+            "reference_storage_index":first.copied().flatten().map(|r| &r["storage_index"]),
+            "second_station_storage_index":second.copied().flatten().map(|r| &r["storage_index"]),
+            "reference_capture_segment_start":first.copied().flatten().and_then(path_start),
+            "second_capture_segment_start":second.copied().flatten().and_then(path_start),
+            "reference_channel_index":first.copied().flatten().and_then(|r| counter(&r["channel_index"])),
+            "second_channel_index":second.copied().flatten().and_then(|r| counter(&r["channel_index"])),
+            "nominal_center_frequency_hz":track.map(|t| f64::from_bits(t.center_hz_bits)),
+            "reference_elevation_deg":first.copied().flatten().and_then(angle),
+            "second_elevation_deg":second.copied().flatten().and_then(angle),
             "observed_difference_ns":details.map(|m| m.observed_ns),
             "geometric_difference_ns":details.map(|m| m.expected_ns),
             "arrival_guard_ns":details.map(|m| m.arrival_guard_ns),
             "closure_ns":residual,
             "closure_equivalent_m":residual.map(|r| r * 1e-9 * C),
+            "reference_arrival":details.map(|m| m.reference_time.as_json()),
+            "second_arrival":details.map(|m| m.second_time.as_json()),
+            "timing_change":null,
+            "timing_change_reason":if details.is_none() { "pair_unavailable" } else if track.is_none() {
+                "capture_path_unavailable"
+            } else { "timing_track_first_pair" },
         }));
+        if let (Ok(pair), Some(track)) = (result, track) {
+            tracks.entry(track).or_default().push(TimingSample {
+                row,
+                broadcast: key,
+                pair,
+            });
+        }
     }
+    let timing_tracks = timing_diagnostics(&mut pairs, tracks);
     let n = residuals.len();
     let ok = n > 0;
     json!({
@@ -257,13 +417,14 @@ pub fn inspect(first_report: &[u8], second_report: &[u8], margin_ns: f64) -> Val
         "matched_count":n,
         "closure_mean_ns":ok.then(|| residuals.iter().sum::<f64>() / n as f64),
         "closure_rms_ns":ok.then(|| (residuals.iter().map(|r| r*r).sum::<f64>() / n as f64).sqrt()),
+        "timing_tracks":timing_tracks,
         "pairs":pairs,
         "receiver_position":null,
         "true_transmission_epoch":null,
         "provenance":{
-            "decoded":"fleet, frame counter and message epoch from the two supplied reports",
-            "measured":"underlying IQ synchronizer picks and independently supplied calibration observations",
-            "derived":"allocation digest, baseline, second-minus-reference arrival and geometric differences, closure and candidate association guard",
+            "decoded":"fleet, frame counter, message epoch and previous frame identifiers from the supplied reports",
+            "measured":"underlying IQ synchronizer picks, recording path metadata and supplied calibration observations",
+            "derived":"allocation digest, elevations from station reports, baseline, calibrated arrival intervals, rotating-Earth geometric differences, closure statistics, and successive closure changes within the same satellite and capture paths",
             "fitted_nuisance":[],
             "unavailable":"independent hardware provenance, proof of a single physical transmission, and differential receiver clock bias",
         }
@@ -294,6 +455,7 @@ mod tests {
                 "frame_counter":i, "message_gps_ns":epoch.to_string(),
                 "nominal_center_frequency_hz":11_700_000_000.0,
                 "satellite_ecef_m":satellite, "storage_index":i.to_string(),
+                "capture_segment_start":"0","channel_index":0,"elevation_deg":55.0,
                 "absolute":{"phase_centre_arrival":{"gps_ns":(epoch+arrival.floor() as u64).to_string(),
                     "fraction_ns":arrival.fract()}, "declared_phase_centre_delay_bound_ns":1.0},
             }));
@@ -341,8 +503,66 @@ mod tests {
         assert!(result["true_transmission_epoch"].is_null());
         assert!((result["closure_mean_ns"].as_f64().unwrap() - 25.0).abs() < 1e-7);
         assert!((result["closure_rms_ns"].as_f64().unwrap() - 25.0).abs() < 1e-7);
+        let group = &result["timing_tracks"][0];
+        assert_eq!(group["adjacent_change_count"], 2);
+        assert!((group["closure_median_ns"].as_f64().unwrap() - 25.0).abs() < 1e-7);
+        let change = &result["pairs"][1]["timing_change"];
+        assert_eq!(change["previous_frame_counter"], 0);
+        assert!((change["reference_closure_change_ns"].as_f64().unwrap() + 460_000.0).abs() < 1e-6);
+        assert!((change["second_closure_change_ns"].as_f64().unwrap() + 460_000.0).abs() < 1e-6);
+        assert!(
+            change["differential_closure_change_ns"]
+                .as_f64()
+                .unwrap()
+                .abs()
+                < 1e-7
+        );
         let (a, b) = reports(0.0);
         assert!(run(&a, &b)["closure_rms_ns"].as_f64().unwrap() < 1e-7);
+    }
+
+    #[test]
+    fn reports_a_one_station_change_in_arrival_order_and_preserves_path_boundaries() {
+        let (mut a, mut b) = reports(25.0);
+        for report in [&mut a, &mut b] {
+            report["ku_fixed_site"]["packets"][1]["allocation_sha256"] = json!("a".repeat(64));
+        }
+        let second = &mut b["ku_fixed_site"]["packets"][1]["absolute"]["phase_centre_arrival"];
+        *second = Time::from_json(second)
+            .unwrap()
+            .apply(20.0)
+            .unwrap()
+            .as_json();
+        let result = run(&a, &b);
+        let row = &result["pairs"][0]; // Lexicographic identity order precedes the earlier arrival.
+        assert_eq!(row["frame_counter"], 1);
+        assert_eq!(row["timing_change"]["previous_frame_counter"], 0);
+        let change = row["timing_change"]["differential_closure_change_ns"]
+            .as_f64()
+            .unwrap();
+        assert!((change - 20.0).abs() < 1e-7);
+        let group = &result["timing_tracks"][0];
+        assert!((group["closure_abs_p95_ns"].as_f64().unwrap() - 45.0).abs() < 1e-7);
+
+        b["ku_fixed_site"]["packets"][1]["channel_index"] = json!(1);
+        let separated = run(&a, &b);
+        assert_eq!(separated["matched_count"], 3);
+        assert_eq!(separated["timing_tracks"].as_array().unwrap().len(), 2);
+        assert!(separated["pairs"][0]["timing_change"].is_null());
+        assert_eq!(
+            separated["pairs"][2]["timing_change"]["previous_frame_counter"],
+            0
+        );
+
+        b["ku_fixed_site"]["packets"][1]["channel_index"] = Value::Null;
+        let missing = run(&a, &b);
+        assert_eq!(missing["matched_count"], 3);
+        assert_eq!(missing["timing_tracks"][0]["matched_count"], 2);
+        assert_eq!(
+            missing["pairs"][0]["timing_change_reason"],
+            "capture_path_unavailable"
+        );
+        assert!(missing["pairs"][0]["timing_change"].is_null());
     }
 
     #[test]
@@ -384,5 +604,6 @@ mod tests {
             ]
         );
         assert!(result["closure_rms_ns"].is_null());
+        assert!(result["timing_tracks"].as_array().unwrap().is_empty());
     }
 }

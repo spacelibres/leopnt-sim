@@ -1,4 +1,4 @@
-import { inspectStationPair } from "./iq-receiver.mjs?v=0.6.8";
+import { inspectStationPair } from "./iq-receiver.mjs?v=0.6.9";
 
 const reasons = {
   invalid_pair_margin: "额外关联容差须为非负数",
@@ -20,6 +20,9 @@ const reasons = {
   arrivals_exceed_baseline_time_guard: "到达时差超出基线允许范围",
   shared_satellite_state_mismatch: "解码星位不一致",
   shared_satellite_state_missing: "缺少同一次播发的星位",
+  capture_path_unavailable: "段号或通道缺失",
+  timing_track_first_pair: "本通路首对报文",
+  nonincreasing_pair_arrival_time: "相邻候选对的到达时刻未递增",
 };
 
 export function bindStationPair(panel) {
@@ -27,12 +30,14 @@ export function bindStationPair(panel) {
   const first = get("ku-pair-first"), second = get("ku-pair-second");
   const margin = get("ku-pair-margin"), run = get("ku-pair-run");
   const status = get("ku-pair-status"), details = get("ku-pair-details");
+  const tracks = get("ku-pair-tracks"), trackRows = tracks.querySelector("tbody");
   const rows = get("ku-pair-rows"), save = get("ku-pair-export");
   let modulePromise, url;
   function clear() {
     if (url) URL.revokeObjectURL(url);
     url = null;
-    details.hidden = save.hidden = true;
+    details.hidden = tracks.hidden = save.hidden = true;
+    trackRows.replaceChildren();
     status.textContent = "";
   }
   first.onchange = second.onchange = margin.onchange = clear;
@@ -52,7 +57,7 @@ export function bindStationPair(panel) {
     run.disabled = first.disabled = second.disabled = margin.disabled = true;
     status.textContent = "正在核对两站的报文与时标…";
     try {
-      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.6.8", import.meta.url))
+      modulePromise ??= fetch(new URL("./browser-receiver.wasm?v=0.6.9", import.meta.url))
         .then((response) => {
           if (!response.ok) throw Error("无法载入双站核对模块");
           return response.arrayBuffer();
@@ -66,14 +71,32 @@ export function bindStationPair(panel) {
       const prefix = report.diagnostic ? "诊断 · " : "";
       status.textContent = prefix + (report.matched_count
         ? "基线 " + report.baseline_m.toFixed(2) + " m · " + report.matched_count +
-          " 对候选 · 闭合 RMS " + report.closure_rms_ns.toFixed(3) + " ns"
+          " 对候选 · 闭合 RMS " + report.closure_rms_ns.toFixed(3) + " ns · " +
+          report.timing_tracks.length + " 组逐卫星通路"
         : reasons[report.reason] ?? report.reason);
-      rows.textContent = report.pairs.map((p) =>
-        "fleet " + p.fleet_number + " · 帧 " + p.frame_counter + " · " +
-        (p.closure_ns == null ? reasons[p.reason] ?? p.reason :
-          "第二站减参考站 " + p.observed_difference_ns.toFixed(3) +
-          " ns · 闭合 " + p.closure_ns.toFixed(3) + " ns"),
-      ).join("\n");
+      for (const track of report.timing_tracks) {
+        const path = ({capture_segment_start, channel_index}) => capture_segment_start + "／" + channel_index;
+        const row = trackRows.insertRow();
+        for (const value of [
+          track.fleet_number, (track.nominal_center_frequency_hz / 1e9).toFixed(5),
+          path(track.reference), path(track.second), track.matched_count, track.adjacent_change_count,
+          track.closure_median_ns.toFixed(3), track.closure_mad_ns.toFixed(3),
+          track.closure_abs_p95_equivalent_m.toFixed(3),
+        ]) row.insertCell().textContent = value;
+      }
+      tracks.hidden = report.timing_tracks.length === 0;
+      rows.textContent = report.pairs.map((p) => {
+        const label = "fleet " + p.fleet_number + " · 帧 " + p.frame_counter + " · ";
+        if (p.closure_ns == null) return label + (reasons[p.reason] ?? p.reason);
+        const summary = label + "第二站减参考站 " + p.observed_difference_ns.toFixed(3) +
+          " ns · 闭合 " + p.closure_ns.toFixed(3) + " ns";
+        const change = p.timing_change;
+        if (!change) return summary + " · " + reasons[p.timing_change_reason];
+        return summary + " · 相比帧 " + change.previous_frame_counter + " 的闭合变化 " +
+          change.reference_closure_change_ns.toFixed(3) + "／" +
+          change.second_closure_change_ns.toFixed(3) + " ns（参考站／第二站）" +
+          " · 双站差变化 " + change.differential_closure_change_ns.toFixed(3) + " ns";
+      }).join("\n");
       details.hidden = report.pairs.length === 0;
       url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type: "application/json"}));
       save.href = url;

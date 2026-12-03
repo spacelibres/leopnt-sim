@@ -135,7 +135,7 @@ export function bindPacedView(panel, caseName) {
       } : null,
       motionModel: motionModels[motion.value] ?? null,
       delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.8", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.9", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();

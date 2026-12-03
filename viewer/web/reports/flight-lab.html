@@ -185,6 +185,17 @@
             <label>额外关联容差（ns） <input id="ku-pair-margin" type="number" min="0" step="any" value="0" /></label>
             <button id="ku-pair-run" type="button">核对双站时差</button>
             <p id="ku-pair-status" role="status"></p>
+            <details id="ku-pair-tracks" hidden>
+              <summary>按卫星和采集通路统计闭合差</summary>
+              <table>
+                <thead><tr><th scope="col">卫星</th><th scope="col">频点（GHz）</th>
+                  <th scope="col">参考站段／通道</th><th scope="col">第二站段／通道</th>
+                  <th scope="col">候选对</th><th scope="col">相邻对</th>
+                  <th scope="col">中位数（ns）</th><th scope="col">中位绝对偏差（ns）</th>
+                  <th scope="col">绝对值 P95（m）</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </details>
             <details id="ku-pair-details" hidden>
               <summary>逐报文配对结果</summary>
               <pre id="ku-pair-rows"></pre>
@@ -1224,6 +1235,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.8"></script>
+    <script type="module" src="flight-lab.mjs?v=0.6.9"></script>
   </body>
 </html>
