@@ -9,6 +9,9 @@ use std::sync::OnceLock;
 
 use crate::complex::Complex32;
 
+#[cfg(target_arch = "x86_64")]
+mod avx;
+
 /// Upsampling factor.
 pub const UP: usize = 48;
 /// Downsampling factor.
@@ -53,27 +56,37 @@ pub(super) fn receive_range(input: &[Complex32], start: usize, output: &mut [Com
                 .collect()
         })
     });
+    #[cfg(target_arch = "x86_64")]
+    if output.len() >= 2 && std::arch::is_x86_feature_detected!("avx") {
+        // Runtime detection includes operating-system support for AVX state.
+        unsafe { avx::receive_pairs(input, start, output, phases) };
+        return;
+    }
     for (index, value) in (start..).zip(output) {
         let base = index * DOWN + TAPS / 2;
-        let newest = base / UP;
-        let branch = &phases[base % UP];
-        let skip = (newest + 1).saturating_sub(input.len()).min(branch.len());
-        let stop = (newest + 1).min(input.len());
-        let count = (branch.len() - skip).min(stop);
-        let mut re = 0.0f64;
-        let mut im = 0.0f64;
-        // Keep the original newest-to-oldest accumulation, including at
-        // the edges where the samples outside the capture are absent.
-        for (sample, &weight) in input[stop - count..stop]
-            .iter()
-            .rev()
-            .zip(&branch[skip..skip + count])
-        {
-            re += f64::from(sample.re) * weight;
-            im += f64::from(sample.im) * weight;
-        }
-        *value = Complex32::new(re as f32, im as f32);
+        *value = receive_sample(input, base, phases);
     }
+}
+
+fn receive_sample(input: &[Complex32], base: usize, phases: &[Vec<f64>; UP]) -> Complex32 {
+    let newest = base / UP;
+    let branch = &phases[base % UP];
+    let skip = (newest + 1).saturating_sub(input.len()).min(branch.len());
+    let stop = (newest + 1).min(input.len());
+    let count = (branch.len() - skip).min(stop);
+    let mut re = 0.0f64;
+    let mut im = 0.0f64;
+    // Keep the original newest-to-oldest accumulation, including at
+    // the edges where the samples outside the capture are absent.
+    for (sample, &weight) in input[stop - count..stop]
+        .iter()
+        .rev()
+        .zip(&branch[skip..skip + count])
+    {
+        re += f64::from(sample.re) * weight;
+        im += f64::from(sample.im) * weight;
+    }
+    Complex32::new(re as f32, im as f32)
 }
 
 pub(crate) fn transmit_250(input: &[Complex32]) -> Vec<Complex32> {

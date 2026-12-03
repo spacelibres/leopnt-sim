@@ -1,6 +1,7 @@
 //! Minimal complex arithmetic used by the receiver-side layers.
 
 /// A single-precision complex sample.
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Complex32 {
     pub re: f32,

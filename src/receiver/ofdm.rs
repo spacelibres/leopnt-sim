@@ -150,6 +150,8 @@ pub(super) fn capture_slots(
     let mut slots = Vec::with_capacity(302);
     let mut data = vec![Complex64::ZERO; FFT_SIZE];
     let mut positions = vec![0.0f64; FFT_SIZE];
+    let rotation = -2.0 * PI * frequency / crate::receiver::GRID_RATE_HZ;
+    let step = Complex64::from_polar(1.0, rotation * scale);
 
     for slot in wanted {
         let start = epoch + f64::from(slot) * SYMBOL_SAMPLES as f64 * scale;
@@ -164,12 +166,7 @@ pub(super) fn capture_slots(
                     * scale;
         }
         let samples = sinc_sample(values, &positions)?;
-        let rotation = -2.0 * std::f64::consts::PI * frequency / crate::receiver::GRID_RATE_HZ;
-        for (index, sample) in samples.into_iter().enumerate() {
-            let phase = rotation * positions[index];
-            let phase = Complex64::from_polar(1.0, phase);
-            data[index] = sample * phase;
-        }
+        rotate_samples(&samples, &positions, rotation, step, &mut data);
         fft.forward(&mut data);
         let mut row = Vec::with_capacity(row_width());
         for &carrier in loaded_carriers() {
@@ -186,6 +183,30 @@ pub(super) fn capture_slots(
         });
     }
     Ok(Grid { spectra, slots })
+}
+
+fn rotate_samples(
+    samples: &[Complex64],
+    positions: &[f64],
+    rotation: f64,
+    step: Complex64,
+    output: &mut [Complex64],
+) {
+    // The interpolation grid has constant spacing within a symbol. Reset
+    // the phasor from the actual grid position every 256 samples to limit
+    // roundoff in the recurrence.
+    const BLOCK: usize = 256;
+    for ((samples, positions), output) in samples
+        .chunks(BLOCK)
+        .zip(positions.chunks(BLOCK))
+        .zip(output.chunks_mut(BLOCK))
+    {
+        let mut phase = Complex64::from_polar(1.0, rotation * positions[0]);
+        for (&sample, bin) in samples.iter().zip(output) {
+            *bin = sample * phase;
+            phase = phase * step;
+        }
+    }
 }
 
 fn sinc(value: f64) -> f64 {
@@ -223,6 +244,29 @@ mod tests {
     fn interpolation_rejects_out_of_range_positions() {
         let values = vec![Complex32::ZERO; 32];
         assert!(sinc_sample(&values, &[0.0]).is_err());
+    }
+
+    #[test]
+    fn block_rotator_agrees_with_direct_phase_at_large_sample_indices() {
+        let samples = vec![Complex64::ONE; FFT_SIZE];
+        let mut rotated = vec![Complex64::ZERO; FFT_SIZE];
+        for scale in [0.9991, 1.0, 1.0009] {
+            let positions: Vec<_> = (0..FFT_SIZE)
+                .map(|i| 24_000_000.37 + (20_000.0 + i as f64) * scale)
+                .collect();
+            for frequency in [-5e6, 0., 4e6] {
+                let rotation = -2.0 * PI * frequency / crate::receiver::GRID_RATE_HZ;
+                let step = Complex64::from_polar(1.0, rotation * scale);
+                rotate_samples(&samples, &positions, rotation, step, &mut rotated);
+                for (sample, &position) in rotated.iter().zip(&positions) {
+                    let expected = Complex64::from_polar(1.0, rotation * position);
+                    // Two rounded grid positions and two large phase
+                    // products can differ by up to roughly 4.8e-10 rad.
+                    let error = (*sample - expected).abs();
+                    assert!(error < 5.5e-10, "phase error {error} at {position}");
+                }
+            }
+        }
     }
 
     #[test]
