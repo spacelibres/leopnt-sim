@@ -551,7 +551,7 @@ fn solve_epoch(
 
 pub(super) fn solve(input: Request) -> Result<Report, String> {
     if input.navigation.is_empty() {
-        return Err("实测伪距解算需要至少一个同历元 RINEX 3 广播星历文件".into());
+        return Err("实测伪距解算需要至少一个同历元 RINEX 3／4 广播星历文件".into());
     }
     if input.rtk_reference.is_some() && input.static_reference.is_some() {
         return Err("请选择静止参考坐标或 RTK 参考轨迹".into());

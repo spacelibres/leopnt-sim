@@ -1,4 +1,5 @@
-//! RINEX 3 legacy GPS LNAV and BeiDou B1I broadcast records, tables A7 and A14.
+//! RINEX 3/4 legacy GPS LNAV and BeiDou B1I broadcast records.
+use super::code;
 use crate::ephemeris::ocm::Epoch;
 use serde::{Deserialize, Serialize};
 
@@ -194,18 +195,95 @@ fn coefficients(line: &str) -> Option<[f64; 4]> {
     Some([read(0)?, read(1)?, read(2)?, read(3)?])
 }
 
+fn legacy_message_header(header: &str) -> Option<(&str, System)> {
+    let mut fields = header.split_ascii_whitespace();
+    let [Some(">"), Some("EPH"), Some(id), Some(message), None] =
+        std::array::from_fn(|_| fields.next())
+    else {
+        return None;
+    };
+    let &[prefix, tens, units] = id.as_bytes() else {
+        return None;
+    };
+    if !tens.is_ascii_digit() || !units.is_ascii_digit() {
+        return None;
+    }
+    let prn = (tens - b'0') * 10 + units - b'0';
+    let system = match (prefix, message) {
+        (b'G', "LNAV") => System::Gps,
+        (b'C', "D1") if !code::bds_geo(prn) => System::Bds,
+        (b'C', "D2") if code::bds_geo(prn) => System::Bds,
+        _ => return None,
+    };
+    code::supported(system, prn).then_some((id, system))
+}
+
+fn read_v4_ephemerides<'a>(
+    lines: impl Iterator<Item = &'a str>,
+    product_epoch: Option<f64>,
+) -> Vec<Ephemeris> {
+    let mut lines = lines.peekable();
+    let mut records = Vec::new();
+    while let Some(header) = lines.next() {
+        let Some((id, system)) = legacy_message_header(header) else {
+            continue;
+        };
+        let mut rows = [""; 8];
+        let mut count = 0;
+        while let Some(line) = lines.next_if(|line| !line.starts_with('>')) {
+            if line.trim().is_empty() {
+                continue;
+            }
+            if let Some(slot) = rows.get_mut(count) {
+                *slot = line;
+            }
+            count += 1;
+        }
+        if count == rows.len()
+            && rows[0].get(..3) == Some(id)
+            && rows[1..].iter().all(|line| line.starts_with("    "))
+        {
+            records.extend(parse_record(&rows, system, product_epoch));
+        }
+    }
+    records
+}
+
+fn read_v3_ephemerides<'a>(
+    lines: impl Iterator<Item = &'a str>,
+    product_epoch: Option<f64>,
+) -> Vec<Ephemeris> {
+    let mut lines = lines.peekable();
+    let mut records = Vec::new();
+    while let Some(first) = lines.next() {
+        let system = match first.as_bytes().first() {
+            Some(b'G') => System::Gps,
+            Some(b'C') => System::Bds,
+            _ => continue,
+        };
+        let mut record = vec![first];
+        while let Some(line) = lines.next_if(|line| line.starts_with("    ")) {
+            record.push(line);
+        }
+        if record.len() == 8 {
+            records.extend(parse_record(&record, system, product_epoch));
+        }
+    }
+    records
+}
+
 pub(super) fn read(text: &str) -> Result<Vec<Ephemeris>, &'static str> {
     Ok(read_product(text)?.ephemerides)
 }
 
 pub(super) fn read_product(text: &str) -> Result<NavProduct, &'static str> {
-    let mut lines = text.lines().peekable();
+    let mut lines = text.lines();
     let first = lines.next().ok_or("RINEX 文件为空")?;
-    let version = first.get(..9).and_then(|v| v.trim().parse::<f64>().ok());
-    if !version.is_some_and(|v| (3.0..4.0).contains(&v)) || first.as_bytes().get(20) != Some(&b'N')
-    {
-        return Err("需要 RINEX 3 广播导航文件");
-    }
+    let version = first
+        .get(..9)
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .filter(|v| (3.0..5.0).contains(v) && first.as_bytes().get(20) == Some(&b'N'))
+        .ok_or("需要 RINEX 3／4 广播导航文件")?;
     let mut product_epoch = None;
     let mut gps_alpha = None;
     let mut gps_beta = None;
@@ -235,7 +313,7 @@ pub(super) fn read_product(text: &str) -> Result<NavProduct, &'static str> {
                     Some((tai?.sec() - stkcraft_time::convert::gps_to_tai(0.0).sec()) as f64)
                 });
             }
-            Some("IONOSPHERIC CORR") => {
+            Some("IONOSPHERIC CORR") if version < 4.0 => {
                 let coefficient = match line.get(..4) {
                     Some("GPSA") => &mut gps_alpha,
                     Some("GPSB") => &mut gps_beta,
@@ -251,23 +329,11 @@ pub(super) fn read_product(text: &str) -> Result<NavProduct, &'static str> {
             _ => {}
         }
     }
-    let mut result = Vec::new();
-    while let Some(first) = lines.next() {
-        let system = match first.as_bytes().first() {
-            Some(b'G') => System::Gps,
-            Some(b'C') => System::Bds,
-            _ => continue,
-        };
-        let mut record = vec![first];
-        while lines.peek().is_some_and(|l| l.starts_with("    ")) {
-            record.push(lines.next().unwrap());
-        }
-        if record.len() == 8 {
-            if let Some(eph) = parse_record(&record, system, product_epoch) {
-                result.push(eph);
-            }
-        }
-    }
+    let ephemerides = if version >= 4.0 {
+        read_v4_ephemerides(lines, product_epoch)
+    } else {
+        read_v3_ephemerides(lines, product_epoch)
+    };
     let gps_ionosphere = gps_alpha
         .zip(gps_beta)
         .zip(product_epoch)
@@ -278,7 +344,86 @@ pub(super) fn read_product(text: &str) -> Result<NavProduct, &'static str> {
             product_epoch_gps_s,
         });
     Ok(NavProduct {
-        ephemerides: result,
+        ephemerides,
         gps_ionosphere,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn header(version: f64, kind: char) -> String {
+        format!(
+            "{version:9.2}           {kind:40}RINEX VERSION / TYPE\n{:60}END OF HEADER\n",
+            ""
+        )
+    }
+
+    // Synthetic fields with aligned GPST and BDT week numbering and nominal health.
+    fn record(id: &str, week: f64, semimajor_sqrt: f64) -> String {
+        let fields = |row: &[f64]| {
+            row.iter()
+                .map(|value| format!("{value:19.12e}"))
+                .collect::<String>()
+        };
+        let mut record = format!("{id} 2024 01 01 00 00 00{}\n", fields(&[3e-5, 1e-12, 0.0]));
+        for row in [
+            [4.0, -2.0, 4e-9, 0.5],
+            [1e-8, 0.01, 6e-6, semimajor_sqrt],
+            [86400.0, 0.0, -0.2, 1e-7],
+            [0.95, 250.0, -0.9, -8e-9],
+            [1e-10, 0.0, week, 0.0],
+            [2.0, 0.0, -9e-9, 2e-9],
+            [85000.0, 4.0, 0.0, 0.0],
+        ] {
+            record.push_str(&format!("    {}\n", fields(&row)));
+        }
+        record
+    }
+
+    #[test]
+    fn legacy_ephemerides_match_across_rinex_versions() {
+        let gps = record("G04", 2295.0, 5153.0);
+        let d1 = record("C06", 939.0, 5282.0);
+        let d2 = record("C05", 939.0, 6493.0);
+        let v3 = header(3.05, 'N') + &gps + &d1 + &d2;
+        let v4 = header(4.02, 'N')
+            + "> EPH G04 LNAV\n"
+            + &gps
+            + "> EPH C06 D1\n"
+            + &d1
+            + "> EPH C05 D2\n"
+            + &d2;
+        let old = read(&v3).unwrap();
+        assert_eq!(old.len(), 3);
+        assert_eq!(read(&v4).unwrap(), old);
+        assert_eq!(old[1].toe + old[1].system.epoch_in_gps() - old[0].toe, 14.0);
+    }
+
+    #[test]
+    fn modern_navigation_requires_a_matching_supported_message_header() {
+        let gps = record("G04", 2295.0, 5153.0);
+        let bds = record("C06", 939.0, 5282.0);
+        let file = header(4.02, 'N')
+            + &gps
+            + "> EPH G04 CNAV\n"
+            + &gps
+            + "> EPH G05 LNAV\n"
+            + &gps
+            + "> EPH G04 LNAV\n"
+            + gps.lines().next().unwrap()
+            + "\n"
+            + "> EPH C06 D2\n"
+            + &bds
+            + "> EPH C06 CNV1\n"
+            + &bds
+            + "> EPH C06 D1\n"
+            + &bds;
+        let parsed = read_product(&file).unwrap();
+        assert_eq!(parsed.ephemerides.len(), 1);
+        assert_eq!(parsed.ephemerides[0].id(), "C06");
+        assert!(parsed.gps_ionosphere.is_none());
+        assert!(read(&header(4.02, 'O')).is_err());
+    }
 }
