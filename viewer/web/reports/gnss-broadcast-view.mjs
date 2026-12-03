@@ -108,6 +108,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       ? (band.system === "GPS" ? "GPS L1 C/A" : "北斗 B1I") + " · "
         + (band.center_hz / 1e6).toFixed(3) + " MHz · " + (band.sample_rate_hz / 1e6).toFixed(3)
         + " MS/s · 1 ms 测距码样段 · I 蓝／Q 橙"
+        + (band.thermal_noise ? " · 热噪声参考 " + band.thermal_noise.reference_cn0_db_hz.toFixed(1) + " dB-Hz" : "")
       : "当前频段无有效仿真链路";
   }
   function renderResult(result, processingMs) {
@@ -256,6 +257,9 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     if (band) download(band, run.plan.utc, run.signal.elapsed_s);
   };
   el("log-export").onclick = () => lastLog?.download();
+  el("receiver-noise").onchange = () => {
+    el("noise-seed-label").hidden = el("receiver-noise").value === "ideal";
+  };
   el("replay-file").onchange = async () => {
     const file = el("replay-file").files[0];
     if (!file) return;
@@ -270,7 +274,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     let worker;
     try {
       const replayLog = await file.text();
-      worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.7", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.8", import.meta.url), { type: "module" });
       const report = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error("重放接收机未能加载"));
         worker.onmessage = ({ data }) => {
@@ -340,7 +344,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     void lastLog?.flush();
   });
 
-  async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log) {
+  async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise) {
     const snapshot = await readFix();
     const rinex = files.length ? await Promise.all(files.map(fileText)) : await filesFor(snapshot.fix.utc, log);
     const { fix, satellites, ecef } = await readFix();
@@ -349,7 +353,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.7", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.8", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -371,7 +375,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const ggaHeightReference = stationary && Number.isFinite(fix.msl_m)
       ? { ellipsoid_m: fix.ellipsoid_m, msl_m: fix.msl_m } : null;
     run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary, windowSeconds, ggaHeightReference,
-      signal: null, initial, worker, log, moving, step: -1,
+      signal: null, initial, worker, log, moving, thermalNoise, step: -1,
       windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
       heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
     log.add("ready", {
@@ -400,6 +404,8 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const now = performance.now();
       logEpoch(step, { ...result, imu_age_ms: imuAge, observed_count: observedCount,
         observation_replay: data.result?.observation_replay ?? null,
+        thermal_noise: thermalNoise && data.result ? data.result.signal.bands
+          .filter(band => band.thermal_noise).map(band => ({ system: band.system, ...band.thermal_noise })) : null,
         processing_ms: data.processingMs ?? null, dispatch_to_result_ms: now - dispatched,
         publication_delay_ms: result.outcome === "fix" ? now - scheduled : null });
       counters();
@@ -454,6 +460,11 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     get sky() { return run?.signal?.links ?? []; },
     get scene() { return run?.scene; },
     async start(duration, initial, stationary, windowSeconds, moving) {
+      const noiseMode = el("receiver-noise").value;
+      const seed = el("noise-seed").valueAsNumber;
+      if (noiseMode !== "ideal" && (!Number.isInteger(seed) || seed < 0 || seed > 4294967295))
+        throw Error("噪声种子需要是 0 到 4294967295 的整数");
+      const thermalNoise = noiseMode === "ideal" ? null : { seed, additional_loss_db: Number(noiseMode) };
       el("source").textContent = "正在核验模块 UTC 和广播星历";
       const files = Array.from(el("file").files);
       const log = gnssRunLog(bridge, ({ name, saved, pending, failed }) => {
@@ -467,16 +478,17 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.2.7",
+        schema_version: 3, viewer_version: "0.2.8",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,
         }),
         ephemeris_source: files.length ? "local_rinex" : "bkg",
+        thermal_noise: thermalNoise,
       });
       void log.flush();
       try {
-        await startTrial(duration, initial, stationary, windowSeconds, moving, files, log);
+        await startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise);
       } catch (error) {
         log.finish({ reason: "start_failed", error: error.message });
         throw error;
@@ -535,6 +547,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("attitude").textContent = "机顶天线跟随实测 IMU · 用于本周期的样本龄 " + pose.ageMs.toFixed(0) + " ms";
       run.worker.postMessage({ step, input: {
         elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s, observed_ids: ids,
+        thermal_noise: run.thermalNoise,
       }});
       counters();
     },

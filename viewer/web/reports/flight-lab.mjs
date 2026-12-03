@@ -54,7 +54,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.2.0";
 import { passiveFlightView } from "./passive-view.mjs?v=0.2.0";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.2.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.7";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.2.8";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -341,6 +341,8 @@ function endHybrid(leaveUsb = false, resumeArchive = true) {
   el("usb-hybrid-motion").disabled = false;
   el("usb-hybrid-window").disabled = false;
   el("usb-hybrid-moving").disabled = false;
+  el("usb-hybrid-receiver-noise").disabled = false;
+  el("usb-hybrid-noise-seed").disabled = false;
   el("usb-hybrid-stop").hidden = true;
   el("usb-hybrid-start").disabled = false;
   el("start-gnss-trial").disabled = false;
@@ -377,6 +379,8 @@ async function startHybrid(duration) {
   el("usb-hybrid-motion").disabled = true;
   el("usb-hybrid-window").disabled = true;
   el("usb-hybrid-moving").disabled = true;
+  el("usb-hybrid-receiver-noise").disabled = true;
+  el("usb-hybrid-noise-seed").disabled = true;
   try {
     await hybrid.start(duration, sample(aircraft, 0), stationary, windowSeconds, moving);
     const restartArchive = running && (passiveMode || !!code5Worker);
@@ -407,6 +411,8 @@ async function startHybrid(duration) {
     el("usb-hybrid-motion").disabled = false;
     el("usb-hybrid-window").disabled = false;
     el("usb-hybrid-moving").disabled = false;
+    el("usb-hybrid-receiver-noise").disabled = false;
+    el("usb-hybrid-noise-seed").disabled = false;
   }
 }
 el("usb-hybrid-start").onclick = () => startHybrid(Number(el("usb-hybrid-duration").value));

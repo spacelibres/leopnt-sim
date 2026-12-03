@@ -772,6 +772,16 @@
               <label>试验时长
                 <select id="usb-hybrid-duration"><option value="10">10 秒</option><option value="600">600 秒</option></select>
               </label>
+              <label>接收噪声
+                <select id="usb-hybrid-receiver-noise">
+                  <option value="ideal">无热噪声</option>
+                  <option value="0">按模块载噪比</option>
+                  <option value="6">按模块载噪比，附加 6 dB 损耗</option>
+                </select>
+              </label>
+              <label id="usb-hybrid-noise-seed-label" hidden>噪声种子
+                <input id="usb-hybrid-noise-seed" type="number" min="0" max="4294967295" step="1" value="1">
+              </label>
               <button id="usb-hybrid-start" type="button">以实测起点运行 5 Hz</button>
               <button id="usb-hybrid-stop" type="button" hidden>结束混合仿真</button>
               <button id="usb-hybrid-log-export" type="button" disabled>导出运行日志</button>
@@ -1050,6 +1060,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.2.7"></script>
+    <script type="module" src="flight-lab.mjs?v=0.2.8"></script>
   </body>
 </html>

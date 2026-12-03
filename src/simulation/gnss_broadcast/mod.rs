@@ -5,6 +5,7 @@ mod quality;
 mod receiver;
 mod replay;
 mod rinex;
+mod thermal;
 
 use super::{
     numerics::{dot, scale, sub, Vector},
@@ -80,6 +81,8 @@ pub(super) struct Burst {
     record_observations: bool,
     #[serde(default)]
     preceding_range_quality: Option<Vec<quality::PreviousEpoch>>,
+    #[serde(default)]
+    thermal_noise: Option<thermal::ThermalNoise>,
 }
 
 #[derive(Serialize)]
@@ -96,6 +99,8 @@ struct Band {
     sample_rate_hz: u32,
     /// Normalized signed 16-bit I/Q interleaved by sample.
     iq: Vec<i16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    thermal_noise: Option<thermal::NoiseLevel>,
 }
 
 #[derive(Serialize)]
@@ -315,7 +320,11 @@ fn synthesize(input: &Burst, aperture_rate: Option<u32>) -> Result<Signal, &'sta
     {
         return Err("模拟接收机状态或历元无效");
     }
+    if input.thermal_noise.is_some_and(|model| !model.valid()) {
+        return Err("虚拟热噪声的附加衰减无效");
+    }
     let gps = input.plan.gps_seconds + at;
+    let sample_rate_hz = aperture_rate.unwrap_or(SAMPLE_RATE);
     let samples = aperture_rate.map_or(SAMPLES, |rate| (rate / 1000) as usize);
     let mut links = Vec::new();
     let mut bands = Vec::new();
@@ -388,15 +397,22 @@ fn synthesize(input: &Burst, aperture_rate: Option<u32>) -> Result<Signal, &'sta
             });
         }
         if weight_sum > 0.0 {
-            let iq = iq
-                .into_iter()
-                .flat_map(|pair| pair.map(|v| (v / weight_sum * 32767.0).round() as i16))
-                .collect();
+            let (iq, thermal_noise) = if let Some(model) = input.thermal_noise {
+                let (samples, level) = model.quantize(iq, sample_rate_hz, max_cn0, weight_sum, gps, center)?;
+                (samples, Some(level))
+            } else {
+                let samples = iq
+                    .into_iter()
+                    .flat_map(|pair| pair.map(|v| (v / weight_sum * 32767.0).round() as i16))
+                    .collect();
+                (samples, None)
+            };
             bands.push(Band {
                 system,
                 center_hz: center,
-                sample_rate_hz: aperture_rate.unwrap_or(SAMPLE_RATE),
+                sample_rate_hz,
                 iq,
+                thermal_noise,
             });
         }
     }
