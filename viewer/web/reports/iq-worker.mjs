@@ -3,7 +3,8 @@ import {
   assessFlightFiles,
   checkRecordingClock,
   decodeRecording,
-} from "./iq-receiver.mjs";
+  inspectAdcPps,
+} from "./iq-receiver.mjs?v=0.3.8";
 
 let receiverModule;
 
@@ -57,7 +58,7 @@ self.onmessage = async ({ data }) => {
     const wasmStarted = performance.now();
     const reusedModule = receiverModule !== undefined;
     if (!receiverModule) {
-      const res = await fetch(new URL("./browser-receiver.wasm", import.meta.url));
+      const res = await fetch(new URL("./browser-receiver.wasm?v=0.3.8", import.meta.url));
       if (!res.ok) throw Error("无法加载 250 MS/s 解码器");
       receiverModule = await WebAssembly.compile(await res.arrayBuffer());
     }
@@ -94,6 +95,12 @@ self.onmessage = async ({ data }) => {
       portResponses = pair.portResponses;
       performanceStages.synthesisMs = performance.now() - synthesisStarted;
     }
+    const ppsLogs = files.filter((f) => f.name.endsWith(".adc-pps.json"));
+    if (ppsLogs.length > 1) throw Error("每次只选择一份硬件 PPS 日志");
+    const pps = ppsLogs[0];
+    if (pps && (!iq || data.replayArchive))
+      throw Error("硬件 PPS 日志须随对应的实机 SigMF 录波导入");
+    if (pps) files = files.filter((f) => f !== pps);
     let flight = null;
     if (files.length && !data.replayArchive) {
       postMessage({ kind: "reading_flight" });
@@ -129,6 +136,7 @@ self.onmessage = async ({ data }) => {
       isPort ||
       (metadata?.global && Object.hasOwn(metadata.global, "leopnt:gate"))
     )) {
+      if (pps) throw Error("模拟录波已有虚拟时钟，硬件 PPS 核对需要实机录波");
       const res = await fetch(
         new URL("./navigation-case.json", import.meta.url),
       );
@@ -192,6 +200,7 @@ self.onmessage = async ({ data }) => {
       return;
     }
     const validationStarted = performance.now();
+    if (pps) result.adc_pps_timing = await inspectAdcPps(module, result, await pps.arrayBuffer());
     const clockCheck = await checkRecordingClock(module, flight, result);
     if (clockCheck) result.iq_clock_check = clockCheck;
     if (!result.end.diagnostic && result.windows.some(w => w.verified_code5_records.length)) {

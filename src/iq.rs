@@ -225,5 +225,6 @@ mod tests {
     }
 }
 
+pub mod pps;
 pub mod sigmf;
 pub mod spectrum;

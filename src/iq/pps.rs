@@ -1,0 +1,388 @@
+//! Audit a hardware PPS-to-ADC clock transfer without using satellite times.
+//! PPS pairs are supplied by the instrument operator and bound to the capture.
+
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+
+const NS_PER_SEC: u64 = 1_000_000_000;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Evidence {
+    schema: String,
+    #[serde(default)]
+    diagnostic: bool,
+    dataset_sha512: String,
+    metadata_sha256: String,
+    clock_id: String,
+    pps_source: String,
+    latch_bound_ns: f64,
+    holdout_limit_ns: f64,
+    rate_limit_ppm: f64,
+    spans: Vec<Span>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Span {
+    segment_start: String,
+    edges: Vec<Edge>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Edge {
+    tick: String,
+    gps_ns: String,
+}
+
+fn counter(value: &Value) -> Option<u64> {
+    value.as_u64().or_else(|| value.as_str()?.parse().ok())
+}
+
+fn digest_matches(value: &Value, supplied: &str, len: usize) -> bool {
+    supplied.len() == len
+        && supplied.bytes().all(|b| b.is_ascii_hexdigit())
+        && value
+            .as_str()
+            .is_some_and(|hash| hash.eq_ignore_ascii_case(supplied))
+}
+
+struct Transfer {
+    first_tick: u64,
+    last_tick: u64,
+    gps_start: u64,
+    elapsed_ns: u64,
+    max_holdout_ns: f64,
+    holdout_count: usize,
+    clock_rate_hz: f64,
+}
+
+impl Transfer {
+    fn fit(span: Span, nominal_rate: f64, evidence: &Evidence) -> Result<Self, &'static str> {
+        let edges: Vec<(u64, u64)> = span
+            .edges
+            .iter()
+            .map(|e| {
+                let tick = e.tick.parse().ok()?;
+                let gps = e.gps_ns.parse().ok()?;
+                (gps % NS_PER_SEC == 0).then_some((tick, gps))
+            })
+            .collect::<Option<_>>()
+            .ok_or("invalid_pps_edge")?;
+        if edges.len() < 3 {
+            return Err("requires_two_anchors_and_one_holdout");
+        }
+        if edges.windows(2).any(|pair| {
+            let [(t0, g0), (t1, g1)] = [pair[0], pair[1]];
+            t0 >= t1 || g1.checked_sub(g0) != Some(NS_PER_SEC)
+        }) {
+            return Err("pps_edges_not_consecutive_and_monotonic");
+        }
+        let [(first_tick, gps_start), (last_tick, gps_end)] = [edges[0], edges[edges.len() - 1]];
+        let elapsed_ns = gps_end - gps_start;
+        let clock_rate_hz = (last_tick - first_tick) as f64 * NS_PER_SEC as f64 / elapsed_ns as f64;
+        let ppm = (clock_rate_hz / nominal_rate - 1.0).abs() * 1e6;
+        if ppm > evidence.rate_limit_ppm {
+            return Err("pps_rate_outside_bound");
+        }
+        let mut transfer = Self {
+            first_tick,
+            last_tick,
+            gps_start,
+            elapsed_ns,
+            max_holdout_ns: 0.0,
+            holdout_count: edges.len() - 2,
+            clock_rate_hz,
+        };
+        for &(tick, gps) in &edges[1..edges.len() - 1] {
+            let (whole_ns, remainder) = transfer.offset(tick).ok_or("invalid_pps_edge")?;
+            let fraction = remainder as f64 / (last_tick - first_tick) as f64;
+            // Difference first, preserving the precision of the absolute time tag.
+            let difference = i128::from(whole_ns) - i128::from(gps - gps_start);
+            transfer.max_holdout_ns = transfer
+                .max_holdout_ns
+                .max((difference as f64 + fraction).abs());
+        }
+        Ok(transfer)
+    }
+
+    fn offset(&self, tick: u64) -> Option<(u64, u64)> {
+        if !(self.first_tick..=self.last_tick).contains(&tick) {
+            return None;
+        }
+        let ticks = u128::from(self.last_tick - self.first_tick);
+        let ns_ticks = u128::from(tick - self.first_tick) * u128::from(self.elapsed_ns);
+        Some(((ns_ticks / ticks) as u64, (ns_ticks % ticks) as u64))
+    }
+
+    fn gps_ns(&self, tick: u64) -> Option<String> {
+        let (ns, remainder) = self.offset(tick)?;
+        let time = self.gps_start.checked_add(ns)?.checked_add(u64::from(
+            remainder >= (self.last_tick - self.first_tick).div_ceil(2),
+        ))?;
+        Some(time.to_string())
+    }
+}
+
+/// Inspect a timestamp log alongside already decoded and digest-verified SigMF
+/// events. This reports the ADC clock alone, leaving line delays uncalibrated.
+pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Value {
+    let unavailable = |reason: &str| {
+        json!({"status":"unavailable", "reason":reason, "spans":[], "packets":[],
+            "available_packets":0, "receiver_position":null, "rf_group_delay_ns":null})
+    };
+    if dataset["event"] != "dataset_end" || dataset["diagnostic"] == true {
+        return unavailable("requires_nondiagnostic_recording");
+    }
+    let Ok(mut evidence) = serde_json::from_slice::<Evidence>(evidence_bytes) else {
+        return unavailable("invalid_pps_schema");
+    };
+    if evidence.schema != "leopnt.adc-pps/v1"
+        || evidence.clock_id.trim().is_empty()
+        || evidence.pps_source.trim().is_empty()
+        || evidence.spans.is_empty()
+        || ![
+            evidence.latch_bound_ns,
+            evidence.holdout_limit_ns,
+            evidence.rate_limit_ppm,
+        ]
+        .into_iter()
+        .all(|x| x.is_finite() && x > 0.0)
+    {
+        return unavailable("invalid_pps_schema");
+    }
+    if !digest_matches(&dataset["dataset_sha512"], &evidence.dataset_sha512, 128)
+        || !digest_matches(&dataset["metadata_sha256"], &evidence.metadata_sha256, 64)
+    {
+        return unavailable("pps_recording_digest_mismatch");
+    }
+    let Some(rate) = dataset["sample_rate_hz"]
+        .as_f64()
+        .filter(|r| r.is_finite() && *r > 0.0)
+    else {
+        return unavailable("missing_nominal_sample_rate");
+    };
+
+    let mut transfers = BTreeMap::new();
+    for span in std::mem::take(&mut evidence.spans) {
+        let Ok(segment) = span.segment_start.parse::<u64>() else {
+            return unavailable("invalid_segment_start");
+        };
+        if transfers
+            .insert(segment, Transfer::fit(span, rate, &evidence))
+            .is_some()
+        {
+            return unavailable("duplicate_pps_segment");
+        }
+    }
+
+    let mut segment_reports = BTreeMap::new();
+    let mut packets = Vec::new();
+    let mut available_packets = 0;
+    for window in windows {
+        let segment = counter(&window["capture_segment_sample_start"]);
+        let first_tick = counter(&window["metadata_at_segment_start_global_index"]);
+        let transfer = segment
+            .zip(first_tick)
+            .ok_or("missing_iq_global_index")
+            .and_then(|(segment, _)| {
+                transfers
+                    .get(&segment)
+                    .ok_or("pps_segment_not_provided")?
+                    .as_ref()
+                    .map_err(|&why| why)
+            })
+            .and_then(|fit| {
+                if fit.max_holdout_ns > evidence.holdout_limit_ns {
+                    Err("pps_holdout_failed")
+                } else {
+                    Ok(fit)
+                }
+            });
+        if let Some(segment) = segment {
+            segment_reports.insert(segment.to_string(), transfer.err());
+        }
+        for record in window["verified_code5_records"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            let sample = counter(&record["pss_sample"]["storage_index"]);
+            let tick = counter(&record["pss_sample"]["original_stream_index"]);
+            let calibrated = (|| {
+                let fit = transfer?;
+                let index = sample.ok_or("missing_pss_storage_index")?;
+                let window_start =
+                    counter(&window["sample_start"]).ok_or("missing_window_bounds")?;
+                let count = counter(&window["sample_count"]).ok_or("missing_window_bounds")?;
+                if !index.checked_sub(window_start).is_some_and(|n| n < count) {
+                    return Err("pss_outside_window");
+                }
+                let mapped = segment
+                    .zip(first_tick)
+                    .and_then(|(start, first)| first.checked_add(index.checked_sub(start)?));
+                let tick = tick
+                    .filter(|t| Some(*t) == mapped)
+                    .ok_or("pss_counter_mismatch")?;
+                let adc_gps_ns = fit.gps_ns(tick).ok_or("pss_outside_pps_bracket")?;
+                Ok(adc_gps_ns)
+            })();
+            available_packets += usize::from(calibrated.is_ok());
+            packets.push(json!({
+                "segment_start": segment.map(|s| s.to_string()),
+                "storage_index": sample.map(|i| i.to_string()),
+                "channel_index": record["channel_index"],
+                "allocation_sha256": record["allocation_sha256"],
+                "adc_gps_ns": calibrated.as_ref().ok(),
+                "reason": calibrated.err(),
+            }));
+        }
+    }
+
+    let spans: Vec<_> = transfers
+        .into_iter()
+        .map(|(segment, transfer)| {
+            let fit = transfer.as_ref().ok();
+            let segment = segment.to_string();
+            let reason = transfer
+                .as_ref()
+                .err()
+                .copied()
+                .or_else(|| segment_reports.get(&segment).copied().flatten())
+                .or_else(|| {
+                    (!segment_reports.contains_key(&segment)).then_some("iq_segment_absent")
+                });
+            json!({"segment_start":segment, "reason": reason,
+            "first_tick":fit.map(|f| f.first_tick.to_string()),
+            "last_tick":fit.map(|f| f.last_tick.to_string()),
+            "clock_rate_hz":fit.map(|f| f.clock_rate_hz),
+            "holdout_count":fit.map(|f| f.holdout_count),
+            "max_holdout_residual_ns":fit.map(|f| f.max_holdout_ns)})
+        })
+        .collect();
+    let status = if available_packets == 0 {
+        "unavailable"
+    } else {
+        "adc_time_available"
+    };
+    json!({
+        "status":status,
+        "diagnostic":evidence.diagnostic,
+        "reason":(available_packets == 0).then_some("no_verified_pss_with_calibrated_adc_time"),
+        "evidence_sha256":crate::bits::sha256_hex(evidence_bytes),
+        "clock_id":evidence.clock_id,
+        "pps_source":evidence.pps_source,
+        "stated_latch_bound_ns":evidence.latch_bound_ns,
+        "holdout_limit_ns":evidence.holdout_limit_ns,
+        "rate_limit_ppm":evidence.rate_limit_ppm,
+        "spans":spans,
+        "available_packets":available_packets,
+        "packets":packets,
+        "antenna_arrival_time":null,
+        "rf_group_delay_ns":null,
+        "receiver_position":null,
+        "provenance": {
+            "measured":"operator-supplied independent PPS latches and decoded-IQ PSS sample addresses",
+            "derived":"GPS time of the integer ADC sample, only within the verified PPS bracket",
+            "fitted_nuisance":"affine receiver ADC clock slope from the two endpoint latches",
+            "unavailable":"independent verification of the PPS hardware source, continuous jitter, RF group delay and antenna time",
+        },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TICK: u64 = 9_007_199_254_741_007;
+    const GPS: u64 = 1_419_379_200_000_000_000;
+    const RATE: u64 = 250_000_000;
+
+    fn input() -> (Value, Value, Vec<Value>) {
+        let data = "a".repeat(128);
+        let meta = "b".repeat(64);
+        let evidence = json!({
+            "schema":"leopnt.adc-pps/v1",
+            "dataset_sha512":data, "metadata_sha256":meta,
+            "clock_id":"fixture", "pps_source":"synthetic PPS",
+            "holdout_limit_ns":10.0, "rate_limit_ppm":1.0, "latch_bound_ns":6.0,
+            "spans":[{"segment_start":"0","edges":[
+                {"tick":TICK.to_string(), "gps_ns":GPS.to_string()},
+                {"tick":(TICK+RATE+1).to_string(), "gps_ns":(GPS+NS_PER_SEC).to_string()},
+                {"tick":(TICK+2*RATE).to_string(),"gps_ns":(GPS+2*NS_PER_SEC).to_string()}
+            ]}]
+        });
+        let end = json!({"event":"dataset_end", "dataset_sha512":data, "metadata_sha256":meta, "sample_rate_hz":RATE});
+        let index = RATE / 2 + 3;
+        let windows = vec![json!({
+            "capture_segment_sample_start":0, "metadata_at_segment_start_global_index":TICK.to_string(),
+            "sample_start":index-3,"sample_count":1000,
+            "verified_code5_records":[{"channel_index":0, "allocation_sha256":"c".repeat(64),
+                "pss_sample":{"original_stream_index":(TICK+index).to_string(), "storage_index":index}}]
+        })];
+        (evidence, end, windows)
+    }
+
+    fn run(evidence: &Value, end: &Value, windows: &[Value]) -> Value {
+        inspect(&serde_json::to_vec(evidence).unwrap(), end, windows)
+    }
+
+    #[test]
+    fn tests_independent_holdout_and_preserves_epoch_and_counter_precision() {
+        let (evidence, end, windows) = input();
+        let result = run(&evidence, &end, &windows);
+        assert_eq!(result["status"], "adc_time_available");
+        assert_eq!(result["spans"][0]["holdout_count"], 1);
+        assert_eq!(result["spans"][0]["max_holdout_residual_ns"], 4.0);
+        assert_eq!(
+            result["packets"][0]["adc_gps_ns"],
+            (GPS + 500_000_012).to_string()
+        );
+        assert!(result["rf_group_delay_ns"].is_null());
+        assert!(result["receiver_position"].is_null());
+    }
+
+    #[test]
+    fn bad_holdout_missing_counter_and_outside_time_prevent_adc_timestamp() {
+        let (mut evidence, end, mut windows) = input();
+        evidence["holdout_limit_ns"] = json!(2.0);
+        let rejected = run(&evidence, &end, &windows);
+        assert_eq!(rejected["status"], "unavailable");
+        assert_eq!(rejected["packets"][0]["reason"], "pps_holdout_failed");
+        assert!(rejected["packets"][0]["adc_gps_ns"].is_null());
+
+        evidence["holdout_limit_ns"] = json!(10.0);
+        windows[0]["metadata_at_segment_start_global_index"] = Value::Null;
+        let missing = run(&evidence, &end, &windows);
+        assert_eq!(missing["packets"][0]["reason"], "missing_iq_global_index");
+        assert!(missing["packets"][0]["adc_gps_ns"].is_null());
+
+        let index = 3 * RATE;
+        windows[0]["metadata_at_segment_start_global_index"] = json!(TICK.to_string());
+        windows[0]["sample_start"] = json!(index - 1);
+        windows[0]["verified_code5_records"][0]["pss_sample"] = json!({
+            "storage_index":index, "original_stream_index":(TICK+index).to_string()
+        });
+        assert_eq!(
+            run(&evidence, &end, &windows)["packets"][0]["reason"],
+            "pss_outside_pps_bracket"
+        );
+    }
+
+    #[test]
+    fn rejects_swapped_recording_and_simulation() {
+        let (evidence, mut end, windows) = input();
+        end["metadata_sha256"] = json!("d".repeat(64));
+        assert_eq!(
+            run(&evidence, &end, &windows)["reason"],
+            "pps_recording_digest_mismatch"
+        );
+        end["diagnostic"] = json!(true);
+        assert_eq!(
+            run(&evidence, &end, &windows)["reason"],
+            "requires_nondiagnostic_recording"
+        );
+    }
+}

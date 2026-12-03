@@ -45,6 +45,52 @@ export function fourSatelliteSummary(check) {
   );
 }
 
+function adcTimingReason(code) {
+  return ({
+    requires_nondiagnostic_recording: "需要实机录波",
+    invalid_pps_schema: "PPS 日志字段或数值无效",
+    pps_recording_digest_mismatch: "PPS 日志与这份录波或元数据不匹配",
+    missing_nominal_sample_rate: "录波缺少有效的标称采样率",
+    invalid_segment_start: "PPS 日志的采集段起点无效",
+    duplicate_pps_segment: "同一采集段有重复的 PPS 时标",
+    invalid_pps_edge: "PPS 硬件计数或 GPS 整秒无效",
+    requires_two_anchors_and_one_holdout: "至少需要连续三次硬件锁存的 PPS",
+    pps_edges_not_consecutive_and_monotonic: "PPS 整秒有间断或硬件计数未递增",
+    pps_rate_outside_bound: "估计采样率超出允许偏差",
+    pps_holdout_failed: "留出的 PPS 校验超限",
+    missing_iq_global_index: "录波缺少采集段的硬件样点计数",
+    pps_segment_not_provided: "该采集段缺少 PPS",
+    iq_segment_absent: "PPS 日志关联的采集段缺失",
+    pss_counter_mismatch: "同步峰与录波的硬件计数不一致",
+    pss_outside_pps_bracket: "同步峰位于 PPS 标定区间之外",
+    no_verified_pss_with_calibrated_adc_time: "暂无同步峰可换算为 GPS 时间",
+  })[code] ?? code;
+}
+
+function adcTimingRows(dataset, window, record) {
+  const timing = dataset.adc_pps_timing;
+  if (!timing) return dataset.end.diagnostic ? [] : [
+    ["ADC 绝对时间", "不可用 · 缺少绑定本录波的硬件 PPS 日志"],
+  ];
+  const packet = record && timing.packets.find((p) =>
+    p.storage_index === String(record.pss_sample?.storage_index) &&
+    p.channel_index === record.channel_index &&
+    p.allocation_sha256 === record.allocation_sha256);
+  const span = timing.spans.find((s) => s.segment_start === String(window?.capture_segment_sample_start));
+  return [
+    ["ADC 绝对时间", packet?.adc_gps_ns
+      ? packet.adc_gps_ns + " ns（GPST） · 同步峰整数样点"
+      : "不可用 · " + adcTimingReason(packet?.reason ?? span?.reason ?? timing.reason ?? "pss_record_not_found")],
+    ...(span?.holdout_count == null ? [] : [[
+      "PPS 留出检验",
+      span.holdout_count + " 个 · 最大偏差 " +
+      span.max_holdout_residual_ns.toFixed(2) + " ns · 门限 " + timing.holdout_limit_ns + " ns",
+    ]]),
+    ...(timing.pps_source ? [["时标来源", timing.pps_source + (timing.diagnostic ? " · 诊断" : "")]] : []),
+    ...(packet?.adc_gps_ns ? [["天线到达时间", "不可用 · 缺少射频链路群延迟标定"]] : []),
+  ];
+}
+
 export function receiverView({ changeMode, changeRecord, changeWave }) {
   const requestedFixedDwells =
     new URLSearchParams(location.search).get("reception") === "fixed";
@@ -532,6 +578,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
     if (paired.size) el("iq-count").textContent += " · 同一报文历元核对 " + paired.size + " 个 OCM 版本";
     evidence([
       ["数据文件", dataset.filename],
+      ...adcTimingRows(dataset, w, r),
       ...(match ? [
         ["当前报文的 OCM 对象", match.object ?? "不可用 · " + match.reason],
         ...(match.object ? [["轨道消息版本", match.message_id]] : []),
@@ -1003,7 +1050,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.3.8", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1066,20 +1113,30 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         el("iq-progress").hidden = true;
         if (dataset?.end.simulation_port)
           onPortDecoded?.(records.length, dataset.end.decoded_fleet_numbers);
-        if (dataset?.end.code5_bursts && data.metaFile) {
-          for (const [file, label] of [
-            [data.metaFile, "保存元数据"],
-            [iqFile, "保存单端口 IQ"],
-          ]) {
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(file);
-            exportUrls.push(link.href);
-            link.download = file.name;
-            link.textContent = label;
-            el("iq-export").append(link);
-          }
-          el("iq-export").hidden = false;
+        const exports = [];
+        if (dataset?.end.code5_bursts && data.metaFile)
+          exports.push([data.metaFile, "保存元数据"], [iqFile, "保存单端口 IQ"]);
+        if (dataset?.adc_pps_timing) {
+          const report = {
+            viewer_version: "0.3.8",
+            dataset_sha512: dataset.end.dataset_sha512,
+            metadata_sha256: dataset.end.metadata_sha256,
+            adc_pps_timing: dataset.adc_pps_timing,
+          };
+          const log = new File([JSON.stringify(report, null, 2)], "ku-adc-pps-report.json", {
+            type: "application/json",
+          });
+          exports.push([log, "保存 PPS 核对日志"]);
         }
+        for (const [file, label] of exports) {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(file);
+          exportUrls.push(link.href);
+          link.download = file.name;
+          link.textContent = label;
+          el("iq-export").append(link);
+        }
+        el("iq-export").hidden = exports.length === 0;
         readyStatus = dataset?.end.code5_bursts
           ? "已从单端口 IQ 校验逐星 Code 5 并测量到达时间"
           : dataset?.end.simulation_port

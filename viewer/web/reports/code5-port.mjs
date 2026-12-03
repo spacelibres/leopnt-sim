@@ -361,8 +361,10 @@ export async function generateCode5Port(
           channel.template ? Object.is(v, tx.position_ecef_m[i]) :
             Math.abs(v - tx.position_ecef_m[i]) <= Math.abs(v) * Number.EPSILON,
       )
-    )
-      throw Error(name + " 的播发星位或消息历元与输入轨道状态不符");
+    ) {
+      const source = propagated ? "传播轨道状态" : "输入 OCM 状态";
+      throw Error(name + " 的播发星位或消息历元与" + source + "不符");
+    }
     if (propagated) {
       if (tx.sample_count >= samples - delay)
         throw Error("虚拟 ADC 计算区间未覆盖完整播发波形");

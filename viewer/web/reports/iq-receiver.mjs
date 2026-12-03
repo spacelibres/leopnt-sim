@@ -422,6 +422,46 @@ export async function checkRecordingClock(module, report, dataset) {
   return check;
 }
 
+// Keep the independent PPS log byte-exact for hashing and schema validation.
+export async function inspectAdcPps(module, dataset, logBytes) {
+  const end = dataset.end;
+  const windows = dataset.windows.map((w) => ({
+    capture_segment_sample_start: w.capture_segment_sample_start,
+    metadata_at_segment_start_global_index: w.metadata_at_segment_start_global_index,
+    sample_start: w.sample_start,
+    sample_count: w.sample_count,
+    verified_code5_records: w.verified_code5_records.map(
+      ({ allocation_sha256, channel_index, pss_sample }) => ({
+        allocation_sha256, channel_index, pss_sample,
+      }),
+    ),
+  }));
+  const request = new TextEncoder().encode(JSON.stringify({ end, windows }));
+  let api, timing, error;
+  api = (await WebAssembly.instantiate(module, {
+    receiver: {
+      read_iq() {
+        throw Error("PPS 核对读取已验证的样点地址");
+      },
+      output_line(ptr, count) {
+        const event = eventFromJson(textDecoder.decode(
+          new Uint8Array(api.memory.buffer, ptr, count),
+        ));
+        if (event.event === "adc_pps_timing") timing = event.timing;
+        else error = event.reason || "接收机返回未知 PPS 核对事件";
+      },
+    },
+  })).exports;
+  const ptr = api.reserve_request(request.length + 1 + logBytes.byteLength);
+  const input = new Uint8Array(api.memory.buffer, ptr, request.length + 1 + logBytes.byteLength);
+  input.set(request);
+  input[request.length] = 0;
+  input.set(new Uint8Array(logBytes), request.length + 1);
+  if (api.inspect_adc_pps() || error || !timing)
+    throw Error(error || "PPS 核对结果缺失");
+  return timing;
+}
+
 export async function assessFlightFiles(module, files, gateUtc = null) {
   let api, report, reason;
   const encoder = new TextEncoder();
