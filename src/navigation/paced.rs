@@ -1,7 +1,7 @@
 //! Bounded-time replay of already qualified differential observations.
 //! Wall pacing and publication remain at the receiver's host.
 
-use super::endpoint::{self, ClockPrior, Options, Range};
+use super::endpoint::{self, ClockPrior, Options, Range, TimedRate};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -85,6 +85,30 @@ pub(crate) struct Delivery {
     pub(crate) reference_burst_delay_ms: f64,
     pub(crate) burst_every_periods: u32,
     pub(crate) wait_ms: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) rate: Option<RateDelivery>,
+}
+
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+pub(crate) struct RateDelivery {
+    pub(crate) rover_extra_ms: f64,
+    pub(crate) reference_extra_ms: f64,
+    #[serde(default)]
+    pub(crate) reference_burst_extra_ms: f64,
+    #[serde(default)]
+    pub(crate) burst_every_periods: u32,
+}
+
+impl RateDelivery {
+    fn valid(self) -> bool {
+        [
+            self.rover_extra_ms,
+            self.reference_extra_ms,
+            self.reference_burst_extra_ms,
+        ]
+        .into_iter()
+        .all(|ms| ms.is_finite() && ms >= 0.0)
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -106,17 +130,30 @@ pub(crate) struct Evaluation {
 }
 
 impl Delivery {
-    fn available(self, p: Observation) -> f64 {
+    fn available(self, p: Observation) -> [f64; 2] {
         let period = (p.rover_ms / PERIOD_MS).floor() as u64;
-        let burst = u64::from(self.burst_every_periods);
-        let extra = if burst > 0 && (period + 1) % burst == 0 {
-            self.reference_burst_delay_ms
-        } else {
-            0.0
+        let burst_delay = |every: u32, ms: f64| {
+            if every > 0 && (period + 1) % u64::from(every) == 0 {
+                ms
+            } else {
+                0.0
+            }
         };
         let [reference, rover] = p.replay_delay_ms.unwrap_or([0.0, 0.0]);
-        (p.rover_ms + rover + self.rover_delay_ms)
-            .max(p.reference_ms + reference + self.reference_delay_ms + extra)
+        let rover = p.rover_ms + rover + self.rover_delay_ms;
+        let reference = p.reference_ms
+            + reference
+            + self.reference_delay_ms
+            + burst_delay(self.burst_every_periods, self.reference_burst_delay_ms);
+        let rate = self.rate.unwrap_or_default();
+        [
+            rover.max(reference),
+            (rover + rate.rover_extra_ms).max(
+                reference
+                    + rate.reference_extra_ms
+                    + burst_delay(rate.burst_every_periods, rate.reference_burst_extra_ms),
+            ),
+        ]
     }
 }
 
@@ -136,6 +173,7 @@ fn hold(c: Option<&PaceClock>, endpoint: f64) -> Option<ClockPrior> {
 
 fn fit_observations(
     used: &[(Observation, f64)],
+    used_rates: &[(Observation, f64)],
     endpoint: f64,
     model: Model,
 ) -> (endpoint::Endpoint, f64) {
@@ -146,7 +184,16 @@ fn fit_observations(
             satellite_ecef_m: p.satellite_ecef_m,
             range_m: p.range_m,
             sigma_m: p.sigma_m.unwrap_or(model.sigma_m),
-            rate: p.rate.filter(|_| model.use_range_rate),
+        })
+        .collect();
+    let rates: Vec<_> = used_rates
+        .iter()
+        .filter_map(|(p, _)| {
+            Some(TimedRate {
+                time_from_endpoint_s: (p.rover_ms - endpoint) * 1e-3,
+                satellite_ecef_m: p.satellite_ecef_m,
+                rate: p.rate?,
+            })
         })
         .collect();
     let link_bias = if used.iter().any(|(p, _)| p.link_bias_sigma_m.is_some()) {
@@ -157,7 +204,7 @@ fn fit_observations(
         Vec::new()
     };
     let clock = hold(model.clock.as_ref(), endpoint);
-    let rate_count = measurements.iter().filter(|m| m.rate.is_some()).count();
+    let rate_count = rates.len();
     let dimension = state_dimension(model, rate_count);
     let dof = (measurements.len() + rate_count + 2 * usize::from(clock.is_some()))
         .saturating_sub(dimension);
@@ -167,8 +214,9 @@ fn fit_observations(
     } else {
         4.0
     };
-    let estimate = endpoint::fit_with_link_bias(
+    let estimate = endpoint::fit_joint(
         &measurements,
+        &rates,
         model.seed_ecef_m,
         Options {
             acceleration: model.acceleration,
@@ -229,6 +277,7 @@ pub(crate) fn tick(
     .all(|v| v.is_finite() && *v >= 0.0)
         || !model.window_ms.is_finite()
         || model.window_ms <= 0.0
+        || delivery.rate.is_some_and(|rate| !rate.valid())
         || !observations.iter().all(|o| {
             o.rover_ms.is_finite()
                 && o.rover_ms >= 0.0
@@ -264,17 +313,26 @@ pub(crate) fn tick(
     if !deadline.is_finite() {
         return Err("差分回放截止时刻超出范围");
     }
-    let mut eligible: BTreeMap<(u32, u64), (Observation, f64)> = BTreeMap::new();
+    let mut eligible = BTreeMap::new();
+    let mut eligible_rates = BTreeMap::new();
     let mut current = 0;
     let mut late = 0;
+    let mut current_rates = 0;
+    let mut late_rates = 0;
     for &sample in observations
         .iter()
         .filter(|p| p.rover_ms < cutoff && p.rover_ms >= start - model.window_ms)
     {
-        let ready = delivery.available(sample);
+        let [ready, rate_ready] = delivery.available(sample);
+        let use_rate = model.use_range_rate && sample.rate.is_some();
+        if !ready.is_finite() || (use_rate && !rate_ready.is_finite()) {
+            return Err("差分观测交付时刻超出范围");
+        }
         if sample.rover_ms >= start {
             current += 1;
             late += usize::from(ready > deadline);
+            current_rates += usize::from(use_rate);
+            late_rates += usize::from(use_rate && rate_ready > deadline);
         }
         if ready > deadline {
             continue;
@@ -283,6 +341,12 @@ pub(crate) fn tick(
         let kept = eligible.entry(key).or_insert((sample, ready));
         if sample.rover_ms > kept.0.rover_ms {
             *kept = (sample, ready);
+        }
+        if use_rate && rate_ready <= deadline {
+            let kept = eligible_rates.entry(key).or_insert((sample, rate_ready));
+            if sample.rover_ms > kept.0.rover_ms {
+                *kept = (sample, rate_ready);
+            }
         }
     }
 
@@ -296,6 +360,8 @@ pub(crate) fn tick(
             "status":if current == 0 { "no_current_observation" } else { "current_pairs_late" },
             "period":period, "deadline_ms":deadline, "current_candidates":current,
             "late_current_candidates":late, "observation_ms":null, "estimated_ecef_m":null,
+            "current_rate_candidates":current_rates,"late_current_rate_candidates":late_rates,
+            "used_range_rates":0,"used_rates":[],
             "used":[], "latest_delivery_ms":null
         }));
     };
@@ -304,7 +370,12 @@ pub(crate) fn tick(
         .filter(|p| p.0.rover_ms >= endpoint - model.window_ms)
         .copied()
         .collect();
-    let (mut fit, mut residual_limit) = fit_observations(&used, endpoint, model);
+    let mut used_rates: Vec<_> = eligible_rates
+        .values()
+        .filter(|p| (endpoint - model.window_ms..=endpoint).contains(&p.0.rover_ms))
+        .copied()
+        .collect();
+    let (mut fit, mut residual_limit) = fit_observations(&used, &used_rates, endpoint, model);
     let initial_status = fit.status;
     let initial_residual = fit.residual_sigma;
     let initial_limit = residual_limit;
@@ -332,15 +403,20 @@ pub(crate) fn tick(
                     .filter(|(p, _)| p.rover_ms >= start)
                     .map(|(p, _)| p.rover_ms)
                     .fold(start, f64::max);
-                let (candidate, limit) = fit_observations(&kept, latest, model);
+                let kept_rates: Vec<_> = used_rates
+                    .iter()
+                    .copied()
+                    .filter(|p| p.0.fleet != fleet && p.0.rover_ms <= latest)
+                    .collect();
+                let (candidate, limit) = fit_observations(&kept, &kept_rates, latest, model);
                 tested += 1;
                 if candidate.position_ecef_m.is_some() {
                     passed += 1;
-                    unique = Some((fleet, kept, latest, candidate, limit));
+                    unique = Some((fleet, kept, kept_rates, latest, candidate, limit));
                 }
             }
             if passed == 1 {
-                let (fleet, kept, latest, candidate, limit) = unique.unwrap();
+                let (fleet, kept, kept_rates, latest, candidate, limit) = unique.unwrap();
                 let remaining: BTreeSet<_> = kept.iter().map(|(p, _)| p.fleet).collect();
                 let stable = remaining.into_iter().all(|id| {
                     let reduced: Vec<_> = kept
@@ -348,13 +424,19 @@ pub(crate) fn tick(
                         .copied()
                         .filter(|(p, _)| p.fleet != id)
                         .collect();
-                    let (trial, _) = fit_observations(&reduced, latest, model);
+                    let reduced_rates: Vec<_> = kept_rates
+                        .iter()
+                        .copied()
+                        .filter(|p| p.0.fleet != id)
+                        .collect();
+                    let (trial, _) = fit_observations(&reduced, &reduced_rates, latest, model);
                     separation_checks += 1;
                     separation_is_consistent(&candidate, &trial)
                 });
                 if stable {
                     excluded = Some(fleet);
                     used = kept;
+                    used_rates = kept_rates;
                     endpoint = latest;
                     fit = candidate;
                     residual_limit = limit;
@@ -393,14 +475,16 @@ pub(crate) fn tick(
             motion_check = json!({"status":"withheld","rejection_reason":fit.status});
         }
     }
-    let receipt = used.iter().map(|p| p.1).reduce(f64::max);
-    let rate_count = used
+    let receipt = used.iter().chain(&used_rates).map(|p| p.1).reduce(f64::max);
+    let rate_count = used_rates.len();
+    let admitted_by_key: BTreeMap<_, _> = used_rates
         .iter()
-        .filter(|(p, _)| model.use_range_rate && p.rate.is_some())
-        .count();
+        .map(|(p, _)| (((p.rover_ms / PERIOD_MS).floor() as u32, p.fleet), p))
+        .collect();
     Ok(json!({
         "period":period, "deadline_ms":deadline, "status":fit.status,
         "current_candidates":current, "late_current_candidates":late,
+        "current_rate_candidates":current_rates,"late_current_rate_candidates":late_rates,
         "observation_ms":endpoint, "position_axis_m":fit.longest_axis_m, "state_rank":fit.rank,
         "state_dimension":state_dimension(model, rate_count),
         "used_range_rates":rate_count,
@@ -416,12 +500,18 @@ pub(crate) fn tick(
         "estimated_velocity_ecef_m_s":fit.position_ecef_m.and(fit.velocity_ecef_m_s),
         "fitted_range_rate_bias_m_s":fit.position_ecef_m.and(fit.rate_bias_m_s),
         "motion_check":motion_check,"motion_anchor_candidate":motion_anchor_candidate,
+        "used_rates":used_rates.iter().map(|(p,ready)|json!({
+            "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,
+            "delivery_ms":ready,"range_rate":p.rate,
+        })).collect::<Vec<_>>(),
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
             "replay_delay_ms":p.replay_delay_ms,
             "range_sigma_m":p.sigma_m.unwrap_or(model.sigma_m).hypot(p.link_bias_sigma_m.unwrap_or(0.0)),
             "link_bias_sigma_m":p.link_bias_sigma_m,
-            "range_rate":p.rate.filter(|_| model.use_range_rate),
+            "range_rate":admitted_by_key.get(&((p.rover_ms/PERIOD_MS).floor() as u32,p.fleet))
+                .filter(|r| r.rover_ms == p.rover_ms && r.reference_ms == p.reference_ms)
+                .and_then(|r| r.rate),
         })).collect::<Vec<_>>()
     }))
 }
@@ -560,19 +650,26 @@ mod tests {
         replay_with_isolation(period, rows, false)
     }
 
+    fn model() -> Model {
+        Model {
+            seed_ecef_m: [6_378_310.0, 0.0, 0.0],
+            radius_m: 3000.0,
+            sigma_m: 1.0,
+            acceleration: false,
+            exclude_one_link: false,
+            use_range_rate: false,
+            motion_limits: None,
+            window_ms: 1000.0,
+            clock: None,
+        }
+    }
+
     fn replay_with_isolation(period: u32, rows: &[Observation], exclude_one_link: bool) -> Value {
         tick(
             period,
             Model {
-                seed_ecef_m: [6_378_310.0, 0.0, 0.0],
-                radius_m: 3000.0,
-                sigma_m: 1.0,
-                acceleration: false,
                 exclude_one_link,
-                use_range_rate: false,
-                motion_limits: None,
-                window_ms: 1000.0,
-                clock: None,
+                ..model()
             },
             Delivery {
                 rover_delay_ms: 40.0,
@@ -580,6 +677,7 @@ mod tests {
                 reference_burst_delay_ms: 450.0,
                 burst_every_periods: 2,
                 wait_ms: 50.0,
+                rate: None,
             },
             rows,
             None,
@@ -599,6 +697,89 @@ mod tests {
             replay_delay_ms: None,
             rate: None,
         }
+    }
+
+    #[test]
+    fn range_and_rate_choose_separately_and_late_rate_can_enter_later_history() {
+        let sample = |t| Observation {
+            rate: Some(endpoint::Rate {
+                satellite_velocity_ecef_m_s: [0.0, 7600.0, 0.0],
+                value_m_s: 18.0,
+                sigma_m_s: 0.25,
+            }),
+            reference_ms: t - 5.0,
+            ..pair(t, 7)
+        };
+        let rows = [sample(80.0), sample(170.0), sample(360.0)];
+        let d = Delivery {
+            rover_delay_ms: 40.0,
+            reference_delay_ms: 30.0,
+            reference_burst_delay_ms: 0.0,
+            burst_every_periods: 0,
+            wait_ms: 50.0,
+            rate: Some(RateDelivery {
+                rover_extra_ms: 10.0,
+                reference_extra_ms: 100.0,
+                ..RateDelivery::default()
+            }),
+        };
+        let m = Model {
+            use_range_rate: true,
+            ..model()
+        };
+        let first = tick(0, m, d, &rows, None).unwrap();
+        assert_eq!(first["deadline_ms"], json!(250.0));
+        assert_eq!(first["observation_ms"], json!(170.0));
+        assert_eq!(first["late_current_rate_candidates"], 1);
+        assert_eq!(first["used"][0]["delivery_ms"], json!(210.0));
+        assert!(first["used"][0]["range_rate"].is_null());
+        assert_eq!(first["used_rates"][0]["rover_ms"], json!(80.0));
+        assert_eq!(first["used_rates"][0]["delivery_ms"], json!(205.0));
+        let second = tick(1, m, d, &rows, None).unwrap();
+        assert_eq!(second["observation_ms"], json!(360.0));
+        assert_eq!(second["used_rates"][0]["rover_ms"], json!(170.0));
+        assert_eq!(second["used_rates"][0]["delivery_ms"], json!(295.0));
+        assert_eq!(second["late_current_rate_candidates"], 1);
+        let expired = tick(
+            1,
+            Model {
+                window_ms: 100.0,
+                ..m
+            },
+            d,
+            &rows,
+            None,
+        )
+        .unwrap();
+        assert_eq!(expired["used_range_rates"], 0);
+        assert_eq!(expired["used"][0]["rover_ms"], json!(360.0));
+    }
+
+    #[test]
+    fn rate_delay_uses_both_paths_and_independent_burst_schedule() {
+        let sample = Observation {
+            reference_ms: 220.0,
+            ..pair(245.0, 3)
+        };
+        let d = Delivery {
+            rover_delay_ms: 40.0,
+            reference_delay_ms: 30.0,
+            reference_burst_delay_ms: 0.0,
+            burst_every_periods: 0,
+            wait_ms: 50.0,
+            rate: Some(RateDelivery {
+                rover_extra_ms: 0.0,
+                reference_extra_ms: 20.0,
+                reference_burst_extra_ms: 300.0,
+                burst_every_periods: 3,
+            }),
+        };
+        assert_eq!(d.available(sample), [285.0, 285.0]);
+        let burst = Observation {
+            reference_ms: 420.0,
+            ..pair(445.0, 3)
+        };
+        assert_eq!(d.available(burst), [485.0, 770.0]);
     }
 
     #[test]

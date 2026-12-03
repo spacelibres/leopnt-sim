@@ -35,6 +35,8 @@ export function bindPacedView(panel, caseName) {
   const correlation = get("ku-paced-correlation");
   const fault = get("ku-paced-fault"), integrity = get("ku-paced-integrity");
   const rate = get("ku-paced-rate"), rateSigma = get("ku-paced-rate-sigma"), rateBias = get("ku-paced-rate-bias");
+  const rateRoverDelay = get("ku-paced-rate-rover-delay"), rateReferenceDelay = get("ku-paced-rate-reference-delay");
+  const rateBurst = get("ku-paced-rate-burst");
   const motionCheck = get("ku-paced-motion-check"), accelerationLimit = get("ku-paced-motion-acceleration");
   const motionAge = get("ku-paced-motion-age");
   const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
@@ -45,7 +47,7 @@ export function bindPacedView(panel, caseName) {
   let worker, plan, url;
   const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog,
     duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity,
-    motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias];
+    motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias, rateRoverDelay, rateReferenceDelay, rateBurst];
   const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4 && rate.value === "off";
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
@@ -70,6 +72,7 @@ export function bindPacedView(panel, caseName) {
     get("ku-paced-rate-label").hidden = !simulation;
     get("ku-paced-rate-sigma-label").hidden = !simulation || rate.value === "off";
     get("ku-paced-rate-bias-label").hidden = !simulation || rate.value === "off";
+    get("ku-paced-rate-delivery").hidden = !simulation || rate.value === "off";
     for (const option of motion.querySelectorAll("[data-simulation]")) {
       if (!simulation && option.selected) motion.value = "default";
       option.disabled = option.hidden = !simulation;
@@ -118,7 +121,8 @@ export function bindPacedView(panel, caseName) {
     }
     if (motionCheck.checked && (!accelerationLimit.reportValidity() || !motionAge.reportValidity())) return;
     const simulateRate = source.value === "simulation" && rate.value !== "off";
-    if (simulateRate && (!rateSigma.reportValidity() || !rateBias.reportValidity())) return;
+    if (simulateRate && [rateSigma, rateBias, rateRoverDelay, rateReferenceDelay].some(input => !input.reportValidity()))
+      return;
     if (url) URL.revokeObjectURL(url);
     url = null;
     stop.hidden = false;
@@ -150,8 +154,15 @@ export function bindPacedView(panel, caseName) {
         max_history_age_ms:motionAge.valueAsNumber,
       } : null,
       motionModel: motionModels[motion.value] ?? null,
-      delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.4", import.meta.url), { type:"module" });
+      delivery: { ...delivery, wait_ms: waitMs,
+        ...(simulateRate ? { rate:{
+          rover_extra_ms:rateRoverDelay.valueAsNumber,
+          reference_extra_ms:rateReferenceDelay.valueAsNumber,
+          reference_burst_extra_ms:Number(rateBurst.value),
+          burst_every_periods:5,
+        } } : {}),
+      }, maxAgeMs: 280 };
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.5", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -172,7 +183,11 @@ export function bindPacedView(panel, caseName) {
         }
         status.textContent = timingLabel + " · 周期 " + (r.period + 1) + "/" + total +
           " · " + (r.publication === "expired" ? "解已超龄" : statusNames[r.status] ?? r.status) +
-          " · 本窗迟到 " + r.late_current_candidates + " · 已发布 " + published;
+          " · 本窗伪距迟到 " + r.late_current_candidates + " · 已发布 " + published;
+        if (job.useRangeRate) {
+          status.textContent += " · 本窗测距率迟到 " + r.late_current_rate_candidates +
+            " · 采用测距率 " + r.used_range_rates + " 条";
+        }
       }
       if (data.kind === "error") {
         close();
@@ -212,7 +227,10 @@ export function bindPacedView(panel, caseName) {
           status.textContent += " · 运动检查停发 " + r.rows.filter(row => row.motion_check?.status === "withheld").length;
         }
         if (r.use_range_rate) {
-          status.textContent += " · 使用测距率 " + r.rows.filter(row => row.used_range_rates > 0).length + " 窗";
+          const readyWindows = r.rows.filter(row => row.used_range_rates > 0).length;
+          const count = (key) => r.rows.reduce((total, row) => total + (row[key] ?? 0), 0);
+          status.textContent += " · 使用测距率 " + readyWindows + " 窗 · 当窗测距率迟到 " +
+            count("late_current_rate_candidates") + "/" + count("current_rate_candidates");
         }
         url = URL.createObjectURL(new Blob([JSON.stringify(r,null,2)], {type:"application/json"}));
         save.href = url;
@@ -249,7 +267,7 @@ function bindReferenceComparison(panel) {
     }
     if (fields.some(([input]) => !input.reportValidity())) return;
     const limits = Object.fromEntries(fields.map(([input, key]) => [key, input.valueAsNumber]));
-    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.4", import.meta.url), { type:"module" });
+    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.5", import.meta.url), { type:"module" });
     function finish() {
       worker.terminate();
       for (const input of controls) input.disabled = false;

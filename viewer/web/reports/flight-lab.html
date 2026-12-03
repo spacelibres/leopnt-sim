@@ -150,6 +150,15 @@
               <input id="ku-paced-rate-sigma" type="number" value="0.25" min="0.000001" step="any" required /></label>
             <label id="ku-paced-rate-bias-label" hidden>测距率链路偏差振幅（m/s）
               <input id="ku-paced-rate-bias" type="number" value="0" min="0" step="any" required /></label>
+            <div id="ku-paced-rate-delivery" hidden>
+              <label>移动端测距率追加用时（ms）
+                <input id="ku-paced-rate-rover-delay" type="number" value="0" min="0" step="any" required /></label>
+              <label>参考站测距率追加用时（ms）
+                <input id="ku-paced-rate-reference-delay" type="number" value="0" min="0" step="any" required /></label>
+              <label>参考站每 5 窗测距率额外延迟
+                <select id="ku-paced-rate-burst"><option value="0">关闭</option>
+                  <option value="250">250 ms</option><option value="450">450 ms</option></select></label>
+            </div>
             <label><input type="checkbox" id="ku-paced-motion-check" /> 历史运动检查</label>
             <label id="ku-paced-motion-acceleration-label" hidden>加速度上限（m/s²）
               <input id="ku-paced-motion-acceleration" type="number" value="8" min="0" step="any" required /></label>
@@ -1259,6 +1268,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.7.4"></script>
+    <script type="module" src="flight-lab.mjs?v=0.7.5"></script>
   </body>
 </html>

@@ -5,7 +5,7 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.7.4", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.7.5", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
@@ -74,7 +74,8 @@ function replay(plan, selected, delivery, maxAgeMs) {
       for (let period = next; period < through; period++) {
         rows.push({ period, deadline_ms:(period + 1) * periodMs + delivery.wait_ms,
           status:"scheduler_skipped", publication:"skipped", observation_ms:null,
-          estimated_ecef_m:null, release_started_ms:null, completed_ms:null, publish_age_ms:null, used:[] });
+          estimated_ecef_m:null, release_started_ms:null, completed_ms:null, publish_age_ms:null,
+          used:[], used_rates:[], used_range_rates:0 });
       }
       skipped += through - next;
       if (due >= total) {

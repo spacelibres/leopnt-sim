@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.7.4";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.7.5";
 import {
   branchSummary,
   portOverlapDetail,
@@ -54,7 +54,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.2.0";
 import { passiveFlightView } from "./passive-view.mjs?v=0.2.0";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.2.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.7.4";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.7.5";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -731,7 +731,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.7.4", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.7.5", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3711,7 +3711,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.7.4", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.7.5", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

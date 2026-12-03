@@ -364,7 +364,6 @@ impl Mode {
             satellite_ecef_m: pair.satellite,
             range_m: range,
             sigma_m: sigma * 1e-9 * C,
-            rate: None,
         }
     }
 }

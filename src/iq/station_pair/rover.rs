@@ -230,7 +230,6 @@ fn solve_windows(
                     satellite_ecef_m: p.sat,
                     range_m: p.range_m,
                     sigma_m,
-                    rate: None,
                 })
                 .collect();
             let clock = config
@@ -691,6 +690,7 @@ mod tests {
                     reference_burst_delay_ms: 0.0,
                     burst_every_periods: 0,
                     wait_ms: 0.0,
+                    rate: None,
                 },
                 &samples,
                 None,
