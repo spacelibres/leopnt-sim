@@ -60,7 +60,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.3", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.4", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -280,6 +280,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   const observationNavigation = el("observation-navigation");
   const observationRtk = el("observation-rtk");
   const observationIonosphere = el("observation-ionosphere");
+  const observationCodeLimit = el("observation-code-limit");
   const observationSolve = el("observation-solve");
   const referenceFields = ["longitude", "latitude", "height"].map(field => el("reference-" + field));
   let measuredReport;
@@ -292,6 +293,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   observationNavigation.onchange = clearMeasuredReport;
   observationRtk.onchange = clearMeasuredReport;
   observationIonosphere.onchange = clearMeasuredReport;
+  observationCodeLimit.onchange = clearMeasuredReport;
   referenceFields.forEach(input => { input.onchange = clearMeasuredReport; });
   observationFile.onchange = async () => {
     clearMeasuredReport();
@@ -321,12 +323,14 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const details = el("observation-fix");
     const velocityDetails = el("observation-velocity");
     const ionosphereDetails = el("observation-ionosphere-status");
+    const codeQualityDetails = el("observation-code-quality");
     const rows = el("observation-ranges");
     rows.replaceChildren();
     if (!epoch) {
       details.textContent = "历元序号超出文件范围";
       velocityDetails.textContent = "";
       ionosphereDetails.textContent = "";
+      codeQualityDetails.textContent = "";
       return;
     }
     const position = epoch.position_wgs84;
@@ -342,6 +346,14 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
         + velocity.ecef_m_s.map(formatMeters).join("，") + " m/s"
       : velocity.reason;
     ionosphereDetails.textContent = epoch.gps_ionosphere?.reason ?? "";
+    const quality = epoch.code_quality;
+    codeQualityDetails.textContent = quality
+      ? quality.reason + (quality.excluded_satellite ? " · " + quality.excluded_satellite : "")
+        + (quality.baseline_residual_sigma_m == null ? ""
+          : " · 基线残差 σ " + formatMeters(quality.baseline_residual_sigma_m) + " m")
+        + (quality.status === "excluded" && epoch.uncertainty.range_residual_sigma_m != null
+          ? " · 剔除后 " + formatMeters(epoch.uncertainty.range_residual_sigma_m) + " m" : "")
+      : "";
     for (const range of epoch.ranges) {
       const row = document.createElement("tr");
       for (const value of [
@@ -389,7 +401,14 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const [longitude_deg, latitude_deg, ellipsoid_height_m] = referenceFields.map(field => field.valueAsNumber);
       static_reference = { longitude_deg, latitude_deg, ellipsoid_height_m };
     }
-    const controls = [observationFile, observationNavigation, observationRtk, observationIonosphere, observationSolve, ...referenceFields];
+    const code_residual_limit_m = observationCodeLimit.value === "" && observationCodeLimit.validity.valid
+      ? null : observationCodeLimit.valueAsNumber;
+    if (code_residual_limit_m !== null && (!Number.isFinite(code_residual_limit_m) || code_residual_limit_m <= 0)) {
+      status.textContent = "请填写大于 0 的伪距残差门限（m），或留空关闭检验";
+      return;
+    }
+    const controls = [observationFile, observationNavigation, observationRtk, observationIonosphere,
+      observationCodeLimit, observationSolve, ...referenceFields];
     for (const control of controls) control.disabled = true;
     status.textContent = "正在按原始采样历元解算";
     try {
@@ -397,11 +416,13 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
         fileText(file), Promise.all(files.map(fileText)), rtk ? fileText(rtk) : null,
       ]);
       measuredReport = await offlineReport({ rinexPosition: {
-        observation, navigation, static_reference, rtk_reference, gps_ionosphere: observationIonosphere.checked,
+        observation, navigation, static_reference, rtk_reference, code_residual_limit_m,
+        gps_ionosphere: observationIonosphere.checked,
       } });
       const result = measuredReport;
       const coverage = result.rtk_coverage;
       const ionosphere = result.gps_ionosphere;
+      const quality = result.code_quality;
       status.textContent = "有效位置 " + result.available_epochs + " / " + result.epochs.length
         + " · 有效多普勒速度 " + result.velocity_epochs
         + (coverage ? " · RTK 固定解 " + coverage.fixed_epochs + " 个 · 同历元匹配 "
@@ -410,7 +431,11 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
           + formatMeters(result.reference_rmse_m[2]) + " m · P95 " + formatMeters(result.reference_p95_3d_m) + " m" : "")
         + (ionosphere ? " · GPS 电离层改正 " + ionosphere.applied_epochs + " 个历元" : "")
         + (ionosphere?.paired_reference_epochs ? " · 同批 " + ionosphere.paired_reference_epochs + " 历元三维 RMSE "
-          + formatMeters(ionosphere.baseline_rmse_3d_m) + " → " + formatMeters(ionosphere.corrected_rmse_3d_m) + " m" : "");
+          + formatMeters(ionosphere.baseline_rmse_3d_m) + " → " + formatMeters(ionosphere.corrected_rmse_3d_m) + " m" : "")
+        + (quality ? " · 伪距检查通过 " + quality.consistent_epochs + " · 单星剔除 " + quality.excluded_epochs
+          + " · 超限无解 " + quality.withheld_epochs + " · 无冗余 " + quality.unchecked_epochs : "")
+        + (quality?.paired_reference_epochs ? " · 伪距检查同批 " + quality.paired_reference_epochs + " 历元三维 P95 "
+          + formatMeters(quality.baseline_p95_3d_m) + " → " + formatMeters(quality.filtered_p95_3d_m) + " m" : "");
       const selector = el("observation-epoch");
       selector.max = result.epochs.length;
       selector.value = Math.max(1, 1 + result.epochs.findIndex(epoch => epoch.position_wgs84));
@@ -505,7 +530,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.3", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.3.4", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -630,7 +655,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.3.3",
+        schema_version: 3, viewer_version: "0.3.4",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,

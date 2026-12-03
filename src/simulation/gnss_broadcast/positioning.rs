@@ -1,4 +1,5 @@
 //! Single-epoch code positioning with receiver-clock parameters per constellation.
+mod code_quality;
 mod ionosphere;
 mod rtk_reference;
 mod velocity;
@@ -26,6 +27,7 @@ pub(in crate::simulation) struct Request {
     rtk_reference: Option<String>,
     #[serde(default)]
     gps_ionosphere: bool,
+    code_residual_limit_m: Option<f64>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
@@ -58,6 +60,7 @@ pub(super) struct Report {
     reference_p95_3d_m: Option<f64>,
     reference_p99_3d_m: Option<f64>,
     gps_ionosphere: Option<IonosphereComparison>,
+    code_quality: Option<CodeQualityComparison>,
     epochs: Vec<Fix>,
 }
 
@@ -84,6 +87,7 @@ struct Fix {
     reference_epoch_matched: bool,
     reference_error: Option<ReferenceError>,
     gps_ionosphere: Option<IonosphereEpoch>,
+    code_quality: Option<CodeQualityEpoch>,
     velocity: velocity::Velocity,
     ranges: Vec<Range>,
 }
@@ -122,6 +126,7 @@ struct IonosphereEpoch {
     applied_satellites: usize,
     reason: &'static str,
     baseline_reference_error_3d_m: Option<f64>,
+    corrected_reference_error_3d_m: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -130,6 +135,30 @@ struct IonosphereComparison {
     paired_reference_epochs: usize,
     baseline_rmse_3d_m: Option<f64>,
     corrected_rmse_3d_m: Option<f64>,
+}
+
+#[derive(Serialize)]
+struct CodeQualityEpoch {
+    status: &'static str,
+    reason: &'static str,
+    baseline_residual_sigma_m: Option<f64>,
+    baseline_residual_degrees_of_freedom: Option<usize>,
+    baseline_reference_error_3d_m: Option<f64>,
+    excluded_satellite: Option<String>,
+}
+
+#[derive(Serialize)]
+struct CodeQualityComparison {
+    residual_limit_m: f64,
+    unchecked_epochs: usize,
+    consistent_epochs: usize,
+    excluded_epochs: usize,
+    withheld_epochs: usize,
+    paired_reference_epochs: usize,
+    baseline_rmse_3d_m: Option<f64>,
+    filtered_rmse_3d_m: Option<f64>,
+    baseline_p95_3d_m: Option<f64>,
+    filtered_p95_3d_m: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -313,6 +342,7 @@ fn solve_epoch(
     seed: Option<Vector>,
     reference: Option<Vector>,
     ionosphere_model: Option<Result<rinex::GpsIonosphere, &'static str>>,
+    code_residual_limit_m: Option<f64>,
 ) -> Fix {
     let rx_tag_gps = epoch.gps_seconds as f64 + epoch.gps_picoseconds as f64 * 1e-12;
     let mut groups = [Vec::new(), Vec::new()];
@@ -373,6 +403,15 @@ fn solve_epoch(
             applied_satellites: 0,
             reason: model.err().unwrap_or("缺少有效位置用于确定电离层视线"),
             baseline_reference_error_3d_m: None,
+            corrected_reference_error_3d_m: None,
+        }),
+        code_quality: code_residual_limit_m.map(|_| CodeQualityEpoch {
+            status: "no_position",
+            reason: "缺少可检验的基线位置",
+            baseline_residual_sigma_m: None,
+            baseline_residual_degrees_of_freedom: None,
+            baseline_reference_error_3d_m: None,
+            excluded_satellite: None,
         }),
         velocity: velocity::Velocity::awaiting_position(),
         ranges,
@@ -412,6 +451,8 @@ fn solve_epoch(
                 assessment.reason = "已应用 GPS L1 广播电离层改正";
                 assessment.baseline_reference_error_3d_m =
                     reference.map(|reference| local_enu(reference, point).range_m);
+                assessment.corrected_reference_error_3d_m =
+                    reference.map(|reference| local_enu(reference, corrected.point).range_m);
                 for (&index, delay) in indices[0].iter().zip(corrected.delays_m) {
                     fix.ranges[index].ionospheric_delay_m = Some(delay);
                 }
@@ -425,46 +466,69 @@ fn solve_epoch(
         }
     }
 
-    let mut ss = 0.0;
-    for (i, (group, group_indices)) in groups.iter().zip(indices).enumerate() {
-        if group.len() < 2 {
-            continue;
+    let Some(mut residuals) = code_quality::Residuals::evaluate(&groups, point) else {
+        fix.reason = "解算点的光行时或伪距残差不可用";
+        return fix;
+    };
+    if let (Some(assessment), Some(limit_m)) = (fix.code_quality.as_mut(), code_residual_limit_m) {
+        assessment.baseline_residual_sigma_m = residuals.sigma_m();
+        assessment.baseline_residual_degrees_of_freedom = Some(residuals.degrees_of_freedom);
+        assessment.baseline_reference_error_3d_m =
+            reference.map(|reference| local_enu(reference, point).range_m);
+        match code_quality::check(&groups, point, &residuals, limit_m) {
+            code_quality::Check::Unchecked => {
+                assessment.status = "unchecked";
+                assessment.reason = "无冗余伪距，保留解算位置并标注未经残差检验";
+            }
+            code_quality::Check::Consistent => {
+                assessment.status = "consistent";
+                assessment.reason = "全星解通过设定的伪距残差门限";
+            }
+            code_quality::Check::Excluded(exclusion) => {
+                assessment.status = "excluded";
+                assessment.reason = "剔除一颗候选星后，剩余伪距通过残差检验";
+                let range = &mut fix.ranges[indices[exclusion.group].remove(exclusion.index)];
+                assessment.excluded_satellite = Some(range.id.clone());
+                range.reason = Some("本历元经伪距一致性检验剔除");
+                range.doppler_reason = range.reason;
+                point = exclusion.point;
+                fit = exclusion.fit;
+                residuals = exclusion.residuals;
+                fix.condition_number = fit.condition;
+                fix.pdop = pdop(&fit);
+            }
+            code_quality::Check::Unresolved(reason) => {
+                assessment.status = "withheld";
+                assessment.reason = reason;
+                fix.status = "unavailable";
+                fix.reason = reason;
+                fix.missing_inputs = vec!["consistent_redundant_code_observations"];
+                return fix;
+            }
         }
-        let Some(differences) = group
-            .iter()
-            .map(|range| {
-                propagation::stationary_range(range.satellite_m, point, true)
-                    .map(|geometry| range.pseudorange_m - geometry.0)
-            })
-            .collect::<Option<Vec<_>>>()
-        else {
-            fix.reason = "解算点的光行时不可用";
-            return fix;
-        };
-        let count = differences.len();
-        let bias = differences.iter().sum::<f64>() / count as f64;
+    }
+    let sigma = residuals.sigma_m();
+    for (i, (group, group_indices)) in residuals.groups.into_iter().zip(indices).enumerate() {
+        let Some(group) = group else { continue };
+        let count = group.errors_m.len();
         fix.clock_biases.push(ClockBias {
             system: [rinex::System::Gps, rinex::System::Bds][i],
-            bias_m: bias,
+            bias_m: group.clock_m,
             provenance: "fitted_nuisance",
         });
-        for (index, value) in group_indices.into_iter().zip(differences) {
-            let residual = value - bias;
+        for (index, residual) in group_indices.into_iter().zip(group.errors_m) {
             fix.ranges[index].used = true;
             fix.ranges[index].residual_m = Some(residual);
-            ss += residual * residual;
         }
         fix.used_counts[i] = count;
     }
-    let used = fix.used_counts.iter().sum::<usize>();
-    let dof = used - 3 - fix.clock_biases.len();
-    let sigma = (dof > 0).then(|| (ss / dof as f64).sqrt());
     if let Some(sigma) = sigma.filter(|sigma| *sigma > 0.0) {
         fix.uncertainty.axes = fit.unit_axes.iter().map(|axis| axis * sigma).collect();
         fix.uncertainty.range_residual_sigma_m = Some(sigma);
     }
-    fix.code_residual_rms_m = (dof > 0).then(|| (ss / used as f64).sqrt());
-    fix.residual_degrees_of_freedom = Some(dof);
+    fix.code_residual_rms_m = (residuals.degrees_of_freedom > 0)
+        .then(|| (residuals.sum_squares / residuals.observations as f64).sqrt());
+    fix.residual_degrees_of_freedom = Some(residuals.degrees_of_freedom);
     fix.status = "available";
     fix.provenance = "derived";
     fix.reason = "实测单频伪距与广播星历的位置解";
@@ -491,6 +555,12 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
     }
     if input.rtk_reference.is_some() && input.static_reference.is_some() {
         return Err("请选择静止参考坐标或 RTK 参考轨迹".into());
+    }
+    if input
+        .code_residual_limit_m
+        .is_some_and(|limit| !limit.is_finite() || limit <= 0.0)
+    {
+        return Err("伪距残差门限须为大于 0 的有限米数".into());
     }
     let source = observations::read(&input.observation)?;
     let mut nav = NavIndex::new();
@@ -549,7 +619,15 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
                 let time = epoch.gps_seconds as f64 + epoch.gps_picoseconds as f64 * 1e-12;
                 ionosphere::at_epoch(&ionospheric_models, time)
             });
-            let fix = solve_epoch(epoch, &source, &nav, seed, reference, gps_model);
+            let fix = solve_epoch(
+                epoch,
+                &source,
+                &nav,
+                seed,
+                reference,
+                gps_model,
+                input.code_residual_limit_m,
+            );
             if let Some(point) = fix.position_ecef_m {
                 available_epochs += 1;
                 seed = Some(point);
@@ -565,16 +643,16 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
                 iono_applied_epochs += usize::from(assessment.applied_satellites > 0);
                 if let (Some(baseline), Some(corrected)) = (
                     assessment.baseline_reference_error_3d_m,
-                    &fix.reference_error,
+                    assessment.corrected_reference_error_3d_m,
                 ) {
                     iono_comparisons += 1;
                     iono_ss[0] += baseline.powi(2);
-                    iono_ss[1] += corrected.spatial_m.powi(2);
+                    iono_ss[1] += corrected.powi(2);
                 }
             }
             fix
         })
-        .collect();
+        .collect::<Vec<_>>();
     spatial_errors.sort_unstable_by(f64::total_cmp);
     let compared_epochs = spatial_errors.len();
     let percentile = |percent: usize| {
@@ -603,8 +681,60 @@ pub(super) fn solve(input: Request) -> Result<Report, String> {
             corrected_rmse_3d_m: (iono_comparisons > 0)
                 .then(|| (iono_ss[1] / iono_comparisons as f64).sqrt()),
         }),
+        code_quality: input
+            .code_residual_limit_m
+            .map(|limit| code_quality_comparison(limit, &epochs)),
         epochs,
     })
+}
+
+fn code_quality_comparison(limit_m: f64, epochs: &[Fix]) -> CodeQualityComparison {
+    let mut result = CodeQualityComparison {
+        residual_limit_m: limit_m,
+        unchecked_epochs: 0,
+        consistent_epochs: 0,
+        excluded_epochs: 0,
+        withheld_epochs: 0,
+        paired_reference_epochs: 0,
+        baseline_rmse_3d_m: None,
+        filtered_rmse_3d_m: None,
+        baseline_p95_3d_m: None,
+        filtered_p95_3d_m: None,
+    };
+    let mut baseline_errors = Vec::new();
+    let mut filtered_errors = Vec::new();
+    for epoch in epochs {
+        let Some(assessment) = &epoch.code_quality else {
+            continue;
+        };
+        match assessment.status {
+            "unchecked" => result.unchecked_epochs += 1,
+            "consistent" => result.consistent_epochs += 1,
+            "excluded" => result.excluded_epochs += 1,
+            "withheld" => result.withheld_epochs += 1,
+            _ => {}
+        }
+        if let (Some(baseline), Some(filtered)) = (
+            assessment.baseline_reference_error_3d_m,
+            &epoch.reference_error,
+        ) {
+            baseline_errors.push(baseline);
+            filtered_errors.push(filtered.spatial_m);
+        }
+    }
+    result.paired_reference_epochs = baseline_errors.len();
+    let metrics = |errors: &mut Vec<f64>| {
+        let count = errors.len();
+        if count == 0 {
+            return (None, None);
+        }
+        errors.sort_unstable_by(f64::total_cmp);
+        let rmse = (errors.iter().map(|error| error.powi(2)).sum::<f64>() / count as f64).sqrt();
+        (Some(rmse), Some(errors[(95 * count).div_ceil(100) - 1]))
+    };
+    (result.baseline_rmse_3d_m, result.baseline_p95_3d_m) = metrics(&mut baseline_errors);
+    (result.filtered_rmse_3d_m, result.filtered_p95_3d_m) = metrics(&mut filtered_errors);
+    result
 }
 
 #[cfg(test)]
@@ -700,7 +830,7 @@ mod tests {
     #[test]
     fn jointly_fits_five_codes_with_separate_clock_biases_and_no_reference() {
         let (file, nav, receiver) = fixture(None);
-        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
+        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None, None, None);
         assert_eq!(fix.status, "available", "{} {:?}", fix.reason, fix.pdop);
         assert_eq!(fix.used_counts, [3, 2]);
         assert_eq!(fix.rank, 3);
@@ -725,6 +855,7 @@ mod tests {
             Some(receiver),
             Some(receiver),
             None,
+            None,
         );
         assert_eq!(partial.status, "underdetermined");
         assert!(partial.rank < 3);
@@ -734,7 +865,15 @@ mod tests {
             .ranges
             .iter()
             .any(|range| range.id == "C12" && range.reason.is_some()));
-        let empty = solve_epoch(&file.epochs[0], &file, &NavIndex::new(), None, None, None);
+        let empty = solve_epoch(
+            &file.epochs[0],
+            &file,
+            &NavIndex::new(),
+            None,
+            None,
+            None,
+            None,
+        );
         assert_eq!(empty.status, "unavailable");
         assert_eq!(empty.rank, 0);
         assert!(empty.position_ecef_m.is_none());
@@ -747,7 +886,7 @@ mod tests {
         let mut conflicting = copies[0];
         conflicting.tgd += 1e-7;
         copies.push(conflicting);
-        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
+        let fix = solve_epoch(&file.epochs[0], &file, &nav, None, None, None, None);
         assert!(fix.position_ecef_m.is_none());
         assert!(
             fix.ranges
@@ -761,7 +900,7 @@ mod tests {
     fn resolves_doppler_velocity_and_rejects_rank_loss_without_losing_a_code_fix() {
         let truth = [2.0, -18.0, 27.0];
         let (mut file, nav, _) = fixture(Some(truth));
-        let result = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
+        let result = solve_epoch(&file.epochs[0], &file, &nav, None, None, None, None);
         let speed = result.velocity.ecef_m_s.unwrap();
         let error = norm(std::array::from_fn(|i| speed[i] - truth[i]));
         assert!(error < 0.02, "{speed:?}, error {error}");
@@ -772,7 +911,7 @@ mod tests {
             .find(|row| row.id == "C12")
             .unwrap();
         absent.doppler_hz = None;
-        let incomplete = solve_epoch(&file.epochs[0], &file, &nav, None, None, None);
+        let incomplete = solve_epoch(&file.epochs[0], &file, &nav, None, None, None, None);
         assert!(incomplete.position_ecef_m.is_some());
         assert!(incomplete.velocity.ecef_m_s.is_none());
     }
@@ -795,7 +934,15 @@ mod tests {
                 observation.pseudorange_m = observation.pseudorange_m.map(|p| p + slant_delay);
             }
         }
-        let baseline = solve_epoch(&file.epochs[0], &file, &nav, None, Some(receiver), None);
+        let baseline = solve_epoch(
+            &file.epochs[0],
+            &file,
+            &nav,
+            None,
+            Some(receiver),
+            None,
+            None,
+        );
         let corrected = solve_epoch(
             &file.epochs[0],
             &file,
@@ -803,6 +950,7 @@ mod tests {
             None,
             Some(receiver),
             Some(Ok(model)),
+            None,
         );
         let baseline_error = baseline.reference_error.unwrap().spatial_m;
         let corrected_error = corrected.reference_error.unwrap().spatial_m;
@@ -818,8 +966,28 @@ mod tests {
             None,
             Some(receiver),
             Some(Err("缺少电离层系数")),
+            None,
         );
         assert_eq!(missing.position_ecef_m, baseline.position_ecef_m);
         assert_eq!(missing.gps_ionosphere.unwrap().applied_satellites, 0);
+    }
+
+    #[test]
+    fn checks_no_residual_when_all_five_codes_are_needed() {
+        let (file, nav, receiver) = fixture(None);
+        let fix = solve_epoch(
+            &file.epochs[0],
+            &file,
+            &nav,
+            Some(receiver),
+            None,
+            None,
+            Some(2.0),
+        );
+        let check = fix.code_quality.unwrap();
+        assert_eq!(check.status, "unchecked");
+        assert!(check.baseline_residual_sigma_m.is_none());
+        assert_eq!(check.baseline_residual_degrees_of_freedom, Some(0));
+        assert!(fix.position_ecef_m.is_some());
     }
 }
