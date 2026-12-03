@@ -792,6 +792,11 @@
             <p id="usb-hybrid-source" role="status"></p>
             <p id="usb-hybrid-log" hidden></p>
             <details>
+              <summary>检视实测 RINEX 观测</summary>
+              <label>RINEX 3／4 观测文件 <input id="usb-hybrid-observation-file" type="file"></label>
+              <p id="usb-hybrid-observation-status" role="status"></p>
+            </details>
+            <details>
               <summary>重放运行日志</summary>
               <label>5 Hz 运行日志 <input id="usb-hybrid-replay-file" type="file" accept=".jsonl"></label>
               <p id="usb-hybrid-replay-status" role="status"></p>
@@ -1060,6 +1065,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.2.8"></script>
+    <script type="module" src="flight-lab.mjs?v=0.2.9"></script>
   </body>
 </html>

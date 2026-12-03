@@ -1,6 +1,7 @@
 //! Diagnostic GNSS ranging signals driven by a hardware fix and broadcast orbits.
 mod code;
 mod interference;
+mod observations;
 mod quality;
 mod receiver;
 mod replay;
@@ -505,6 +506,10 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
 }
 
 pub(super) use replay::compare as compare_observations;
+
+pub(super) fn inspect_rinex_observations(text: &str) -> Result<serde_json::Value, &'static str> {
+    Ok(observations::read(text)?.summary())
+}
 
 fn coarse_grid(origin: Vector) -> Vector {
     origin.map(|v| (v / 10_000.0).round() * 10_000.0)

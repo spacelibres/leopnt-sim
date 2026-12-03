@@ -59,6 +59,22 @@ async function fileText(file) {
     : file.text();
 }
 
+async function offlineReport(input) {
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.9", import.meta.url), { type: "module" });
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.onerror = () => reject(Error("离线解算模块未能加载"));
+      worker.onmessage = ({ data }) => {
+        if (data.loaded) worker.postMessage(input);
+        else if (data.offlineReport) resolve(data.offlineReport);
+        else reject(Error(data.failure ?? "离线处理没有结果"));
+      };
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
 function download(band, utc, elapsed) {
   const data = new DataView(new ArrayBuffer(band.iq.length * 2));
   band.iq.forEach((x, i) => data.setInt16(i * 2, x, true));
@@ -260,6 +276,28 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   el("receiver-noise").onchange = () => {
     el("noise-seed-label").hidden = el("receiver-noise").value === "ideal";
   };
+  el("observation-file").onchange = async () => {
+    const control = el("observation-file");
+    const file = control.files[0];
+    if (!file) return;
+    const status = el("observation-status");
+    status.textContent = "正在检查实测观测";
+    control.disabled = true;
+    try {
+      const result = await offlineReport({ observationFile: await fileText(file) });
+      const counts = (label, band) => label + " · " + band.pseudoranges + " 条伪距，"
+        + band.doppler + " 条多普勒，" + band.cn0 + " 条有单位的载噪比";
+      status.textContent = "RINEX " + result.major_version + " · " + result.epochs + " 个历元 · "
+        + result.time_scale + " 时标 " + result.first_epoch + " 至 " + result.last_epoch + " · "
+        + (result.median_interval_s == null ? "" : "历元间隔中位数 " + result.median_interval_s.toFixed(3) + " s · ")
+        + counts("GPS L1 C/A", result.gps) + " · " + counts("北斗 B1I", result.bds);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      control.value = "";
+      control.disabled = false;
+    }
+  };
   el("replay-file").onchange = async () => {
     const file = el("replay-file").files[0];
     if (!file) return;
@@ -271,18 +309,9 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     }
     status.textContent = "正在重算逐星观测";
     el("replay-file").disabled = true;
-    let worker;
     try {
       const replayLog = await file.text();
-      worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.8", import.meta.url), { type: "module" });
-      const report = await new Promise((resolve, reject) => {
-        worker.onerror = () => reject(Error("重放接收机未能加载"));
-        worker.onmessage = ({ data }) => {
-          if (data.loaded) worker.postMessage({ replayLog });
-          else if (data.comparison) resolve(data.comparison);
-          else reject(Error(data.failure ?? "没有重放结果"));
-        };
-      });
+      const report = await offlineReport({ replayLog });
       status.textContent = "仿真 ADC 观测 · 计划 " + report.planned_epochs + " 窗 · 可比较 "
         + report.publication_eligible_epochs + " 窗 · 原运行迟到 " + report.late_observation_epochs + " 窗";
       const formatM = value => value == null ? "—" : value.toFixed(3);
@@ -308,7 +337,6 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     } catch (error) {
       status.textContent = error.message;
     } finally {
-      worker?.terminate();
       el("replay-file").value = "";
       el("replay-file").disabled = false;
     }
@@ -353,7 +381,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.8", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.9", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -478,7 +506,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.2.8",
+        schema_version: 3, viewer_version: "0.2.9",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,

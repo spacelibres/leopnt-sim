@@ -3,9 +3,12 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 let plan, windowEpochs, stationary, moving;
 const history = [];
 self.onmessage = ({ data }) => {
-  if (typeof data.replayLog === "string") {
+  if (typeof data.replayLog === "string" || typeof data.observationFile === "string") {
     try {
-      self.postMessage({ comparison: calculateSimulationCore("compare_gnss_observations", { jsonl: data.replayLog }) });
+      const offlineReport = typeof data.replayLog === "string"
+        ? calculateSimulationCore("compare_gnss_observations", { jsonl: data.replayLog })
+        : calculateSimulationCore("inspect_gnss_rinex_observations", { text: data.observationFile });
+      self.postMessage({ offlineReport });
     } catch (error) {
       self.postMessage({ failure: error.message });
     }
