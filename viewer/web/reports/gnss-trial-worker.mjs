@@ -1,12 +1,13 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
-let plan, windowEpochs, robust;
+let plan, windowEpochs, stationary, adaptive;
 const history = [];
 self.onmessage = ({ data }) => {
   if (data.plan) {
     plan = data.plan;
     windowEpochs = data.windowEpochs;
-    robust = data.robust;
+    stationary = data.stationary;
+    adaptive = data.adaptive;
     history.length = 0;
     self.postMessage({ ready: true });
     return;
@@ -18,18 +19,23 @@ self.onmessage = ({ data }) => {
       input: { ...input, plan, include_corrected_ranges: windowEpochs > 0 },
     });
     if (windowEpochs) {
-      const earliest = step + 1 - windowEpochs;
+      const earliest = step + 1 - (adaptive ? 15 : windowEpochs);
       while (history.length && history[0].step < earliest) history.shift();
       const ranges = result.corrected_ranges;
       if (ranges.length > 1) {
         history.push({ step, ranges });
-        if (earliest >= 0) {
-          result.static_fit = calculateSimulationCore("gnss_static_fit", {
-            origin_ecef_m: plan.origin_ecef_m, epochs: history.map(window => window.ranges), robust,
-          });
+        if (step + 1 >= windowEpochs) {
+          const origin_ecef_m = plan.origin_ecef_m;
+          result.joint_fit = stationary
+            ? calculateSimulationCore("gnss_static_fit", {
+                origin_ecef_m, epochs: history.map(window => window.ranges), robust: true,
+              })
+            : calculateSimulationCore("gnss_moving_fit", {
+                origin_ecef_m, epochs: history, step, adaptive,
+              });
         }
       }
-      result.static_current_ids = ranges.map(range => range.id);
+      result.joint_current_ids = ranges.map(range => range.id);
       delete result.corrected_ranges;
     }
     self.postMessage({ step, result, processingMs: performance.now() - start });

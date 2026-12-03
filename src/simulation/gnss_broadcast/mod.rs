@@ -483,3 +483,21 @@ pub(super) fn static_fit(
         robust,
     ))
 }
+
+pub(super) fn moving_fit(
+    origin: Vector,
+    epochs: &[crate::navigation::stationary::TimedRanges],
+    step: u32,
+    adaptive: bool,
+) -> Result<crate::navigation::stationary::MovingSolution, &'static str> {
+    if !checked_ecef(origin) {
+        return Err("缺少有效的公里级位置辅助");
+    }
+    crate::navigation::stationary::fit_moving(
+        epochs,
+        step,
+        coarse_grid(origin),
+        receiver::COARSE_SEARCH_M,
+        adaptive,
+    )
+}

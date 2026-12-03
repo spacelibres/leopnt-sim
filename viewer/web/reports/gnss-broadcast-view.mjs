@@ -86,7 +86,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
   }
   function renderResult(result, processingMs) {
     const { signal, position, reference_ecef_m } = result;
-    const joint = result.static_fit?.position_ecef_m ? result.static_fit : null;
+    const joint = result.joint_fit?.position_ecef_m ? result.joint_fit : null;
     const published = joint ?? position;
     const estimateEcef = published.position_ecef_m;
     run.signal = signal;
@@ -102,9 +102,10 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     }
     if (run.windowSeconds) {
       el("joint").textContent = joint
-        ? run.windowSeconds + " 秒联合解 · " + joint.epochs + " 个历元 · " + joint.observations + " 条伪距"
-        : result.static_fit
-          ? "联合解暂不可用 · " + result.static_fit.reason
+        ? (joint.window_s ?? run.windowSeconds) + (run.stationary ? " 秒联合解" : " 秒末端联合解")
+          + " · " + joint.epochs + " 个历元 · " + joint.observations + " 条伪距"
+        : result.joint_fit
+          ? "联合解暂不可用 · " + result.joint_fit.reason
           : "等待 " + run.windowSeconds + " 秒联合观测就绪";
       if (joint && result.error && error) {
         const paired = run.paired;
@@ -117,7 +118,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       }
     }
     el("epoch").textContent = (run.stationary ? "静止 " : "飞行 ") + signal.elapsed_s.toFixed(1)
-      + " s · " + signal.links.length + " 路信号 · 秩 " + published.rank + (joint ? "/3" : "/4")
+      + " s · " + signal.links.length + " 路信号 · 秩 " + published.rank + (joint ? (run.stationary ? "/3" : "/6") : "/4")
       + " · 处理 " + processingMs.toFixed(0) + " ms";
     const coordinate = value => value ? value.longitude_deg.toFixed(7) + "° / "
       + value.latitude_deg.toFixed(7) + "° / " + value.ellipsoid_height_m.toFixed(2) + " m" : "—";
@@ -144,7 +145,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
           + " · 仿真天线 " + msl(truth) + " · IQ 解算 " + msl(estimate) + " · COM4 对照 " + msl(comparison?.truth)
         : "同基准海拔高暂不可用 · 缺少起点 GGA 高程信息";
     }
-    const used = new Set(joint ? result.static_current_ids : position.pseudoranges.filter(p => p.used).map(p => p.id));
+    const used = new Set(joint ? result.joint_current_ids : position.pseudoranges.filter(p => p.used).map(p => p.id));
     if (estimate && error) {
       el("solution").textContent = (joint ? "IQ 伪距联合定位" : "IQ 伪距单窗定位")
         + " · 本窗 " + used.size + " 颗参与 · 同刻仿真天线三维误差 " + error.spatial_m.toFixed(2)
@@ -197,7 +198,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     get duration() { return run?.plan.duration_s; },
     get sky() { return run?.signal?.links ?? []; },
     get scene() { return run?.scene; },
-    async start(duration, initial, stationary, windowSeconds) {
+    async start(duration, initial, stationary, windowSeconds, adaptive) {
       el("source").textContent = "正在核验模块 UTC 和广播星历";
       const files = Array.from(el("file").files);
       const snapshot = await readFix();
@@ -208,12 +209,12 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
         utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
       }});
-      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.1.9", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.0", import.meta.url), { type: "module" });
       try {
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
           worker.onmessage = ({ data }) => {
-            if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, robust: true });
+            if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, stationary, adaptive });
             if (!data.ready) return;
             clearTimeout(timer);
             resolve();
