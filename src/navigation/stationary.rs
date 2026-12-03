@@ -69,8 +69,11 @@ fn linearize<const N: usize>(
         latest_clock_bias_m: 0.0,
     };
     for epoch in epochs {
+        let offset = epoch.offset_s;
+        let acceleration_factor = 0.5 * offset * offset;
         let point = std::array::from_fn(|i| {
-            state[i] + state.get(i + 3).map_or(0.0, |v| v * epoch.offset_s)
+            state[i] + state.get(i + 3).map_or(0.0, |v| v * offset)
+                + state.get(i + 6).map_or(0.0, |a| a * acceleration_factor)
         });
         let start = result.rows.len();
         let mut total_weight = 0.0;
@@ -79,11 +82,7 @@ fn linearize<const N: usize>(
         for (i, observation) in epoch.ranges.iter().enumerate() {
             let (range, gradient) = stationary_range(observation.satellite_m, point, true)?;
             let gradient: [f64; N] = std::array::from_fn(|i| {
-                if i < 3 {
-                    gradient[i]
-                } else {
-                    gradient[i - 3] * epoch.offset_s
-                }
+                gradient[i % 3] * [1.0, offset, acceleration_factor][i / 3]
             });
             let residual = observation.pseudorange_m - range;
             let weight = weights[start + i];
@@ -290,7 +289,7 @@ fn fit_epochs<const N: usize>(
     }
     result.position_ecef_m = Some([point[0], point[1], point[2]]);
     result.status = "available";
-    result.reason = if N == 6 {
+    result.reason = if N >= 6 {
         "最新历元的动点 IQ 伪距联合解"
     } else {
         "静止天线的多历元 IQ 伪距联合解"
@@ -322,6 +321,10 @@ pub(crate) struct MovingOptions {
     pub(crate) robust: bool,
     pub(crate) screen: bool,
     pub(crate) age_weight: bool,
+    #[serde(skip)]
+    pub(crate) window_steps: Option<u32>,
+    #[serde(skip)]
+    pub(crate) estimate_acceleration: bool,
 }
 
 #[derive(Serialize)]
@@ -457,7 +460,12 @@ pub(crate) fn fit_moving(
         } else {
             Vec::new()
         };
-        let mut solution = fit_epochs(&accepted, seed, coarse, search_radius_m, options.robust);
+        let mut solution = if options.estimate_acceleration {
+            let initial = [seed[0], seed[1], seed[2], 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+            fit_epochs(&accepted, initial, coarse, search_radius_m, options.robust)
+        } else {
+            fit_epochs(&accepted, seed, coarse, search_radius_m, options.robust)
+        };
         if rejected_step == Some(step) {
             solution.reason = "当前观测窗未通过跨历元一致性筛选";
             solution.missing_inputs = vec!["consistent_current_epoch"];
@@ -478,6 +486,12 @@ pub(crate) fn fit_moving(
             },
         }
     };
+    if let Some(width) = options.window_steps {
+        if !(SHORT_STEPS..=LONG_STEPS).contains(&width) {
+            return Err("动点拟合窗口超出支持范围");
+        }
+        return Ok(fit_for(width, (width as usize).div_ceil(2)));
+    }
     let short = fit_for(SHORT_STEPS, 3);
     if options.adaptive && step >= LONG_STEPS - 1 {
         if let Some(short_position) = short.solution.position_ecef_m {
@@ -569,6 +583,23 @@ mod tests {
         .unwrap();
         assert_eq!(turning.window_s, 1.0);
         assert!(turning.solution.position_ecef_m.is_some());
+        let recovery = MovingOptions {
+            window_steps: Some(15),
+            estimate_acceleration: true,
+            ..Default::default()
+        };
+        let accelerating = make(true);
+        let current = fit_moving(&accelerating, 14, origin, 12_000.0, recovery).unwrap();
+        assert_eq!(current.observation_step, 14);
+        assert_eq!(current.solution.rank, 9);
+        assert!(
+            distance(
+                current.solution.position_ecef_m.unwrap(),
+                [origin[0] + 4.0 * 2.8_f64.powi(2), 56.0, 5.6],
+            ) < 1e-4
+        );
+        let gap = fit_moving(&accelerating, 15, origin, 12_000.0, recovery).unwrap();
+        assert!(gap.solution.position_ecef_m.is_none());
         let gap = fit_moving(
             &windows,
             15,

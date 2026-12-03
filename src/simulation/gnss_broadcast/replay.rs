@@ -1,7 +1,7 @@
 //! Re-run the navigation stage with observations extracted by the trial receiver.
 use super::{
     checked_ecef, coarse_grid, moving_fit, quality, quality_fit, receiver, static_fit,
-    timed_ranges, Vector, Window,
+    timed_ranges, Vector, Window, SHORT_RECOVERY_STEPS,
 };
 use crate::{
     geodesy::local_enu,
@@ -15,6 +15,9 @@ const HZ: u32 = 5;
 const MAX_EPOCHS: u32 = 600 * HZ;
 const MAX_LOG_BYTES: usize = 40 * 1024 * 1024;
 const GATES_M: [f64; 3] = [MAX_AXIS_M, 75.0, 50.0];
+const RECOVERY_STEPS: [u32; 3] = [SHORT_RECOVERY_STEPS, 10, 15];
+const ACCELERATION_RECOVERY_STEPS: [u32; 2] = [10, 15];
+const MAX_RECOVERY_STEPS: u32 = 15;
 
 #[derive(Deserialize, Serialize)]
 pub(super) struct Epoch {
@@ -47,6 +50,7 @@ struct LogEpoch {
 struct Metrics {
     method: &'static str,
     single_max_major_sigma_m: Option<f64>,
+    recovery_window_s: Option<f64>,
     fixes: usize,
     joint_fixes: usize,
     withheld_single_fixes: usize,
@@ -71,6 +75,7 @@ impl Scores {
             metrics: Metrics {
                 method,
                 single_max_major_sigma_m,
+                recovery_window_s: None,
                 fixes: 0,
                 joint_fixes: 0,
                 withheld_single_fixes: 0,
@@ -244,11 +249,26 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
             Scores::new("moving_quality", None),
         ]);
         scores.extend(GATES_M.map(|limit| Scores::new("moving_quality_gated", Some(limit))));
+        scores.extend(RECOVERY_STEPS.map(|width| {
+            let mut score = Scores::new("moving_quality_recovery", Some(MAX_AXIS_M));
+            score.metrics.recovery_window_s = Some(f64::from(width) / f64::from(HZ));
+            score
+        }));
+        scores.extend(ACCELERATION_RECOVERY_STEPS.map(|width| {
+            let mut score = Scores::new("moving_acceleration_recovery", Some(MAX_AXIS_M));
+            score.metrics.recovery_window_s = Some(f64::from(width) / f64::from(HZ));
+            score
+        }));
     }
     let mut late_observation_epochs = 0;
     let replayed_epochs = epochs.len();
     for (step, (epoch, late)) in epochs {
-        history.retain(|window| step - window.step < window_epochs);
+        let keep = if stationary {
+            window_epochs
+        } else {
+            MAX_RECOVERY_STEPS
+        };
+        history.retain(|window| step - window.step < keep);
         let single = receiver::solve_ranges(&epoch.ranges, coarse);
         let preceding = (!stationary).then(|| {
             history
@@ -305,8 +325,32 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
                 (None, None)
             };
             scores[1].add(unweighted, &single, reference);
-            for score in &mut scores[2..] {
+            let (baselines, alternatives) = scores[2..].split_at_mut(1 + GATES_M.len());
+            for score in baselines {
                 score.add(quality, &single, reference);
+            }
+            let candidates = RECOVERY_STEPS
+                .map(|width| (width, false))
+                .into_iter()
+                .chain(ACCELERATION_RECOVERY_STEPS.map(|width| (width, true)));
+            for (score, (width, estimate_acceleration)) in alternatives.iter_mut().zip(candidates) {
+                let joint = if quality.is_none() && fit_now && step + 1 >= width {
+                    quality_fit(
+                        origin,
+                        &history,
+                        step,
+                        MovingOptions {
+                            window_steps: Some(width),
+                            estimate_acceleration,
+                            ..robust
+                        },
+                    )?
+                    .joint_fit
+                    .position()
+                } else {
+                    quality
+                };
+                score.add(joint, &single, reference);
             }
         }
     }
@@ -327,7 +371,8 @@ mod tests {
     use serde_json::json;
 
     const START: &str = r#"{"event":"start","details":{"schema_version":3,"mode":"flight","cadence_hz":5,"window_s":1}}"#;
-    const READY: &str = r#"{"event":"ready","details":{"replay_origin_ecef_m":[6370000,0,0],"planned":50}}"#;
+    const READY: &str =
+        r#"{"event":"ready","details":{"replay_origin_ecef_m":[6370000,0,0],"planned":50}}"#;
 
     fn entry(step: u32, outcome: &str, ranges: Value) -> Value {
         json!({

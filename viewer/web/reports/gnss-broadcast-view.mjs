@@ -136,6 +136,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
           + " · " + joint.epochs + " 个历元 · " + joint.observations + " 条伪距"
           + (run.moving.robust && !run.stationary ? " · 降权 " + joint.downweighted_observations + " 条" : "")
           + (result.quality_estimator === "robust_fallback" ? " · 回退鲁棒解" : "")
+          + (result.recovery_trigger ? " · 扩窗回退（" + result.recovery_trigger + "）" : "")
           + (screening === "rejected_historical" ? " · 排除第 " + (joint.rejected_step + 1) + " 窗" : "")
         : result.joint_fit
           ? "联合解暂不可用 · " + result.joint_fit.reason
@@ -229,6 +230,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       downweighted_observations: joint?.downweighted_observations ?? null,
       quality_estimator: result.quality_estimator ?? null,
       quality_rejection_reason: result.quality_rejection_reason ?? null,
+      recovery_trigger: result.recovery_trigger ?? null,
       screening,
       rejected_step: result.joint_fit?.rejected_step ?? null,
       epoch_weights: joint?.epoch_weights ?? null,
@@ -268,7 +270,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     let worker;
     try {
       const replayLog = await file.text();
-      worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.6", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.7", import.meta.url), { type: "module" });
       const report = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error("重放接收机未能加载"));
         worker.onmessage = ({ data }) => {
@@ -283,11 +285,13 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const labels = {
         single: "单窗", moving_robust: "1 秒鲁棒", moving_quality: "1 秒质量加权",
         moving_quality_gated: "质量加权与单窗门限", static_robust: "静止鲁棒联合",
+        moving_quality_recovery: "扩窗 · 匀速",
+        moving_acceleration_recovery: "扩窗 · 估计加速度",
       };
       for (const row of report.methods) {
         const line = document.createElement("tr");
         for (const value of [
-          labels[row.method], row.single_max_major_sigma_m ?? "—", row.fixes, row.joint_fixes,
+          labels[row.method], row.recovery_window_s ?? "—", row.single_max_major_sigma_m ?? "—", row.fixes, row.joint_fixes,
           row.withheld_single_fixes, formatM(row.spatial_rmse_m), formatM(row.spatial_p95_m),
           formatM(row.spatial_p99_m), row.above_3m ?? "—",
         ]) {
@@ -345,7 +349,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.6", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.2.7", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -463,7 +467,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.2.6",
+        schema_version: 3, viewer_version: "0.2.7",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,

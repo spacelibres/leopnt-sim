@@ -89,6 +89,8 @@ enum Request {
         origin_ecef_m: [f64; 3],
         epochs: Vec<super::gnss_broadcast::Window>,
         step: u32,
+        #[serde(default)]
+        recover_short: bool,
         #[serde(flatten)]
         options: crate::navigation::stationary::MovingOptions,
     },
@@ -210,8 +212,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             json!(super::gnss_broadcast::static_fit(origin_ecef_m, &epochs, robust)?),
         GnssMovingFit { origin_ecef_m, epochs, step, options } =>
             json!(super::gnss_broadcast::moving_fit(origin_ecef_m, &epochs, step, options)?),
-        GnssQualityFit { origin_ecef_m, epochs, step, options } =>
-            json!(super::gnss_broadcast::quality_fit(origin_ecef_m, &epochs, step, options)?),
+        GnssQualityFit { origin_ecef_m, epochs, step, options, recover_short } =>
+            json!(super::gnss_broadcast::quality_fit_with_recovery(origin_ecef_m, &epochs, step, options, recover_short)?),
         CompareGnssObservations { jsonl } => super::compare_gnss_observations(&jsonl)?,
         SkyDirections {
             observer_ecef_m,

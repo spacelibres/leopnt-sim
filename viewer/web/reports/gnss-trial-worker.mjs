@@ -23,7 +23,8 @@ self.onmessage = ({ data }) => {
   const { step, input } = data;
   const start = performance.now();
   try {
-    const earliest = step + 1 - (!stationary && moving.adaptive ? 15 : windowEpochs);
+    const historyEpochs = !stationary && moving.adaptive ? 15 : moving.recover_short ? 8 : windowEpochs;
+    const earliest = step + 1 - historyEpochs;
     while (history.length && history[0].step < earliest) history.shift();
     const quality = !stationary && moving.quality;
     const preceding_range_quality = quality ? history.map(window => ({

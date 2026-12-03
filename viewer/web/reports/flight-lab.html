@@ -763,6 +763,7 @@
                 <select id="usb-hybrid-moving">
                   <option value="1" selected>1 秒末端解</option><option value="robust">1 秒鲁棒末端解</option>
                   <option value="quality">1 秒 · 质量加权鲁棒解</option>
+                  <option value="quality-recovery">1 秒 · 质量加权与扩窗回退</option>
                   <option value="screen">1 秒 · 整窗筛选</option><option value="age">1 秒 · 时间降权</option>
                   <option value="screen-age">1 秒 · 整窗筛选和时间降权</option>
                   <option value="adaptive">自适应 1–3 秒</option><option value="0">单窗</option>
@@ -785,7 +786,7 @@
               <label>5 Hz 运行日志 <input id="usb-hybrid-replay-file" type="file" accept=".jsonl"></label>
               <p id="usb-hybrid-replay-status" role="status"></p>
               <div class="usb-sky-table"><table>
-                <thead><tr><th>方法</th><th>单窗最大 σ（m）</th><th>有效解</th><th>联合解</th><th>拒绝回退</th><th>三维 RMSE（m）</th><th>P95（m）</th><th>P99（m）</th><th>超过 3 m</th></tr></thead>
+                <thead><tr><th>方法</th><th>扩窗宽度（s）</th><th>单窗最大 σ（m）</th><th>有效解</th><th>联合解</th><th>拒绝回退</th><th>三维 RMSE（m）</th><th>P95（m）</th><th>P99（m）</th><th>超过 3 m</th></tr></thead>
                 <tbody id="usb-hybrid-replay-results"></tbody>
               </table></div>
             </details>
@@ -1049,6 +1050,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.2.6"></script>
+    <script type="module" src="flight-lab.mjs?v=0.2.7"></script>
   </body>
 </html>

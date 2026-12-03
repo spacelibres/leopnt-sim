@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 const SAMPLE_RATE: u32 = 4_092_000;
 const SAMPLES: usize = 4092;
 const MAX_SKY_RESIDUAL_DEG: f64 = 4.0;
+const SHORT_RECOVERY_STEPS: u32 = 8;
 
 #[derive(Deserialize)]
 pub(super) struct Setup {
@@ -504,6 +505,39 @@ pub(super) struct QualityFit {
     pub(super) joint_fit: crate::navigation::stationary::MovingSolution,
     quality_estimator: &'static str,
     quality_rejection_reason: Option<&'static str>,
+    recovery_trigger: Option<&'static str>,
+}
+
+pub(super) fn quality_fit_with_recovery(
+    origin: Vector,
+    history: &[Window],
+    step: u32,
+    options: crate::navigation::stationary::MovingOptions,
+    recover_short: bool,
+) -> Result<QualityFit, &'static str> {
+    let nominal = quality_fit(origin, history, step, options)?;
+    if !recover_short
+        || options.screen
+        || nominal.joint_fit.position().is_some()
+        || step < SHORT_RECOVERY_STEPS - 1
+    {
+        return Ok(nominal);
+    }
+    let mut recovery = quality_fit(
+        origin,
+        history,
+        step,
+        crate::navigation::stationary::MovingOptions {
+            window_steps: Some(SHORT_RECOVERY_STEPS),
+            ..options
+        },
+    )?;
+    if recovery.joint_fit.position().is_some() {
+        recovery.recovery_trigger = Some(nominal.joint_fit.reason());
+        Ok(recovery)
+    } else {
+        Ok(nominal)
+    }
 }
 
 pub(super) fn quality_fit(
@@ -518,6 +552,7 @@ pub(super) fn quality_fit(
             joint_fit: weighted,
             quality_estimator: "weighted",
             quality_rejection_reason: None,
+            recovery_trigger: None,
         });
     }
     let quality_rejection_reason = Some(weighted.reason());
@@ -530,6 +565,7 @@ pub(super) fn quality_fit(
         },
         joint_fit: fallback,
         quality_rejection_reason,
+        recovery_trigger: None,
     })
 }
 
