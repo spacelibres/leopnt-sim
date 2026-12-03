@@ -100,9 +100,12 @@
               <select id="ku-paced-source">
                 <option value="simulation">上方轨道仿真</option>
                 <option value="recording" disabled>本次录波差分配对</option>
+                <option value="native" disabled>录波配对及实测回放用时</option>
               </select>
             </label>
             <label id="ku-paced-track-label" hidden>采集段 <select id="ku-paced-track"></select></label>
+            <label class="iq-file">参考站定速日志 <input id="ku-paced-reference-log" type="file" accept=".jsonl,.ndjson" /></label>
+            <label class="iq-file">移动端定速日志 <input id="ku-paced-rover-log" type="file" accept=".jsonl,.ndjson" /></label>
             <label id="ku-paced-sats-label">仿真星数
               <select id="ku-paced-sats"><option>1</option><option>2</option><option>3</option><option selected>4</option></select>
             </label>
@@ -1175,6 +1178,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.6.2"></script>
+    <script type="module" src="flight-lab.mjs?v=0.6.3"></script>
   </body>
 </html>

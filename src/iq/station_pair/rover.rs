@@ -86,6 +86,7 @@ struct RoverPacket<'a> {
     address: PacketKey<'a>,
     center_hz: Option<f64>,
     satellite: &'a Value,
+    broadcast: Broadcast<'a>,
 }
 
 struct Match {
@@ -95,6 +96,7 @@ struct Match {
     range_m: f64,
     segments: [u64; 2],
     fleet: u64,
+    delivery_binding: Option<super::delivery::Binding>,
 }
 
 fn pair(
@@ -138,6 +140,11 @@ fn pair(
         range_m: reference_range + delta * C * 1e-9,
         segments: [base_segment, rover.address.0],
         fleet: counter(&reference["fleet_number"]).ok_or("shared_satellite_state_missing")?,
+        delivery_binding: super::delivery::Binding::from_pair(
+            rover.broadcast,
+            reference,
+            rover.address,
+        ),
     })
 }
 
@@ -174,6 +181,7 @@ fn match_records<'a>(windows: &'a [Value]) -> BTreeMap<Broadcast<'a>, Option<Rov
                 address: (segment, lane, sample, allocation),
                 center_hz,
                 satellite: &p["satellite_position_ecef_m"],
+                broadcast: key,
             };
             by_key
                 .entry(key)
@@ -273,8 +281,9 @@ fn solve_windows(
 fn replay_plan(
     groups: &BTreeMap<[u64; 2], Vec<Match>>,
     config: &Setup,
+    base: &Station<'_>,
     diagnostic: bool,
-) -> paced::Plan {
+) -> Value {
     let tracks = groups
         .iter()
         .filter_map(|(segments, matches)| {
@@ -302,12 +311,13 @@ fn replay_plan(
                         fleet: m.fleet,
                         satellite_ecef_m: m.sat,
                         range_m: m.range_m,
+                        replay_delay_ms: None,
                     })
                     .collect(),
             })
         })
         .collect();
-    paced::Plan {
+    let mut plan = json!(paced::Plan {
         source: "qualified_recording_pairs",
         source_digest: Some(config.dataset_sha512.clone()),
         diagnostic,
@@ -320,7 +330,15 @@ fn replay_plan(
             clock: None,
         },
         tracks,
-    }
+    });
+    plan["native_bindings"] = json!({
+        "reference": {"dataset_sha512":base.digest,"metadata_sha256":base.metadata_digest},
+        "rover": {"dataset_sha512":config.dataset_sha512,"metadata_sha256":config.metadata_sha256},
+        "tracks": groups.values().map(|matches|
+            matches.iter().map(|m| &m.delivery_binding).collect::<Vec<_>>()
+        ).collect::<Vec<_>>(),
+    });
+    plan
 }
 
 pub fn inspect(
@@ -419,7 +437,7 @@ pub fn inspect(
         }
     }
 
-    let paced_replay = replay_plan(&groups, &config, diagnostic);
+    let paced_replay = replay_plan(&groups, &config, &base, diagnostic);
     let (solutions, retained) = solve_windows(&mut groups, &config);
     let fits = solutions.iter().filter(|r| r["status"] == "fit").count();
     let status = if fits > 0 {
@@ -509,10 +527,13 @@ mod tests {
                 // Common message-time error, deliberately irrelevant to the range difference.
                 let stamp = BASE + ((t - rrange / C + 300e-6) * 1e9).round() as u64;
                 let allocation = format!("{:064x}", g * 4 + i);
-                let sample = 4 * g + i;
+                let first = 50_000_000 * g;
+                let sample = first + 7_500_000 + 4_500_000 * i;
+                let reference_sample = ((t - (rrange - brange) / C) * 250e6).floor() as u64;
                 base_packets.push(json!({
                     "allocation_sha256":allocation,"fleet_number":i,"frame_counter":g,
                     "message_gps_ns":stamp.to_string(),"capture_segment_start":"0",
+                    "channel_index":0,"storage_index":reference_sample.to_string(),
                     "nominal_center_frequency_hz":CENTER, "satellite_ecef_m":satellite,
                     "absolute":{"phase_centre_arrival":time(t-(rrange-brange)/C),
                         "declared_phase_centre_delay_bound_ns":2.0}
@@ -520,7 +541,7 @@ mod tests {
                 packets.push(json!({
                     "allocation_sha256":allocation,"fleet_number":i,"counter":g,
                     "decoded_gps_ns":stamp.to_string(),"channel_index":0,
-                    "pss_sample":{"storage_index":sample},"pss_sample_offset":i as f64+0.2,
+                    "pss_sample":{"storage_index":sample},"pss_sample_offset":(sample-first) as f64+0.2,
                     "satellite_position_ecef_m":satellite,
                 }));
                 arrivals.push(json!({
@@ -529,7 +550,7 @@ mod tests {
                 }));
             }
             windows.push(json!({
-                "capture_segment_sample_start":0,"sample_start":4*g,"sample_count":4,
+                "capture_segment_sample_start":0,"sample_start":50_000_000*g,"sample_count":50_000_000,
                 "metadata_center_frequency_hz":CENTER,"verified_code5_records":packets}
             ));
         }
@@ -583,6 +604,118 @@ mod tests {
                 < 1e-4
         );
         assert!(!last["clock_transfer_used"].as_bool().unwrap());
+    }
+
+    fn timing_fixture(plan: &Value, side: &str, stalled: bool) -> String {
+        let binding = &plan["native_bindings"];
+        let mut rows = vec![json!({
+            "event":"ku_observation_replay_start","schema":"leopnt-ku-paced-iq/v1",
+            "source":"recorded_ci16_paced_from_storage_clock","audit_packets":true,"diagnostic":true,
+            "metadata_sha256":binding[side]["metadata_sha256"],"period_ns":200_000_000,
+            "sample_index_origin":"0","nominal_duration_ns":2_800_000_000u64,"wait_ns":0,
+            "spans":[{"storage_start":0,"clock_start":0,"sample_count":700_000_000}],
+        })];
+        for (period, keys) in binding["tracks"][0]
+            .as_array()
+            .unwrap()
+            .chunks(4)
+            .enumerate()
+        {
+            let deadline = (period as u64 + 1) * PERIOD_NS;
+            let mut selected = Vec::new();
+            for key in keys {
+                let sample = counter(&key[side]["storage_sample"]).unwrap();
+                let identity = &key["identity"];
+                let lag = if stalled && period == 5 {
+                    500_000_000
+                } else {
+                    25_000_000
+                };
+                let time = sample * 4;
+                let packet = json!({
+                    "packet":{"gps_ns":counter(&identity["broadcast_gps_ns"]),
+                        "allocation_sha256":identity["allocation_sha256"],"fleet_number":identity["fleet"],
+                        "counter":identity["frame_counter"],"pss_sample_offset":sample},
+                    "broadcast_gps_ns":identity["broadcast_gps_ns"],"segment_storage_offset":0,
+                    "receive_offset_ns":time,"input_scheduled_available_ns":time+4,
+                    "decode_ready_ns":time+lag-500,"publisher_observed_ns":time+lag,
+                });
+                if time + lag > deadline {
+                    rows.push(json!({"event":"late_ku_observation","period":period,
+                        "deadline_ns":deadline,"observation":packet}));
+                } else {
+                    selected.push(packet);
+                }
+            }
+            rows.push(
+                json!({"event":"ku_observation_period","period":period,"deadline_ns":deadline,
+                "verified_on_time_count":selected.len(),"selected":selected,"other_on_time":[]}),
+            );
+        }
+        rows.push(json!({"event":"ku_observation_replay_end","period_count":14,
+            "on_time_packet_count":if stalled {52} else {56},"late_packet_count":if stalled {4} else {0},
+            "dataset_sha512":binding[side]["dataset_sha512"]}));
+        rows.iter()
+            .map(Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    #[test]
+    fn replay_uses_two_bound_software_delays_at_each_causal_deadline() {
+        let (base, setup, dataset, windows, pps, t) = fixture();
+        let report = run(&base, &setup, &dataset, &windows, &pps);
+        let plan = &report["paced_replay"];
+        let reference = timing_fixture(plan, "reference", true);
+        let rover = timing_fixture(plan, "rover", false);
+        let timed = super::super::delivery::prepare(plan.clone(), &reference, &rover).unwrap();
+        assert_eq!(timed["delivery_audit"]["confirmed_pair_count"], 56);
+        let track = &timed["tracks"][0];
+        assert_eq!(track["period_count"], 14);
+        let samples: Vec<paced::Observation> =
+            serde_json::from_value(track["samples"].clone()).unwrap();
+        let evaluate = |period| {
+            paced::tick(
+                period,
+                serde_json::from_value(timed["model"].clone()).unwrap(),
+                paced::Delivery {
+                    rover_delay_ms: 0.0,
+                    reference_delay_ms: 0.0,
+                    reference_burst_delay_ms: 0.0,
+                    burst_every_periods: 0,
+                    wait_ms: 0.0,
+                },
+                &samples,
+            )
+            .unwrap()
+        };
+        let late = evaluate(5);
+        assert_eq!(late["status"], "current_pairs_late");
+        assert_eq!(late["late_current_candidates"], 4);
+        assert!(late["estimated_ecef_m"].is_null());
+        let next = evaluate(8);
+        assert!(next["used"].as_array().unwrap().iter().any(|p| {
+            p["replay_delay_ms"][0] == 500.0 && p["delivery_ms"].as_f64().unwrap() <= 1800.0
+        }));
+        let last = evaluate(13);
+        let point = vector(&last["estimated_ecef_m"]).unwrap();
+        let truth = trajectory(t);
+        assert!(finite_magnitude(std::array::from_fn(|i| point[i] - truth[i])).unwrap() < 1e-4);
+        assert!(super::super::delivery::prepare(plan.clone(), &reference, &reference).is_err());
+        assert!(super::super::delivery::prepare(
+            plan.clone(),
+            &reference,
+            rover.rsplit_once('\n').unwrap().0
+        )
+        .is_err());
+        let mut wrong = plan.clone();
+        wrong["native_bindings"]["tracks"][0][0]["rover"]["storage_sample"] = json!("0");
+        let timed = super::super::delivery::prepare(wrong, &reference, &rover).unwrap();
+        assert_eq!(timed["delivery_audit"]["confirmed_pair_count"], 55);
+        assert_eq!(
+            timed["delivery_audit"]["rejection_counts"]["sample_address_mismatch"],
+            1
+        );
     }
 
     #[test]

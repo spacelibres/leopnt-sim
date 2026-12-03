@@ -15,23 +15,34 @@ export function bindPacedView(panel, caseName) {
   const get = (id) => panel.querySelector("#" + id);
   const source = get("ku-paced-source"), track = get("ku-paced-track");
   const sats = get("ku-paced-sats"), profile = get("ku-paced-delivery");
+  const referenceLog = get("ku-paced-reference-log"), roverLog = get("ku-paced-rover-log");
   const start = get("ku-paced-start"), stop = get("ku-paced-stop"), wait = get("ku-paced-wait");
   const status = get("ku-paced-status"), latest = get("ku-paced-latest"), save = get("ku-paced-export");
   bindNativePaceLog(get("ku-native-pace-log"), get("ku-native-pace-status"), get("ku-native-pace-periods"));
   let worker, plan, url;
-  const controls = [source, track, sats, profile, wait, start];
+  const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog];
+  function updateSources() {
+    source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
+      !referenceLog.files[0] || !roverLog.files[0];
+    if (source.value === "native" && source.options[2].disabled) {
+      source.value = source.options[1].disabled ? "simulation" : "recording";
+    }
+    selections();
+  }
   function selections() {
-    get("ku-paced-track-label").hidden = source.value !== "recording";
+    get("ku-paced-track-label").hidden = source.value === "simulation";
     get("ku-paced-sats-label").hidden = source.value !== "simulation";
+    profile.disabled = !!worker || source.value === "native";
   }
   function close() {
     worker?.terminate();
     worker = null;
     for (const input of controls) input.disabled = false;
+    selections();
     stop.hidden = true;
   }
   function setRecording(value) {
-    if (source.value === "recording" && worker) {
+    if (source.value !== "simulation" && worker) {
       close();
       status.textContent = "录波已切换";
     }
@@ -44,9 +55,10 @@ export function bindPacedView(panel, caseName) {
     }
     source.options[1].disabled = !list.length;
     if (source.options[1].disabled && source.value === "recording") source.value = "simulation";
-    selections();
+    updateSources();
   }
   source.onchange = selections;
+  referenceLog.onchange = roverLog.onchange = updateSources;
   stop.onclick = () => {
     close();
     status.textContent = "已停止回放";
@@ -65,10 +77,15 @@ export function bindPacedView(panel, caseName) {
     for (const input of controls) input.disabled = true;
     status.textContent = "正在准备观测及交付节拍…";
     latest.textContent = "";
-    const job = { plan: source.value === "recording" ? plan : null, caseName: caseName(),
-      satellites: Number(sats.value), track: source.value === "recording" ? Number(track.value) : 0,
-      delivery: { ...profiles[profile.value], wait_ms: waitMs }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.2", import.meta.url), { type:"module" });
+    const native = source.value === "native";
+    const delivery = native ? { rover_delay_ms:0, reference_delay_ms:0,
+      reference_burst_delay_ms:0, burst_every_periods:0 } : profiles[profile.value];
+    const timingLabel = native ? "两端独立回放用时" : "模拟交付";
+    const job = { plan: source.value === "simulation" ? null : plan, caseName: caseName(),
+      referenceLog: native ? referenceLog.files[0] : null, roverLog: native ? roverLog.files[0] : null,
+      satellites: Number(sats.value), track: source.value === "simulation" ? 0 : Number(track.value),
+      delivery: { ...delivery, wait_ms: waitMs }, maxAgeMs: 280 };
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.6.3", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -78,7 +95,7 @@ export function bindPacedView(panel, caseName) {
       if (data.kind === "ready") worker.postMessage(job);
       if (data.kind === "prepared") {
         total = data.periodCount;
-        status.textContent = "模拟交付 · " + total + " 个接收周期";
+        status.textContent = timingLabel + " · " + total + " 个接收周期";
       }
       if (data.kind === "period") {
         const r = data.record;
@@ -87,7 +104,7 @@ export function bindPacedView(panel, caseName) {
           latest.textContent = "最近发布解 · 观测距回放起点 " + r.observation_ms.toFixed(1) +
             " ms · 发布时年龄 " + r.publish_age_ms.toFixed(1) + " ms";
         }
-        status.textContent = "模拟交付 · 周期 " + (r.period + 1) + "/" + total +
+        status.textContent = timingLabel + " · 周期 " + (r.period + 1) + "/" + total +
           " · " + (r.publication === "expired" ? "解已超龄" : statusNames[r.status] ?? r.status) +
           " · 本窗迟到 " + r.late_current_candidates + " · 已发布 " + published;
       }
@@ -102,6 +119,9 @@ export function bindPacedView(panel, caseName) {
         status.textContent = "回放完成 · 发布 " + r.published + "/" + r.periods +
           " · 跳过 " + r.scheduler_skipped + " · 超龄 " + r.dropped_late_fits +
           " · 发布年龄 P95 " + (age == null ? "—" : age.toFixed(1) + " ms");
+        if (r.delivery_audit) {
+          status.textContent += " · 本段绑定 " + r.timed_samples + " 对报文";
+        }
         url = URL.createObjectURL(new Blob([JSON.stringify(r,null,2)], {type:"application/json"}));
         save.href = url;
         save.hidden = false;

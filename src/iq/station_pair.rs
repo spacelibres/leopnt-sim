@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::pps::{counter, Time};
 
 pub mod rover;
+pub(crate) mod delivery;
 
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
 struct Broadcast<'a> {

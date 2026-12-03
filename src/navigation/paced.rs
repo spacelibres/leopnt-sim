@@ -15,6 +15,8 @@ pub(crate) struct Observation {
     pub(crate) fleet: u64,
     pub(crate) satellite_ecef_m: [f64; 3],
     pub(crate) range_m: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) replay_delay_ms: Option<[f64; 2]>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -72,7 +74,9 @@ impl Delivery {
         } else {
             0.0
         };
-        (p.rover_ms + self.rover_delay_ms).max(p.reference_ms + self.reference_delay_ms + extra)
+        let [reference, rover] = p.replay_delay_ms.unwrap_or([0.0, 0.0]);
+        (p.rover_ms + rover + self.rover_delay_ms)
+            .max(p.reference_ms + reference + self.reference_delay_ms + extra)
     }
 }
 
@@ -106,9 +110,13 @@ pub(crate) fn tick(
     .all(|v| v.is_finite() && *v >= 0.0)
         || !model.window_ms.is_finite()
         || model.window_ms <= 0.0
-        || !observations
-            .iter()
-            .all(|o| o.rover_ms.is_finite() && o.rover_ms >= 0.0 && o.reference_ms.is_finite())
+        || !observations.iter().all(|o| {
+            o.rover_ms.is_finite()
+                && o.rover_ms >= 0.0
+                && o.reference_ms.is_finite()
+                && o.replay_delay_ms
+                    .is_none_or(|delays| delays.into_iter().all(|v| v.is_finite() && v >= 0.0))
+        })
     {
         return Err("差分回放时间参数无效");
     }
@@ -186,6 +194,7 @@ pub(crate) fn tick(
         "estimated_ecef_m":fit.position_ecef_m, "latest_delivery_ms":receipt,
         "used":used.iter().map(|(p, ready)| json!({
             "fleet":p.fleet,"rover_ms":p.rover_ms,"reference_ms":p.reference_ms,"delivery_ms":ready,
+            "replay_delay_ms":p.replay_delay_ms,
         })).collect::<Vec<_>>()
     }))
 }
@@ -224,6 +233,7 @@ mod tests {
             fleet,
             satellite_ecef_m: [6_978_000.0, 0.0, 0.0],
             range_m: 599_689.0,
+            replay_delay_ms: None,
         }
     }
 

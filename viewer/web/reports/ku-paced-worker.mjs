@@ -5,10 +5,10 @@ const periodMs = 200;
 
 function replay(plan, selected, delivery, maxAgeMs) {
   const track = plan.tracks[selected];
-  if (!track?.samples.length) throw Error("所选采集段缺少已配对观测");
+  if (!track || (!track.samples.length && !track.period_count)) throw Error("所选采集段缺少已配对观测");
   const samples = track.samples.slice().sort((a, b) => a.rover_ms - b.rover_ms);
   const model = { ...plan.model, clock: track.clock };
-  const total = Math.floor(samples.at(-1).rover_ms / periodMs) + 1;
+  const total = track.period_count ?? Math.floor(samples.at(-1).rover_ms / periodMs) + 1;
   const admission = passiveQueue(maxAgeMs);
   const origin = performance.now();
   const rows = [];
@@ -23,8 +23,9 @@ function replay(plan, selected, delivery, maxAgeMs) {
       return values.length ? values[Math.ceil(.95 * values.length) - 1] : null;
     };
     self.postMessage({ kind: "complete", report: {
-      viewer_version: "0.6.2", diagnostic_delivery: true, observation_source: plan.source,
+      viewer_version: "0.6.3", diagnostic_delivery: true, observation_source: plan.source,
       observation_source_digest: plan.source_digest,
+      delivery_audit: plan.delivery_audit ?? null, timed_samples: plan.delivery_audit ? samples.length : null,
       observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
       capture_segments: track.segments, delivery, window_ms: model.window_ms, max_position_age_ms: maxAgeMs,
       periods: total, scheduler_skipped: skipped, published: published.length,
@@ -81,6 +82,10 @@ function replay(plan, selected, delivery, maxAgeMs) {
 self.onmessage = async ({ data }) => {
   try {
     let plan = data.plan;
+    if (data.referenceLog && data.roverLog) {
+      const [reference_log, rover_log] = await Promise.all([data.referenceLog.text(), data.roverLog.text()]);
+      plan = calculateSimulationCore("ku_paced_attach_delivery", { plan, reference_log, rover_log });
+    }
     if (!plan) {
       if (!["overlap-flight", "navigation-case"].includes(data.caseName))
         throw Error("未知轨道算例");

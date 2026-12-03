@@ -568,6 +568,7 @@ impl Recording {
                 "metadata_sha256": self.metadata_sha256,
                 "expected_dataset_sha512": self.metadata.global.sha512,
                 "stored_samples": total_samples, "nominal_duration_ns": span_ns,
+                "sample_index_origin": self.metadata.global.offset.to_string(),
                 "input_chunk_bytes": CHUNK_BYTES, "input_queue_chunks": QUEUE_CHUNKS,
                 "prepared_queue_blocks": PREPARED_QUEUE_BLOCKS,
                 "skip_expired": skip_expired,

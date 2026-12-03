@@ -486,6 +486,7 @@ pub(super) fn paced_case(case_json: &str, satellites: usize) -> Result<Value, St
                     .iter()
                     .flat_map(|group| {
                         group.iter().enumerate().map(|(i, p)| paced::Observation {
+                            replay_delay_ms: None,
                             rover_ms: (p.time_s - START_S) * 1000.0,
                             reference_ms: (p.reference_time_s - START_S) * 1000.0,
                             fleet: i as u64,

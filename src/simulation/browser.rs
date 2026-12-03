@@ -98,6 +98,11 @@ enum Request {
         case_json: String,
         satellites: usize,
     },
+    KuPacedAttachDelivery {
+        plan: Value,
+        reference_log: String,
+        rover_log: String,
+    },
     KuPacedTick {
         period: u32,
         model: crate::navigation::paced::Model,
@@ -164,6 +169,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
     let request: Request = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
     Ok(match request {
         KuPacedCase { case_json, satellites } => super::ku_differential::paced_case(&case_json, satellites)?,
+        KuPacedAttachDelivery { plan, reference_log, rover_log } =>
+            crate::iq::station_pair::delivery::prepare(plan, &reference_log, &rover_log)?,
         KuPacedTick { period, model, delivery, observations } =>
             crate::navigation::paced::tick(period, model, delivery, &observations)?,
         KuDifferentialTrial { case_json } => super::ku_differential::run(&case_json)?,
