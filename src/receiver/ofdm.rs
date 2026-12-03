@@ -1,9 +1,9 @@
 //! OFDM capture: fractional-delay interpolation, FFT and resource extraction.
 
 use crate::complex::{Complex32, Complex64};
-use crate::fft::Fft;
+use crate::fft::{Fft, FftSubset};
 use crate::receiver::CP_SAMPLES;
-use crate::receiver::{loaded_carriers, FFT_SIZE, SYMBOL_SAMPLES};
+use crate::receiver::{loaded_carriers, pilots, FFT_SIZE, SYMBOL_SAMPLES, TRAIN_PILOT_INDEXES};
 use crate::{Error, Result};
 use std::f64::consts::PI;
 use std::sync::OnceLock;
@@ -182,6 +182,58 @@ fn capture_available_slots(
     wanted: impl IntoIterator<Item = u16>,
 ) -> Result<Grid> {
     debug_assert_eq!(fft.size(), FFT_SIZE);
+    let extract = |data: &mut [Complex64]| {
+        fft.forward(data);
+        loaded_carriers()
+            .iter()
+            .map(|&carrier| data[fft_bin(carrier)])
+            .collect()
+    };
+    let (spectra, slots) = capture_spectra(values, epoch, scale, frequency, wanted, extract)?;
+    Ok(Grid { spectra, slots })
+}
+
+fn fft_bin(carrier: i16) -> usize {
+    i64::from(carrier).rem_euclid(FFT_SIZE as i64) as usize
+}
+
+pub(super) type TrainingRow = [Complex64; TRAIN_PILOT_INDEXES.len()];
+
+pub(super) struct TrainingGrid {
+    pub(super) spectra: Vec<TrainingRow>,
+    pub(super) slots: Vec<u16>,
+}
+
+pub(super) fn capture_training_slots(
+    values: &[Complex32],
+    epoch: f64,
+    scale: f64,
+    frequency: f64,
+    fft: &Fft,
+    wanted: impl IntoIterator<Item = u16>,
+) -> Result<TrainingGrid> {
+    static PLAN: OnceLock<FftSubset<{ TRAIN_PILOT_INDEXES.len() }>> = OnceLock::new();
+    let subset = PLAN.get_or_init(|| {
+        FftSubset::new(FFT_SIZE, TRAIN_PILOT_INDEXES.map(|i| fft_bin(pilots()[i])))
+    });
+    let extract = |data: &mut [Complex64]| subset.forward(fft, data);
+    let (spectra, slots) = capture_spectra(values, epoch, scale, frequency, wanted, extract)?;
+    if slots.len() < 2 {
+        return Err(Error::Receiver {
+            reason: "no complete SSS and first data slot".to_string(),
+        });
+    }
+    Ok(TrainingGrid { spectra, slots })
+}
+
+fn capture_spectra<T: Send>(
+    values: &[Complex32],
+    epoch: f64,
+    scale: f64,
+    frequency: f64,
+    wanted: impl IntoIterator<Item = u16>,
+    extract: impl Fn(&mut [Complex64]) -> T + Sync,
+) -> Result<(Vec<T>, Vec<u16>)> {
     let slots: Vec<_> = wanted
         .into_iter()
         .take_while(|&slot| {
@@ -191,20 +243,20 @@ fn capture_available_slots(
             !(first < 8.0 || last + 9.0 >= values.len() as f64)
         })
         .collect();
-    let capture = |slots: &[u16]| capture_rows(values, epoch, scale, frequency, fft, slots);
+    let capture = |slots: &[u16]| capture_rows(values, epoch, scale, frequency, slots, &extract);
     #[cfg(not(target_arch = "wasm32"))]
     let spectra = capture_parallel(&slots, capture)?;
     #[cfg(target_arch = "wasm32")]
     let spectra = capture(&slots)?;
 
-    Ok(Grid { spectra, slots })
+    Ok((spectra, slots))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn capture_parallel(
+fn capture_parallel<T: Send>(
     slots: &[u16],
-    capture: impl Fn(&[u16]) -> Result<Vec<Vec<Complex64>>> + Sync,
-) -> Result<Vec<Vec<Complex64>>> {
+    capture: impl Fn(&[u16]) -> Result<Vec<T>> + Sync,
+) -> Result<Vec<T>> {
     static CPU_COUNT: OnceLock<usize> = OnceLock::new();
     let cores =
         *CPU_COUNT.get_or_init(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
@@ -238,14 +290,14 @@ fn capture_parallel(
     })
 }
 
-fn capture_rows(
+fn capture_rows<T>(
     values: &[Complex32],
     epoch: f64,
     scale: f64,
     frequency: f64,
-    fft: &Fft,
     slots: &[u16],
-) -> Result<Vec<Vec<Complex64>>> {
+    extract: &impl Fn(&mut [Complex64]) -> T,
+) -> Result<Vec<T>> {
     let mut spectra = Vec::with_capacity(slots.len());
     let mut data = vec![Complex64::ZERO; FFT_SIZE];
     let mut positions = vec![0.0f64; FFT_SIZE];
@@ -260,13 +312,7 @@ fn capture_rows(
         }
         let samples = sinc_sample(values, &positions)?;
         rotate_samples(&samples, &positions, rotation, step, &mut data);
-        fft.forward(&mut data);
-        let mut row = Vec::with_capacity(row_width());
-        for &carrier in loaded_carriers() {
-            let bin = (i64::from(carrier)).rem_euclid(FFT_SIZE as i64) as usize;
-            row.push(data[bin]);
-        }
-        spectra.push(row);
+        spectra.push(extract(&mut data));
     }
     Ok(spectra)
 }
@@ -307,6 +353,47 @@ fn sinc(value: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn training_bins_and_fit_match_the_full_transform_bit_for_bit() {
+        use crate::receiver::equalize::{pilot_ratios, pilot_residual, training_residual};
+        use crate::receiver::pilot_positions;
+
+        // End the recording before the last requested pilots.
+        let values: Vec<_> = (0..(90 * SYMBOL_SAMPLES + 64))
+            .map(|i| {
+                let a = (i * 17 % 509) as f32 * 0.11;
+                let b = (i * 23 % 229) as f32 * 0.09;
+                Complex32::new(a.sin(), b.cos())
+            })
+            .collect();
+        let fft = Fft::new(FFT_SIZE);
+        let (epoch, scale, frequency) = (16.5, 0.999_993, 82_000.0);
+        let wanted = std::iter::once(1).chain(52..92);
+        let full = capture_slots(&values, epoch, scale, frequency, &fft, wanted.clone()).unwrap();
+        let training =
+            capture_training_slots(&values, epoch, scale, frequency, &fft, wanted).unwrap();
+        assert_eq!(training.slots, full.slots);
+        assert_eq!(training.slots.last(), Some(&89));
+        let positions = TRAIN_PILOT_INDEXES.map(|i| pilot_positions()[i]);
+        for (a, b) in training.spectra.iter().zip(&full.spectra) {
+            for (value, position) in a.iter().zip(positions) {
+                assert_eq!(value.re.to_bits(), b[position].re.to_bits());
+                assert_eq!(value.im.to_bits(), b[position].im.to_bits());
+            }
+        }
+        let original = pilot_residual(&pilot_ratios(&full).unwrap(), full.data_slots()).unwrap();
+        let selected = training_residual(&training).unwrap();
+        assert_eq!(
+            selected.frequency_hz.to_bits(),
+            original.frequency_hz.to_bits()
+        );
+        assert_eq!(
+            selected.clock_fraction.to_bits(),
+            original.clock_fraction.to_bits()
+        );
+        assert_eq!(selected.training_slots, original.training_slots);
+    }
 
     #[test]
     fn header_grid_extends_by_one_slot_and_stops_at_unobserved_samples() {

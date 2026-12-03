@@ -56,6 +56,49 @@ pub(super) fn receive_range(input: &[Complex32], start: usize, output: &mut [Com
                 .collect()
         })
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    if receive_parallel(input, start, output, phases) {
+        return;
+    }
+    receive_serial(input, start, output, phases);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn receive_parallel(
+    input: &[Complex32],
+    start: usize,
+    output: &mut [Complex32],
+    phases: &[Vec<f64>; UP],
+) -> bool {
+    static CORES: OnceLock<usize> = OnceLock::new();
+    let cores = *CORES.get_or_init(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
+    let workers = (output.len() / 8192).min(cores).min(4);
+    if workers < 2 {
+        return false;
+    }
+    // Keep paired AVX outputs together and retain the entire input stencil
+    // for each worker. Only the destination range is split.
+    let width = output.len().div_ceil(workers).next_multiple_of(2);
+    std::thread::scope(|scope| -> std::io::Result<()> {
+        let mut chunks = output.chunks_mut(width);
+        let first = chunks.next().unwrap();
+        for (i, chunk) in chunks.enumerate() {
+            let offset = start + (i + 1) * width;
+            std::thread::Builder::new()
+                .spawn_scoped(scope, move || receive_serial(input, offset, chunk, phases))?;
+        }
+        receive_serial(input, start, first, phases);
+        Ok(())
+    })
+    .is_ok()
+}
+
+fn receive_serial(
+    input: &[Complex32],
+    start: usize,
+    output: &mut [Complex32],
+    phases: &[Vec<f64>; UP],
+) {
     #[cfg(target_arch = "x86_64")]
     if output.len() >= 2 && std::arch::is_x86_feature_detected!("avx") {
         // Runtime detection includes operating-system support for AVX state.
@@ -265,6 +308,26 @@ mod tests {
         for value in &output[100..output.len() - 100] {
             assert!((value.re - 1.0).abs() < 1e-3, "real {}", value.re);
             assert!((value.im + 0.5).abs() < 1e-3, "imag {}", value.im);
+        }
+    }
+
+    #[test]
+    fn long_receive_range_matches_scalar_filter_across_worker_boundaries() {
+        let input: Vec<_> = (0..24_017usize)
+            .map(|n| {
+                let i = (n.wrapping_mul(4051) as i16) as f32 * 0.003;
+                let q = (n.wrapping_mul(1399) as i16) as f32 * 0.017;
+                Complex32::new(i, q)
+            })
+            .collect();
+        let expected = resample_with(&input, filter(), UP, DOWN);
+        for start in [0, 123] {
+            let mut actual = vec![Complex32::ZERO; expected.len() - start];
+            receive_range(&input, start, &mut actual);
+            for (a, b) in actual.iter().zip(&expected[start..]) {
+                assert_eq!(a.re.to_bits(), b.re.to_bits());
+                assert_eq!(a.im.to_bits(), b.im.to_bits());
+            }
         }
     }
 

@@ -7,7 +7,7 @@
 
 use crate::complex::Complex64;
 use crate::pn::Pn15;
-use crate::receiver::ofdm::Grid;
+use crate::receiver::ofdm::{Grid, TrainingGrid, TrainingRow};
 use crate::receiver::{
     loaded_carriers, non_pilot_positions, pilot_positions, pilots, pn_reference, sss,
     RESERVED_PILOT_INDEXES, SUBCARRIER_SPACING_HZ, TRAIN_PILOT_INDEXES,
@@ -60,6 +60,32 @@ pub fn pilot_ratios(grid: &Grid) -> Result<Vec<Vec<Complex64>>> {
 /// few tens of kHz moves the per-slot phase by well under `pi`, which keeps the
 /// difference unambiguous.
 pub fn pilot_residual(ratios: &[Vec<Complex64>], slots: &[u16]) -> Result<PilotResidual> {
+    fit_pilot_residual(slots, |row, train| ratios[row][TRAIN_PILOT_INDEXES[train]])
+}
+
+pub(super) fn training_residual(grid: &TrainingGrid) -> Result<PilotResidual> {
+    let sss_row = grid
+        .spectra
+        .first()
+        .ok_or_else(|| receiver_error("grid has no SSS row"))?;
+    let carriers = TRAIN_PILOT_INDEXES.map(|i| pilots()[i]);
+    let channel: TrainingRow = std::array::from_fn(|i| sss_row[i] / sss::reference(carriers[i]));
+    let pn = Pn15::new();
+    let slots = &grid.slots[1..];
+    let ratios: Vec<TrainingRow> = grid.spectra[1..]
+        .iter()
+        .zip(slots)
+        .map(|(row, &slot)| {
+            std::array::from_fn(|i| (row[i] / channel[i]) / pn_reference(slot, carriers[i], &pn))
+        })
+        .collect();
+    fit_pilot_residual(slots, |row, train| ratios[row][train])
+}
+
+fn fit_pilot_residual(
+    slots: &[u16],
+    ratio: impl Fn(usize, usize) -> Complex64,
+) -> Result<PilotResidual> {
     let used: Vec<usize> = slots
         .iter()
         .enumerate()
@@ -80,10 +106,10 @@ pub fn pilot_residual(ratios: &[Vec<Complex64>], slots: &[u16]) -> Result<PilotR
         if slots[later] != slots[earlier] + 1 {
             continue;
         }
-        for (training, &pilot) in TRAIN_PILOT_INDEXES.iter().enumerate() {
-            let increment = ratios[later][pilot] * ratios[earlier][pilot].conj();
+        for (training, accumulator) in per_pilot.iter_mut().enumerate() {
+            let increment = ratio(later, training) * ratio(earlier, training).conj();
             total += increment;
-            per_pilot[training] += increment;
+            *accumulator += increment;
         }
         pairs += 1;
     }
@@ -171,11 +197,7 @@ impl GridEqualizer {
             let (intercept, slope) = linear_fit(&frequencies, &phases)?;
             let gain = median_absolute(&training);
 
-            let mut corrected = Vec::with_capacity(equal.len());
-            for (index, &value) in equal.iter().enumerate() {
-                let phase = -(intercept + slope * f64::from(carriers[index]));
-                corrected.push(value * Complex64::from_polar(1.0, phase) / gain);
-            }
+            let corrected = correct_phase(&equal, carriers, intercept, slope, gain);
 
             for &reserved in RESERVED_PILOT_INDEXES.iter() {
                 let position = positions[reserved];
@@ -208,6 +230,34 @@ impl GridEqualizer {
             reserved_pilot_count: self.held_count,
         }
     }
+}
+
+fn correct_phase(
+    equalized: &[Complex64],
+    carriers: &[i16],
+    intercept: f64,
+    slope: f64,
+    gain: f64,
+) -> Vec<Complex64> {
+    let at = carriers.partition_point(|&carrier| carrier < 0);
+    let mut corrected = Vec::with_capacity(equalized.len());
+    let step = Complex64::from_polar(1.0, -slope);
+    // Loaded carriers are consecutive on each side of the DC gap.
+    // Re-anchor the phasor periodically at the measured row's fitted phase.
+    const BLOCK: usize = 64;
+    for (samples, bins) in [
+        (&equalized[..at], &carriers[..at]),
+        (&equalized[at..], &carriers[at..]),
+    ] {
+        for (samples, bins) in samples.chunks(BLOCK).zip(bins.chunks(BLOCK)) {
+            let mut phase = Complex64::from_polar(1.0, -(intercept + slope * f64::from(bins[0])));
+            for &value in samples {
+                corrected.push(value * phase / gain);
+                phase = phase * step;
+            }
+        }
+    }
+    corrected
 }
 
 /// Recover the common BPSK phase from the non-pilot symbols themselves
@@ -364,6 +414,24 @@ fn receiver_error(message: &str) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn anchored_phase_correction_agrees_with_direct_evaluation() {
+        let carriers = loaded_carriers();
+        let equalized: Vec<_> = carriers
+            .iter()
+            .map(|&k| Complex64::new((f64::from(k) * 0.27).sin(), (f64::from(k) * 0.137).cos()))
+            .collect();
+        let gain = 1.17;
+        for (intercept, slope) in [(0.2, -0.08), (-1.7, 0.0), (2.3, 0.000_127), (-1.1, 0.3)] {
+            let output = correct_phase(&equalized, carriers, intercept, slope, gain);
+            for ((&value, &k), &actual) in equalized.iter().zip(carriers).zip(&output) {
+                let phase = -(intercept + slope * f64::from(k));
+                let expected = value * Complex64::from_polar(1.0, phase) / gain;
+                assert!((actual - expected).abs() <= 2e-13 * expected.abs().max(1.0));
+            }
+        }
+    }
 
     #[test]
     fn linear_fit_recovers_a_line() {

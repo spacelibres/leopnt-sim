@@ -98,6 +98,60 @@ impl Fft {
     }
 }
 
+/// A DIT transform pruned to the butterflies needed by selected output bins.
+pub(crate) struct FftSubset<const N: usize> {
+    size: usize,
+    bins: [usize; N],
+    offsets: Vec<Vec<usize>>,
+}
+
+impl<const N: usize> FftSubset<N> {
+    pub(crate) fn new(size: usize, bins: [usize; N]) -> Self {
+        assert!(size.is_power_of_two() && bins.iter().all(|&bin| bin < size));
+        // At span 2h, any requested bin k needs the two half transforms
+        // at offset k mod h. Both are available from the preceding stage.
+        let offsets = (0..size.trailing_zeros())
+            .map(|stage| {
+                let half = 1 << stage;
+                let mut need = bins.map(|bin| bin % half).to_vec();
+                need.sort_unstable();
+                need.dedup();
+                need
+            })
+            .collect();
+        Self {
+            size,
+            bins,
+            offsets,
+        }
+    }
+
+    pub(crate) fn forward(&self, fft: &Fft, buffer: &mut [Complex64]) -> [Complex64; N] {
+        assert_eq!(fft.size, self.size);
+        assert_eq!(buffer.len(), self.size);
+        fft.permute(buffer);
+        for (stage, offsets) in self.offsets.iter().enumerate() {
+            let half = 1 << stage;
+            let span = half * 2;
+            let twiddles = &fft.stage_twiddles[half - 1..span - 1];
+            if offsets.len() == half {
+                butterfly_stage(buffer, twiddles);
+                continue;
+            }
+            for block in buffer.chunks_exact_mut(span) {
+                let (lower, upper) = block.split_at_mut(half);
+                for &offset in offsets {
+                    let even = lower[offset];
+                    let odd = upper[offset] * twiddles[offset];
+                    lower[offset] = even + odd;
+                    upper[offset] = even - odd;
+                }
+            }
+        }
+        self.bins.map(|bin| buffer[bin])
+    }
+}
+
 fn butterfly_stage(buffer: &mut [Complex64], twiddles: &[Complex64]) {
     let half = twiddles.len();
     for block in buffer.chunks_exact_mut(half * 2) {

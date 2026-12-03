@@ -4,8 +4,8 @@ use super::capture::{
     decode_equalized_allocation, decode_grid_allocation, first_allocation_last_slot,
     CaptureOptions, FrameReport,
 };
-use super::equalize::{pilot_ratios, pilot_residual, GridEqualizer};
-use super::ofdm::{capture_slots, extend_slots};
+use super::equalize::{training_residual, GridEqualizer};
+use super::ofdm::{capture_slots, capture_training_slots, extend_slots};
 use super::{resample, FFT_SIZE, SYMBOL_SAMPLES};
 use crate::code5::fec::default_code;
 use crate::complex::{Complex32, Complex64};
@@ -356,7 +356,7 @@ pub(super) fn decode_peaks(
                 );
                 let (mut scale, mut frequency) = (1.0, pss.cfo_hz);
                 for _ in 0..2 {
-                    let Ok(pilots) = capture_slots(
+                    let Ok(pilots) = capture_training_slots(
                         &values,
                         pss.epoch,
                         scale,
@@ -366,9 +366,7 @@ pub(super) fn decode_peaks(
                     ) else {
                         break;
                     };
-                    let Ok(residual) = pilot_ratios(&pilots)
-                        .and_then(|ratios| pilot_residual(&ratios, pilots.data_slots()))
-                    else {
+                    let Ok(residual) = training_residual(&pilots) else {
                         break;
                     };
                     frequency += residual.frequency_hz;
