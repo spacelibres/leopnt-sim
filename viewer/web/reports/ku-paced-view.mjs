@@ -34,6 +34,7 @@ export function bindPacedView(panel, caseName) {
   const bias = get("ku-paced-bias"), weights = get("ku-paced-weights");
   const correlation = get("ku-paced-correlation");
   const fault = get("ku-paced-fault"), integrity = get("ku-paced-integrity");
+  const preserveRanges = get("ku-paced-preserve-ranges"), rateFault = get("ku-paced-rate-fault");
   const rate = get("ku-paced-rate"), rateSigma = get("ku-paced-rate-sigma"), rateBias = get("ku-paced-rate-bias");
   const recordedRate = get("ku-paced-recorded-rate");
   const rateRoverDelay = get("ku-paced-rate-rover-delay"), rateReferenceDelay = get("ku-paced-rate-reference-delay");
@@ -48,7 +49,8 @@ export function bindPacedView(panel, caseName) {
   let worker, plan, url;
   const controls = [source, track, sats, profile, wait, start, referenceLog, roverLog,
     duration, mode, motion, archive, selection, bias, weights, correlation, fault, integrity,
-    motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias, rateRoverDelay, rateReferenceDelay, rateBurst, recordedRate];
+    motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias, rateRoverDelay, rateReferenceDelay, rateBurst,
+    recordedRate, preserveRanges, rateFault];
   const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4 && rate.value === "off";
   const hasRecordedRates = () => source.value === "recording" && plan?.recorded_rate_source &&
     plan.tracks[Number(track.value)]?.samples.some(sample => sample.rate && sample.rate_acquisition_ms);
@@ -75,6 +77,9 @@ export function bindPacedView(panel, caseName) {
     get("ku-paced-rate-label").hidden = !simulation;
     get("ku-paced-rate-sigma-label").hidden = !simulation || rate.value === "off";
     get("ku-paced-rate-bias-label").hidden = !simulation || rate.value === "off";
+    get("ku-paced-rate-fault-label").hidden = !simulation || rate.value === "off";
+    get("ku-paced-preserve-ranges-label").hidden = !integrity.checked ||
+      !(simulation && rate.value === "joint" || hasRecordedRates() && recordedRate.checked);
     get("ku-paced-recorded-rate-label").hidden = !hasRecordedRates();
     get("ku-paced-rate-delivery").hidden = !(simulation && rate.value !== "off" ||
       hasRecordedRates() && recordedRate.checked);
@@ -113,6 +118,7 @@ export function bindPacedView(panel, caseName) {
   source.onchange = track.onchange = recordedRate.onchange = selections;
   duration.onchange = archive.onchange = weights.onchange = sats.onchange = rate.onchange = selections;
   motionCheck.onchange = selections;
+  integrity.onchange = selections;
   referenceLog.onchange = roverLog.onchange = updateSources;
   stop.onclick = () => {
     close();
@@ -156,9 +162,11 @@ export function bindPacedView(panel, caseName) {
         faulted_links:Number(fault.value), step_fault_m:fault.value === "0" ? 0 : 40,
         range_rate_sigma_m_s:simulateRate ? rateSigma.valueAsNumber : null,
         rate_link_bias_amplitude_m_s:simulateRate ? rateBias.valueAsNumber : 0,
+        rate_step_fault_m_s:simulateRate ? Number(rateFault.value) : 0,
       },
       useRangeRate: simulateRate && rate.value === "joint" || useRecordedRate,
       excludeOneLink: integrity.checked,
+      preserveRangesOnRateFault: integrity.checked && preserveRanges.checked,
       motionLimits: motionCheck.checked ? {
         max_acceleration_m_s2:accelerationLimit.valueAsNumber,
         max_history_age_ms:motionAge.valueAsNumber,
@@ -172,7 +180,7 @@ export function bindPacedView(panel, caseName) {
           burst_every_periods:5,
         } } : {}),
       }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.6", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.7", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -229,9 +237,11 @@ export function bindPacedView(panel, caseName) {
           status.textContent += " · 本段绑定 " + r.timed_samples + " 对报文";
         }
         if (r.exclude_one_link) {
-          const isolated = r.rows.filter(row => row.integrity?.excluded_fleet != null &&
-            (row.publication === "published" || row.deadline_outcome === "fit_at_deadline")).length;
-          status.textContent += " · 隔离后出解 " + isolated;
+          const solved = r.rows.filter(row => row.publication === "published" || row.deadline_outcome === "fit_at_deadline");
+          const isolated = solved.filter(row => row.integrity?.excluded_fleet != null).length;
+          const rateIsolated = solved.filter(row => row.integrity?.excluded_rate_fleet != null).length;
+          status.textContent += " · 隔离后出解 " + (isolated + rateIsolated);
+          if (r.preserve_ranges_on_rate_fault) status.textContent += "（保留该星伪距 " + rateIsolated + "）";
         }
         if (r.motion_limits) {
           status.textContent += " · 运动检查停发 " + r.rows.filter(row => row.motion_check?.status === "withheld").length;
@@ -277,7 +287,7 @@ function bindReferenceComparison(panel) {
     }
     if (fields.some(([input]) => !input.reportValidity())) return;
     const limits = Object.fromEntries(fields.map(([input, key]) => [key, input.valueAsNumber]));
-    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.6", import.meta.url), { type:"module" });
+    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.7.7", import.meta.url), { type:"module" });
     function finish() {
       worker.terminate();
       for (const input of controls) input.disabled = false;

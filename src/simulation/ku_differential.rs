@@ -549,6 +549,8 @@ pub(super) struct MeasurementOptions {
     range_rate_sigma_m_s: Option<f64>,
     #[serde(default)]
     rate_link_bias_amplitude_m_s: f64,
+    #[serde(default)]
+    rate_step_fault_m_s: f64,
 }
 
 struct ModeledRanges {
@@ -631,8 +633,10 @@ pub(super) fn paced_case(
         .is_some_and(|x| !x.is_finite() || x <= 0.0)
         || !measurement.rate_link_bias_amplitude_m_s.is_finite()
         || measurement.rate_link_bias_amplitude_m_s < 0.0
+        || !(0.0..=f64::MAX / 4.0).contains(&measurement.rate_step_fault_m_s)
+        || (measurement.rate_step_fault_m_s > 0.0 && measurement.range_rate_sigma_m_s.is_none())
     {
-        return Err("仿真测距率标准差须为正，链路偏差振幅须为非负值".into());
+        return Err("仿真测距率标准差须为正，偏差振幅须为非负值，阶跃需生成测距率".into());
     }
     let (case, flight) = prepare(case_json)?;
     let duration = duration_s.unwrap_or(15);
@@ -677,6 +681,7 @@ pub(super) fn paced_case(
                 window_ms: 1000.0,
                 acceleration: false,
                 exclude_one_link: false,
+                preserve_ranges_on_rate_fault: false,
                 use_range_rate: false,
                 motion_limits: None,
                 clock: None,
@@ -950,6 +955,7 @@ fn long_paced_case(
     let mut weighted_sigma_by_period = vec![None; periods];
     let mut new_links_by_period = vec![None; periods];
     let mut faulted_by_period = vec![Vec::new(); periods];
+    let mut rate_faulted_by_period = vec![None; periods];
     let measurement = ModeledRanges::from_flight(flight, measurement);
     let mut candidates = Vec::with_capacity(ids.len());
     let mut position = Vec::new();
@@ -957,6 +963,7 @@ fn long_paced_case(
     let mut previous_period = None;
     let mut faulted = Vec::new();
     let mut fault_cycle = None;
+    let mut rate_faulted = None;
     for (i, anchors) in case.epochs.windows(2).enumerate() {
         let begin_ns = epochs[i] - first;
         let end_ns = epochs[i + 1] - first;
@@ -1043,18 +1050,22 @@ fn long_paced_case(
             if period % 50 == 20 {
                 faulted.clear();
                 fault_cycle = Some(period / 50);
+                rate_faulted = None;
                 if !candidates.is_empty() {
                     let rotate = period / 50;
                     faulted.extend(
                         (0..measurement.options.faulted_links.min(candidates.len()))
                             .map(|i| candidates[(rotate + i) % candidates.len()].0),
                     );
+                    if measurement.options.rate_step_fault_m_s > 0.0 {
+                        rate_faulted = Some(candidates[rotate % candidates.len()].0);
+                    }
                 }
             }
+            let step_active = (20..25).contains(&(period % 50)) && fault_cycle == Some(period / 50);
             for &(id, pair) in &candidates {
                 let rover_ms = pair.time_s * 1000.0;
-                let step = if (20..25).contains(&(period % 50)) && fault_cycle == Some(period / 50)
-                {
+                let step = if step_active {
                     faulted
                         .iter()
                         .position(|&fleet| fleet == id)
@@ -1089,6 +1100,10 @@ fn long_paced_case(
                         let link = (id as f64 * 2.39).sin();
                         r.value_m_s += rate_rng.normal(r.sigma_m_s)
                             + link * measurement.options.rate_link_bias_amplitude_m_s;
+                        if step_active && rate_faulted == Some(id) {
+                            rate_faulted_by_period[period] = Some(id);
+                            r.value_m_s += measurement.options.rate_step_fault_m_s;
+                        }
                         r
                     }),
                 });
@@ -1111,6 +1126,7 @@ fn long_paced_case(
             window_ms: 1000.0,
             acceleration: false,
             exclude_one_link: false,
+            preserve_ranges_on_rate_fault: false,
             use_range_rate: measurement.options.range_rate_sigma_m_s.is_some(),
             motion_limits: None,
             clock: None,
@@ -1140,6 +1156,9 @@ fn long_paced_case(
     track["diagnostic_measurement"] = json!(measurement.options);
     if measurement.options.faulted_links > 0 {
         track["diagnostic_faulted_fleets_by_period"] = json!(faulted_by_period);
+    }
+    if measurement.options.rate_step_fault_m_s > 0.0 {
+        track["diagnostic_rate_faulted_fleet_by_period"] = json!(rate_faulted_by_period);
     }
     track["selection_new_links_by_period"] = json!(new_links_by_period);
     track["selection_hold_pdop_ratio"] = json!(matches!(

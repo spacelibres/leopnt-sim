@@ -5,7 +5,7 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.7.6", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.7.7", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
@@ -17,6 +17,7 @@ function reportContext(plan, track, delivery, maxAgeMs) {
     selection: track.selection ?? null, selection_pdop_by_period: track.selection_pdop_by_period ?? null,
     diagnostic_measurement: track.diagnostic_measurement ?? null,
     diagnostic_faulted_fleets_by_period: track.diagnostic_faulted_fleets_by_period ?? null,
+    diagnostic_rate_faulted_fleet_by_period: track.diagnostic_rate_faulted_fleet_by_period ?? null,
     selection_weighted_position_sigma_m_by_period: track.selection_weighted_position_sigma_m_by_period ?? null,
     selection_new_links_by_period: track.selection_new_links_by_period ?? null,
     selection_hold_pdop_ratio: track.selection_hold_pdop_ratio ?? null,
@@ -24,6 +25,7 @@ function reportContext(plan, track, delivery, maxAgeMs) {
     capture_segments: track.segments, delivery, window_ms: plan.model.window_ms, max_position_age_ms: maxAgeMs,
     motion_model: plan.model.acceleration ? "constant_acceleration" : "constant_velocity",
     exclude_one_link: plan.model.exclude_one_link === true,
+    preserve_ranges_on_rate_fault: plan.model.preserve_ranges_on_rate_fault === true,
     use_range_rate: plan.model.use_range_rate === true,
     motion_limits: plan.model.motion_limits ?? null,
   };
@@ -144,10 +146,13 @@ self.onmessage = async ({ data }) => {
     const recordingRateReady = plan.source === "qualified_recording_pairs" &&
       plan.recorded_rate_source === "calibrated_pilot_frequency_assuming_common_emission" &&
       plan.tracks[data.track]?.samples.some(sample => sample.rate && sample.rate_acquisition_ms);
+    const useRangeRate = data.useRangeRate === true && plan.diagnostic === true &&
+      (!data.plan || recordingRateReady);
     plan = { ...plan, model:{
       ...plan.model, ...data.motionModel, exclude_one_link:data.excludeOneLink === true,
-      use_range_rate: data.useRangeRate === true && plan.diagnostic === true &&
-        (!data.plan || recordingRateReady),
+      use_range_rate: useRangeRate,
+      preserve_ranges_on_rate_fault: useRangeRate && data.excludeOneLink === true &&
+        data.preserveRangesOnRateFault === true,
       motion_limits: data.motionLimits ?? null,
     } };
     if (data.mode === "deadline") {

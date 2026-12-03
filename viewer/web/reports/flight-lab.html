@@ -142,6 +142,8 @@
                 <option value="1">单链路 40 米</option><option value="2">双链路 40 米</option></select>
             </label>
             <label><input type="checkbox" id="ku-paced-integrity" /> 尝试隔离单链路故障</label>
+            <label id="ku-paced-preserve-ranges-label" hidden><input type="checkbox" id="ku-paced-preserve-ranges" />
+              测距率故障时尝试保留该星伪距</label>
             <label id="ku-paced-rate-label">模拟测距率
               <select id="ku-paced-rate"><option value="off">关闭</option>
                 <option value="ranges">仅伪距对照</option><option value="joint">伪距与测距率联合</option></select>
@@ -153,6 +155,10 @@
               <input id="ku-paced-rate-sigma" type="number" value="0.25" min="0.000001" step="any" required /></label>
             <label id="ku-paced-rate-bias-label" hidden>测距率链路偏差振幅（m/s）
               <input id="ku-paced-rate-bias" type="number" value="0" min="0" step="any" required /></label>
+            <label id="ku-paced-rate-fault-label" hidden>单星测距率阶跃
+              <select id="ku-paced-rate-fault"><option value="0">不注入</option>
+                <option value="0.5">0.5 m/s</option><option value="2">2 m/s</option><option value="5">5 m/s</option>
+              </select></label>
             <div id="ku-paced-rate-delivery" hidden>
               <label>移动端测距率追加用时（ms）
                 <input id="ku-paced-rate-rover-delay" type="number" value="0" min="0" step="any" required /></label>
@@ -1271,6 +1277,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.7.6"></script>
+    <script type="module" src="flight-lab.mjs?v=0.7.7"></script>
   </body>
 </html>

@@ -56,6 +56,8 @@ pub(crate) struct Model {
     pub(crate) acceleration: bool,
     #[serde(default)]
     pub(crate) exclude_one_link: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) preserve_ranges_on_rate_fault: bool,
     #[serde(default)]
     pub(crate) use_range_rate: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -246,6 +248,32 @@ fn separation_is_consistent(full: &endpoint::Endpoint, reduced: &endpoint::Endpo
     ) else {
         return false;
     };
+    separation_within_covariance(a, b, pa, pb)
+}
+
+fn velocity_separation_is_consistent(
+    full: &endpoint::Endpoint,
+    reduced: &endpoint::Endpoint,
+) -> bool {
+    let (Some(a), Some(b), Some(pa), Some(pb)) = (
+        full.velocity_ecef_m_s,
+        reduced.velocity_ecef_m_s,
+        full.kinematic_covariance,
+        reduced.kinematic_covariance,
+    ) else {
+        return false;
+    };
+    let block =
+        |cov: [[f64; 6]; 6]| std::array::from_fn(|i| std::array::from_fn(|j| cov[i + 3][j + 3]));
+    separation_within_covariance(a, b, block(pa), block(pb))
+}
+
+fn separation_within_covariance(
+    a: [f64; 3],
+    b: [f64; 3],
+    pa: [[f64; 3]; 3],
+    pb: [[f64; 3]; 3],
+) -> bool {
     let delta: [f64; 3] = std::array::from_fn(|j| b[j] - a[j]);
     let distance = delta[0].hypot(delta[1]).hypot(delta[2]);
     if distance < 1e-4 {
@@ -261,6 +289,34 @@ fn separation_is_consistent(full: &endpoint::Endpoint, reduced: &endpoint::Endpo
         }
     }
     variance.is_finite() && distance * distance <= chi_square_upper_bound(3) * variance
+}
+
+fn check_restored_ranges(
+    ranges: &[(Observation, f64)],
+    reduced_ranges: &[(Observation, f64)],
+    rates: &[(Observation, f64)],
+    epoch: f64,
+    model: Model,
+    (baseline, baseline_epoch): (&endpoint::Endpoint, f64),
+) -> Result<(endpoint::Endpoint, f64), &'static str> {
+    let remaining: BTreeSet<_> = rates.iter().map(|(p, _)| p.fleet).collect();
+    if remaining.len() < 3 {
+        return Err("insufficient_independent_rates");
+    }
+    let (restored, limit) = fit_observations(ranges, rates, epoch, model);
+    if restored.position_ecef_m.is_none() {
+        return Err("range_retaining_fit_unavailable");
+    }
+    // Compare nested fits at the same epoch and with an identical set of rates.
+    let refitted =
+        (baseline_epoch != epoch).then(|| fit_observations(reduced_ranges, rates, epoch, model).0);
+    let check = refitted.as_ref().unwrap_or(baseline);
+    if !separation_is_consistent(&restored, check)
+        || !velocity_separation_is_consistent(&restored, check)
+    {
+        return Err("range_retaining_fit_separates");
+    }
+    Ok((restored, limit))
 }
 
 pub(crate) fn tick(
@@ -385,6 +441,8 @@ pub(crate) fn tick(
     let initial_residual = fit.residual_sigma;
     let initial_limit = residual_limit;
     let mut excluded = None;
+    let mut excluded_rate = None;
+    let mut preserve_ranges_status = None;
     let mut tested = 0;
     let mut passed = 0;
     let mut separation_checks = 0;
@@ -439,12 +497,40 @@ pub(crate) fn tick(
                     separation_is_consistent(&candidate, &trial)
                 });
                 if stable {
-                    excluded = Some(fleet);
-                    used = kept;
-                    used_rates = kept_rates;
-                    endpoint = latest;
-                    fit = candidate;
-                    residual_limit = limit;
+                    if model.preserve_ranges_on_rate_fault
+                        && used_rates.iter().any(|(p, _)| p.fleet == fleet)
+                    {
+                        let rates_without_fault: Vec<_> = used_rates
+                            .iter()
+                            .copied()
+                            .filter(|(p, _)| p.fleet != fleet)
+                            .collect();
+                        match check_restored_ranges(
+                            &used,
+                            &kept,
+                            &rates_without_fault,
+                            endpoint,
+                            model,
+                            (&candidate, latest),
+                        ) {
+                            Ok((with_ranges, range_limit)) => {
+                                preserve_ranges_status = Some("retained");
+                                excluded_rate = Some(fleet);
+                                used_rates = rates_without_fault;
+                                fit = with_ranges;
+                                residual_limit = range_limit;
+                            }
+                            Err(reason) => preserve_ranges_status = Some(reason),
+                        }
+                    }
+                    if excluded_rate.is_none() {
+                        excluded = Some(fleet);
+                        used = kept;
+                        used_rates = kept_rates;
+                        endpoint = latest;
+                        fit = candidate;
+                        residual_limit = limit;
+                    }
                 } else {
                     fit.status = "unstable_link_exclusion";
                 }
@@ -453,6 +539,7 @@ pub(crate) fn tick(
             }
         }
     }
+    let recovered = excluded.is_some() || excluded_rate.is_some();
     let mut motion_check = Value::Null;
     let mut motion_anchor_candidate = None;
     if let Some(limits) = model
@@ -460,18 +547,12 @@ pub(crate) fn tick(
         .filter(|_| fit.position_ecef_m.is_some())
     {
         if let Some(state) = motion::State::from_fit(endpoint, &fit) {
-            let check = motion::check(
-                state,
-                motion_reference,
-                deadline,
-                limits,
-                excluded.is_some(),
-            );
+            let check = motion::check(state, motion_reference, deadline, limits, recovered);
             motion_check = json!(check);
             if let Some(reason) = check.rejection() {
                 fit.status = reason;
                 fit.position_ecef_m = None;
-            } else if excluded.is_none() {
+            } else if !recovered {
                 motion_anchor_candidate = Some(state);
             }
         } else {
@@ -500,6 +581,8 @@ pub(crate) fn tick(
             "final_residual_limit":residual_limit,
             "separation_checks":separation_checks,
             "excluded_fleet":excluded,
+            "excluded_rate_fleet":excluded_rate,
+            "preserve_ranges_status":preserve_ranges_status,
         }) } else { Value::Null },
         "estimated_ecef_m":fit.position_ecef_m, "latest_delivery_ms":receipt,
         "estimated_velocity_ecef_m_s":fit.position_ecef_m.and(fit.velocity_ecef_m_s),
@@ -663,6 +746,7 @@ mod tests {
             sigma_m: 1.0,
             acceleration: false,
             exclude_one_link: false,
+            preserve_ranges_on_rate_fault: false,
             use_range_rate: false,
             motion_limits: None,
             window_ms: 1000.0,
@@ -856,8 +940,8 @@ mod tests {
         assert!(out["estimated_ecef_m"].is_null());
     }
 
-    #[test]
-    fn isolates_a_single_fault_and_uses_the_latest_retained_epoch() {
+    fn moving_links() -> Vec<Observation> {
+        use crate::simulation::propagation::{range_rate, rotate_to_receive, stationary_range};
         let satellites = [
             [7_100_000.0, 0.0, 0.0],
             [6_800_000.0, 450_000.0, 500_000.0],
@@ -873,14 +957,37 @@ mod tests {
             for (id, satellite) in satellites.into_iter().enumerate() {
                 let t = f64::from(period) * 200.0 + 50.0 + id as f64 * 8.0;
                 let receiver = [6_378_310.0 + t * 0.012, t * 0.019, t * 0.008];
-                let range =
-                    crate::simulation::propagation::stationary_range(satellite, receiver, true)
-                        .unwrap()
-                        .0;
+                let range = stationary_range(satellite, receiver, true).unwrap().0;
+                let delay = range / crate::doppler::SPEED_OF_LIGHT_M_S;
+                let velocity = [400.0, 4200.0, -900.0];
                 let mut observation = pair(t, id as u64);
                 observation.satellite_ecef_m = satellite;
-                observation.range_m = range + if id == 7 { 120.0 } else { 0.0 };
+                observation.range_m = range;
+                observation.rate = Some(endpoint::Rate {
+                    satellite_velocity_ecef_m_s: velocity,
+                    value_m_s: range_rate(
+                        rotate_to_receive(satellite, delay),
+                        receiver,
+                        range,
+                        delay,
+                        velocity,
+                        [12.0, 19.0, 8.0],
+                    )
+                    .unwrap(),
+                    sigma_m_s: 0.25,
+                });
                 observations.push(observation);
+            }
+        }
+        observations
+    }
+
+    #[test]
+    fn isolates_a_single_fault_and_uses_the_latest_retained_epoch() {
+        let mut observations = moving_links();
+        for p in &mut observations {
+            if p.fleet == 7 {
+                p.range_m += 120.0;
             }
         }
         let failed = replay(4, &observations);
@@ -913,5 +1020,89 @@ mod tests {
         let double = replay_with_isolation(4, &observations, true);
         assert!(double["estimated_ecef_m"].is_null());
         assert!(double["integrity"]["excluded_fleet"].is_null());
+    }
+
+    #[test]
+    fn keeps_the_range_and_endpoint_for_a_rate_fault_but_not_a_joint_fault() {
+        let mut observations = moving_links();
+        let run = |rows: &[Observation], preserve| {
+            tick(
+                4,
+                Model {
+                    exclude_one_link: true,
+                    use_range_rate: true,
+                    preserve_ranges_on_rate_fault: preserve,
+                    ..model()
+                },
+                Delivery {
+                    rover_delay_ms: 40.0,
+                    reference_delay_ms: 30.0,
+                    reference_burst_delay_ms: 0.0,
+                    burst_every_periods: 0,
+                    wait_ms: 0.0,
+                    rate: None,
+                },
+                rows,
+                None,
+            )
+            .unwrap()
+        };
+        let baseline = run(&observations, true);
+        assert_eq!(baseline["status"], "fit");
+        assert_eq!(baseline["observation_ms"], 906.0);
+        assert!(baseline["integrity"]["excluded_rate_fleet"].is_null());
+
+        for p in &mut observations {
+            if p.fleet == 7 {
+                p.rate.as_mut().unwrap().value_m_s += 20.0;
+            }
+        }
+        let legacy = run(&observations, false);
+        assert_eq!(legacy["integrity"]["excluded_fleet"], 7);
+        assert_eq!(legacy["observation_ms"], 898.0);
+        let filtered = run(&observations, true);
+        assert_eq!(filtered["status"], "fit");
+        assert_eq!(filtered["integrity"]["excluded_rate_fleet"], 7);
+        assert_eq!(filtered["integrity"]["preserve_ranges_status"], "retained");
+        assert_eq!(filtered["observation_ms"], baseline["observation_ms"]);
+        assert!(filtered["used"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["fleet"] == 7));
+        assert!(filtered["used_rates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["fleet"] != 7));
+        let position = |row: &Value| {
+            row["estimated_ecef_m"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap())
+                .collect::<Vec<_>>()
+        };
+        assert!(position(&baseline)
+            .iter()
+            .zip(position(&filtered))
+            .all(|(a, b)| (a - b).abs() < 1e-4));
+
+        // The rate-only option must still discard both observables when the
+        // ranges on the same link fail the same-epoch consistency check.
+        for p in &mut observations {
+            if p.fleet == 7 {
+                p.range_m += 120.0;
+            }
+        }
+        let both = run(&observations, true);
+        assert_eq!(both["integrity"]["excluded_fleet"], 7);
+        assert!(both["integrity"]["excluded_rate_fleet"].is_null());
+        assert_eq!(both["observation_ms"], 898.0);
+        assert!(both["used"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["fleet"] != 7));
     }
 }

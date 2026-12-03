@@ -425,6 +425,7 @@ fn replay_plan(
             window_ms: config.window_seconds * 1000.0,
             acceleration: config.estimate_acceleration,
             exclude_one_link: false,
+            preserve_ranges_on_rate_fault: false,
             use_range_rate: false,
             motion_limits: None,
             clock: None,
