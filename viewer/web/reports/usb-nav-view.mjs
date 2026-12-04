@@ -1,6 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs";
+import { skyplot } from "./skyplot.mjs?v=0.8.4";
 import { attitudeHistory } from "./attitude-history.mjs";
 
 const base = "http://127.0.0.1:8772";
@@ -29,7 +29,21 @@ export function usbNavigation(refresh, skyVisible) {
   let latestPointAt = -Infinity;
   let imuSession, gnssSession;
 
+  const skyLegends = {
+    STARLINK: "青色 Starlink 仿真星位",
+    HYBRID: "蓝色 GPS · 橙色北斗",
+    GNSS: "蓝色 GPS · 橙色北斗 · 紫色 QZSS",
+    GPS: "蓝色 GPS", BDS: "橙色北斗", QZSS: "紫色 QZSS",
+  };
+
   const selectSky = () => {
+    const legend = el("sky-legend");
+    const fixKey = el("sky-legend-fix");
+    const text = skyLegends[filter.value] ?? "";
+    const fixText = filter.value === "HYBRID" ? "实心表示参与当窗 IQ 定位" : "实心表示模块 GSA 标记参与定位";
+    if (legend.textContent !== text) legend.textContent = text;
+    if (fixKey.textContent !== fixText) fixKey.textContent = fixText;
+    fixKey.hidden = filter.value === "STARLINK";
     const rows = filter.value === "STARLINK" ? starlink ?? []
       : filter.value === "HYBRID" ? hybridSky ?? []
       : (gnss?.satellites ?? []).filter(row => filter.value === "GNSS" || row.system === filter.value);
@@ -110,6 +124,7 @@ export function usbNavigation(refresh, skyVisible) {
       gnss = null;
     }
     const fix = gnss?.fix;
+    el("gnss-values").hidden = fix?.status !== "available";
     gnssEcef = null;
     if (fix?.status === "available" && Number.isFinite(fix.ellipsoid_m)) {
       gnssEcef = calculateSimulationCore("gnss_ecef", fix);
@@ -160,6 +175,7 @@ export function usbNavigation(refresh, skyVisible) {
         gnssSession?.abort();
         gnssSession = null;
         gnss = gnssEcef = origin = null;
+        el("gnss-values").hidden = true;
         recentFixes.length = 0;
         for (const id of ["lon", "lat", "height", "msl", "utc"]) el(id).textContent = "—";
         el("gnss-status").textContent = "USB 定位输入未启用";

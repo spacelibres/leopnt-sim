@@ -10,15 +10,15 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.3" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.8.4" />
   </head>
   <body>
     <header>
       <div class="brand">LEO<span>/</span>PNT</div>
       <h1>三维导航</h1>
       <div id="deck-mode" role="group" aria-label="输入来源">
-        <button id="deck-sim" type="button" aria-pressed="true">完全仿真</button>
-        <button id="deck-live" type="button" aria-pressed="false">仿真＋真实输入</button>
+        <button id="deck-sim" type="button" aria-pressed="true" title="用仿真航迹和 Ku 信号定位，无需 USB 模块">完全仿真</button>
+        <button id="deck-live" type="button" aria-pressed="false" title="接入 USB 姿态或 GPS／北斗数据，运行对应的混合试验">仿真＋真实输入</button>
       </div>
       <span id="deck-input-state" role="status">仿真姿态 · 虚拟 IQ</span>
       <button id="deck-run" type="button" disabled>运行 5 Hz</button>
@@ -800,14 +800,14 @@
           </figure>
           <div id="sat-labels"></div>
           <nav id="deck-tools" aria-label="浮窗工具">
-            <button type="button" data-deck-tool="route">航线</button>
-            <button type="button" data-deck-tool="device" data-live-only>设备</button>
-            <button type="button" data-deck-tool="attitude">姿态</button>
-            <button type="button" data-deck-tool="satellite">卫星</button>
-            <button type="button" data-deck-tool="position">定位</button>
-            <button type="button" data-deck-tool="signal">信号</button>
-            <button type="button" data-deck-tool="log">日志</button>
-            <button type="button" data-deck-tool="view">视角</button>
+            <button type="button" data-deck-tool="route" title="设置航线、飞行器与天线模型">航线</button>
+            <button type="button" data-deck-tool="device" data-live-only title="启用 USB IMU 或 GPS／北斗并查看连接状态">设备</button>
+            <button type="button" data-deck-tool="attitude" title="查看三维机身姿态、滚转、俯仰和航向">姿态</button>
+            <button type="button" data-deck-tool="satellite" title="查看卫星天空图、信号来源及选中卫星的轨道">卫星</button>
+            <button type="button" data-deck-tool="position" title="查看定位结果、同历元误差和接收窗">定位</button>
+            <button type="button" data-deck-tool="signal" title="设置当前模式的定位试验，或打开离线数据工具">信号</button>
+            <button type="button" data-deck-tool="log" title="逐窗查看、回看或导出试验记录">日志</button>
+            <button type="button" data-deck-tool="view" title="切换镜头和图层，按需显示历史定位连线">视角</button>
           </nav>
           <div id="deck-windows" aria-label="三维浮窗"></div>
           <button id="toggle-flight-globe" type="button" aria-controls="airspace" hidden>展开星座</button>
@@ -916,7 +916,7 @@
           </div>
         </section>
         <details id="usb-navigation" open>
-          <summary>USB 实测输入</summary>
+          <summary title="按需启用模块并查看真实姿态与定位状态">USB 实测输入</summary>
           <div class="deck-device-switches">
             <label><input id="deck-use-imu" type="checkbox"> IMU</label>
             <label><input id="deck-use-gnss" type="checkbox"> GPS／北斗</label>
@@ -933,7 +933,7 @@
             <button id="usb-align" type="button" disabled>将当前姿态设为基准</button>
           </div>
           <p id="usb-attitude-status">正在连接 USB 姿态驱动</p>
-          <section class="usb-attitude-history" aria-labelledby="usb-attitude-history-title">
+          <section id="usb-attitude-history" class="usb-attitude-history" aria-labelledby="usb-attitude-history-title" hidden>
             <h3 id="usb-attitude-history-title">IMU 实时姿态 · 最近 30 秒</h3>
             <div class="usb-attitude-values">
               <span>滚转 <output id="usb-history-roll">—</output></span>
@@ -943,23 +943,23 @@
             <canvas id="usb-attitude-chart" width="720" height="250" aria-label="实测滚转、俯仰和相对航向随时间变化"></canvas>
           </section>
           <p id="usb-gnss-status">正在连接 USB 定位模块</p>
-          <dl class="usb-gnss-values">
+          <dl id="usb-gnss-values" class="usb-gnss-values" hidden>
             <div><dt>实测经度</dt><dd id="usb-lon">—</dd></div>
             <div><dt>实测纬度</dt><dd id="usb-lat">—</dd></div>
             <div><dt>WGS84 椭球高</dt><dd id="usb-height">—</dd></div>
             <div><dt>GGA 海拔高（模块）</dt><dd id="usb-msl">—</dd></div>
             <div><dt>定位时分秒（UTC）</dt><dd id="usb-utc">—</dd></div>
           </dl>
-          <details id="usb-hybrid">
-            <summary>GPS／北斗试验与 RINEX 检视</summary>
-            <div class="passive-flight-actions" data-live-only>
+          <details id="usb-hybrid" data-live-only hidden>
+            <summary title="用模块卫星、广播星历和实测姿态生成虚拟 IQ，再独立解算位置">GPS／北斗混合定位</summary>
+            <div class="passive-flight-actions">
               <label>接收端运动
                 <select id="usb-hybrid-motion"><option value="flight">仿真航线</option><option value="stationary">静止定点</option></select>
               </label>
-              <label id="usb-hybrid-window-label" hidden>静止解算窗口
+              <label id="usb-hybrid-window-label" hidden>解算窗口
                 <select id="usb-hybrid-window"><option value="0">单窗</option><option value="1">1 秒</option><option value="3" selected>3 秒</option><option value="5">5 秒</option></select>
               </label>
-              <label id="usb-hybrid-moving-label">飞行解算窗口
+              <label id="usb-hybrid-moving-label">定位解算
                 <select id="usb-hybrid-moving">
                   <option value="1" selected>1 秒末端解</option><option value="robust">1 秒鲁棒末端解</option>
                   <option value="quality">1 秒 · 质量加权鲁棒解</option>
@@ -972,27 +972,35 @@
               <label>试验时长
                 <select id="usb-hybrid-duration"><option value="10">10 秒</option><option value="600">600 秒</option></select>
               </label>
-              <label>接收噪声
-                <select id="usb-hybrid-receiver-noise">
-                  <option value="ideal">无热噪声</option>
-                  <option value="0">按模块载噪比</option>
-                  <option value="6">按模块载噪比，附加 6 dB 损耗</option>
-                </select>
-              </label>
-              <label id="usb-hybrid-noise-seed-label" hidden>噪声种子
-                <input id="usb-hybrid-noise-seed" type="number" min="0" max="4294967295" step="1" value="1">
-              </label>
-              <button id="usb-hybrid-start" type="button">以实测起点运行 5 Hz</button>
+              <button id="usb-hybrid-start" type="button">运行 GPS／北斗试验</button>
               <button id="usb-hybrid-stop" type="button" hidden>结束混合仿真</button>
-              <button id="usb-hybrid-log-export" type="button" disabled>导出运行日志</button>
-              <label>本地广播星历（可选）
-                <input id="usb-hybrid-file" type="file" accept=".rnx,.nav,.gz" multiple>
-              </label>
             </div>
+            <details class="signal-settings">
+              <summary title="选择本地广播星历，或配置虚拟接收噪声和随机种子">星历与接收噪声</summary>
+              <div class="passive-flight-actions">
+                <label>接收噪声
+                  <select id="usb-hybrid-receiver-noise">
+                    <option value="ideal">无热噪声</option>
+                    <option value="0">按模块载噪比</option>
+                    <option value="6">按模块载噪比，附加 6 dB 损耗</option>
+                  </select>
+                </label>
+                <label id="usb-hybrid-noise-seed-label" hidden>噪声种子
+                  <input id="usb-hybrid-noise-seed" type="number" min="0" max="4294967295" step="1" value="1">
+                </label>
+                <label>本地广播星历（可选）
+                  <input id="usb-hybrid-file" type="file" accept=".rnx,.nav,.gz" multiple>
+                </label>
+              </div>
+            </details>
             <p id="usb-hybrid-source" role="status"></p>
-            <p id="usb-hybrid-log" hidden></p>
-            <details>
-              <summary>检视实测 RINEX 观测</summary>
+            <details id="usb-hybrid-log-info" class="signal-settings" hidden>
+              <summary title="查看本次日志落盘状态，或导出逐历元的 JSONL">GPS／北斗试验日志</summary>
+              <p id="usb-hybrid-log" hidden></p>
+              <button id="usb-hybrid-log-export" type="button" disabled>导出运行日志</button>
+            </details>
+            <details id="signal-rinex-tools">
+              <summary title="导入已有的 RINEX 观测和星历，离线计算伪距位置与测速结果">实测 RINEX 检视</summary>
               <label>RINEX 3／4 观测文件 <input id="usb-hybrid-observation-file" type="file"></label>
               <p id="usb-hybrid-observation-status" role="status"></p>
               <div class="passive-flight-actions">
@@ -1031,8 +1039,8 @@
                 </table></div>
               </div>
             </details>
-            <details>
-              <summary>重放运行日志</summary>
+            <details id="signal-gnss-replay">
+              <summary title="载入已保存的 GPS／北斗 5 Hz 日志，对照解算方法的精度">GPS／北斗日志重放</summary>
               <label>5 Hz 运行日志 <input id="usb-hybrid-replay-file" type="file" accept=".jsonl"></label>
               <p id="usb-hybrid-replay-status" role="status"></p>
               <div class="usb-sky-table"><table>
@@ -1113,8 +1121,8 @@
           <div class="usb-sky-layout">
             <canvas id="usb-sky" width="340" height="340" aria-label="卫星方位和仰角图，北朝上"></canvas>
             <div>
-              <p>蓝色 GPS · 橙色北斗 · 紫色 QZSS · 青色 Starlink</p>
-              <p>GNSS 实心表示 GSA 已标记参与定位</p>
+              <p id="usb-sky-legend"></p>
+              <p id="usb-sky-legend-fix" hidden></p>
               <p id="usb-sky-selection"></p>
               <details>
                 <summary>卫星观测明细</summary>
@@ -1126,8 +1134,9 @@
             </div>
           </div>
         </details>
+        <p id="signal-input-hint" class="note" hidden></p>
         <details id="passive-flight-tools" open hidden>
-          <summary>5 Hz 纯卫星定位试验</summary>
+          <summary id="passive-flight-summary" title="用仿真的 Ku 卫星信号生成 IQ，并从伪距解算位置">Ku 仿真定位</summary>
           <div class="passive-flight-actions">
             <label>接收端运动
               <select id="passive-flight-motion"><option value="flight">仿真航线</option><option value="stationary">静止定点</option></select>
@@ -1136,24 +1145,6 @@
               <select id="passive-flight-duration">
                 <option value="10">10 秒</option>
                 <option value="600">600 秒</option>
-              </select>
-            </label>
-            <label>试验方式
-              <select id="passive-flight-mode">
-                <option value="paced" selected>实时限龄回放（1 秒）</option>
-                <option value="offline">完整离线评估</option>
-              </select>
-            </label>
-            <label>天线方向响应
-              <select id="passive-flight-antenna">
-                <option value="te10">TE₁₀ 解析模型</option>
-                <option value="hfss">Ansys HFSS 全波仿真</option>
-              </select>
-            </label>
-            <label>到达时刻
-              <select id="passive-flight-timing">
-                <option value="integer">整数样点</option>
-                <option value="fractional">亚样点传播与测距</option>
               </select>
             </label>
             <label>定位解算
@@ -1168,11 +1159,33 @@
                 <option value="5">最多 5 颗</option>
               </select>
             </label>
-            <button id="start-passive-flight" type="button">运行 10 秒试验</button>
+            <button id="start-passive-flight" type="button" data-sim-only>运行 10 秒试验</button>
             <button id="usb-record-flight" type="button" data-live-only>录制实测姿态并运行</button>
-            <button id="start-gnss-trial" type="button" data-live-only>用模块卫星运行 5 Hz</button>
           </div>
-          <p id="usb-record-status" role="status" hidden></p>
+          <details class="signal-settings">
+            <summary title="设置 Ku IQ 回放方式、天线方向响应和测距取样方式">Ku 信号参数</summary>
+            <div class="passive-flight-actions">
+              <label>试验方式
+                <select id="passive-flight-mode">
+                  <option value="paced" selected>实时限龄回放（1 秒）</option>
+                  <option value="offline">完整离线评估</option>
+                </select>
+              </label>
+              <label>天线方向响应
+                <select id="passive-flight-antenna">
+                  <option value="te10">TE₁₀ 解析模型</option>
+                  <option value="hfss">Ansys HFSS 全波仿真</option>
+                </select>
+              </label>
+              <label>到达时刻
+                <select id="passive-flight-timing">
+                  <option value="integer">整数样点</option>
+                  <option value="fractional">亚样点传播与测距</option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <p id="usb-record-status" role="status" data-live-only hidden></p>
           <p id="passive-flight-error" role="alert" hidden></p>
           <section id="passive-flight-result" class="position-report" hidden aria-labelledby="passive-position-title">
             <h2 id="passive-position-title">Ku 卫星信号仿真</h2>
@@ -1209,13 +1222,16 @@
             </details>
           </section>
           <details id="capture-timing">
-            <summary>公开 Ku 实录时序对照</summary>
+            <summary title="用公开 Ku 录波对照解码时标与相对到达时刻">公开 Ku 实录时序对照</summary>
             <p id="capture-timing-status" role="status"></p>
             <table id="capture-timing-table" hidden>
               <thead><tr><th scope="col">方法</th><th scope="col">后五帧残差 RMS（ns）</th></tr></thead>
               <tbody></tbody>
             </table>
           </details>
+        </details>
+        <details id="signal-diagnostics">
+          <summary title="打开 IQ 解码、公开录波、RINEX 文件和运行日志回放工具">离线数据工具</summary>
         </details>
         <section id="iq-transport" hidden aria-label="解码记录回放">
           <div>
@@ -1360,6 +1376,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.3"></script>
+    <script type="module" src="flight-lab.mjs?v=0.8.4&amp;layout=modes"></script>
   </body>
 </html>

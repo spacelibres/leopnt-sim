@@ -1633,6 +1633,7 @@ body.flight-deck #launch-passive-flight, body.flight-deck #exit-passive-flight {
   border-color: #589e90;
 }
 body.flight-deck[data-input-mode="sim"] [data-live-only] { display: none; }
+body.flight-deck[data-input-mode="live"] [data-sim-only] { display: none; }
 #deck-windows {
   position: absolute;
   inset: 0;
@@ -1739,6 +1740,18 @@ body.flight-deck[data-input-mode="sim"] [data-live-only] { display: none; }
 .position-diagnostics dt { color: var(--muted); }
 .position-diagnostics dd { margin: 0; }
 #deck-window-position:has(#usb-hybrid-report:not([hidden])) :is(.nav-result, #receiver-timing) { display: none; }
+body.usb-preview #deck-window-position :is(.nav-result, #receiver-timing) { display: none; }
+#deck-window-signal .deck-window-body > details {
+  padding: 8px 10px;
+  border: 1px solid #304952;
+  border-radius: 7px;
+  background: #172b32;
+}
+#deck-window-signal summary { cursor: pointer; }
+body.iq-open #deck-window-signal :is(#usb-hybrid, #passive-flight-tools, #signal-input-hint) { display: none; }
+#deck-window-signal .signal-settings,
+#signal-diagnostics > details { margin-top: 8px; }
+#signal-diagnostics .deck-panel-actions { margin-block: 8px; }
 @container (max-width: 320px) {
   .position-coordinates { font-size: 11px; }
   .position-coordinates th, .position-coordinates td { padding: 4px 2px; }

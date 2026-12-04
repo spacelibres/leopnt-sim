@@ -8,11 +8,11 @@ export function skyplot(canvas, table, selection) {
   const size = canvas.width, centre = size / 2, radius = centre - 29;
   let points = [], selected, previousFilter, data = [];
   const key = row => row.system + ":" + row.id;
-  const detail = row => [
+  const detail = (row, filter) => [
     label(row), "方位 " + value(row.azimuth_deg, "°"), "仰角 " + value(row.elevation_deg, "°"),
     row.system === "STARLINK" ? "HPOP／OCM 几何" : row.position_ecef_m
       ? "GNSS 广播星历几何" : "C/N₀ " + value(row.cn0_db_hz, " dB·Hz"),
-    row.used ? "参与定位（GSA）" : null,
+    row.used ? (filter === "HYBRID" ? "参与当窗 IQ 定位" : "模块 GSA 标记参与定位") : null,
   ].filter(Boolean).join(" · ");
   function draw(rows, filter) {
     if (filter !== previousFilter) selected = null;
@@ -54,7 +54,7 @@ export function skyplot(canvas, table, selection) {
       ctx.fillStyle = ctx.strokeStyle = colors[row.system] ?? "#c5d7e0";
       ctx.beginPath();
       ctx.arc(x, y, highlight ? 6 : filter === "STARLINK" ? 2.6 : 3.8, 0, 2 * Math.PI);
-      if (row.used || filter === "STARLINK" || filter === "HYBRID") ctx.fill();
+      if (row.used || filter === "STARLINK") ctx.fill();
       else ctx.stroke();
       if (highlight || (filter !== "STARLINK" && rows.length <= 40)) {
         ctx.font = highlight ? "bold 12px sans-serif" : "10px sans-serif";
@@ -62,7 +62,7 @@ export function skyplot(canvas, table, selection) {
       }
     }
     const active = rows.find(row => key(row) === selected);
-    selection.textContent = active ? detail(active) : "点选卫星查看方位、仰角及接收状态";
+    selection.textContent = active ? detail(active, filter) : "点选卫星查看方位、仰角及接收状态";
     if (table.closest("details").open) {
       table.replaceChildren(...rows.map(row => {
         const tr = document.createElement("tr");
