@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.0";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.1";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.0";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.0";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.1";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.1";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.8.0";
-import { passiveFlightView } from "./passive-view.mjs?v=0.8.0";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.0";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.8.1";
+import { passiveFlightView } from "./passive-view.mjs?v=0.8.1";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.1";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.1";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -372,6 +372,7 @@ const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc
           const snapshot = hybrid.historyAt(details.step);
           if (!snapshot) return false;
           hybridReview = snapshot;
+          hybrid.review(snapshot);
           el("deck-live-playhead").hidden = false;
           pending = true;
           return true;
@@ -436,6 +437,7 @@ el("deck-sim").onclick = () => setInputMode("sim");
 el("deck-live").onclick = () => setInputMode("live");
 el("deck-live-playhead").onclick = () => {
   hybridReview = null;
+  hybrid.review(null);
   el("deck-live-playhead").hidden = true;
   pending = true;
 };
@@ -883,7 +885,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.0", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.1", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3199,10 +3201,9 @@ function paintUsbAircraft(state, historical = null) {
     : "USB 实测输入";
   el("alt-label").textContent = usbNav.usingGnss ? "WGS84 椭球高" : "相对高度";
   el("yaw-label").textContent = "基准相对航向";
-  reviewedPosition.hidden = !historical && !usbNav.usingGnss;
-  reviewedPosition.textContent = historical
-    ? "回看第 " + (historical.step + 1) + " 窗 · " + historical.status + " · " + historical.position
-    : "模块位置 · " + ["usb-lon", "usb-lat", "usb-height"].map(id => el(id).textContent).join(" / ");
+  reviewedPosition.hidden = hybrid.active || !usbNav.usingGnss;
+  if (!reviewedPosition.hidden)
+    reviewedPosition.textContent = "模块位置 · " + ["usb-lon", "usb-lat", "usb-height"].map(id => el(id).textContent).join(" / ");
   el("alt").textContent = usbNav.usingGnss ? el("usb-height").textContent : fmt(position[2], 1) + " m";
   el("vel").textContent = hybrid.stationary ? "0.0 m/s"
     : hybrid.active ? fmt(Math.hypot(...state.velocity.slice(0, 2)), 1) + " m/s" : "—";
@@ -3887,7 +3888,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.0", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.1", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

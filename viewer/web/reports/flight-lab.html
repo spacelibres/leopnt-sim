@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.0" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.8.1" />
   </head>
   <body>
     <header>
@@ -1039,34 +1039,64 @@
                 <tbody id="usb-hybrid-replay-results"></tbody>
               </table></div>
             </details>
-            <div id="usb-hybrid-report" hidden>
-              <p id="usb-hybrid-matched"></p>
-              <p id="usb-hybrid-missing"></p>
-              <p id="usb-hybrid-epoch"></p>
-              <p id="usb-hybrid-attitude"></p>
-              <p id="usb-hybrid-counters"></p>
-              <p id="usb-hybrid-solution"></p>
-              <p id="usb-hybrid-position"></p>
-              <p id="usb-hybrid-reference"></p>
-              <p id="usb-hybrid-rms"></p>
-              <p id="usb-hybrid-joint" hidden></p>
-              <p id="usb-hybrid-joint-rms" hidden></p>
-              <p id="usb-hybrid-module" hidden></p>
-              <p id="usb-hybrid-msl" hidden></p>
-              <label>基带
-                <select id="usb-hybrid-band"><option value="GPS">GPS L1 C/A</option><option value="BDS">北斗 B1I</option></select>
-              </label>
-              <button id="usb-hybrid-export" type="button" disabled>导出当前 IQ</button>
-              <p id="usb-hybrid-band-status"></p>
-              <canvas id="usb-hybrid-iq" width="720" height="115" aria-label="虚拟基带 IQ 段的前一百个采样"></canvas>
+            <section id="usb-hybrid-report" class="position-report" aria-labelledby="usb-hybrid-title" hidden>
+              <h2 id="usb-hybrid-title">GPS／北斗混合仿真</h2>
+              <p id="usb-hybrid-solution" class="position-status"></p>
+              <p id="usb-hybrid-epoch-time" class="position-epoch"></p>
+              <table class="position-coordinates" aria-label="同观测历元的天线经纬高">
+                <thead>
+                  <tr><th scope="col">来源</th><th scope="col">经度</th><th scope="col">纬度</th><th scope="col">WGS84 椭球高</th></tr>
+                </thead>
+                <tbody>
+                  <tr id="usb-hybrid-position"><th scope="row">IQ 解算</th><td>—</td><td>—</td><td>—</td></tr>
+                  <tr id="usb-hybrid-reference"><th scope="row">仿真天线真值</th><td>—</td><td>—</td><td>—</td></tr>
+                </tbody>
+              </table>
+              <h3>同历元误差 <small>相对仿真天线真值</small></h3>
+              <dl class="position-metrics">
+                <div><dt>三维</dt><dd id="usb-hybrid-error-3d">—</dd></div>
+                <div><dt>水平</dt><dd id="usb-hybrid-error-horizontal">—</dd></div>
+                <div><dt title="IQ 解算椭球高减仿真天线椭球高">高度差</dt><dd id="usb-hybrid-error-height">—</dd></div>
+              </dl>
+              <h3>试验累计 <small>5 Hz · RMSE 对照仿真天线真值</small></h3>
+              <dl class="position-metrics">
+                <div><dt>三维 RMSE</dt><dd id="usb-hybrid-rms-3d">—</dd></div>
+                <div><dt>高度 RMSE</dt><dd id="usb-hybrid-rms-height">—</dd></div>
+                <div><dt>唯一解</dt><dd id="usb-hybrid-fixes">—</dd></div>
+                <div><dt>已排定周期／总周期</dt><dd id="usb-hybrid-cycles">—</dd></div>
+                <div><dt>已处理</dt><dd id="usb-hybrid-processed">—</dd></div>
+                <div><dt>缺测或未及时处理</dt><dd id="usb-hybrid-missed">—</dd></div>
+              </dl>
               <details>
-                <summary>虚拟下行链路</summary>
+                <summary>接收与解算明细</summary>
+                <dl class="position-diagnostics">
+                  <div><dt>当前窗</dt><dd id="usb-hybrid-epoch"></dd></div>
+                  <div><dt>IMU</dt><dd id="usb-hybrid-attitude"></dd></div>
+                  <div><dt>匹配星表</dt><dd id="usb-hybrid-matched"></dd></div>
+                  <div><dt>未匹配</dt><dd id="usb-hybrid-missing"></dd></div>
+                  <div id="usb-hybrid-joint-detail" hidden><dt>联合窗口</dt><dd id="usb-hybrid-joint"></dd></div>
+                  <div id="usb-hybrid-joint-rms-detail" hidden><dt>累计对照</dt><dd id="usb-hybrid-joint-rms"></dd></div>
+                </dl>
+              </details>
+              <details id="usb-hybrid-module-detail" hidden>
+                <summary>实测模块对照与海拔</summary>
+                <p id="usb-hybrid-module"></p>
+                <p id="usb-hybrid-msl"></p>
+              </details>
+              <details>
+                <summary>实时基带 IQ 与虚拟下行链路</summary>
+                <label>基带
+                  <select id="usb-hybrid-band"><option value="GPS">GPS L1 C/A</option><option value="BDS">北斗 B1I</option></select>
+                </label>
+                <button id="usb-hybrid-export" type="button" disabled>导出当前 IQ</button>
+                <p id="usb-hybrid-band-status"></p>
+                <canvas id="usb-hybrid-iq" width="720" height="115" aria-label="虚拟基带 IQ 段的前一百个采样"></canvas>
                 <div class="usb-sky-table"><table>
                   <thead><tr><th>卫星</th><th>仰角（°）</th><th>传播（ms）</th><th>多普勒（Hz）</th><th>IQ 定位</th></tr></thead>
                   <tbody id="usb-hybrid-rows"></tbody>
                 </table></div>
               </details>
-            </div>
+            </section>
           </details>
           <label>天空图
             <select id="usb-sky-system">
@@ -1131,24 +1161,39 @@
           </div>
           <p id="usb-record-status" role="status" hidden></p>
           <p id="passive-flight-error" role="alert" hidden></p>
-          <section id="passive-flight-result" hidden aria-label="5 Hz 纯卫星试验结果">
-            <p data-passive="status"></p>
-            <p data-passive="rf"></p>
-            <p data-passive="timing"></p>
-            <p data-passive="counters"></p>
-            <p data-passive="coverage"></p>
-            <p data-passive="age"></p>
-            <p data-passive="latency"></p>
-            <dl>
-              <div><dt>天线估计经度 / 纬度 / WGS84 椭球高</dt><dd data-passive="estimate">—</dd></div>
-              <div><dt>同刻天线真值经度 / 纬度 / 椭球高</dt><dd data-passive="truth">—</dd></div>
-              <div><dt>同刻三维误差</dt><dd data-passive="error">—</dd></div>
+          <section id="passive-flight-result" class="position-report" hidden aria-labelledby="passive-position-title">
+            <h2 id="passive-position-title">Ku 卫星信号仿真</h2>
+            <p data-passive="age" class="position-status"></p>
+            <p data-passive="observation" class="position-epoch"></p>
+            <table class="position-coordinates" aria-label="同观测历元的天线经纬高">
+              <thead>
+                <tr><th scope="col">来源</th><th scope="col">经度</th><th scope="col">纬度</th><th scope="col">WGS84 椭球高</th></tr>
+              </thead>
+              <tbody>
+                <tr data-passive="estimate"><th scope="row">IQ 解算</th><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-passive="truth"><th scope="row">仿真天线真值</th><td>—</td><td>—</td><td>—</td></tr>
+              </tbody>
+            </table>
+            <h3>同历元误差 <small>相对仿真天线真值</small></h3>
+            <dl class="position-metrics">
+              <div><dt>三维</dt><dd data-passive="error">—</dd></div>
+              <div><dt>水平</dt><dd data-passive="horizontal">—</dd></div>
+              <div><dt title="IQ 解算椭球高减仿真天线椭球高">高度差</dt><dd data-passive="height">—</dd></div>
             </dl>
-            <small data-passive="quality"></small>
+            <p data-passive="coverage"></p>
             <div class="passive-flight-actions">
               <label>回看接收窗 <select data-passive="window" disabled></select></label>
               <button data-passive="jump" type="button" disabled>查看最新定位</button>
             </div>
+            <details>
+              <summary>接收与解算明细</summary>
+              <p data-passive="status"></p>
+              <p data-passive="rf"></p>
+              <p data-passive="timing"></p>
+              <p data-passive="counters"></p>
+              <p data-passive="latency"></p>
+              <p data-passive="quality"></p>
+            </details>
           </section>
           <details id="capture-timing">
             <summary>公开 Ku 实录时序对照</summary>
@@ -1302,6 +1347,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.0"></script>
+    <script type="module" src="flight-lab.mjs?v=0.8.1"></script>
   </body>
 </html>

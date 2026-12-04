@@ -21,7 +21,7 @@ export function bindDifferentialFlight(panel) {
     clear();
     start.disabled = orbit.disabled = true;
     status.textContent = "正在重放模拟到达时刻并求解各个窗口…";
-    const worker = new Worker(new URL("./ku-differential-worker.mjs?v=0.8.0", import.meta.url), {
+    const worker = new Worker(new URL("./ku-differential-worker.mjs?v=0.8.1", import.meta.url), {
       type: "module",
     });
     const timeout = setTimeout(() => {
@@ -73,7 +73,7 @@ export function bindDifferentialFlight(panel) {
       results.hidden = false;
       status.textContent = "诊断 · " + report.arc_count + " 段轨道 · 每秒 " +
         report.sample_hz + " 个模拟接收周期";
-      const output = { viewer_version: "0.8.0", case_name: data.caseName,
+      const output = { viewer_version: "0.8.1", case_name: data.caseName,
         simulation_wall_time_ms: data.durationMs, result: report };
       url = URL.createObjectURL(new Blob([JSON.stringify(output, null, 2)], { type: "application/json" }));
       save.href = url;

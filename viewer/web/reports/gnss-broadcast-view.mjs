@@ -60,7 +60,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.8.0", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.8.1", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -127,6 +127,40 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
         + (band.thermal_noise ? " · 热噪声参考 " + band.thermal_noise.reference_cn0_db_hz.toFixed(1) + " dB-Hz" : "")
       : "当前频段无有效仿真链路";
   }
+
+  const meters = value => Number.isFinite(value) ? value.toFixed(2) + " m" : "—";
+  const heightDifference = value => (value > 0 ? "+" : "") + meters(value);
+  function coordinates(point) {
+    return point ? [point.longitude_deg.toFixed(7) + "°", point.latitude_deg.toFixed(7) + "°",
+      meters(point.ellipsoid_height_m)] : ["—", "—", "—"];
+  }
+
+  function showEpoch(epoch, historical = false) {
+    el("solution").textContent = epoch.status;
+    el("epoch-time").textContent = epoch.step == null ? "" : [
+      (historical ? "回看第 " : "第 ") + (epoch.step + 1) + " 窗",
+      (run.stationary ? "静止 " : "飞行 ") + (epoch.step / 5).toFixed(3) + " s",
+      "观测 UTC " + new Date(run.utcMs + epoch.step * 200).toISOString(),
+    ].join(" · ");
+    for (const [id, point] of [["position", epoch.estimate], ["reference", epoch.truth]]) {
+      const values = coordinates(point);
+      el(id).querySelectorAll("td").forEach((cell, i) => { cell.textContent = values[i]; });
+    }
+    el("error-3d").textContent = meters(epoch.error?.spatial_m);
+    el("error-horizontal").textContent = meters(epoch.error?.horizontal_m);
+    el("error-height").textContent = heightDifference(epoch.error?.height_difference_m);
+    el("epoch").textContent = epoch.diagnostics ?? "—";
+    el("attitude").textContent = epoch.attitude ?? "—";
+    el("joint").textContent = epoch.joint ?? "";
+    el("module").textContent = epoch.module ?? "COM4 对照暂不可用";
+    el("msl").textContent = epoch.msl ?? "同基准海拔高暂不可用";
+  }
+
+  function setEpoch(epoch) {
+    run.latest = epoch;
+    if (!run.reviewing) showEpoch(epoch);
+  }
+
   function renderResult(result, processingMs) {
     const { signal, position, reference_ecef_m } = result;
     const joint = result.joint_fit?.position_ecef_m ? result.joint_fit : null;
@@ -147,8 +181,11 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       run.squares += error.spatial_m ** 2;
       run.heightSquares += error.height_difference_m ** 2;
     }
+    const epoch = { step: run.step, estimate, truth, error, attitude: run.attitude,
+      diagnostics: signal.links.length + " 路信号 · 秩 " + published.rank
+        + (joint ? (run.stationary ? "/3" : "/6") : "/4") + " · 处理 " + processingMs.toFixed(0) + " ms" };
     if (run.windowSeconds) {
-      el("joint").textContent = joint
+      epoch.joint = joint
         ? (joint.window_s ?? run.windowSeconds) + (run.stationary ? " 秒联合解" : " 秒末端联合解")
           + " · " + joint.epochs + " 个历元 · " + joint.observations + " 条伪距"
           + (run.moving.robust && !run.stationary ? " · 降权 " + joint.downweighted_observations + " 条" : "")
@@ -168,14 +205,6 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
           + Math.sqrt(paired.joint / paired.count).toFixed(3) + " m";
       }
     }
-    el("epoch").textContent = (run.stationary ? "静止 " : "飞行 ") + signal.elapsed_s.toFixed(1)
-      + " s · " + signal.links.length + " 路信号 · 秩 " + published.rank + (joint ? (run.stationary ? "/3" : "/6") : "/4")
-      + " · 处理 " + processingMs.toFixed(0) + " ms";
-    const coordinate = value => value ? value.longitude_deg.toFixed(7) + "° / "
-      + value.latitude_deg.toFixed(7) + "° / " + value.ellipsoid_height_m.toFixed(2) + " m" : "—";
-    const heightDifference = value => (value > 0 ? "+" : "") + value.toFixed(2) + " m";
-    el("reference").textContent = "仿真天线真值（WGS84 椭球高） " + coordinate(truth);
-    el("position").textContent = "IQ 解算（WGS84 椭球高） " + coordinate(estimate);
     if (run.stationary) {
       const utc = run.utcMs + Math.round(signal.elapsed_s * 1000);
       const module = moduleFixAt(utc);
@@ -183,29 +212,24 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
         truth_ecef_m: module.ecef, estimate_ecef_m: estimateEcef,
         gga_height_reference: run.ggaHeightReference,
       }) : null;
-      el("module").textContent = comparison?.error
-        ? "COM4 对照（WGS84 椭球高） " + coordinate(comparison.truth) + " · 模块 UTC " + new Date(module.utc).toISOString()
+      epoch.module = comparison?.error
+        ? "COM4 对照（WGS84 椭球高） " + coordinates(comparison.truth).join(" / ") + " · 模块 UTC " + new Date(module.utc).toISOString()
           + " · IQ 历元 " + new Date(utc).toISOString() + " · 历元间隔 "
           + ((utc - module.utc) / 1000).toFixed(1) + " s · 水平差 "
           + comparison.error.horizontal_m.toFixed(2) + " m · 三维差 " + comparison.error.spatial_m.toFixed(2)
           + " m · 高度差 " + heightDifference(comparison.error.height_difference_m)
         : "COM4 对照暂不可用 · 需要有效 IQ 定位及不超过 2 s 的模块三维解";
-      const msl = point => Number.isFinite(point?.gga_msl_height_m) ? point.gga_msl_height_m.toFixed(2) + " m" : "—";
-      el("msl").textContent = Number.isFinite(gga_geoid_undulation_m)
+      const msl = point => meters(point?.gga_msl_height_m);
+      epoch.msl = Number.isFinite(gga_geoid_undulation_m)
         ? "同基准海拔高（起点 GGA，N = " + heightDifference(gga_geoid_undulation_m) + "）"
           + " · 仿真天线 " + msl(truth) + " · IQ 解算 " + msl(estimate) + " · COM4 对照 " + msl(comparison?.truth)
         : "同基准海拔高暂不可用 · 缺少起点 GGA 高程信息";
     }
     const used = new Set(!estimateEcef ? [] : joint ? result.joint_current_ids : position.pseudoranges.filter(p => p.used).map(p => p.id));
-    if (estimate && error) {
-      el("solution").textContent = (joint ? "IQ 伪距联合定位" : "IQ 伪距单窗定位")
-        + " · 本窗 " + used.size + " 颗参与 · 同刻仿真天线三维误差 " + error.spatial_m.toFixed(2)
-        + " m · 水平 " + error.horizontal_m.toFixed(2) + " m · 高度差 "
-        + heightDifference(error.height_difference_m);
-    } else {
-      el("solution").textContent = gatedFallback ? "单窗回退的位置不确定度超限" : published.reason;
-      el("position").textContent = "—";
-    }
+    epoch.status = estimate && error
+      ? (joint ? "IQ 伪距联合定位" : "IQ 伪距单窗定位") + " · 本窗 " + used.size + " 颗参解"
+      : "本窗无定位 · " + (gatedFallback ? "单窗回退的位置不确定度超限" : published.reason);
+    setEpoch(epoch);
     run.scene = {
       antenna: run.antenna,
       estimate: estimateEcef ? run.anchor(estimateEcef) : null,
@@ -259,13 +283,12 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
   }
 
   function counters() {
-    el("counters").textContent = "5 Hz · " + (run.step + 1) + "/" + run.windows
-      + " 周期 · " + run.processed + " 已处理 · " + run.unique + " 唯一解 · "
-      + run.missed + " 缺测或未及时处理";
-    el("rms").textContent = run.unique
-      ? "已解算三维 RMSE " + Math.sqrt(run.squares / run.unique).toFixed(2) + " m"
-        + " · 高度 RMSE " + Math.sqrt(run.heightSquares / run.unique).toFixed(2) + " m"
-      : "—";
+    el("cycles").textContent = (run.step + 1) + " / " + run.windows;
+    el("processed").textContent = String(run.processed);
+    el("fixes").textContent = String(run.unique);
+    el("missed").textContent = String(run.missed);
+    el("rms-3d").textContent = run.unique ? meters(Math.sqrt(run.squares / run.unique)) : "—";
+    el("rms-height").textContent = run.unique ? meters(Math.sqrt(run.heightSquares / run.unique)) : "—";
   }
   el("band").onchange = showBand;
   el("export").onclick = () => {
@@ -580,7 +603,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.8.0", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.8.1", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -631,7 +654,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       const now = performance.now();
       run.history.set(step, {
         step, pose, scene: result.outcome === "fix" || step === run.step && data.result ? run.scene : null,
-        position: step === run.step ? el("position").textContent : "—",
+        epoch: step === run.step ? run.latest : missingEpoch(step, "结果超过本周期"),
         status: result.outcome === "fix" ? "IQ 定位" : "本窗无定位",
       });
       logEpoch(step, { ...result, imu_age_ms: imuAge, observed_count: observedCount,
@@ -664,21 +687,14 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       system + " " + plan.tracks.filter(t => t.eph.system === system).length + " 颗");
     const max = Math.max(...plan.tracks.map(t => t.angular_residual_deg));
     el("matched").textContent = stats.join(" · ") + " · 最大实测天空方向差 " + max.toFixed(2) + "°";
-    el("missing").textContent = plan.missing.map(row => row.id + " " + row.reason).join(" · ");
+    el("missing").textContent = plan.missing.length
+      ? plan.missing.map(row => row.id + " " + row.reason).join(" · ") : "无";
+    el("module-detail").hidden = !stationary;
+    el("joint-detail").hidden = !windowSeconds;
+    el("joint-rms-detail").hidden = !windowSeconds;
+    el("joint-rms").textContent = "—";
+    setEpoch({ status: "等待首个有效 ADC 窗", joint: "等待联合观测就绪" });
     el("report").hidden = false;
-    el("solution").textContent = "等待首个有效 ADC 窗";
-    el("position").textContent = "—";
-    el("reference").textContent = "—";
-    el("module").hidden = !stationary;
-    el("module").textContent = "等待同一试验时段的 COM4 三维解";
-    el("msl").hidden = !stationary;
-    el("msl").textContent = "等待本周期同基准海拔高";
-    el("joint").hidden = !windowSeconds;
-    el("joint").textContent = windowSeconds ? "等待联合观测就绪" : "";
-    el("joint-rms").hidden = !windowSeconds;
-    el("joint-rms").textContent = "";
-    el("epoch").textContent = "";
-    el("attitude").textContent = "";
     el("rows").replaceChildren();
     showBand();
     counters();
@@ -692,6 +708,11 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     get sky() { return run?.signal?.links ?? []; },
     get scene() { return run?.scene; },
     historyAt(step) { return run?.history.get(step); },
+    review(snapshot) {
+      if (!run) return;
+      run.reviewing = Boolean(snapshot);
+      showEpoch(snapshot?.epoch ?? run.latest, run.reviewing);
+    },
     async start(duration, initial, stationary, windowSeconds, moving) {
       const noiseMode = el("receiver-noise").value;
       const seed = el("noise-seed").valueAsNumber;
@@ -711,7 +732,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.8.0",
+        schema_version: 3, viewer_version: "0.8.1",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,
@@ -759,16 +780,16 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       const hasPose = run.stationary ? pose?.mount : pose?.mount?.velocity;
       if (run.inFlight || run.workerFailed || !hasPose || !ids?.length) {
         run.missed++;
-        el("attitude").textContent = run.workerFailed ? "接收机线程异常"
+        run.attitude = run.workerFailed ? "接收机线程异常"
           : run.inFlight ? "接收机仍在处理上一窗"
           : !ids?.length ? "本周期模块可追踪星表缺失"
           : "本周期缺少连续有效的 IMU 姿态";
         const reason = run.workerFailed ? "worker_crashed" : run.inFlight ? "worker_busy"
           : !ids?.length ? "missing_satellite_observations" : "missing_imu";
-        run.history.set(step, { step, pose, scene: null, position: "—", status: "本窗缺测" });
+        clearEpoch(step, "本周期缺测");
+        run.history.set(step, { step, pose, scene: null, epoch: run.latest, status: "本窗缺测" });
         logEpoch(step, { outcome: "missed", reason, imu_age_ms: pose?.ageMs ?? null,
           observed_count: ids?.length ?? null });
-        clearEpoch(step, "本周期缺测");
         counters();
         if (run.reachedEnd && !run.inFlight) finish("completed");
         return;
@@ -778,7 +799,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       const receiver_velocity_ecef_m_s = run.stationary ? [0, 0, 0] : run.anchor.vectorToECEF(pose.mount.velocity);
       run.inFlight = { step, dispatched: performance.now(), scheduled: started + step * 200,
         imuAge: pose.ageMs, observedCount: ids.length, pose };
-      el("attitude").textContent = "机顶天线跟随实测 IMU · 用于本周期的样本龄 " + pose.ageMs.toFixed(0) + " ms";
+      run.attitude = "机顶天线跟随实测 IMU · 样本龄 " + pose.ageMs.toFixed(0) + " ms";
       run.worker.postMessage({ step, input: {
         elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s, observed_ids: ids,
         thermal_noise: run.thermalNoise,
@@ -787,16 +808,15 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     },
   };
 
+  function missingEpoch(step, reason) {
+    return { step, status: "本窗无定位", diagnostics: reason,
+      joint: "本周期缺少新观测" };
+  }
+
   function clearEpoch(step, reason) {
     run.signal = null;
     run.scene = null;
-    el("epoch").textContent = "飞行 " + (step / 5).toFixed(1) + " s · " + reason;
-    el("solution").textContent = "本周期无定位";
-    el("position").textContent = "—";
-    el("reference").textContent = "—";
-    el("module").textContent = "COM4 对照暂不可用 · 本周期无 IQ 定位";
-    el("msl").textContent = "同基准海拔高暂不可用 · 本周期缺测";
-    el("joint").textContent = "本周期缺少新观测";
+    setEpoch({ ...missingEpoch(step, reason), attitude: run.attitude });
     el("rows").replaceChildren();
     showBand();
   }

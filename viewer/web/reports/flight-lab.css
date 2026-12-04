@@ -1693,6 +1693,59 @@ body.flight-deck[data-input-mode="sim"] [data-live-only] { display: none; }
 .deck-window-body .usb-sky-table th { overflow-wrap: normal; }
 .deck-window-body #ku-diff-results :is(th, td) { white-space: normal; }
 .deck-window-body :is(#flight-evidence-details, #replay-source-details) pre { max-height: none; }
+.position-report { display: grid; gap: 8px; font-size: 13px; }
+.position-report h2 { font-size: 16px; }
+.position-report h3 { margin: 2px 0 0; font-size: 13px; }
+.position-report h3 small, .position-epoch { color: var(--muted); font-size: 12px; font-weight: 400; }
+.position-status { color: var(--mint); }
+.position-coordinates {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.position-coordinates th, .position-coordinates td {
+  padding: 6px;
+  text-align: right;
+  border-bottom: 1px solid #304952;
+}
+.position-coordinates th:first-child { text-align: left; }
+.position-coordinates th { font-weight: 500; }
+.position-coordinates thead { color: var(--muted); background: #183039; }
+.position-coordinates tbody tr:first-child { color: var(--mint); }
+.position-report .position-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.position-metrics > div { padding: 6px 8px; background: #182e36; border-radius: 5px; }
+.position-metrics dt { color: var(--muted); font-size: 11px; }
+.position-report .position-metrics dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.position-report details { border-top: 1px solid #304952; padding-top: 6px; }
+.position-report summary { cursor: pointer; }
+.position-report details p { margin: 4px 0; }
+.position-diagnostics { margin: 5px 0 0; }
+.position-diagnostics > div {
+  display: grid;
+  grid-template-columns: 4.8em minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+}
+.position-diagnostics dt { color: var(--muted); }
+.position-diagnostics dd { margin: 0; }
+#deck-window-position:has(#usb-hybrid-report:not([hidden])) :is(.nav-result, #receiver-timing) { display: none; }
+@container (max-width: 320px) {
+  .position-coordinates { font-size: 11px; }
+  .position-coordinates th, .position-coordinates td { padding: 4px 2px; }
+  .position-report .position-metrics { gap: 4px; }
+  .position-metrics > div { padding-inline: 4px; }
+  .position-report .position-metrics dd { font-size: 12px; }
+}
 @container (min-width: 520px) {
   .deck-window-body .usb-sky-layout { grid-template-columns: 230px minmax(0, 1fr); }
 }
