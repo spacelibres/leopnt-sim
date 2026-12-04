@@ -1,5 +1,5 @@
 import { loadOrbitIndex } from "./archived-replay.mjs";
-import { preparePassiveFlight } from "./passive-flight.mjs?v=0.8.7";
+import { preparePassiveFlight } from "./passive-flight.mjs?v=0.8.8";
 
 let input, catalogue, trial, preparedArc;
 self.onmessage = async ({ data }) => {

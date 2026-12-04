@@ -1,6 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs?v=0.8.7";
+import { skyplot } from "./skyplot.mjs?v=0.8.8";
 import { attitudeHistory } from "./attitude-history.mjs";
 
 const base = "http://127.0.0.1:8772";

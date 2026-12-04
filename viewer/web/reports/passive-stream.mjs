@@ -1,5 +1,5 @@
-import { code5PortSettings } from "./code5-port.mjs?v=0.8.7";
-import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.8.7";
+import { code5PortSettings } from "./code5-port.mjs?v=0.8.8";
+import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.8.8";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
 function synthesisPool(input, plan, { lookAhead, workers: capacity }) {
@@ -28,7 +28,7 @@ function synthesisPool(input, plan, { lookAhead, workers: capacity }) {
   }
   try {
     for (let i = 0; i < capacity; i++) {
-      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.8.7", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.8.8", import.meta.url), { type: "module" });
       workers.push(worker);
       worker.onerror = event => onError(event.message || "虚拟 IQ 合成线程不可用");
       worker.onmessage = ({ data }) => {

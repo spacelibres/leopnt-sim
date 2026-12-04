@@ -7,6 +7,7 @@ pub(crate) mod endpoint;
 pub mod inertial;
 pub(crate) mod paced;
 pub(crate) mod rates;
+pub(crate) mod range_quality;
 pub(crate) mod stationary;
 
 use crate::doppler::SPEED_OF_LIGHT_M_S;

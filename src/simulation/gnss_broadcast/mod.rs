@@ -3,7 +3,6 @@ mod code;
 mod interference;
 mod observations;
 mod positioning;
-mod quality;
 mod receiver;
 mod replay;
 mod rinex;
@@ -17,13 +16,16 @@ use super::{
 use crate::doppler::SPEED_OF_LIGHT_M_S as C;
 use crate::ephemeris::ocm::Epoch;
 use crate::geodesy::local_enu;
+use crate::navigation::{
+    range_quality as quality,
+    stationary::{self, coarse_grid, QualityFit, SHORT_RECOVERY_STEPS},
+};
 use rinex::{Ephemeris, System};
 use serde::{Deserialize, Serialize};
 
 const SAMPLE_RATE: u32 = 4_092_000;
 const SAMPLES: usize = 4092;
 const MAX_SKY_RESIDUAL_DEG: f64 = 4.0;
-const SHORT_RECOVERY_STEPS: u32 = 8;
 
 #[derive(Deserialize)]
 pub(super) struct Setup {
@@ -523,22 +525,10 @@ pub(super) fn solve_rinex_observations(input: CodePositionRequest) -> Result<ser
     serde_json::to_value(report).map_err(|error| error.to_string())
 }
 
-fn coarse_grid(origin: Vector) -> Vector {
-    origin.map(|v| (v / 10_000.0).round() * 10_000.0)
-}
-
 #[derive(Deserialize)]
 pub(super) struct Window {
     step: u32,
     ranges: Vec<receiver::CorrectedRange>,
-}
-
-#[derive(Serialize)]
-pub(super) struct QualityFit {
-    pub(super) joint_fit: crate::navigation::stationary::MovingSolution,
-    quality_estimator: &'static str,
-    quality_rejection_reason: Option<&'static str>,
-    recovery_trigger: Option<&'static str>,
 }
 
 pub(super) fn quality_fit_with_recovery(
@@ -548,29 +538,18 @@ pub(super) fn quality_fit_with_recovery(
     options: crate::navigation::stationary::MovingOptions,
     recover_short: bool,
 ) -> Result<QualityFit, &'static str> {
-    let nominal = quality_fit(origin, history, step, options)?;
-    if !recover_short
-        || options.screen
-        || nominal.joint_fit.position().is_some()
-        || step < SHORT_RECOVERY_STEPS - 1
-    {
-        return Ok(nominal);
+    if !checked_ecef(origin) {
+        return Err("缺少有效的公里级位置辅助");
     }
-    let mut recovery = quality_fit(
-        origin,
-        history,
+    stationary::fit_weighted_moving(
+        &timed_ranges(history, false),
+        &timed_ranges(history, true),
         step,
-        crate::navigation::stationary::MovingOptions {
-            window_steps: Some(SHORT_RECOVERY_STEPS),
-            ..options
-        },
-    )?;
-    if recovery.joint_fit.position().is_some() {
-        recovery.recovery_trigger = Some(nominal.joint_fit.reason());
-        Ok(recovery)
-    } else {
-        Ok(nominal)
-    }
+        coarse_grid(origin),
+        receiver::COARSE_SEARCH_M,
+        options,
+        recover_short,
+    )
 }
 
 pub(super) fn quality_fit(
@@ -579,27 +558,7 @@ pub(super) fn quality_fit(
     step: u32,
     options: crate::navigation::stationary::MovingOptions,
 ) -> Result<QualityFit, &'static str> {
-    let weighted = moving_fit(origin, &timed_ranges(history, true), step, options)?;
-    if weighted.position().is_some() {
-        return Ok(QualityFit {
-            joint_fit: weighted,
-            quality_estimator: "weighted",
-            quality_rejection_reason: None,
-            recovery_trigger: None,
-        });
-    }
-    let quality_rejection_reason = Some(weighted.reason());
-    let fallback = moving_fit(origin, &timed_ranges(history, false), step, options)?;
-    Ok(QualityFit {
-        quality_estimator: if fallback.position().is_some() {
-            "robust_fallback"
-        } else {
-            "unavailable"
-        },
-        joint_fit: fallback,
-        quality_rejection_reason,
-        recovery_trigger: None,
-    })
+    quality_fit_with_recovery(origin, history, step, options, false)
 }
 
 fn timed_ranges(history: &[Window], weighted: bool) -> Vec<crate::navigation::stationary::TimedRanges> {
@@ -607,6 +566,7 @@ fn timed_ranges(history: &[Window], weighted: bool) -> Vec<crate::navigation::st
         .iter()
         .map(|window| crate::navigation::stationary::TimedRanges {
             step: window.step,
+            adc_sample: None,
             ranges: window.ranges.iter().map(|range| {
                 let mut observation = range.observation;
                 if weighted {

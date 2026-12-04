@@ -11,6 +11,10 @@ export function decodePassiveFlight(bytes, firstSample, clock) {
     const solve = solveEarthEpoch(group.utc, group.observations, null, true);
     return {
       ...group,
+      observations: group.observations.map(observation => ({
+        ...observation,
+        single_residual_m: solve.fit?.residuals.find(row => row.name === observation.name)?.residual_m ?? null,
+      })),
       status: solve.status, rank: solve.rank, condition_number: solve.condition_number,
       observable_condition_number: solve.observable_condition_number,
       uncertainty: solve.uncertainty,

@@ -262,6 +262,7 @@ mod tests {
             h3_reference: crate::h3grid::search_reference(v.record.ground_vector),
             window_sample_start: 100,
             pss_sample_offset: 0.25,
+            pss_score: None,
             pss_sample: super::super::PssSample::from_storage(100, None),
             pilot_symbol_interval: super::super::PilotSymbolInterval::from_tracking(None),
             pilot_carrier: None,

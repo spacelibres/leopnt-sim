@@ -96,6 +96,12 @@ enum Request {
         #[serde(flatten)]
         options: crate::navigation::stationary::MovingOptions,
     },
+    KuMovingFit {
+        origin_ecef_m: [f64; 3],
+        epochs: Vec<super::ku_positioning::Window>,
+        step: u32,
+        method: super::ku_positioning::Method,
+    },
     KuPacedCase {
         case_json: String,
         satellites: usize,
@@ -266,6 +272,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             json!(super::gnss_broadcast::moving_fit(origin_ecef_m, &epochs, step, options)?),
         GnssQualityFit { origin_ecef_m, epochs, step, options, recover_short } =>
             json!(super::gnss_broadcast::quality_fit_with_recovery(origin_ecef_m, &epochs, step, options, recover_short)?),
+        KuMovingFit { origin_ecef_m, epochs, step, method } =>
+            super::ku_positioning::fit(origin_ecef_m, &epochs, step, method)?,
         CompareGnssObservations { jsonl } => super::compare_gnss_observations(&jsonl)?,
         InspectGnssRinexObservations { text } => super::gnss_broadcast::inspect_rinex_observations(&text)?,
         SolveGnssRinexObservations { input } => super::gnss_broadcast::solve_rinex_observations(input)?,

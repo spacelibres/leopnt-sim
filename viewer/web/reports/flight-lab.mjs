@@ -17,7 +17,7 @@ import {
   code5CenterLimitsHz,
   code5PortSettings,
   checkCode5Center,
-} from "./code5-port.mjs?v=0.8.7";
+} from "./code5-port.mjs?v=0.8.8";
 import { burstPacketKey, readRecordingExcerpt } from "./iq-receiver.mjs";
 import { loadBroadcastReference } from "./broadcast.mjs";
 import { geodetic, loadGeoid, verticalHeight, heightColumn } from "./geoid.mjs";
@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.7";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.8";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.7";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.7";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.8";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.8";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.8.7";
-import { passiveFlightView } from "./passive-view.mjs?v=0.8.7";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.7";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.7";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.8.8";
+import { passiveFlightView } from "./passive-view.mjs?v=0.8.8";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.8";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.8";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -663,7 +663,8 @@ function startPassiveFlight(recording = null) {
   refreshSignalControls();
   document.body.classList.add("passive-flight-active");
   const stationary = el("passive-flight-motion").value === "stationary";
-  const joint = el("passive-flight-solver").value === "joint";
+  const solverField = el(stationary ? "passive-flight-static-solver" : "passive-flight-solver");
+  const solver = solverField.value, solverName = solverField.selectedOptions[0].textContent;
   const satellites = Number(el("passive-flight-satellites").value);
   m = passiveAircraft(stationary);
   activeModel = mountedModel(code5PortSettings.antenna);
@@ -680,13 +681,13 @@ function startPassiveFlight(recording = null) {
   el("rate").disabled = true;
   el("rate").hidden = true;
   const currentHistory = deckHistory.start((stationary ? "Ku 静止定点" : "Ku 仿真航线")
-    + " · 最多 " + satellites + " 星" + (joint ? " · 五窗联合解" : " · 单窗定位")
+    + " · 最多 " + satellites + " 星 · " + solverName
     + (recording ? " · USB 姿态回放" : " · 仿真姿态"),
     () => passiveMode && passiveHistory === currentHistory);
   passiveHistory = currentHistory;
   passive.start(dataset, code5Source, m, {
     paced: el("passive-flight-mode").value === "paced", useHfss: el("passive-flight-antenna").value === "hfss",
-    timing: el("passive-flight-timing").value, plan, recording, stationary, joint, satellites,
+    timing: el("passive-flight-timing").value, plan, recording, stationary, solver, solverName, satellites,
   });
   pending = true;
 }
@@ -723,6 +724,12 @@ if (passive) {
     }
   });
   el("start-passive-flight").onclick = () => startPassiveFlight();
+  el("passive-flight-motion").onchange = () => {
+    const stationary = el("passive-flight-motion").value === "stationary";
+    el("passive-flight-moving-solver-label").hidden = stationary;
+    el("passive-flight-static-solver-label").hidden = !stationary;
+  };
+  el("passive-flight-motion").onchange();
   el("passive-flight-duration").onchange = passiveDurationChanged;
   el("launch-passive-flight").onclick = () => startPassiveFlight();
   el("exit-passive-flight").onclick = () => {
@@ -942,7 +949,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.7", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.8", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3962,7 +3969,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.7", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.8", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

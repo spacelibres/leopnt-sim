@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.7" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.8.8" />
   </head>
   <body>
     <header>
@@ -1156,9 +1156,22 @@
                 <option value="600">600 秒</option>
               </select>
             </label>
-            <label>定位解算
+            <label id="passive-flight-moving-solver-label">定位解算
               <select id="passive-flight-solver">
                 <option value="joint">1 秒末端联合解</option>
+                <option value="robust">1 秒鲁棒末端解</option>
+                <option value="quality">1 秒 · 质量加权鲁棒解</option>
+                <option value="quality-recovery">1 秒 · 质量加权与扩窗回退</option>
+                <option value="screen">1 秒 · 整窗筛选</option>
+                <option value="age">1 秒 · 时间降权</option>
+                <option value="screen-age">1 秒 · 整窗筛选和时间降权</option>
+                <option value="adaptive">自适应 1–3 秒</option>
+                <option value="single">单窗定位</option>
+              </select>
+            </label>
+            <label id="passive-flight-static-solver-label" hidden>定位解算
+              <select id="passive-flight-static-solver">
+                <option value="joint">1 秒静止联合解</option>
                 <option value="single">单窗定位</option>
               </select>
             </label>
@@ -1386,6 +1399,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.7&amp;layout=modes"></script>
+    <script type="module" src="flight-lab.mjs?v=0.8.8&amp;layout=modes"></script>
   </body>
 </html>

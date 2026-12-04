@@ -181,6 +181,7 @@ fn group_ranges(
                 "sigma_m": sigma,
                 "receive_sample": r.tick,
                 "receive_sample_fraction": r.fraction,
+                "pss_score": r.packet.pss_score,
                 "allocation_sha256": r.packet.allocation_sha256,
                 "state_gps_ns": r.packet.decoded_gps_ns.map(|n| n.to_string()),
             })).collect::<Vec<_>>()
@@ -233,6 +234,7 @@ mod tests {
             h3_reference: Value::Null,
             window_sample_start: 5_000_000,
             pss_sample_offset: adc_sample,
+            pss_score: None,
             pss_sample: super::super::PssSample::from_storage(5_000_000, None),
             pilot_symbol_interval: super::super::PilotSymbolInterval::from_tracking(None),
             pilot_carrier: None,

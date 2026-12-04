@@ -1,29 +1,29 @@
 //! Bounded measurement weights from receiver data available at the observation epoch.
-use super::Vector;
+use super::Vector3;
 use crate::geodesy::local_enu;
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
-pub(super) struct PreviousEpoch {
-    pub(super) elapsed_s: f64,
-    pub(super) residuals: Vec<PreviousResidual>,
+pub(crate) struct PreviousEpoch {
+    pub(crate) elapsed_s: f64,
+    pub(crate) residuals: Vec<PreviousResidual>,
 }
 
 #[derive(Deserialize)]
-pub(super) struct PreviousResidual {
-    pub(super) id: String,
-    pub(super) single_residual_m: Option<f64>,
+pub(crate) struct PreviousResidual {
+    pub(crate) id: String,
+    pub(crate) single_residual_m: Option<f64>,
 }
 
 #[derive(Clone, Copy, Deserialize, Serialize)]
-pub(super) struct Factors {
+pub(crate) struct Factors {
     elevation: f64,
     peak: f64,
     recent_residual: f64,
-    pub(super) applied: f64,
+    pub(crate) applied: f64,
 }
 
-pub(super) fn peak_reference(mut peaks: Vec<f64>) -> Option<f64> {
+pub(crate) fn peak_reference(mut peaks: Vec<f64>) -> Option<f64> {
     peaks.retain(|peak| peak.is_finite() && *peak > 0.0);
     (peaks.len() >= 3).then(|| median(&mut peaks))
 }
@@ -34,10 +34,10 @@ fn median(values: &mut [f64]) -> f64 {
     (values[(values.len() - 1) / 2] + values[mid]) / 2.0
 }
 
-pub(super) fn weight(
+pub(crate) fn weight(
     id: &str,
-    coarse_ecef_m: Vector,
-    satellite_ecef_m: Vector,
+    coarse_ecef_m: Vector3,
+    satellite_ecef_m: Vector3,
     peak: f64,
     peak_reference: Option<f64>,
     elapsed_s: f64,

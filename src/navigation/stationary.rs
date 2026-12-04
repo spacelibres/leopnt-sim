@@ -11,10 +11,15 @@ const MAX_CONDITION: f64 = 1e8;
 pub(crate) const MAX_AXIS_M: f64 = 100.0;
 const SHORT_STEPS: u32 = 5;
 const LONG_STEPS: u32 = 15;
+pub(crate) const SHORT_RECOVERY_STEPS: u32 = 8;
 const AGREEMENT_M: f64 = 0.5;
 const AGE_HALF_LIFE_S: f64 = 0.8;
 const SCREEN_MIN_RESIDUAL_M: f64 = 2.0;
 const SCREEN_RESIDUAL_RATIO: f64 = 2.0;
+
+pub(crate) fn coarse_grid(origin: Vector3) -> Vector3 {
+    origin.map(|v| (v / 10_000.0).round() * 10_000.0)
+}
 
 #[derive(Serialize, Default)]
 struct Uncertainty {
@@ -337,6 +342,8 @@ fn fit_epochs<const N: usize>(
 #[derive(Deserialize)]
 pub(crate) struct TimedRanges {
     pub(crate) step: u32,
+    #[serde(default)]
+    pub(crate) adc_sample: Option<u64>,
     pub(crate) ranges: Vec<RangeObservation>,
 }
 
@@ -437,11 +444,19 @@ pub(crate) fn fit_moving(
     search_radius_m: f64,
     options: MovingOptions,
 ) -> Result<MovingSolution, &'static str> {
+    let terminal_sample = windows.last().and_then(|w| w.adc_sample);
     if windows.len() > LONG_STEPS as usize
         || windows.windows(2).any(|w| w[0].step >= w[1].step)
         || windows.iter().any(|w| w.step > step)
     {
         return Err("动点观测历元必须按时间排序且不晚于当前窗");
+    }
+    if terminal_sample.is_some() && windows.last().is_some_and(|w| w.step != step)
+        || windows.iter().any(|w| w.adc_sample.is_some() != terminal_sample.is_some())
+        || windows.windows(2).any(|w| w[0].adc_sample > w[1].adc_sample
+            || w[0].adc_sample.is_some() && w[0].adc_sample == w[1].adc_sample)
+    {
+        return Err("Ku 动点观测须提供严格递增的 ADC 样点及当前观测窗");
     }
     let seed = [coarse[0], coarse[1], coarse[2], 0.0, 0.0, 0.0];
     let fit_for = |width: u32, minimum: usize| {
@@ -452,7 +467,10 @@ pub(crate) fn fit_moving(
                 (
                     w.step,
                     Epoch {
-                        offset_s: -f64::from(step - w.step) / 5.0,
+                        offset_s: terminal_sample.zip(w.adc_sample).map_or(
+                            -f64::from(step - w.step) / 5.0,
+                            |(terminal, sample)| -((terminal - sample) as f64) / f64::from(crate::iq::SAMPLE_RATE_HZ),
+                        ),
                         ranges: &w.ranges,
                         weight: 1.0,
                     },
@@ -534,6 +552,54 @@ pub(crate) fn fit_moving(
     Ok(short)
 }
 
+#[derive(Serialize)]
+pub(crate) struct QualityFit {
+    pub(crate) joint_fit: MovingSolution,
+    quality_estimator: &'static str,
+    quality_rejection_reason: Option<&'static str>,
+    recovery_trigger: Option<&'static str>,
+}
+
+pub(crate) fn fit_weighted_moving(
+    windows: &[TimedRanges],
+    weighted: &[TimedRanges],
+    step: u32,
+    coarse: Vector3,
+    search_radius_m: f64,
+    options: MovingOptions,
+    recover_short: bool,
+) -> Result<QualityFit, &'static str> {
+    let fit = |options| -> Result<QualityFit, &'static str> {
+        let joint_fit = fit_moving(weighted, step, coarse, search_radius_m, options)?;
+        if joint_fit.position().is_some() {
+            return Ok(QualityFit {
+                joint_fit,
+                quality_estimator: "weighted",
+                quality_rejection_reason: None,
+                recovery_trigger: None,
+            });
+        }
+        let quality_rejection_reason = Some(joint_fit.reason());
+        let joint_fit = fit_moving(windows, step, coarse, search_radius_m, options)?;
+        Ok(QualityFit {
+            quality_estimator: if joint_fit.position().is_some() { "robust_fallback" } else { "unavailable" },
+            joint_fit,
+            quality_rejection_reason,
+            recovery_trigger: None,
+        })
+    };
+    let nominal = fit(options)?;
+    if !recover_short || options.screen || nominal.joint_fit.position().is_some() || step < SHORT_RECOVERY_STEPS - 1 {
+        return Ok(nominal);
+    }
+    let mut recovery = fit(MovingOptions { window_steps: Some(SHORT_RECOVERY_STEPS), ..options })?;
+    if recovery.joint_fit.position().is_none() {
+        return Ok(nominal);
+    }
+    recovery.recovery_trigger = Some(nominal.joint_fit.reason());
+    Ok(recovery)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -560,6 +626,7 @@ mod tests {
                     ];
                     TimedRanges {
                         step,
+                        adc_sample: None,
                         ranges: sites
                             .iter()
                             .map(|&satellite_m| RangeObservation {
@@ -709,6 +776,7 @@ mod tests {
                     }
                     TimedRanges {
                         step,
+                        adc_sample: None,
                         ranges: satellites
                             .iter()
                             .map(|&satellite_m| RangeObservation {

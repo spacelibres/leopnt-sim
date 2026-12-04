@@ -118,6 +118,44 @@ test("the Ku joint fit uses only decoded epochs at or before its terminal observ
   assert.match(noCausalSeed(4, { ...group(4), position_ecef_m: null }).reason, /更早的卫星定位初值/);
 });
 
+test("Ku moving methods apply their distinct window policies to the same decoded ranges", async () => {
+  const file = new URL("../../docs/PASSIVE_FLIGHT_V0.0.4.json", import.meta.url);
+  const { epochs } = JSON.parse(await readFile(file));
+  const steps = epochs.map((_, index) => index);
+  const replay = (method, selected = steps) => {
+    const fit = passiveRangeFit(false, method);
+    return selected.map(step => fit(step, epochs[step].groups[0]));
+  };
+  for (const method of ["joint", "robust", "quality", "quality-recovery", "screen", "age", "screen-age", "adaptive"]) {
+    const results = replay(method);
+    assert.ok(results.some(row => row.solution?.status === "available"), method);
+    const last = results.at(-1);
+    assert.equal(last.solution.observation_step, steps.at(-1), method);
+    assert.ok(last.cycles.every(cycle => cycle <= steps.length), method);
+  }
+  assert.ok(replay("robust").some(row => row.solution?.downweighted_observations > 0));
+  assert.equal(replay("quality").at(-1).qualityEstimator, "weighted");
+  assert.ok(replay("quality").at(-1).qualityFactors.some(([, factors]) => factors.applied < 1));
+  assert.ok(replay("adaptive").some(row => row.solution?.window_s === 3));
+  for (const method of ["age", "screen-age"]) {
+    const weights = replay(method).at(-1).solution.epoch_weights.map(([, weight]) => weight);
+    assert.ok(weights[0] < weights.at(-1));
+    assert.equal(weights.at(-1), 1);
+  }
+  for (const method of ["screen", "screen-age"]) {
+    const excluded = replay(method).find(row => row.solution?.screening === "rejected_current");
+    assert.ok(excluded, method);
+    assert.equal(excluded.solution.position_ecef_m, null);
+  }
+  const missing = [0, 1, 2, 3, 7];
+  assert.equal(replay("quality", missing).at(-1).solution.position_ecef_m, null);
+  const recovered = replay("quality-recovery", missing).at(-1);
+  assert.equal(recovered.solution.window_s, 1.6);
+  assert.equal(recovered.solution.status, "available");
+  assert.ok(recovered.recoveryTrigger);
+  assert.deepEqual(recovered.cycles, [1, 2, 3, 4, 8]);
+});
+
 test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond transmit time", async () => {
   const root = new URL("../web/reports/", import.meta.url);
   const read = name => readFile(new URL(name, root));
@@ -138,6 +176,8 @@ test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond trans
   assert.equal(received.rank, 4);
   assert.equal(received.status, "available");
   assert.deepEqual(received.used.toSorted(), received.observations.map(o => o.name).toSorted());
+  assert.ok(received.observations.every(o => Number.isFinite(o.pss_score) && o.pss_score > 0));
+  assert.ok(received.observations.every(o => Number.isFinite(o.single_residual_m)));
   const reference = JSON.parse(await readFile(new URL("../../docs/PASSIVE_FLIGHT_V0.0.4.json", import.meta.url))).epochs[1];
   const receipt = group => group.observations.map(o =>
     [o.fleet_number, o.receive_sample, o.allocation_sha256]).sort((a, b) => a[0] - b[0]);
