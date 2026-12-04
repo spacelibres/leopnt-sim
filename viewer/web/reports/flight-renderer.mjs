@@ -1791,6 +1791,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       drawStyled(floorMesh, { depthOffset: true }, centre);
       draw(floorLines, centre);
     } else draw(grid);
+    if (cam.hideAircraft) return [];
     if (!fixView && (!cam.hardware || cam.hybrid)) {
       drawFlightTrails(s, 1, !cam.passiveScene);
       if (cam.dynamicTracking) drawVerifiedFlightFixes(history, 1, overview ? distance * 0.012 : 0.42);

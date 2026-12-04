@@ -1,13 +1,13 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { code5PortSettings } from "./code5-port.mjs?v=0.8.8";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.8.8";
-import { passiveRangeFit } from "./passive-fit.mjs?v=0.8.8";
+import { code5PortSettings } from "./code5-port.mjs?v=0.8.9";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.8.9";
+import { passiveRangeFit } from "./passive-fit.mjs?v=0.8.9";
 import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 import { inReceiveFrame } from "./light-time.mjs";
-import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.8.8";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.8.9";
 
 const maxAge = 1000;
 const c = 299792458;
@@ -45,9 +45,9 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
   function start(base, source, aircraft, { paced, useHfss, timing, plan, recording, stationary, solver, solverName, satellites }) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.8.8", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.8.9", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
-      new Worker(new URL("./passive-consumer.mjs?v=0.8.8", import.meta.url), { type: "module" }));
+      new Worker(new URL("./passive-consumer.mjs?v=0.8.9", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);

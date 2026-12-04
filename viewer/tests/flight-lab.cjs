@@ -2,6 +2,67 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { chromium } = require("playwright");
 
+for (const render of ["software", "webgl"]) {
+  test(`the USB follow view preserves its camera when the attitude is missing or stale (${render})`, async () => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROME_BIN,
+      args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+    });
+    try {
+      const page = await browser.newPage();
+      let attitude = "missing", tick = 0;
+      await page.route("http://127.0.0.1:8772/**", route => {
+        tick += 65_000;
+        const sample = attitude === "missing" ? null : [tick, 1, 0, 0, 0];
+        const json = new URL(route.request().url()).pathname === "/attitude"
+          ? { session: "test", sample, now_us: tick + (attitude === "stale" ? 400_000 : 0) }
+          : { status: "unavailable", fix: null, satellites: [] };
+        return route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" }, json });
+      });
+      await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+      const url = new URL(
+        `?view=flight&pass=overlap&hardware=test&render=${render}`,
+        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+      );
+      await page.goto(url.href);
+      const phase = text => page.waitForFunction(
+        prefix => document.querySelector("#phase").textContent.startsWith(prefix),
+        text,
+      );
+      const scene = page.locator(".scene");
+      const toggle = page.locator("#toggle-flight-globe");
+      await page.locator("#usb-live").selectOption("attitude");
+      await phase("等待有效的 USB 数据");
+      assert.equal(await page.locator("#airspace").evaluate(
+        (canvas, context) => Boolean(canvas.getContext(context)), render === "software" ? "2d" : "webgl",
+      ), true);
+      assert.match(await scene.getAttribute("class"), /\bpursuit\b/);
+      assert.equal(await page.locator("#sat-labels").getByText(/无人机 ·/).count(), 0);
+
+      await toggle.click();
+      await page.locator(".scene.orbital").waitFor();
+      await toggle.click();
+      await page.locator(".scene.pursuit").waitFor();
+
+      attitude = "fresh";
+      await phase("仿真位置 · 实测姿态");
+      assert.match(await page.locator("#roll").textContent(), /°$/);
+      attitude = "stale";
+      await phase("等待有效的 USB 数据 · 保留上次机身画面");
+      assert.match(await scene.getAttribute("class"), /\bpursuit\b/);
+      assert.doesNotMatch(await scene.getAttribute("class"), /\borbital\b/);
+      assert.equal(await page.locator("#roll").textContent(), "—");
+      assert.match(await page.locator("#sat-labels").textContent(), /无人机 · 上次有效画面/);
+
+      attitude = "fresh";
+      await phase("仿真位置 · 实测姿态");
+      assert.match(await scene.getAttribute("class"), /\bpursuit\b/);
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
 test("adjacent nanosecond epochs clear and restore the 3D flight observations on the exact ADC ticks", async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_BIN,
