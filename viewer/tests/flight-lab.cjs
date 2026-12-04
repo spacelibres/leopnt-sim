@@ -2,6 +2,36 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { chromium } = require("playwright");
 
+test("the flight deck starts with a pre-millisecond clock module in the browser cache", async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
+  try {
+    const page = await browser.newPage();
+    await page.route(url => url.pathname.endsWith("/ocm-clock.mjs") && !url.search, async route => {
+      const response = await route.fetch();
+      // Reproduce the old module interface for requests keyed by the unversioned URL.
+      const body = (await response.text()).replace(
+        "export function formatUtcMilliseconds(", "function formatUtcMilliseconds(",
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+    const url = new URL(
+      "?view=flight&pass=overlap&render=software",
+      process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+    );
+    await page.goto(url.href);
+    await page.waitForSelector("body[data-input-mode] #deck-signal, body > section[role=alert]", {
+      state: "attached",
+    });
+    assert.equal(await page.locator("body > section[role=alert]").count(), 0,
+      await page.locator("body > section[role=alert]").allTextContents());
+    await page.locator("#deck-signal").click();
+    await page.locator("#deck-window-signal").waitFor();
+  } finally {
+    await browser.close();
+  }
+});
+
 for (const render of ["software", "webgl"]) {
   test(`the USB follow view preserves its camera when the attitude is missing or stale (${render})`, async () => {
     const browser = await chromium.launch({

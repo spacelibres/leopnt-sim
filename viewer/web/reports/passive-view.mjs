@@ -1,13 +1,13 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { code5PortSettings } from "./code5-port.mjs?v=0.9.1";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.1";
-import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.1";
-import { flightSeconds, formatUtcMilliseconds, taiNanoseconds } from "./ocm-clock.mjs";
+import { code5PortSettings } from "./code5-port.mjs?v=0.9.2";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.2";
+import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.2";
+import { flightSeconds, formatUtcMilliseconds, taiNanoseconds } from "./ocm-clock.mjs?v=0.9.2";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 import { inReceiveFrame } from "./light-time.mjs";
-import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.1";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.2";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { sample as sampleAircraft } from "./flight-model.mjs";
 
@@ -47,9 +47,9 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
   function start(base, source, aircraft, { paced, useHfss, timing, plan, recording, stationary, solver, solverName, satellites }) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.1", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.2", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
-      new Worker(new URL("./passive-consumer.mjs?v=0.9.1", import.meta.url), { type: "module" }));
+      new Worker(new URL("./passive-consumer.mjs?v=0.9.2", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);
