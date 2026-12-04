@@ -1,13 +1,13 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { code5PortSettings } from "./code5-port.mjs?v=0.9.4";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.4";
-import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.4";
-import { flightSeconds, formatLocalMilliseconds, taiNanoseconds } from "./ocm-clock.mjs?v=0.9.4";
+import { code5PortSettings } from "./code5-port.mjs?v=0.9.5";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.5";
+import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.5";
+import { flightSeconds, formatLocalMilliseconds, taiNanoseconds } from "./ocm-clock.mjs?v=0.9.5";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 import { inReceiveFrame } from "./light-time.mjs";
-import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.4";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.5";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { sample as sampleAircraft } from "./flight-model.mjs";
 
@@ -44,12 +44,12 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     return true;
   }
 
-  function start(base, source, aircraft, { paced, useHfss, timing, plan, recording, stationary, solver, solverName, satellites }) {
+  function start(base, source, aircraft, { paced, useHfss, timing, plan, recording, stationary, solver, solverName, satellites, frontEnd }) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.4", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.5", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
-      new Worker(new URL("./passive-consumer.mjs?v=0.9.4", import.meta.url), { type: "module" }));
+      new Worker(new URL("./passive-consumer.mjs?v=0.9.5", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);
@@ -77,7 +77,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     select.disabled = true;
     const current = run = {
       producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows, attitude,
-      recording, solver, solverName, satellites, bodyAt, antennaHeightAt,
+      recording, solver, solverName, satellites, bodyAt, antennaHeightAt, frontEnd,
       following: paced, selected: null, note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
       missingAdc: 0, completed: 0, publishedWindows: 0, jointPublished: 0, rmsCount: 0, squaredError: 0,
@@ -136,6 +136,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
         joint_compute_ms: row?.jointMs ?? null,
         simulation_error_3d_m: row?.coordinates?.error?.spatial_m ?? null,
         diagnostic: true,
+        ...(current.frontEnd && { front_end: current.frontEnd }),
         simulated_emitter_capacity: satellites,
         simulated_emitters: emitterCounts.get(id) ?? null,
         decoded_ranges: row?.observations.length ?? null,
@@ -181,7 +182,10 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     producer.onmessage = ({ data }) => {
       if (run !== current || current.failed) return;
       if (data.kind === "ready") {
-        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan, recording, stationary, satellites });
+        producer.postMessage({
+          base, source, windows: windows.length, paced, useHfss, timing, plan, recording, stationary, satellites,
+          useHfssThrough: Boolean(frontEnd),
+        });
       } else if (data.kind === "start") {
         current.clock = data.clock;
         current.hfss = data.hfss;
@@ -359,9 +363,12 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     const antennaUp = snapshot?.antennaUp ?? run.antennaHeightAt(frameTime);
     el("status").textContent = run.note;
     el("timing").textContent = run.timing === "fractional" ? "亚样点传播与测距" : "整数样点传播与测距";
-    el("rf").textContent = run.hfss
+    const antennaResponse = run.hfss
       ? run.hfss.solver + " · 11.70 GHz 轴向实现增益 " + run.hfss.boresight_dbi.toFixed(2) + " dBi · 仿真方向图"
       : run.useHfss ? "准备 HFSS 仿真方向图" : "TE₁₀ 解析方向响应";
+    el("rf").textContent = antennaResponse + (run.frontEnd
+      ? " · HFSS 波导试件 S21 · 11.70 GHz 群时延 " + run.frontEnd.center_group_delay_ns.toFixed(3) + " ns"
+      : "");
     const delays = published.map(r => r.latencyMs).filter(Number.isFinite);
     el("counters").textContent = [
       "仿真发射容量 " + run.satellites + " 颗",

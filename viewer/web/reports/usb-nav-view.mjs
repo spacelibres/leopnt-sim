@@ -1,8 +1,8 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs?v=0.9.4";
+import { skyplot } from "./skyplot.mjs?v=0.9.5";
 import { attitudeHistory } from "./attitude-history.mjs";
-import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.4";
+import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.5";
 
 const base = "http://127.0.0.1:8772";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));

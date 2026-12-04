@@ -1,5 +1,5 @@
-import { code5PortSettings } from "./code5-port.mjs?v=0.9.4";
-import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.9.4";
+import { code5PortSettings } from "./code5-port.mjs?v=0.9.5";
+import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.9.5";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
 function synthesisPool(input, plan, { lookAhead, workers: capacity }) {
@@ -28,7 +28,7 @@ function synthesisPool(input, plan, { lookAhead, workers: capacity }) {
   }
   try {
     for (let i = 0; i < capacity; i++) {
-      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.9.4", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.9.5", import.meta.url), { type: "module" });
       workers.push(worker);
       worker.onerror = event => onError(event.message || "虚拟 IQ 合成线程不可用");
       worker.onmessage = ({ data }) => {
@@ -75,7 +75,7 @@ function synthesisPool(input, plan, { lookAhead, workers: capacity }) {
   };
 }
 
-export async function streamPassiveFlight({ base, source, useHfss, timing, plan, recording, stationary, satellites }, send) {
+export async function streamPassiveFlight({ base, source, useHfss, useHfssThrough, timing, plan, recording, stationary, satellites }, send) {
   const hfss = useHfss ? calculateSimulationCore("hfss_info", {}) : null;
   const expanded = satellites > 5;
   const prefill = expanded ? 45 : 30;
@@ -83,7 +83,7 @@ export async function streamPassiveFlight({ base, source, useHfss, timing, plan,
   // Expanded IQ needs more synthesis ahead of the ADC deadline, especially
   // when the OCM arc or active emitters change. Leave CPU capacity for decoding.
   const workers = expanded && navigator.hardwareConcurrency >= 12 ? 6 : 4;
-  const pool = synthesisPool({ base, source, useHfss, timing, recording, stationary, satellites }, plan, { lookAhead, workers });
+  const pool = synthesisPool({ base, source, useHfss, useHfssThrough, timing, recording, stationary, satellites }, plan, { lookAhead, workers });
   try {
     for (let id = 0; id < prefill; id++) {
       if (id % 5 === 0) send({ kind: "stage", note: `准备滚动 IQ 缓冲 ${id}/${prefill}` });

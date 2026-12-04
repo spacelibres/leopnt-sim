@@ -211,6 +211,7 @@ export async function generateCode5Port(
     (sameUtc(template?.utc, snapshot.utc) ? template : null));
   const propagated = flight?.simulatedEmission;
   const useHfss = Boolean(propagated && flight.useHfss);
+  const useHfssThrough = Boolean(propagated && flight.useHfssThrough);
   const anchored = propagated && archive.epochs.find(e => sameUtc(e.utc, propagated.anchor_utc));
   if (propagated && (!anchored || propagated.provenance !== "hpop_6x6_forward" ||
       !sameUtc(propagated.utc, flight.utc) ||
@@ -350,6 +351,7 @@ export async function generateCode5Port(
         range_rate_m_s: link.rangeRateMps,
         available_samples: Math.max(0, samples - delay),
         port_voltage: response.relative_voltage,
+        hfss_through_center_hz: useHfssThrough ? aperture.frequencyHz : undefined,
         adc_sample_fraction: arrivalFraction,
       },
     );

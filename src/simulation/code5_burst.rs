@@ -132,7 +132,7 @@ pub fn modulate(h1_hex: &str, codewords_hex: &[String]) -> Result<DiagnosticBurs
 }
 
 fn modulate_allocation(allocation: VerifiedAllocation) -> Result<DiagnosticBurst> {
-    render(allocation, None, resample::transmit_250)
+    render(allocation, None, None, resample::transmit_250)
 }
 
 #[derive(serde::Deserialize)]
@@ -155,6 +155,7 @@ pub struct Propagation {
     range_rate_m_s: f64,
     available_samples: u32,
     port_voltage: Option<Vec<f64>>,
+    hfss_through_center_hz: Option<f64>,
     #[serde(default)]
     adc_sample_fraction: f64,
 }
@@ -241,22 +242,43 @@ fn modulate_moving(allocation: VerifiedAllocation, path: Propagation) -> Result<
         });
     }
     let scale = 1.0 - range_rate_m_s / c;
-    render(allocation, path.port_voltage.as_deref(), |grid| {
-        resample::moving_transmit_250(
-            grid,
-            scale,
-            path.available_samples as usize,
-            path.adc_sample_fraction,
-        )
-    })
+    let carriers = receiver::loaded_carriers();
+    let through = path
+        .hfss_through_center_hz
+        .map(|center| {
+            super::ku_frontend::occupied_response(
+                center,
+                scale,
+                carriers[0],
+                *carriers.last().unwrap(),
+            )
+        })
+        .transpose()
+        .map_err(|message| crate::Error::InvalidArgument {
+            message: message.into(),
+        })?;
+    render(
+        allocation,
+        path.port_voltage.as_deref(),
+        through.as_deref(),
+        |grid| {
+            resample::moving_transmit_250(
+                grid,
+                scale,
+                path.available_samples as usize,
+                path.adc_sample_fraction,
+            )
+        },
+    )
 }
 
 fn render(
     allocation: VerifiedAllocation,
     port_voltage: Option<&[f64]>,
+    front_end: Option<&[Complex64]>,
     sample_grid: impl FnOnce(&[Complex32]) -> Vec<Complex32>,
 ) -> Result<DiagnosticBurst> {
-    let grid = allocation_grid(&allocation, port_voltage, false)?;
+    let grid = allocation_grid(&allocation, port_voltage, front_end, false)?;
     Ok(DiagnosticBurst {
         samples: sample_grid(&grid),
         record: allocation.record,
@@ -267,12 +289,13 @@ fn render(
 /// Re-encode the complete, known OFDM symbols of an independently verified
 /// allocation. The last partial symbol and all subsequent traffic are unknown.
 pub(crate) fn verified_prefix_grid(h1: &str, words: &[String]) -> Result<Vec<Complex32>> {
-    allocation_grid(&VerifiedAllocation::parse(h1, words)?, None, true)
+    allocation_grid(&VerifiedAllocation::parse(h1, words)?, None, None, true)
 }
 
 fn allocation_grid(
     allocation: &VerifiedAllocation,
     port_voltage: Option<&[f64]>,
+    front_end: Option<&[Complex64]>,
     complete_prefix_only: bool,
 ) -> Result<Vec<Complex32>> {
     let first = i32::from(receiver::loaded_carriers()[0]);
@@ -310,13 +333,15 @@ fn allocation_grid(
     let mut next = bits.into_iter();
     let mut grid = Vec::with_capacity((usize::from(last_slot) + 1) * receiver::SYMBOL_SAMPLES);
     let sample = |z: Complex64| Complex32::new(z.re as f32, z.im as f32);
-    if let Some(weights) = port_voltage {
+    let response = |re: Complex64, i: usize| front_end.map_or(re, |s21| re * s21[i]);
+    if port_voltage.is_some() || front_end.is_some() {
         let mut incident = pss::reference()[CP_SAMPLES..].to_vec();
         fft.forward(&mut incident);
         let mut useful = vec![Complex64::ZERO; FFT_SIZE];
-        for (i, &weight) in weights.iter().enumerate() {
+        for i in 0..(last - first + 1) as usize {
             let bin = (first + i as i32).rem_euclid(FFT_SIZE as i32) as usize;
-            useful[bin] = incident[bin] * weight;
+            let weight = port_voltage.map_or(1.0, |weights| weights[i]);
+            useful[bin] = response(incident[bin] * weight, i);
         }
         fft.inverse(&mut useful);
         // This template's prefix carries the opposite sign to its tail.
@@ -342,8 +367,10 @@ fn allocation_grid(
             } else {
                 continue;
             };
-            let weight = port_voltage.map_or(1.0, |v| v[(i32::from(k) - first) as usize]);
-            bins[(i32::from(k)).rem_euclid(FFT_SIZE as i32) as usize] = field * (gain * weight);
+            let i = (i32::from(k) - first) as usize;
+            let weight = port_voltage.map_or(1.0, |v| v[i]);
+            bins[(i32::from(k)).rem_euclid(FFT_SIZE as i32) as usize] =
+                response(field * (gain * weight), i);
         }
         fft.inverse(&mut bins);
         grid.extend(bins[FFT_SIZE - CP_SAMPLES..].iter().copied().map(sample));
@@ -366,7 +393,7 @@ mod tests {
         let h1 = a["h1_hex"].as_str().unwrap();
         let words: Vec<String> = serde_json::from_value(a["codewords_hex"].clone()).unwrap();
         let run = |w: Option<&[f64]>| {
-            render(VerifiedAllocation::parse(h1, &words).unwrap(), w, |grid| {
+            render(VerifiedAllocation::parse(h1, &words).unwrap(), w, None, |grid| {
                 grid.to_vec()
             })
         };

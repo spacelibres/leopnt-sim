@@ -17,7 +17,7 @@ import {
   code5CenterLimitsHz,
   code5PortSettings,
   checkCode5Center,
-} from "./code5-port.mjs?v=0.9.4";
+} from "./code5-port.mjs?v=0.9.5";
 import { burstPacketKey, readRecordingExcerpt } from "./iq-receiver.mjs";
 import { loadBroadcastReference } from "./broadcast.mjs";
 import { geodetic, loadGeoid, verticalHeight, heightColumn } from "./geoid.mjs";
@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.9.4";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.9.5";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.9.4";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.9.4";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.9.5";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.9.5";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.9.4";
-import { passiveFlightView } from "./passive-view.mjs?v=0.9.4";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.9.4";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.4";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.9.5";
+import { passiveFlightView } from "./passive-view.mjs?v=0.9.5";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.9.5";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.5";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -667,10 +667,12 @@ function startPassiveFlight(recording = null) {
   const duration = Number(el("passive-flight-duration").value);
   const long = duration === 600;
   let plan = null;
+  let frontEnd = null;
   const error = el("passive-flight-error");
   el("passive-flight-tools").open = true;
   try {
     if (long) plan = calculateSimulationCore("passive_schedule", { anchors_utc: dataset.epochs.map(e => e.utc) });
+    if (el("passive-flight-hfss-through").checked) frontEnd = calculateSimulationCore("ku_frontend_info", {});
   } catch (err) {
     error.textContent = err.message;
     error.hidden = false;
@@ -711,7 +713,7 @@ function startPassiveFlight(recording = null) {
   passiveHistory = currentHistory;
   passive.start(dataset, code5Source, m, {
     paced: el("passive-flight-mode").value === "paced", useHfss: el("passive-flight-antenna").value === "hfss",
-    timing: el("passive-flight-timing").value, plan, recording, stationary, solver, solverName, satellites,
+    timing: el("passive-flight-timing").value, plan, recording, stationary, solver, solverName, satellites, frontEnd,
   });
   deck.open("position");
 }
@@ -975,7 +977,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.9.4", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.9.5", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -4004,7 +4006,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.9.4", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.9.5", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

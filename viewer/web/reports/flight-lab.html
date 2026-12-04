@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.9.4" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.9.5" />
   </head>
   <body>
     <header>
@@ -1208,6 +1208,10 @@
                   <option value="fractional">亚样点传播与测距</option>
                 </select>
               </label>
+              <label title="加入 HFSS 双端口波导试件的复数传输响应，用于仿真对照">
+                <input id="passive-flight-hfss-through" type="checkbox">
+                HFSS 前端幅相（波导试件）
+              </label>
             </div>
           </details>
           <p id="usb-record-status" role="status" data-live-only hidden></p>
@@ -1402,6 +1406,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.9.4&amp;layout=modes"></script>
+    <script type="module" src="flight-lab.mjs?v=0.9.5&amp;layout=modes"></script>
   </body>
 </html>

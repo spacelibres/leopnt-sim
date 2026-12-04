@@ -1,5 +1,5 @@
 import { loadOrbitIndex } from "./archived-replay.mjs";
-import { preparePassiveFlight } from "./passive-flight.mjs?v=0.9.4";
+import { preparePassiveFlight } from "./passive-flight.mjs?v=0.9.5";
 
 let input, catalogue, trial, preparedArc;
 self.onmessage = async ({ data }) => {
@@ -13,9 +13,10 @@ self.onmessage = async ({ data }) => {
   const { id, arc } = data;
   try {
     if (preparedArc !== arc.anchor_index) {
-      const { base, source, useHfss, timing, plan, recording, stationary, satellites } = input;
+      const { base, source, useHfss, useHfssThrough, timing, plan, recording, stationary, satellites } = input;
       trial = await preparePassiveFlight(base, await catalogue, source, arc.windows, {
-        anchorIndex: arc.anchor_index, useHfss, timing, reselectWindows: plan.reselect_windows, recording, stationary, satellites,
+        anchorIndex: arc.anchor_index, useHfss, useHfssThrough, timing, reselectWindows: plan.reselect_windows,
+        recording, stationary, satellites,
       });
       const offset = BigInt(trial.clock.gps_origin_ns) - BigInt(plan.adc_gps_origin_ns);
       if (trial.clock.sample_rate_hz !== plan.sample_rate_hz ||

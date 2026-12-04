@@ -5,7 +5,7 @@ import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.2.0";
 import { flightOrbitRows } from "./archived-replay.mjs";
 import { dynamicMission } from "./airframe.mjs";
 import { mission, sample, scenario } from "./flight-model.mjs";
-import { code5PortSettings, generateCode5Port } from "./code5-port.mjs?v=0.9.4";
+import { code5PortSettings, generateCode5Port } from "./code5-port.mjs?v=0.9.5";
 import { mountAtDelay } from "./light-time.mjs";
 import { calculateSimulationCore, buildOrbitTrack, setOrbitTrackInput, sampleOrbitStates,
   passiveAdcActivity, receiverModule } from "./navigation-core.mjs";
@@ -33,7 +33,7 @@ export function passiveAircraft(stationary = false) {
 
 export async function preparePassiveFlight(base, catalogue, source, windows, {
   anchorIndex = 1, useHfss = false, timing = "integer", reselectWindows = null, recording = null, stationary = false,
-  satellites = null,
+  satellites = null, useHfssThrough = false,
 } = {}) {
   if (!["integer", "receive", "fractional"].includes(timing)) throw Error("未知的 ADC 测距方式");
   if (satellites !== null && (!Number.isInteger(satellites) || satellites < 5 || satellites > 8))
@@ -160,7 +160,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
       }));
       const { bytes, hfssLinks, timingLinks } = await generateCode5Port(receiverModule, source, archive, code5PortSettings, {
         utc, aperture, templateAssignments, simulatedEmission: modeled, adcSupportSamples, useHfss,
-        fractionalPropagation: timing === "fractional",
+        fractionalPropagation: timing === "fractional", useHfssThrough,
       });
       const bounds = passiveAdcActivity(bytes);
       return {

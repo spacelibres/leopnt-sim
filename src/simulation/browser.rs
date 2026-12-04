@@ -163,6 +163,7 @@ enum Request {
         use_hfss: bool,
     },
     HfssInfo,
+    KuFrontendInfo,
     StationaryRange {
         satellite: [f64; 3],
         receiver: [f64; 3],
@@ -310,6 +311,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             port, direction, range_rate, frequency, grid, use_hfss
         )?),
         HfssInfo => json!(super::hfss::info()?),
+        KuFrontendInfo => super::ku_frontend::info()?,
         StationaryRange {
             satellite,
             receiver,

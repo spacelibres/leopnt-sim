@@ -8,6 +8,7 @@ import { code5TransmitterInput } from "../viewer/web/reports/code5-port.mjs";
 import { preparePassiveFlight, scorePassiveGroup } from "../viewer/web/reports/passive-flight.mjs";
 import { decodePassiveFlight } from "../viewer/web/reports/passive-receive.mjs";
 import { passiveQueue } from "../viewer/web/reports/passive-queue.mjs";
+import { calculateSimulationCore } from "../viewer/web/reports/navigation-core.mjs";
 const wall = () => performance.timeOrigin + performance.now();
 
 if (!isMainThread) {
@@ -27,12 +28,13 @@ if (!isMainThread) {
   const mode = process.argv[5] ?? "offline";
   const antenna = process.argv[6] ?? "te10";
   const timing = process.argv[7] ?? "integer";
+  const frontEnd = process.argv[8] ?? "ideal";
   const paced = mode === "paced";
   if (!Number.isInteger(total) || total < 1 || total > 50 ||
       !Number.isInteger(parallel) || parallel < 1 || parallel > 8 ||
       !["paced", "offline"].includes(mode) || !["te10", "hfss"].includes(antenna) ||
-      !["integer", "receive", "fractional"].includes(timing))
-    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json] [offline|paced] [te10|hfss] [integer|receive|fractional]");
+      !["integer", "receive", "fractional"].includes(timing) || !["ideal", "hfss-through"].includes(frontEnd))
+    throw Error("Usage: node tools/benchmark-passive-flight.mjs [windows:1-50] [workers:1-8] [output.json] [offline|paced] [te10|hfss] [integer|receive|fractional] [ideal|hfss-through]");
   const reports = new URL("../viewer/web/reports/", import.meta.url);
   const read = path => readFile(new URL(path, reports));
   const [base, log, wasm, catalogue] = await Promise.all([
@@ -41,8 +43,9 @@ if (!isMainThread) {
     read("browser-receiver.wasm"),
     loadOrbitIndex(async name => new Response(await read(name))),
   ]);
+  const useHfssThrough = frontEnd === "hfss-through";
   const trial = await preparePassiveFlight(base, catalogue, code5TransmitterInput(log), total, {
-    useHfss: antenna === "hfss", timing,
+    useHfss: antenna === "hfss", timing, useHfssThrough,
   });
   const workers = Array.from({ length: parallel }, () => new Worker(new URL(import.meta.url)));
   const free = [], rows = [], jobs = passiveQueue(paced ? 1000 : null, paced ? 5 : total);
@@ -164,6 +167,7 @@ if (!isMainThread) {
   const percentiles = values => ({ p50: percentile(values, 0.5), p95: percentile(values, 0.95), max: percentile(values, 1) });
   const report = {
     diagnostic: true, provenance: "derived", mode, antenna, timing, hfss: trial.hfss, anchor_utc: trial.anchorUtc,
+    front_end: useHfssThrough ? calculateSimulationCore("ku_frontend_info", {}) : null,
     adc_rate_hz: trial.clock.sample_rate_hz, replay_start_wall_utc: new Date(replayStart).toISOString(),
     preparation_ms: paced ? replayStart - preparationStart : null,
     transmit_hz: 5, emitted_intervals: total, data_duration_s: total / 5,
