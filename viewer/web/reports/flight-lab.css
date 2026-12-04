@@ -1664,8 +1664,9 @@ body.flight-deck[data-input-mode="sim"] [data-live-only] { display: none; }
   user-select: none;
 }
 .deck-window-title:active { cursor: grabbing; }
-.deck-window-title strong { flex: 1; font-size: 13px; }
-.deck-window-title button { min-height: 29px; min-width: 29px; padding: 0; }
+.deck-window-title strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.deck-window-title button { flex: none; min-height: 29px; min-width: 29px; padding: 0; }
+.deck-window-title .deck-window-adapt { padding-inline: 7px; font-size: 12px; }
 .deck-window-content {
   flex: 1;
   min-height: 0;
@@ -1673,6 +1674,27 @@ body.flight-deck[data-input-mode="sim"] [data-live-only] { display: none; }
   overscroll-behavior: contain;
   padding: 12px 13px 18px;
   scrollbar-gutter: stable;
+}
+.deck-window-body {
+  display: flow-root;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.deck-window-body > :not([hidden]) ~ :not([hidden]) { margin-top: 10px; }
+.deck-window-body :is(input, select, button, canvas, svg) { max-width: 100%; }
+.deck-window-body .flight-position-values table { max-width: 100%; }
+.deck-window-body .flight-position-values :is(td, dd) { white-space: normal; }
+.deck-window-body :is(.epoch-strip, #epochs) { flex-wrap: wrap; }
+.deck-window-body #inspect-last-window { position: static; }
+.deck-window-body .usb-sky-layout { grid-template-columns: minmax(0, 1fr); }
+.deck-window-body #usb-sky { width: min(100%, 230px); }
+.deck-window-body .usb-sky-table { max-height: none; }
+.deck-window-body .usb-sky-table table { width: 100%; }
+.deck-window-body .usb-sky-table th { overflow-wrap: normal; }
+.deck-window-body #ku-diff-results :is(th, td) { white-space: normal; }
+.deck-window-body :is(#flight-evidence-details, #replay-source-details) pre { max-height: none; }
+@container (min-width: 520px) {
+  .deck-window-body .usb-sky-layout { grid-template-columns: 230px minmax(0, 1fr); }
 }
 .deck-window-grip {
   position: absolute;
@@ -1689,7 +1711,6 @@ body.flight-deck[data-input-mode="sim"] [data-live-only] { display: none; }
   border-right: 2px solid #69919a;
   border-bottom: 2px solid #69919a;
 }
-.deck-window-content > * + * { margin-top: 10px; }
 body.flight-deck .deck-window :is(aside, .nav-result, .telemetry) {
   display: block;
   width: auto;

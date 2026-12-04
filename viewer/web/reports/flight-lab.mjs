@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.7.9";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.0";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.7.9";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.7.9";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.0";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.0";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.7.9";
-import { passiveFlightView } from "./passive-view.mjs?v=0.7.9";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.7.9";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.7.9";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.8.0";
+import { passiveFlightView } from "./passive-view.mjs?v=0.8.0";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.0";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.0";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -77,22 +77,22 @@ const routeActions = document.createElement("div");
 routeActions.className = "deck-panel-actions";
 routeActions.append(el("start-joint"));
 deck.create("signal", "信号与接收试验", [stagedButtons, el("passive-flight-tools"), el("usb-hybrid"), el("iq-panel")],
-  { width: 470, height: 570 });
+  { width: 480, maxWidth: 860 });
 deck.create("route", "航线与设备模型", [routeActions, el("flight-settings"), el("fem-readout"), el("airframe-readout")],
-  { left: true, width: 360, height: 515 });
-deck.create("device", "真实模块输入", [el("usb-navigation")], { width: 370, height: 420 });
+  { left: true, width: 410, maxWidth: 520 });
+deck.create("device", "真实模块输入", [el("usb-navigation")], { width: 390, maxWidth: 520 });
 const skySelector = el("usb-sky-system").closest("label");
 const skyLayout = document.querySelector(".usb-sky-layout");
 deck.create("satellite", "卫星与天空图", [skySelector, el("usb-sky-note"), skyLayout, el("orbit-inspector")],
-  { width: 425, height: 455 });
+  { width: 440, maxWidth: 660 });
 const reviewedPosition = document.createElement("p");
 reviewedPosition.hidden = true;
 deck.create("position", "定位与历元", [reviewedPosition, flightPosition, el("passive-flight-result"),
   el("usb-hybrid-report"), document.querySelector(".nav-result"), el("receiver-timing"), el("inspect-last-window")],
-  { width: 450, height: 410 });
+  { width: 485, maxWidth: 790 });
 deck.create("view", "镜头与图层", [document.querySelector(".views"), el("geoid-toggle"),
   el("inspect-height"), document.querySelector(".key"), document.querySelector(".deck-legacy-nav a")],
-  { left: true, width: 305, height: 300 });
+  { left: true, width: 305 });
 const poseCanvas = document.createElement("canvas");
 poseCanvas.id = "deck-attitude-preview";
 poseCanvas.tabIndex = 0;
@@ -106,7 +106,7 @@ poseAxes.textContent = "机体轴 · 蓝 前 · 橙 右 · 绿 下";
 const attitudeReadout = document.querySelector(".telemetry");
 attitudeReadout.prepend(...["roll", "pitch", "yaw"].map(id => el(id).parentElement));
 deck.create("attitude", "飞行器姿态", [poseSource, poseCanvas, poseAxes, attitudeReadout,
-  document.querySelector(".usb-attitude-history")], { left: true, width: 350, height: 402 });
+  document.querySelector(".usb-attitude-history")], { left: true, width: 360, maxWidth: 465 });
 const renderAttitude = attitudeViewport(poseCanvas);
 let poseDrawnAt = -Infinity;
 function updateAttitudePreview(state, source, epoch = null) {
@@ -121,7 +121,7 @@ function updateAttitudePreview(state, source, epoch = null) {
   renderAttitude(state?.basis ?? null);
 }
 const deckHistory = flightRunHistory(deck.create("log", "运行日志", [],
-  { left: true, bottom: true, width: 590, height: 285 }), deck.reset);
+  { left: true, bottom: true, width: 550, maxWidth: 780 }), deck.reset);
 let passiveHistory, hybridHistory, hybridReview;
 for (const [k, v] of Object.entries(scenario))
   if (fields.namedItem(k)) fields.namedItem(k).value = v;
@@ -883,7 +883,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.7.9", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.0", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3887,7 +3887,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.7.9", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.0", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

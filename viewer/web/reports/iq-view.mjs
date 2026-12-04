@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.7.9";
-import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.7.9";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.7.9";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.8.0";
+import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.8.0";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.8.0";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -1198,7 +1198,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
       el("iq-status").textContent = "接收失败 · " + reason;
     }
     try {
-      worker = new Worker(new URL("./iq-worker.mjs?v=0.7.9", import.meta.url), {
+      worker = new Worker(new URL("./iq-worker.mjs?v=0.8.0", import.meta.url), {
         type: "module",
       });
       worker.onerror = (e) => failure(e.message);
@@ -1327,7 +1327,7 @@ export function receiverView({ changeMode, changeRecord, changeWave }) {
         ]) {
           if (!dataset?.[key]) continue;
           const report = {
-            viewer_version: "0.7.9",
+            viewer_version: "0.8.0",
             dataset_sha512: dataset.end.dataset_sha512,
             metadata_sha256: dataset.end.metadata_sha256,
             [key]: dataset[key],

@@ -23,24 +23,37 @@ export function flightDeck(repaint) {
     globe.offsetWidth ? globe.offsetLeft - layer.offsetLeft : Infinity);
   const panelAreaHeight = () => Math.min(layer.clientHeight, zoom.offsetTop - layer.offsetTop);
 
-  function fit(panel, rect) {
+  function fit(panel) {
     const w = panelAreaWidth(), h = panelAreaHeight();
-    const width = Math.min(w - 16, Math.max(Math.min(245, w - 16), rect[2]));
-    const height = Math.min(h - 16, Math.max(Math.min(150, h - 16), rect[3]));
-    if (width <= 0 || height <= 0) return;
-    const x = Math.max(8, Math.min(w - width - 8, rect[0]));
-    const y = Math.max(8, Math.min(h - height - 8, rect[1]));
-    panel.rect = [x, y, width, height];
-    [panel.node.style.left, panel.node.style.top, panel.node.style.width, panel.node.style.height] =
-      panel.rect.map(value => value + "px");
+    if (panel.node.hidden || w <= 16 || h <= 16) return;
+    const [requestedX, requestedY, requestedWidth, requestedHeight] = panel.preferred ?? [];
+    const autoWidth = Math.max(panel.width, Math.min(panel.maxWidth, Math.round(w * 0.62)));
+    const width = Math.min(w - 16, Math.max(245, panel.auto ? autoWidth : requestedWidth));
+    const style = panel.node.style;
+    if (style.width !== width + "px") style.width = width + "px";
+    let desiredHeight = requestedHeight;
+    if (panel.auto) {
+      const padding = getComputedStyle(panel.content);
+      desiredHeight = Math.ceil(panel.body.getBoundingClientRect().height + panel.header.getBoundingClientRect().height
+        + parseFloat(padding.paddingTop) + parseFloat(padding.paddingBottom) + 2 * panel.node.clientTop);
+    }
+    const height = Math.min(h - 16, Math.max(150, desiredHeight));
+    const x = Math.max(8, Math.min(w - width - 8, requestedX ?? (panel.left ? 18 : w - width - 12)));
+    const y = Math.max(8, Math.min(h - height - 8, requestedY ?? (panel.bottom ? h - height - 12 : 18)));
+    const rect = [x, y, width, height];
+    if (panel.rect?.every((value, index) => value === rect[index])) return;
+    panel.rect = rect;
+    style.left = x + "px";
+    style.top = y + "px";
+    style.height = height + "px";
   }
 
   function remember(panel) {
-    layout[panel.key] = panel.rect;
+    layout[panel.key] = { rect: panel.preferred, auto: panel.auto };
     save();
   }
 
-  function create(key, title, nodes, { left = false, bottom = false, width = 370, height = 420 } = {}) {
+  function create(key, title, nodes, { left = false, bottom = false, width = 370, maxWidth = width } = {}) {
     const node = document.createElement("section");
     node.className = "deck-window";
     node.id = "deck-window-" + key;
@@ -52,19 +65,35 @@ export function flightDeck(repaint) {
     header.title = "拖动窗口。聚焦后也可用方向键移动";
     const heading = document.createElement("strong");
     heading.textContent = title;
+    const content = document.createElement("div");
+    content.className = "deck-window-content";
     const body = document.createElement("div");
-    body.className = "deck-window-content";
+    body.className = "deck-window-body";
     body.append(...nodes);
+    content.append(body);
     const grip = document.createElement("div");
     grip.className = "deck-window-grip";
     grip.tabIndex = 0;
     grip.setAttribute("aria-label", "调整窗口大小");
     grip.title = "拖动或用方向键调整大小";
-    const panel = { key, node, heading, defaults: () => [
-      left ? 18 : panelAreaWidth() - width - 12,
-      bottom ? panelAreaHeight() - height - 12 : 18,
-      width, height,
-    ] };
+    const saved = layout[key];
+    const rect = saved?.rect ?? saved;
+    const preferred = Array.isArray(rect) && rect.length === 4 && rect.every(Number.isFinite) ? rect : null;
+    const panel = { key, node, header, content, body, left, bottom, width, maxWidth, preferred,
+      auto: !preferred || saved?.auto !== false };
+    const adapt = document.createElement("button");
+    adapt.type = "button";
+    adapt.className = "deck-window-adapt";
+    adapt.textContent = "适配";
+    adapt.setAttribute("aria-label", "适配内容");
+    adapt.title = "恢复按内容自动调整窗口大小";
+    adapt.onclick = () => {
+      panel.auto = true;
+      fit(panel);
+      remember(panel);
+      repaint();
+    };
+    header.append(heading, adapt);
     for (const [label, symbol] of [["最小化", "−"], ["关闭", "×"]]) {
       const button = document.createElement("button");
       button.type = "button";
@@ -74,38 +103,48 @@ export function flightDeck(repaint) {
       button.onclick = () => close(key, true, label === "最小化");
       header.append(button);
     }
-    header.prepend(heading);
-    node.append(header, body, grip);
+    node.append(header, content, grip);
     layer.append(node);
     panels.set(key, panel);
+    observer.observe(body);
     tools.get(key)?.setAttribute("aria-controls", node.id);
     tools.get(key)?.setAttribute("aria-expanded", "false");
     node.onpointerdown = () => { node.style.zIndex = ++z; };
     for (const [handle, resize] of [[header, false], [grip, true]]) {
       const move = (base, dx, dy) => {
-        const next = base.slice();
-        next[resize ? 2 : 0] += dx;
-        next[resize ? 3 : 1] += dy;
-        fit(panel, next);
+        const [x, y, width, height] = base;
+        if (resize) {
+          panel.auto = false;
+          panel.preferred = [x, y, width + dx, height + dy];
+        } else {
+          panel.preferred = [x + dx, y + dy, panel.preferred?.[2] ?? width, panel.preferred?.[3] ?? height];
+        }
+        fit(panel);
         repaint();
       };
-      let drag;
+      let drag, moved;
       handle.onpointerdown = event => {
         if (event.button !== 0 || event.target.closest("button")) return;
         handle.setPointerCapture(event.pointerId);
+        moved = false;
         drag = [event.clientX, event.clientY, panel.rect.slice()];
         event.preventDefault();
       };
       handle.onpointermove = event => {
-        if (drag) move(drag[2], event.clientX - drag[0], event.clientY - drag[1]);
+        if (!drag) return;
+        const dx = event.clientX - drag[0], dy = event.clientY - drag[1];
+        if (!moved && dx === 0 && dy === 0) return;
+        moved = true;
+        move(drag[2], dx, dy);
       };
       handle.onlostpointercapture = () => {
-        if (drag) {
+        if (drag && moved) {
           if (!resize) {
             const [x, y, width, height] = panel.rect;
             const right = panelAreaWidth() - width - 8, bottom = panelAreaHeight() - height - 8;
-            fit(panel, [x < 20 ? 8 : right - x < 12 ? right : x,
-              y < 20 ? 8 : bottom - y < 12 ? bottom : y, width, height]);
+            panel.preferred[0] = x < 20 ? 8 : right - x < 12 ? right : x;
+            panel.preferred[1] = y < 20 ? 8 : bottom - y < 12 ? bottom : y;
+            fit(panel);
           }
           remember(panel);
         }
@@ -126,10 +165,8 @@ export function flightDeck(repaint) {
   function open(key) {
     const panel = panels.get(key);
     if (!panel) return;
-    const saved = layout[key];
-    const rect = panel.rect ?? (Array.isArray(saved) && saved.length === 4 && saved.every(Number.isFinite) ? saved : panel.defaults());
-    fit(panel, rect);
     panel.node.hidden = false;
+    fit(panel);
     panel.node.style.zIndex = ++z;
     tools.get(key)?.setAttribute("aria-expanded", "true");
     tools.get(key)?.classList.remove("deck-minimized");
@@ -147,9 +184,14 @@ export function flightDeck(repaint) {
     repaint();
   }
 
+  let fitFrame = 0;
   const observer = new ResizeObserver(() => {
-    for (const panel of panels.values()) if (!panel.node.hidden) fit(panel, panel.rect);
-    repaint();
+    if (fitFrame) return;
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = 0;
+      for (const panel of panels.values()) fit(panel);
+      repaint();
+    });
   });
   observer.observe(layer);
   observer.observe(toolbar);
@@ -175,7 +217,11 @@ export function flightDeck(repaint) {
     get visible() { return [...panels.values()].map(p => p.node).filter(node => !node.hidden); },
     reset() {
       layout = {};
-      for (const panel of panels.values()) fit(panel, panel.defaults());
+      for (const panel of panels.values()) {
+        panel.preferred = null;
+        panel.auto = true;
+        fit(panel);
+      }
       save();
       repaint();
     },
