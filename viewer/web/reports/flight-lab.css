@@ -1560,14 +1560,14 @@ body.flight-deck > header {
   color: #a3c1c5;
   margin-left: auto;
 }
-#deck-run {
+#deck-signal {
   color: #081e1c;
   background: #90e3d0;
   border: 1px solid #90e3d0;
   font-weight: 700;
   white-space: nowrap;
 }
-#deck-run:disabled { opacity: .5; }
+#deck-signal[aria-expanded="true"] { background: #c7f5e8; }
 body.flight-deck > main {
   display: block;
   flex: 1 1 auto;
@@ -1607,7 +1607,7 @@ body.flight-deck .workspace .transport input[type="range"] { flex: 1 0 115px; mi
 body.flight-deck.iq-open .workspace .transport { display: none; }
 body.flight-deck.iq-open .workspace #iq-transport:not([hidden]) { display: flex; }
 body.flight-deck #scene-resize { display: none; }
-body.flight-deck #launch-passive-flight, body.flight-deck #exit-passive-flight { display: none; }
+body.flight-deck #launch-passive-flight { display: none; }
 .flight-deck .scene-top { top: 12px; left: 16px; font-size: 11px; }
 .flight-deck .scene-top #flight-trail-key { display: none; }
 .flight-deck:not(.tools-open) .scene :is(#geoid-toggle,#geoid-legend,#local-inset,#inspect-height) { display: none; }
@@ -1860,7 +1860,7 @@ body.flight-deck .deck-window .telemetry {
 @media (max-width: 740px) {
   body.flight-deck > header { padding: 6px 9px; gap: 6px 8px; }
   body.flight-deck > header h1, #deck-input-state { display: none; }
-  #deck-run { margin-left: auto; }
+  #deck-signal { margin-left: auto; }
   #deck-tools { top: 12px; transform: none; right: 8px; gap: 3px; }
   #deck-tools button { min-width: 44px; min-height: 29px; padding-inline: 5px; }
   .flight-deck .scene-top { max-width: calc(100% - 70px); }

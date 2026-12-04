@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.6" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.8.7" />
   </head>
   <body>
     <header>
@@ -21,7 +21,7 @@
         <button id="deck-live" type="button" aria-pressed="false" title="接入 USB 姿态或 GPS／北斗数据，运行对应的混合试验">仿真＋真实输入</button>
       </div>
       <span id="deck-input-state" role="status">仿真姿态 · 虚拟 IQ</span>
-      <button id="deck-run" type="button" disabled>运行 5 Hz</button>
+      <button id="deck-signal" type="button" data-deck-tool="signal" title="打开信号配置，选择参数后启动或结束试验">信号配置与运行</button>
       <nav class="deck-legacy-nav" aria-label="三维工具入口">
         <button id="open-usb-sky" type="button" aria-controls="usb-navigation">卫星天空图</button>
         <button id="open-waterfall" type="button" aria-haspopup="dialog" disabled>录波瀑布图</button>
@@ -805,7 +805,6 @@
             <button type="button" data-deck-tool="attitude" title="查看三维机身姿态、滚转、俯仰和航向">姿态</button>
             <button type="button" data-deck-tool="satellite" title="查看卫星天空图、信号来源及选中卫星的轨道">卫星</button>
             <button type="button" data-deck-tool="position" title="查看定位结果、同历元误差和接收窗">定位</button>
-            <button type="button" data-deck-tool="signal" title="设置当前模式的定位试验，或打开离线数据工具">信号</button>
             <button type="button" data-deck-tool="log" title="逐窗查看、回看或导出试验记录">日志</button>
             <button type="button" data-deck-tool="view" title="切换镜头和图层，按需显示历史定位连线">视角</button>
           </nav>
@@ -876,7 +875,6 @@
           <button id="play" disabled>开始飞行</button>
           <button id="deck-live-playhead" type="button" hidden>回到实时</button>
           <button id="launch-passive-flight" type="button" aria-controls="passive-flight-tools" hidden>运行 5 Hz 试验</button>
-          <button id="exit-passive-flight" type="button" hidden>返回归档回放</button>
           <input
             type="range"
             id="time"
@@ -1172,6 +1170,7 @@
             </label>
             <button id="start-passive-flight" type="button" data-sim-only>运行 10 秒试验</button>
             <button id="usb-record-flight" type="button" data-live-only>录制实测姿态并运行</button>
+            <button id="exit-passive-flight" type="button" hidden>结束 Ku 试验</button>
           </div>
           <details class="signal-settings">
             <summary title="设置 Ku IQ 回放方式、天线方向响应和测距取样方式">Ku 信号参数</summary>
@@ -1387,6 +1386,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.6&amp;layout=modes"></script>
+    <script type="module" src="flight-lab.mjs?v=0.8.7&amp;layout=modes"></script>
   </body>
 </html>

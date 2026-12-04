@@ -7,7 +7,7 @@ export function flightDeck(repaint) {
   const zoom = layer.parentElement.querySelector(".scene-zoom");
   const globe = el("toggle-flight-globe");
   const panels = new Map();
-  const tools = new Map([...toolbar.querySelectorAll("[data-deck-tool]")]
+  const tools = new Map([...document.querySelectorAll("[data-deck-tool]")]
     .map(button => [button.dataset.deckTool, button]));
   let layout = {};
   try { layout = JSON.parse(localStorage.getItem(layoutKey)) ?? {}; } catch { /* Optional layout storage. */ }
