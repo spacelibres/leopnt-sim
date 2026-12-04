@@ -17,7 +17,7 @@ import {
   code5CenterLimitsHz,
   code5PortSettings,
   checkCode5Center,
-} from "./code5-port.mjs?v=0.8.4";
+} from "./code5-port.mjs?v=0.8.5";
 import { burstPacketKey, readRecordingExcerpt } from "./iq-receiver.mjs";
 import { loadBroadcastReference } from "./broadcast.mjs";
 import { geodetic, loadGeoid, verticalHeight, heightColumn } from "./geoid.mjs";
@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.4";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.5";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.4";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.4";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.5";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.5";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.8.4";
-import { passiveFlightView } from "./passive-view.mjs?v=0.8.4";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.4";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.4";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.8.5";
+import { passiveFlightView } from "./passive-view.mjs?v=0.8.5";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.5";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.5";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -946,7 +946,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.4", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.5", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3273,12 +3273,30 @@ function paintUsbAircraft(state, historical = null) {
     el(k).textContent = pose ? fmt(pose[k], 1) + "°" : "—";
   updateAttitudePreview(pose, pose ? historical ? "该历元的 USB 姿态" : "USB 实测姿态" : "该时刻缺少有效 USB 姿态",
     hybrid.active ? historical ? historical.step / 5 : time : null);
-  placeLabels(pose
+  const archiveUtc = dataset?.epochs[0]?.utc;
+  if (!previewSky && constellation && heightFrame && archiveUtc)
+    previewSky = constellation.at(archiveUtc, heightFrame, null);
+  const archive = {
+    constellation: previewSky,
+    satellites: previewSky?.count ? null : previewSatellites,
+  };
+  const showGlobe = Boolean(heightFrame && (archive.constellation?.count || archive.satellites?.length));
+  const orbital = camera.mode === "orbital";
+  const globeButton = el("toggle-flight-globe");
+  globeButton.hidden = !showGlobe || !pose;
+  globeButton.textContent = orbital ? "返回跟飞" : "展开归档星座";
+  globeButton.title = "查看本地 OCM 归档的 Starlink 星座";
+  const sceneElement = document.querySelector(".scene");
+  sceneElement.classList.toggle("pursuit", Boolean(pose) && !orbital);
+  sceneElement.classList.toggle("orbital", orbital);
+  if (orbitKey) orbitKey.textContent = "Starlink OCM 归档";
+  placeLabels(pose && !orbital
     ? scene.frame(m, { ...state, ...pose, sigma: [null, null, null], navPosition: null },
-      { ...camera, mode: "pursuit", hardware: source, hybrid: hybrid.active && !hybrid.stationary,
+      { ...camera, mode: "mission", hardware: source, hybrid: hybrid.active && !hybrid.stationary,
+        globeArchive: showGlobe ? archive : null,
         gnssScene: historical ? historical.scene : hybrid.scene,
         dynamicTracking: false }, [], pose.mount) ?? []
-    : heightFrame ? scene.preview(camera, previewSky?.count ? [] : previewSatellites, [], null, [], previewSky) : []);
+    : heightFrame ? scene.preview(camera, archive.satellites, [], null, [], archive.constellation) : []);
   flightPosition.hidden = true;
   for (const id of ["airframe-readout", "local-inset", "inspect-last-window", "inspect-height"])
     el(id).hidden = true;
@@ -3315,6 +3333,8 @@ function paint(now) {
   }
   if (document.body.classList.contains("usb-preview")) {
     document.body.classList.remove("usb-preview");
+    el("toggle-flight-globe").textContent = camera.mode === "orbital" ? "返回跟飞" : "展开星座";
+    el("toggle-flight-globe").removeAttribute("title");
     reviewedPosition.hidden = true;
     canvas.style.visibility = "";
     el("alt-label").textContent = "相对高度";
@@ -3950,7 +3970,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.4", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.5", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

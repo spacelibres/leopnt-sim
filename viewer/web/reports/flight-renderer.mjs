@@ -1126,7 +1126,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       const labels =
         frame(m, s, { ...cam, mode: "pursuit" }, history, support) ?? [];
       const last = history.at(-1);
-      if (!last) return labels;
+      const archive = cam.globeArchive;
+      if (!last && !archive) return labels;
       // The animated sky is evaluated at the playhead. The inset's evidence
       // overlays remain at the last receiver latch.
       const box = {
@@ -1135,30 +1136,22 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
         y: 12,
       };
       box.x = width - box.width - 12;
-      const drawSnapshot = () => frame(
-        m,
-        cam.passiveScene || cam.usbAttitude ? s : last.truth,
-        {
-          mode: "orbital",
-          yaw: -1.04,
-          pitch: 1.17,
-          zoom: 0.86,
-          geoid: cam.geoid,
-          snapshotOnly: true,
-          orbitLayer: cam.orbitLayer,
-          passiveScene: cam.passiveScene,
-        },
-        [last],
-        cam.passiveScene || cam.usbAttitude ? support : last.mount,
-        box,
-      );
+      const globeCamera = {
+        mode: "orbital", yaw: -1.04, pitch: 1.17, zoom: 0.86, geoid: cam.geoid,
+        snapshotOnly: true, orbitLayer: cam.orbitLayer, passiveScene: cam.passiveScene,
+      };
+      const drawSnapshot = () => archive
+        ? preview(globeCamera, archive.satellites, [], null, [], archive.constellation, box)
+        : frame(m, cam.passiveScene || cam.usbAttitude ? s : last.truth, globeCamera, [last],
+          cam.passiveScene || cam.usbAttitude ? support : last.mount, box);
       const globeLabels = painter.software
-        ? painter.snapshot(box, [last, last.constellation, cam.geoid, geoidSurface, cam.orbitLayer, cam.passiveScene], drawSnapshot)
+        ? painter.snapshot(box, [last, last?.constellation, archive?.satellites, archive?.constellation,
+          cam.geoid, geoidSurface, cam.orbitLayer, cam.passiveScene], drawSnapshot)
         : drawSnapshot();
       // The beam centre can be below the pursuit camera's field of view.
       // Its inset label stays attached to the same projected Earth point.
       const groundLabels = new Set(
-        last.groundMarkers?.map((marker) => marker.label),
+        last?.groundMarkers?.map((marker) => marker.label),
       );
       for (const tag of globeLabels ?? []) {
         if (
@@ -2295,19 +2288,20 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     sourcePose = null,
     arrivalMarkers = [],
     constellation = null,
+    viewport = null,
   ) =>
     frame(null, null, { ...cam, mode: "orbital" }, [
       {
         preview: true,
         constellation,
-        satelliteStates,
+        satelliteStates: satelliteStates ?? [],
         groundMarkers,
         sourcePose,
         arrivalMarkers,
         heightColumn: sourcePose?.heightColumn,
         observations: [],
       },
-    ]) || [];
+    ], null, viewport) || [];
   return {
     software: !!painter.software,
     route,

@@ -1371,7 +1371,8 @@ body:not(.iq-open) .pursuit #local-inset {
   top: 12px;
   bottom: auto;
 }
-body:is(.preview, .tools-open, .iq-open) #toggle-flight-globe {
+body:is(.tools-open, .iq-open) #toggle-flight-globe,
+body.preview:not(.usb-preview) #toggle-flight-globe {
   display: none;
 }
 @media (max-width: 600px) {
