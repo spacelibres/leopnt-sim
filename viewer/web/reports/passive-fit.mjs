@@ -42,16 +42,13 @@ export function passiveRangeFit(stationary, method = "joint") {
         epochs.push(entry);
     }
     epochs.push(current);
-    if (epochs.length < 3) return { reason: "近五窗内有效观测历元少于三个" };
+    if (epochs.length < (stationary ? 2 : 3))
+      return { reason: "联合窗口内有效观测历元不足" };
     try {
-      if (stationary) {
-        const solution = calculateSimulationCore("pseudorange_static_fit", {
-          origin_ecef_m: seed.position, epochs: epochs.map(epoch => epoch.ranges), robust: true,
-        });
-        return { solution, cycles: epochs.map(epoch => epoch.step + 1), reason: solution.reason };
-      }
       const { joint_fit: solution, quality_estimator, quality_factors, recovery_trigger } =
-        calculateSimulationCore("ku_moving_fit", { origin_ecef_m: seed.position, epochs, step, method });
+        calculateSimulationCore("ku_moving_fit", {
+          origin_ecef_m: seed.position, epochs, step, method, fixed_position: stationary,
+        });
       if (solution.rejected_step != null) {
         const rejected = solution.rejected_step;
         // A later decoder result cannot retroactively affect an earlier fit.

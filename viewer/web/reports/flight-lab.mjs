@@ -17,7 +17,7 @@ import {
   code5CenterLimitsHz,
   code5PortSettings,
   checkCode5Center,
-} from "./code5-port.mjs?v=0.8.9";
+} from "./code5-port.mjs?v=0.9.0";
 import { burstPacketKey, readRecordingExcerpt } from "./iq-receiver.mjs";
 import { loadBroadcastReference } from "./broadcast.mjs";
 import { geodetic, loadGeoid, verticalHeight, heightColumn } from "./geoid.mjs";
@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.9";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.9.0";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.9";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.9";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.9.0";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.9.0";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.8.9";
-import { passiveFlightView } from "./passive-view.mjs?v=0.8.9";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.9";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.9";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.9.0";
+import { passiveFlightView } from "./passive-view.mjs?v=0.9.0";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.9.0";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.0";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -389,10 +389,26 @@ if (entry.get("hardware") === "hybrid") {
   if (entry.get("duration") === "600") el("usb-hybrid-duration").value = "600";
   if (entry.get("motion") === "stationary") el("usb-hybrid-motion").value = "stationary";
 }
-el("usb-hybrid-motion").onchange = () => {
+function staticSolvers(moving, fixed, labels) {
+  const select = el(fixed);
+  select.replaceChildren(...Array.from(el(moving).options, option =>
+    new Option(labels[option.value] ?? option.textContent, option.value)));
+  select.value = "robust";
+}
+staticSolvers("usb-hybrid-moving", "usb-hybrid-static", {
+  "1": "静止联合解", robust: "静止鲁棒联合解",
+  quality: "质量加权鲁棒解", "quality-recovery": "质量加权与扩窗回退（1–1.6 秒）",
+  screen: "整窗筛选", age: "时间降权", "screen-age": "整窗筛选和时间降权",
+});
+staticSolvers("passive-flight-solver", "passive-flight-static-solver", {
+  joint: "1 秒静止联合解", robust: "1 秒静止鲁棒联合解",
+});
+el("usb-hybrid-motion").onchange = el("usb-hybrid-static").onchange = () => {
   const stationary = el("usb-hybrid-motion").value === "stationary";
-  el("usb-hybrid-window-label").hidden = !stationary;
+  const solver = el("usb-hybrid-static").value;
+  el("usb-hybrid-window-label").hidden = !stationary || ["0", "adaptive", "quality-recovery"].includes(solver);
   el("usb-hybrid-moving-label").hidden = stationary;
+  el("usb-hybrid-static-label").hidden = !stationary;
 };
 el("usb-hybrid-motion").onchange();
 el("open-usb-sky").onclick = () => {
@@ -517,6 +533,7 @@ function endHybrid(leaveUsb = false, resumeArchive = true) {
   el("usb-hybrid-motion").disabled = false;
   el("usb-hybrid-window").disabled = false;
   el("usb-hybrid-moving").disabled = false;
+  el("usb-hybrid-static").disabled = false;
   el("usb-hybrid-receiver-noise").disabled = false;
   el("usb-hybrid-noise-seed").disabled = false;
   el("usb-hybrid-stop").hidden = true;
@@ -550,7 +567,7 @@ async function startHybrid(duration) {
   el("usb-hybrid-duration").value = String(duration);
   const aircraft = running ? m : passiveAircraft();
   const stationary = el("usb-hybrid-motion").value === "stationary";
-  const movingMode = el("usb-hybrid-moving").value;
+  const movingMode = el(stationary ? "usb-hybrid-static" : "usb-hybrid-moving").value;
   const moving = {
     adaptive: movingMode === "adaptive",
     robust: ["robust", "quality", "quality-recovery"].includes(movingMode),
@@ -559,11 +576,13 @@ async function startHybrid(duration) {
     screen: movingMode === "screen" || movingMode === "screen-age",
     age_weight: movingMode === "age" || movingMode === "screen-age",
   };
-  const windowSeconds = stationary ? Number(el("usb-hybrid-window").value) : movingMode === "0" ? 0 : 1;
+  const windowSeconds = movingMode === "0" ? 0 : stationary && !moving.adaptive && !moving.recover_short
+    ? Number(el("usb-hybrid-window").value) : 1;
   el("usb-hybrid-duration").disabled = true;
   el("usb-hybrid-motion").disabled = true;
   el("usb-hybrid-window").disabled = true;
   el("usb-hybrid-moving").disabled = true;
+  el("usb-hybrid-static").disabled = true;
   el("usb-hybrid-receiver-noise").disabled = true;
   el("usb-hybrid-noise-seed").disabled = true;
   try {
@@ -601,6 +620,7 @@ async function startHybrid(duration) {
     el("usb-hybrid-motion").disabled = false;
     el("usb-hybrid-window").disabled = false;
     el("usb-hybrid-moving").disabled = false;
+    el("usb-hybrid-static").disabled = false;
     el("usb-hybrid-receiver-noise").disabled = false;
     el("usb-hybrid-noise-seed").disabled = false;
   } finally {
@@ -662,6 +682,7 @@ function startPassiveFlight(recording = null) {
   code5Worker = null;
   receiverTimings.clear();
   passiveMode = true;
+  flightPosition.hidden = true;
   refreshSignalControls();
   document.body.classList.add("passive-flight-active");
   const stationary = el("passive-flight-motion").value === "stationary";
@@ -953,7 +974,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.9", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.9.0", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3982,7 +4003,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.9", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.9.0", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

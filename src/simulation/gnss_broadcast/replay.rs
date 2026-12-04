@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     geodesy::local_enu,
-    navigation::stationary::{MovingOptions, MAX_AXIS_M},
+    navigation::stationary::{WindowOptions, MAX_AXIS_M},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -233,7 +233,7 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
     } else {
         HZ
     };
-    let robust = MovingOptions {
+    let robust = WindowOptions {
         robust: true,
         ..Default::default()
     };
@@ -339,7 +339,7 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
                         origin,
                         &history,
                         step,
-                        MovingOptions {
+                        WindowOptions {
                             window_steps: Some(width),
                             estimate_acceleration,
                             ..robust

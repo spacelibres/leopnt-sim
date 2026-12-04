@@ -535,13 +535,13 @@ pub(super) fn quality_fit_with_recovery(
     origin: Vector,
     history: &[Window],
     step: u32,
-    options: crate::navigation::stationary::MovingOptions,
+    options: crate::navigation::stationary::WindowOptions,
     recover_short: bool,
 ) -> Result<QualityFit, &'static str> {
     if !checked_ecef(origin) {
         return Err("缺少有效的公里级位置辅助");
     }
-    stationary::fit_weighted_moving(
+    stationary::fit_weighted_window(
         &timed_ranges(history, false),
         &timed_ranges(history, true),
         step,
@@ -556,7 +556,7 @@ pub(super) fn quality_fit(
     origin: Vector,
     history: &[Window],
     step: u32,
-    options: crate::navigation::stationary::MovingOptions,
+    options: crate::navigation::stationary::WindowOptions,
 ) -> Result<QualityFit, &'static str> {
     quality_fit_with_recovery(origin, history, step, options, false)
 }
@@ -598,12 +598,12 @@ pub(super) fn moving_fit(
     origin: Vector,
     epochs: &[crate::navigation::stationary::TimedRanges],
     step: u32,
-    options: crate::navigation::stationary::MovingOptions,
-) -> Result<crate::navigation::stationary::MovingSolution, &'static str> {
+    options: crate::navigation::stationary::WindowOptions,
+) -> Result<crate::navigation::stationary::WindowSolution, &'static str> {
     if !checked_ecef(origin) {
         return Err("缺少有效的公里级位置辅助");
     }
-    crate::navigation::stationary::fit_moving(
+    crate::navigation::stationary::fit_window(
         epochs,
         step,
         coarse_grid(origin),

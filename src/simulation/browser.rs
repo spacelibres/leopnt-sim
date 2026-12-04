@@ -85,7 +85,7 @@ enum Request {
         epochs: Vec<crate::navigation::stationary::TimedRanges>,
         step: u32,
         #[serde(flatten)]
-        options: crate::navigation::stationary::MovingOptions,
+        options: crate::navigation::stationary::WindowOptions,
     },
     GnssQualityFit {
         origin_ecef_m: [f64; 3],
@@ -94,13 +94,15 @@ enum Request {
         #[serde(default)]
         recover_short: bool,
         #[serde(flatten)]
-        options: crate::navigation::stationary::MovingOptions,
+        options: crate::navigation::stationary::WindowOptions,
     },
     KuMovingFit {
         origin_ecef_m: [f64; 3],
         epochs: Vec<super::ku_positioning::Window>,
         step: u32,
         method: super::ku_positioning::Method,
+        #[serde(default)]
+        fixed_position: bool,
     },
     KuPacedCase {
         case_json: String,
@@ -168,6 +170,7 @@ enum Request {
     FlightPosition {
         truth_ecef_m: Option<[f64; 3]>,
         estimate_ecef_m: Option<[f64; 3]>,
+        body_ecef_m: Option<[f64; 3]>,
         gga_height_reference: Option<GgaHeightReference>,
     },
     PassiveCadence {
@@ -272,8 +275,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             json!(super::gnss_broadcast::moving_fit(origin_ecef_m, &epochs, step, options)?),
         GnssQualityFit { origin_ecef_m, epochs, step, options, recover_short } =>
             json!(super::gnss_broadcast::quality_fit_with_recovery(origin_ecef_m, &epochs, step, options, recover_short)?),
-        KuMovingFit { origin_ecef_m, epochs, step, method } =>
-            super::ku_positioning::fit(origin_ecef_m, &epochs, step, method)?,
+        KuMovingFit { origin_ecef_m, epochs, step, method, fixed_position } =>
+            super::ku_positioning::fit(origin_ecef_m, &epochs, step, method, fixed_position)?,
         CompareGnssObservations { jsonl } => super::compare_gnss_observations(&jsonl)?,
         InspectGnssRinexObservations { text } => super::gnss_broadcast::inspect_rinex_observations(&text)?,
         SolveGnssRinexObservations { input } => super::gnss_broadcast::solve_rinex_observations(input)?,
@@ -317,8 +320,9 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         FlightPosition {
             truth_ecef_m,
             estimate_ecef_m,
+            body_ecef_m,
             gga_height_reference,
-        } => flight_position(truth_ecef_m, estimate_ecef_m, gga_height_reference),
+        } => flight_position(truth_ecef_m, estimate_ecef_m, body_ecef_m, gga_height_reference),
         PassiveCadence {
             anchor_utc,
             windows,
@@ -431,6 +435,7 @@ fn passive_cadence(anchor_utc: &str, windows: u32) -> Result<Value, String> {
 fn flight_position(
     truth: Option<[f64; 3]>,
     estimate: Option<[f64; 3]>,
+    body: Option<[f64; 3]>,
     gga_height_reference: Option<GgaHeightReference>,
 ) -> Value {
     // Stationary comparisons share the starting fix's local GGA datum.
@@ -470,6 +475,7 @@ fn flight_position(
     json!({
         "truth": truth.map(coords),
         "estimate": estimate.map(coords),
+        "body": body.and_then(position).map(coords),
         "error": error,
         "gga_geoid_undulation_m": undulation_m,
         "provenance": "derived",
@@ -485,15 +491,18 @@ mod tests {
     #[test]
     fn flight_positions_use_the_same_reference_point_and_preserve_missing_outputs() {
         let truth = [WGS84_A, 0.0, 0.0];
-        let output = flight_position(Some(truth), Some([WGS84_A - 3.0, 4.0, 0.0]), None);
+        let output = flight_position(
+            Some(truth), Some([WGS84_A - 3.0, 4.0, 0.0]), Some([WGS84_A - 0.25, 0.0, 0.0]), None,
+        );
         assert_eq!(output["truth"]["ellipsoid_height_m"], 0.0);
+        assert_eq!(output["body"]["ellipsoid_height_m"], -0.25);
         assert_eq!(output["error"]["horizontal_m"], 4.0);
         assert_eq!(output["error"]["spatial_m"], 5.0);
         let vertical = output["error"]["height_difference_m"].as_f64().unwrap();
         assert!((vertical + 3.0).abs() < 0.000_01);
-        let identical = flight_position(Some(truth), Some(truth), None);
+        let identical = flight_position(Some(truth), Some(truth), None, None);
         assert_eq!(identical["error"]["spatial_m"], 0.0);
-        let missing = flight_position(Some(truth), None, None);
+        let missing = flight_position(Some(truth), None, None, None);
         assert!(missing["estimate"].is_null());
         assert!(missing["error"].is_null());
         assert_eq!(missing["truth"]["longitude_deg"], 0.0);
@@ -508,6 +517,7 @@ mod tests {
         let output = flight_position(
             Some(fixed),
             Some(estimate),
+            None,
             Some(GgaHeightReference {
                 ellipsoid_m: 40.1,
                 msl_m: 49.9,

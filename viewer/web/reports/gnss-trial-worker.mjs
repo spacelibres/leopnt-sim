@@ -28,10 +28,10 @@ self.onmessage = ({ data }) => {
   const { step, input } = data;
   const start = performance.now();
   try {
-    const historyEpochs = !stationary && moving.adaptive ? 15 : moving.recover_short ? 8 : windowEpochs;
+    const historyEpochs = moving.adaptive ? 15 : moving.recover_short ? 8 : windowEpochs;
     const earliest = step + 1 - historyEpochs;
     while (history.length && history[0].step < earliest) history.shift();
-    const quality = !stationary && moving.quality;
+    const quality = moving.quality;
     const preceding_range_quality = quality ? history.map(window => ({
       elapsed_s: window.step / 5,
       residuals: window.ranges.map(({ id, single_residual_m }) => ({ id, single_residual_m })),
@@ -47,22 +47,16 @@ self.onmessage = ({ data }) => {
       if (ranges.length > 1) {
         history.push({ step, ranges });
         if (step + 1 >= windowEpochs) {
-          const origin_ecef_m = plan.origin_ecef_m;
-          if (stationary) {
-            result.joint_fit = calculateSimulationCore("gnss_static_fit", {
-              origin_ecef_m, epochs: history.map(window => window.ranges), robust: true,
-            });
+          const request = {
+            origin_ecef_m: plan.origin_ecef_m, epochs: history, step, ...moving,
+            fixed_position: stationary,
+            window_steps: stationary && !moving.adaptive && !moving.recover_short
+              ? windowEpochs : undefined,
+          };
+          if (quality) {
+            Object.assign(result, calculateSimulationCore("gnss_quality_fit", request));
           } else {
-            const fit = epochs => calculateSimulationCore("gnss_moving_fit", {
-              origin_ecef_m, epochs, step, ...moving,
-            });
-            if (quality) {
-              Object.assign(result, calculateSimulationCore("gnss_quality_fit", {
-                origin_ecef_m, epochs: history, step, ...moving,
-              }));
-            } else {
-              result.joint_fit = fit(history);
-            }
+            result.joint_fit = calculateSimulationCore("gnss_moving_fit", request);
           }
           if (result.joint_fit.rejected_step != null) {
             const rejected = history.findIndex(epoch => epoch.step === result.joint_fit.rejected_step);

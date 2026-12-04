@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.9" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.9.0" />
   </head>
   <body>
     <header>
@@ -965,8 +965,11 @@
               <label>接收端运动
                 <select id="usb-hybrid-motion"><option value="flight">仿真航线</option><option value="stationary">静止定点</option></select>
               </label>
-              <label id="usb-hybrid-window-label" hidden>解算窗口
-                <select id="usb-hybrid-window"><option value="0">单窗</option><option value="1">1 秒</option><option value="3" selected>3 秒</option><option value="5">5 秒</option></select>
+              <label id="usb-hybrid-window-label" hidden>联合窗口
+                <select id="usb-hybrid-window"><option value="1">1 秒</option><option value="3" selected>3 秒</option><option value="5">5 秒</option></select>
+              </label>
+              <label id="usb-hybrid-static-label" hidden>定位解算
+                <select id="usb-hybrid-static"></select>
               </label>
               <label id="usb-hybrid-moving-label">定位解算
                 <select id="usb-hybrid-moving">
@@ -1061,15 +1064,18 @@
               <h2 id="usb-hybrid-title">GPS／北斗混合仿真</h2>
               <p id="usb-hybrid-solution" class="position-status"></p>
               <p id="usb-hybrid-epoch-time" class="position-epoch"></p>
-              <table class="position-coordinates" aria-label="同观测历元的天线经纬高">
+              <table class="position-coordinates" aria-label="同一观测历元的机身与天线经纬高">
                 <thead>
                   <tr><th scope="col">来源</th><th scope="col">经度</th><th scope="col">纬度</th><th scope="col">WGS84 椭球高</th></tr>
                 </thead>
                 <tbody>
                   <tr id="usb-hybrid-position"><th scope="row">IQ 解算</th><td>—</td><td>—</td><td>—</td></tr>
                   <tr id="usb-hybrid-reference"><th scope="row">仿真天线真值</th><td>—</td><td>—</td><td>—</td></tr>
+                  <tr id="usb-hybrid-body" hidden><th scope="row">仿真机身参考点</th><td>—</td><td>—</td><td>—</td></tr>
                 </tbody>
               </table>
+              <p id="usb-hybrid-body-height" class="position-epoch" hidden></p>
+              <p id="usb-hybrid-flight-reference" class="position-epoch" hidden>飞行航迹以模块的起始定位为原点。模块实时位置与仿真航线分别更新。</p>
               <h3>同历元误差 <small>相对仿真天线真值</small></h3>
               <dl class="position-metrics">
                 <div><dt>三维</dt><dd id="usb-hybrid-error-3d">—</dd></div>
@@ -1170,10 +1176,7 @@
               </select>
             </label>
             <label id="passive-flight-static-solver-label" hidden>定位解算
-              <select id="passive-flight-static-solver">
-                <option value="joint">1 秒静止联合解</option>
-                <option value="single">单窗定位</option>
-              </select>
+              <select id="passive-flight-static-solver"></select>
             </label>
             <label>仿真发射星数上限
               <select id="passive-flight-satellites">
@@ -1214,15 +1217,17 @@
             <h2 id="passive-position-title">Ku 卫星信号仿真</h2>
             <p data-passive="age" class="position-status"></p>
             <p data-passive="observation" class="position-epoch"></p>
-            <table class="position-coordinates" aria-label="同观测历元的天线经纬高">
+            <table class="position-coordinates" aria-label="同一观测历元的机身与天线经纬高">
               <thead>
                 <tr><th scope="col">来源</th><th scope="col">经度</th><th scope="col">纬度</th><th scope="col">WGS84 椭球高</th></tr>
               </thead>
               <tbody>
                 <tr data-passive="estimate"><th scope="row">IQ 解算</th><td>—</td><td>—</td><td>—</td></tr>
                 <tr data-passive="truth"><th scope="row">仿真天线真值</th><td>—</td><td>—</td><td>—</td></tr>
+                <tr data-passive="body"><th scope="row">仿真机身参考点</th><td>—</td><td>—</td><td>—</td></tr>
               </tbody>
             </table>
+            <p data-passive="body-height" class="position-epoch"></p>
             <h3>同历元误差 <small>相对仿真天线真值</small></h3>
             <dl class="position-metrics">
               <div><dt>三维</dt><dd data-passive="error">—</dd></div>
@@ -1399,6 +1404,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.9&amp;layout=modes"></script>
+    <script type="module" src="flight-lab.mjs?v=0.9.0&amp;layout=modes"></script>
   </body>
 </html>

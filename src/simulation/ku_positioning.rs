@@ -1,8 +1,8 @@
-//! Ku moving fits based solely on validated receive-window observations.
+//! Ku window fits based solely on validated receive-window observations.
 use crate::iq::SAMPLE_RATE_HZ;
 use crate::navigation::{
     range_quality::{self, PreviousEpoch, PreviousResidual},
-    stationary::{self, MovingOptions, TimedRanges},
+    stationary::{self, TimedRanges, WindowOptions},
     RangeObservation,
 };
 use serde::Deserialize;
@@ -45,12 +45,13 @@ pub(super) fn fit(
     windows: &[Window],
     step: u32,
     method: Method,
+    fixed_position: bool,
 ) -> Result<Value, &'static str> {
     if !super::checked_ecef(origin) {
         return Err("缺少有效的 Ku 单窗定位初值");
     }
     let coarse = stationary::coarse_grid(origin);
-    let options = MovingOptions {
+    let options = WindowOptions {
         adaptive: matches!(method, Method::Adaptive),
         robust: matches!(
             method,
@@ -58,6 +59,7 @@ pub(super) fn fit(
         ),
         screen: matches!(method, Method::Screen | Method::ScreenAge),
         age_weight: matches!(method, Method::Age | Method::ScreenAge),
+        fixed_position,
         ..Default::default()
     };
     let base: Vec<_> = windows
@@ -69,7 +71,7 @@ pub(super) fn fit(
         })
         .collect();
     if !matches!(method, Method::Quality | Method::QualityRecovery) {
-        let solution = stationary::fit_moving(&base, step, coarse, SEARCH_RADIUS_M, options)?;
+        let solution = stationary::fit_window(&base, step, coarse, SEARCH_RADIUS_M, options)?;
         return Ok(json!({ "joint_fit": solution }));
     }
 
@@ -127,7 +129,7 @@ pub(super) fn fit(
             }
         })
         .collect();
-    let result = stationary::fit_weighted_moving(
+    let result = stationary::fit_weighted_window(
         &base,
         &weighted,
         step,
