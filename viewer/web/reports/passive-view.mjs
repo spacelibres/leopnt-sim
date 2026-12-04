@@ -1,13 +1,13 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { code5PortSettings } from "./code5-port.mjs?v=0.9.2";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.2";
-import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.2";
-import { flightSeconds, formatUtcMilliseconds, taiNanoseconds } from "./ocm-clock.mjs?v=0.9.2";
+import { code5PortSettings } from "./code5-port.mjs?v=0.9.3";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.3";
+import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.3";
+import { flightSeconds, formatLocalMilliseconds, taiNanoseconds } from "./ocm-clock.mjs?v=0.9.3";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 import { inReceiveFrame } from "./light-time.mjs";
-import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.2";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.3";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { sample as sampleAircraft } from "./flight-model.mjs";
 
@@ -47,9 +47,9 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
   function start(base, source, aircraft, { paced, useHfss, timing, plan, recording, stationary, solver, solverName, satellites }) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.2", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.3", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
-      new Worker(new URL("./passive-consumer.mjs?v=0.9.2", import.meta.url), { type: "module" }));
+      new Worker(new URL("./passive-consumer.mjs?v=0.9.3", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);
@@ -389,7 +389,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     ].join(" · ");
     el("observation").textContent = row ? [
       "观测飞行 " + show(row.time, 3, " s"),
-      row.utc ? "报文发射 UTC " + (formatUtcMilliseconds(row.utc) ?? "—") : null,
+      row.utc ? "报文发射（本地） " + (formatLocalMilliseconds(row.utc) ?? "—") : null,
       row.publishedAt != null ? "发布飞行 " + show(row.publishedAt, 3, " s") : null,
       !historical ? "数据龄 " + show(age, 3, " s") : null,
     ].filter(Boolean).join(" · ") : "仿真时刻 " + show(frameTime, 3, " s");
@@ -413,7 +413,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     el("horizontal").textContent = show(coords?.error?.horizontal_m, 2, " m");
     const height = coords?.error?.height_difference_m;
     el("height").textContent = (height > 0 ? "+" : "") + show(height, 2, " m");
-    el("quality").textContent = snapshot ? "第 " + (current.id + 1) + " 窗 · " + (formatUtcMilliseconds(snapshot.utc) ?? "—") + " · " +
+    el("quality").textContent = snapshot ? "第 " + (current.id + 1) + " 窗 · " + (formatLocalMilliseconds(snapshot.utc) ?? "—") + " · " +
       snapshot.observations.length + " 条当窗独立伪距 · 秩 " + (snapshot.rank ?? "—") + "/" + snapshot.rankRequired + " · " +
       ([windowStatus[snapshot.disposition], snapshot.reason].filter(Boolean).join(" · ")) +
       (snapshot.method === "joint" ? " · 联合 " + snapshot.jointCycles.length + " 历元／" + snapshot.jointObservations + " 条伪距"

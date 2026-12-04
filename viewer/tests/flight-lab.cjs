@@ -2,21 +2,31 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const { chromium } = require("playwright");
 
-test("the flight deck starts with a pre-millisecond clock module in the browser cache", async () => {
+test("the flight deck starts with a stale clock module and shows module fixes in local time", async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
   try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ timezoneId: "Asia/Shanghai" });
     await page.route(url => url.pathname.endsWith("/ocm-clock.mjs") && !url.search, async route => {
       const response = await route.fetch();
       // Reproduce the old module interface for requests keyed by the unversioned URL.
       const body = (await response.text()).replace(
-        "export function formatUtcMilliseconds(", "function formatUtcMilliseconds(",
+        "export function formatLocalMilliseconds(", "function formatLocalMilliseconds(",
       );
       await route.fulfill({ response, body });
     });
     await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+    let utc = "2026-12-04T09:57:07.123456Z";
+    await page.route("http://127.0.0.1:8772/**", route => {
+      const isGnss = new URL(route.request().url()).pathname === "/gnss";
+      return route.fulfill({
+        headers: { "Access-Control-Allow-Origin": "*" },
+        json: isGnss
+          ? { status: "available", fix: { status: "available", utc, utc_hhmmss: "095707.123" }, satellites: [] }
+          : { session: "test", sample: null },
+      });
+    });
     const url = new URL(
-      "?view=flight&pass=overlap&render=software",
+      "?view=flight&pass=overlap&hardware=test&render=software",
       process.env.VIEWER_URL || "http://127.0.0.1:8080/",
     );
     await page.goto(url.href);
@@ -25,6 +35,13 @@ test("the flight deck starts with a pre-millisecond clock module in the browser 
     });
     assert.equal(await page.locator("body > section[role=alert]").count(), 0,
       await page.locator("body > section[role=alert]").allTextContents());
+    const waitForFixTime = expected => page.waitForFunction(text => {
+      const fields = Array.from(document.querySelectorAll('[data-usb-fix="utc"]'));
+      return fields.length === 2 && fields.every(field => field.textContent === text);
+    }, expected);
+    await waitForFixTime("2026-12-04 17:57:07.123 +08:00");
+    utc = null;
+    await waitForFixTime("09:57:07.123 UTC · 日期缺失");
     await page.locator("#deck-signal").click();
     await page.locator("#deck-window-signal").waitFor();
   } finally {

@@ -21,10 +21,21 @@ export function sameUtc(a, b) {
   return key !== null && key === canonicalUtc(b);
 }
 
-// Presentation only. Keep the original precision for matching and timing.
-export function formatUtcMilliseconds(value) {
+// Display in the browser's time zone. Keep the UTC input for epoch matching.
+export function formatLocalMilliseconds(value) {
   const parts = civilUtc(value);
-  return parts ? value.slice(0, 19) + "." + parts.fraction.padEnd(3, "0").slice(0, 3) + "Z" : null;
+  if (!parts) return null;
+  const { midnight, secondsOfDay, fraction } = parts;
+  const leapSecond = secondsOfDay === 86400;
+  // Date cannot represent :60. Use the preceding second's local minute and offset.
+  const local = new Date(midnight + (leapSecond ? 86399 : secondsOfDay) * 1000);
+  const pad = value => String(value).padStart(2, "0");
+  const offset = -local.getTimezoneOffset();
+  const minutes = Math.abs(offset);
+  const zone = (offset < 0 ? "-" : "+") + pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+  const date = [String(local.getFullYear()).padStart(4, "0"), pad(local.getMonth() + 1), pad(local.getDate())].join("-");
+  const time = [pad(local.getHours()), pad(local.getMinutes()), leapSecond ? "60" : pad(local.getSeconds())].join(":");
+  return date + " " + time + "." + fraction.padEnd(3, "0").slice(0, 3) + " " + zone;
 }
 
 function civilUtc(utc) {

@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.9.2" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.9.3" />
   </head>
   <body>
     <header>
@@ -946,7 +946,7 @@
             <div><dt>纬度</dt><dd data-usb-fix="lat">—</dd></div>
             <div><dt>WGS84 椭球高</dt><dd id="usb-height" data-usb-fix="height">—</dd></div>
             <div><dt>GGA 海拔高</dt><dd data-usb-fix="msl">—</dd></div>
-            <div><dt>定位时间（UTC）</dt><dd data-usb-fix="utc">—</dd></div>
+            <div><dt>定位时间（本地）</dt><dd data-usb-fix="utc">—</dd></div>
           </dl>
           <section id="usb-module-position" class="position-report" aria-labelledby="usb-module-position-title" hidden>
             <h2 id="usb-module-position-title">GPS／北斗模块实时定位</h2>
@@ -956,7 +956,7 @@
               <div><dt>纬度</dt><dd data-usb-fix="lat">—</dd></div>
               <div><dt>WGS84 椭球高</dt><dd data-usb-fix="height">—</dd></div>
               <div><dt>GGA 海拔高</dt><dd data-usb-fix="msl">—</dd></div>
-              <div><dt>定位时间（UTC）</dt><dd data-usb-fix="utc">—</dd></div>
+              <div><dt>定位时间（本地）</dt><dd data-usb-fix="utc">—</dd></div>
             </dl>
           </section>
           <details id="usb-hybrid" data-live-only hidden>
@@ -1402,6 +1402,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.9.2&amp;layout=modes"></script>
+    <script type="module" src="flight-lab.mjs?v=0.9.3&amp;layout=modes"></script>
   </body>
 </html>

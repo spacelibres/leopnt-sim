@@ -14,7 +14,7 @@ import { encodeGate, replayGate } from "../web/reports/gate-recording.mjs";
 import { runEarthFlight } from "../web/reports/earth-flight.mjs";
 import {
   canonicalUtc,
-  formatUtcMilliseconds,
+  formatLocalMilliseconds,
   sameUtc,
   taiNanoseconds,
   sampleTick,
@@ -52,9 +52,19 @@ test("UTC leap labels and 250 MS/s latches preserve nanoseconds", () => {
   );
   assert.ok(sameUtc("2017-01-01T00:00:00Z", "2017-01-01T00:00:00.000000000Z"));
   assert.ok(!sameUtc("2016-12-31T23:59:60.999999999Z", "2017-01-01T00:00:00Z"));
-  assert.equal(formatUtcMilliseconds("2017-01-01T00:00:00Z"), "2017-01-01T00:00:00.000Z");
-  assert.equal(formatUtcMilliseconds("2016-12-31T23:59:60.999999999Z"), "2016-12-31T23:59:60.999Z");
-  assert.equal(formatUtcMilliseconds("09:30:34.000"), null);
+  const priorZone = process.env.TZ;
+  try {
+    process.env.TZ = "Asia/Shanghai";
+    assert.equal(formatLocalMilliseconds("2017-01-01T00:00:00Z"), "2017-01-01 08:00:00.000 +08:00");
+    assert.equal(formatLocalMilliseconds("2016-12-31T23:59:60.999999999Z"), "2017-01-01 07:59:60.999 +08:00");
+    assert.equal(formatLocalMilliseconds("09:30:34.000"), null);
+    process.env.TZ = "America/Los_Angeles";
+    assert.equal(formatLocalMilliseconds("2026-11-01T08:30:00Z"), "2026-11-01 01:30:00.000 -07:00");
+    assert.equal(formatLocalMilliseconds("2026-11-01T09:30:00Z"), "2026-11-01 01:30:00.000 -08:00");
+  } finally {
+    if (priorZone === undefined) delete process.env.TZ;
+    else process.env.TZ = priorZone;
+  }
   for (const tag of [
     "unknown",
     "2017-02-30T00:00:00Z",

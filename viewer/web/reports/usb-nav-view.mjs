@@ -1,8 +1,8 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs?v=0.9.2";
+import { skyplot } from "./skyplot.mjs?v=0.9.3";
 import { attitudeHistory } from "./attitude-history.mjs";
-import { formatUtcMilliseconds } from "./ocm-clock.mjs?v=0.9.2";
+import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.3";
 
 const base = "http://127.0.0.1:8772";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -162,8 +162,8 @@ export function usbNavigation(refresh, skyVisible) {
       lat: number(fix?.latitude_deg, 7, "°"),
       height: number(fix?.ellipsoid_m, 2, " m"),
       msl: number(fix?.msl_m, 2, " m"),
-      utc: formatUtcMilliseconds(fix?.utc) ?? (clock
-        ? clock.slice(1, 4).join(":") + "." + (clock[4] ?? "").padEnd(3, "0").slice(0, 3) + " · 日期缺失"
+      utc: formatLocalMilliseconds(fix?.utc) ?? (clock
+        ? clock.slice(1, 4).join(":") + "." + (clock[4] ?? "").padEnd(3, "0").slice(0, 3) + " UTC · 日期缺失"
         : "—"),
     };
     for (const field of fixFields) field.textContent = values[field.dataset.usbFix];

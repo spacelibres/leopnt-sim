@@ -1,6 +1,9 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { gnssRunLog } from "./gnss-run-log.mjs?v=0.2.5";
+import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.3";
+
+const localEpoch = milliseconds => formatLocalMilliseconds(new Date(milliseconds).toISOString());
 
 const bridge = "http://127.0.0.1:8772";
 
@@ -60,7 +63,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.2", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.3", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -140,7 +143,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     el("epoch-time").textContent = epoch.step == null ? "" : [
       (historical ? "回看第 " : "第 ") + (epoch.step + 1) + " 窗",
       (run.stationary ? "静止 " : "飞行 ") + (epoch.step / 5).toFixed(3) + " s",
-      "观测 UTC " + new Date(run.utcMs + epoch.step * 200).toISOString(),
+      "观测时间（本地） " + localEpoch(run.utcMs + epoch.step * 200),
     ].join(" · ");
     for (const [id, point] of [["position", epoch.estimate], ["reference", epoch.truth], ["body", epoch.body]]) {
       const values = coordinates(point);
@@ -216,8 +219,8 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
         gga_height_reference: run.ggaHeightReference,
       }) : null;
       epoch.module = comparison?.error
-        ? "COM4 对照（WGS84 椭球高） " + coordinates(comparison.truth).join(" / ") + " · 模块 UTC " + new Date(module.utc).toISOString()
-          + " · IQ 历元 " + new Date(utc).toISOString() + " · 历元间隔 "
+        ? "COM4 对照（WGS84 椭球高） " + coordinates(comparison.truth).join(" / ") + " · 模块时间（本地） " + localEpoch(module.utc)
+          + " · IQ 历元（本地） " + localEpoch(utc) + " · 历元间隔 "
           + ((utc - module.utc) / 1000).toFixed(1) + " s · 水平差 "
           + comparison.error.horizontal_m.toFixed(2) + " m · 三维差 " + comparison.error.spatial_m.toFixed(2)
           + " m · 高度差 " + heightDifference(comparison.error.height_difference_m)
@@ -606,7 +609,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.2", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.3", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -685,7 +688,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     el("source").textContent = (stationary ? "仿真固定起点 " : "实测起点 ") + fix.longitude_deg.toFixed(7) + "°, "
       + fix.latitude_deg.toFixed(7) + "° · WGS84 椭球高 " + fix.ellipsoid_m.toFixed(2) + " m"
       + (ggaHeightReference ? " · 起点 GGA 海拔高 " + fix.msl_m.toFixed(2) + " m" : "")
-      + " · " + plan.utc + " · " + (files.length ? "本地 RINEX" : "BKG RINEX");
+      + " · " + (formatLocalMilliseconds(plan.utc) ?? "—") + " · " + (files.length ? "本地 RINEX" : "BKG RINEX");
     const stats = ["GPS", "BDS"].map(system =>
       system + " " + plan.tracks.filter(t => t.eph.system === system).length + " 颗");
     const max = Math.max(...plan.tracks.map(t => t.angular_residual_deg));
@@ -738,7 +741,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.9.2",
+        schema_version: 3, viewer_version: "0.9.3",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...moving,
         ephemeris_source: files.length ? "local_rinex" : "bkg",
