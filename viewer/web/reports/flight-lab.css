@@ -1611,7 +1611,7 @@ body.flight-deck #launch-passive-flight, body.flight-deck #exit-passive-flight {
 .flight-deck #sat-labels { inset: 0; }
 #deck-tools {
   position: absolute;
-  z-index: 5;
+  z-index: 9;
   right: 12px;
   top: 50%;
   transform: translateY(-50%);

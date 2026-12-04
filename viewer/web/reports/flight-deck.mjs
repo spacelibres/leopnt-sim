@@ -3,8 +3,11 @@ const el = id => document.getElementById(id);
 
 export function flightDeck(repaint) {
   const layer = el("deck-windows");
+  const toolbar = el("deck-tools");
+  const zoom = layer.parentElement.querySelector(".scene-zoom");
+  const globe = el("toggle-flight-globe");
   const panels = new Map();
-  const tools = new Map([...document.querySelectorAll("[data-deck-tool]")]
+  const tools = new Map([...toolbar.querySelectorAll("[data-deck-tool]")]
     .map(button => [button.dataset.deckTool, button]));
   let layout = {};
   try { layout = JSON.parse(localStorage.getItem(layoutKey)) ?? {}; } catch { /* Optional layout storage. */ }
@@ -14,8 +17,14 @@ export function flightDeck(repaint) {
     try { localStorage.setItem(layoutKey, JSON.stringify(layout)); } catch { /* Private or restricted browser. */ }
   }
 
+  // Keep the controls that live inside the scene outside the floating area.
+  // All windows share that area and can overlap each other.
+  const panelAreaWidth = () => Math.min(layer.clientWidth, toolbar.offsetLeft - layer.offsetLeft,
+    globe.offsetWidth ? globe.offsetLeft - layer.offsetLeft : Infinity);
+  const panelAreaHeight = () => Math.min(layer.clientHeight, zoom.offsetTop - layer.offsetTop);
+
   function fit(panel, rect) {
-    const w = layer.clientWidth, h = layer.clientHeight;
+    const w = panelAreaWidth(), h = panelAreaHeight();
     const width = Math.min(w - 16, Math.max(Math.min(245, w - 16), rect[2]));
     const height = Math.min(h - 16, Math.max(Math.min(150, h - 16), rect[3]));
     if (width <= 0 || height <= 0) return;
@@ -52,8 +61,8 @@ export function flightDeck(repaint) {
     grip.setAttribute("aria-label", "调整窗口大小");
     grip.title = "拖动或用方向键调整大小";
     const panel = { key, node, heading, defaults: () => [
-      left ? 18 : layer.clientWidth - width - 88,
-      bottom ? layer.clientHeight - height - 18 : 18,
+      left ? 18 : panelAreaWidth() - width - 12,
+      bottom ? panelAreaHeight() - height - 12 : 18,
       width, height,
     ] };
     for (const [label, symbol] of [["最小化", "−"], ["关闭", "×"]]) {
@@ -94,7 +103,7 @@ export function flightDeck(repaint) {
         if (drag) {
           if (!resize) {
             const [x, y, width, height] = panel.rect;
-            const right = layer.clientWidth - width - 8, bottom = layer.clientHeight - height - 8;
+            const right = panelAreaWidth() - width - 8, bottom = panelAreaHeight() - height - 8;
             fit(panel, [x < 20 ? 8 : right - x < 12 ? right : x,
               y < 20 ? 8 : bottom - y < 12 ? bottom : y, width, height]);
           }
@@ -138,11 +147,20 @@ export function flightDeck(repaint) {
     repaint();
   }
 
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     for (const panel of panels.values()) if (!panel.node.hidden) fit(panel, panel.rect);
     repaint();
-  }).observe(layer);
-  for (const [key, button] of tools) button.onclick = () => open(key);
+  });
+  observer.observe(layer);
+  observer.observe(toolbar);
+  observer.observe(zoom);
+  observer.observe(globe);
+  for (const [key, button] of tools) {
+    button.onclick = () => {
+      if (panels.get(key)?.node.hidden === false) close(key, true);
+      else open(key);
+    };
+  }
   layer.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
     const target = event.target.closest(".deck-window");

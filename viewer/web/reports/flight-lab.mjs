@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.7.8";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.7.9";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.7.8";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.7.8";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.7.9";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.7.9";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.7.8";
-import { passiveFlightView } from "./passive-view.mjs?v=0.7.8";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.7.8";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.7.8";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.7.9";
+import { passiveFlightView } from "./passive-view.mjs?v=0.7.9";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.7.9";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.7.9";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -883,7 +883,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.7.8", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.7.9", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3887,7 +3887,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.7.8", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.7.9", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;
