@@ -4,7 +4,7 @@ const BATCH_SIZE = 16;
 const MAX_BODY_BYTES = 48 * 1024; // Keep within the local USB bridge's request limit.
 const encoder = new TextEncoder();
 
-export function gnssRunLog(bridge, onStatus) {
+export function gnssRunLog(bridge, onStatus, onEntry = () => {}) {
   const id = crypto.randomUUID();
   const name = "gnss-5hz-" + id + ".jsonl";
   const entries = [];
@@ -46,7 +46,9 @@ export function gnssRunLog(bridge, onStatus) {
 
   function add(event, details) {
     if (finished) return;
-    entries.push({ seq: entries.length, utc: new Date().toISOString(), event, details });
+    const entry = { seq: entries.length, utc: new Date().toISOString(), event, details };
+    entries.push(entry);
+    onEntry(entry);
     schedule(FLUSH_MS);
   }
 

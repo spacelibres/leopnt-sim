@@ -8,14 +8,16 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const number = (value, places, suffix = "") =>
   Number.isFinite(value) ? value.toFixed(places) + suffix : "—";
 
-async function request(path) {
-  const response = await fetch(base + path, { cache: "no-store", signal: AbortSignal.timeout(2500) });
+async function request(path, session) {
+  const response = await fetch(base + path, {
+    cache: "no-store", signal: AbortSignal.any([session, AbortSignal.timeout(2500)]),
+  });
   if (!response.ok) throw Error("USB 串口服务不可用");
   return response.json();
 }
 
-export function usbNavigation(panel, refresh) {
-  const el = id => panel.querySelector("#usb-" + id);
+export function usbNavigation(refresh, skyVisible) {
+  const el = id => document.getElementById("usb-" + id);
   const filter = el("sky-system");
   const chart = skyplot(el("sky"), el("sky-rows"), el("sky-selection"));
   const history = attitudeHistory(el("attitude-chart"), {
@@ -25,6 +27,7 @@ export function usbNavigation(panel, refresh) {
   let priorSample, attitudeReceivedAt, gnssReceivedAt;
   const recentFixes = [];
   let latestPointAt = -Infinity;
+  let imuSession, gnssSession;
 
   const selectSky = () => {
     const rows = filter.value === "STARLINK" ? starlink ?? []
@@ -57,9 +60,11 @@ export function usbNavigation(panel, refresh) {
     refresh();
   };
 
-  async function readAttitude() {
+  async function readAttitude(signal) {
+    if (signal.aborted) return;
     try {
-      const result = await request("/attitude");
+      const result = await request("/attitude", signal);
+      if (signal.aborted) return;
       if (attitude?.session && result.session !== attitude.session) history.clear();
       if (result.session !== attitude?.session || !result.sample) {
         reference = null;
@@ -78,23 +83,30 @@ export function usbNavigation(panel, refresh) {
         ? "姿态已接收 · 相对对准 · 样本龄 " + number((attitude.now_us - attitude.sample[0]) / 1000, 0, " ms")
         : "姿态不可用 · 等待有效串口四元数";
     } catch {
+      if (signal.aborted) return;
       attitude = null;
       priorSample = null;
       reference = null;
       history.unavailable();
       el("attitude-status").textContent = "姿态未连接 · 等待本机 USB 服务";
     } finally {
-      el("align").disabled = !attitude?.sample;
-      if (el("live").value !== "off") refresh();
-      setTimeout(readAttitude, panel.open || el("live").value !== "off" ? 65 : 250);
+      if (!signal.aborted) {
+        el("align").disabled = !attitude?.sample;
+        refresh();
+        setTimeout(() => readAttitude(signal), el("live").value !== "off" ? 65 : 250);
+      }
     }
   }
 
-  async function readGnss() {
+  async function readGnss(signal) {
+    if (signal.aborted) return;
     try {
-      gnss = await request("/gnss");
+      const result = await request("/gnss", signal);
+      if (signal.aborted) return;
+      gnss = result;
       gnssReceivedAt = performance.now();
     } catch {
+      if (signal.aborted) return;
       gnss = null;
     }
     const fix = gnss?.fix;
@@ -120,15 +132,41 @@ export function usbNavigation(panel, refresh) {
     el("utc").textContent = utc ? utc.slice(0, 2) + ":" + utc.slice(2, 4) + ":" + utc.slice(4) : "—";
     if (!["STARLINK", "HYBRID"].includes(filter.value)) selectSky();
     if (el("live").value !== "off") refresh();
-    setTimeout(readGnss, 500);
+    setTimeout(() => readGnss(signal), 500);
   }
 
-  void readAttitude();
-  void readGnss();
   return {
     get live() { return el("live").value !== "off"; },
     get usingGnss() { return el("live").value === "gnss"; },
-    get starlinkRequested() { return panel.open && filter.value === "STARLINK"; },
+    get starlinkRequested() { return skyVisible() && filter.value === "STARLINK"; },
+    setInputs(imu, navigation) {
+      if (imu && !imuSession) {
+        imuSession = new AbortController();
+        el("attitude-status").textContent = "正在连接 USB 姿态";
+        void readAttitude(imuSession.signal);
+      } else if (!imu) {
+        imuSession?.abort();
+        imuSession = null;
+        attitude = reference = priorSample = null;
+        history.clear();
+        el("align").disabled = true;
+        el("attitude-status").textContent = "USB 姿态输入未启用";
+      }
+      if (navigation && !gnssSession) {
+        gnssSession = new AbortController();
+        el("gnss-status").textContent = "正在连接 GPS／北斗";
+        void readGnss(gnssSession.signal);
+      } else if (!navigation) {
+        gnssSession?.abort();
+        gnssSession = null;
+        gnss = gnssEcef = origin = null;
+        recentFixes.length = 0;
+        for (const id of ["lon", "lat", "height", "msl", "utc"]) el(id).textContent = "—";
+        el("gnss-status").textContent = "USB 定位输入未启用";
+        if (!["STARLINK", "HYBRID"].includes(filter.value)) selectSky();
+      }
+      refresh();
+    },
     updateHybridSky(links) {
       if (links === hybridSky) return;
       hybridSky = links;
@@ -139,8 +177,10 @@ export function usbNavigation(panel, refresh) {
       origin = null;
     },
     async liveFix() {
+      const signal = gnssSession?.signal;
+      if (!signal) throw Error("请在设备窗口启用 GPS／北斗输入");
       for (let attempt = 0; attempt < 8; attempt++) {
-        const result = await request("/gnss");
+        const result = await request("/gnss", signal);
         const fix = result.fix;
         if (fix?.status === "available" && fix.utc && Number.isFinite(fix.ellipsoid_m)
           && result.satellites?.some(row => row.system === "GPS" || row.system === "BDS")) {
@@ -198,7 +238,9 @@ export function usbNavigation(panel, refresh) {
       selectSky();
     },
     async record(duration, signal, progress) {
-      const first = await request("/attitude");
+      if (!imuSession) throw Error("请在设备窗口启用 IMU 输入");
+      signal = AbortSignal.any([signal, imuSession.signal]);
+      const first = await request("/attitude", signal);
       if (!first.sample) throw Error("开始录制前需要有效的 USB 姿态数据");
       const aligned = first.session === attitude?.session && reference ? reference : first.sample.slice(1);
       const start = first.sample[0] + 100_000;
@@ -206,7 +248,7 @@ export function usbNavigation(panel, refresh) {
       const deadline = performance.now() + (duration + 5) * 1000;
       for (;;) {
         signal.throwIfAborted();
-        const now = await request("/attitude");
+        const now = await request("/attitude", signal);
         if (now.session !== first.session) throw Error("USB 服务已重启，录制中断");
         if (!now.sample) throw Error("USB 姿态中断，录制已停止");
         progress(Math.max(0, Math.min(duration, (now.sample[0] - start) / 1e6)));
@@ -214,7 +256,7 @@ export function usbNavigation(panel, refresh) {
         if (performance.now() > deadline) throw Error("USB 姿态录制超时");
         await pause(200);
       }
-      const result = await request("/capture?from_us=" + (start - 50_000) + "&through_us=" + through);
+      const result = await request("/capture?from_us=" + (start - 50_000) + "&through_us=" + through, signal);
       signal.throwIfAborted();
       const samples = result.samples;
       if (result.session !== first.session || !samples?.length)

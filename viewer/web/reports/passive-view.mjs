@@ -1,7 +1,7 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
 import { code5PortSettings } from "./code5-port.mjs";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.2.0";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.7.8";
 import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
@@ -17,7 +17,7 @@ const windowStatus = {
   empty: "无有效报文", error: "解码异常", missing_adc: "虚拟 ADC 未就绪",
 };
 
-export function passiveFlightView(panel, inset, refresh, jump) {
+export function passiveFlightView(panel, inset, refresh, jump, reportWindow = () => {}) {
   if (!panel) return null;
   const el = name => panel.querySelector("[data-passive=" + name + "]");
   let run;
@@ -32,10 +32,19 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     inset.hidden = true;
   }
 
-  function start(base, source, aircraft, paced, useHfss, timing, plan, recording) {
+  function selectWindow(id) {
+    if (!run?.windows[id]) return false;
+    run.selected = id;
+    el("window").value = String(id);
+    jump(run.windows[id].time);
+    refresh();
+    return true;
+  }
+
+  function start(base, source, aircraft, paced, useHfss, timing, plan, recording, stationary = false) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.2.0", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.7.8", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
       new Worker(new URL("./passive-consumer.mjs", import.meta.url), { type: "module" }));
     const idle = [];
@@ -87,6 +96,14 @@ export function passiveFlightView(panel, inset, refresh, jump) {
       };
       options[id].textContent = (id + 1) + " · " + (windowStatus[status] ?? "定位不可用");
       options[id].disabled = false;
+      reportWindow({
+        cycle: id + 1, epoch: time, status,
+        message: "第 " + (id + 1) + " 窗 · " + (windowStatus[status] ?? "定位不可用"),
+        kind: status === "published" ? "fix" : status === "error" ? "warning" : "missing",
+        latency_ms: row?.latencyMs ?? null,
+        used_fleets: row?.links?.map(link => link.fleet) ?? [],
+        seek: () => run === current && selectWindow(id),
+      });
     }
     function drop(jobs, stamp) {
       current.dropped += jobs.length;
@@ -124,7 +141,7 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     producer.onmessage = ({ data }) => {
       if (run !== current || current.failed) return;
       if (data.kind === "ready") {
-        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan, recording });
+        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan, recording, stationary });
       } else if (data.kind === "start") {
         current.clock = data.clock;
         current.hfss = data.hfss;
@@ -218,19 +235,14 @@ export function passiveFlightView(panel, inset, refresh, jump) {
         refresh();
       };
     }
-    function openWindow(id) {
-      current.selected = id;
-      select.value = String(id);
-      jump(windows[id]?.time ?? anchor + id * current.period);
-    }
     select.onchange = () => {
-      if (select.value !== "") openWindow(Number(select.value));
+      if (select.value !== "") selectWindow(Number(select.value));
       else current.selected = null;
       refresh();
     };
     el("jump").onclick = () => {
       const id = windows.findLastIndex(window => window?.fix);
-      if (id >= 0) openWindow(id);
+      if (id >= 0) selectWindow(id);
     };
   }
 
@@ -310,7 +322,7 @@ export function passiveFlightView(panel, inset, refresh, jump) {
     showErrorInset(inset, row);
     return { fix: row, segments: result.segments };
   }
-  return { start, stop, inspect, playback, setFollowing,
+  return { start, stop, inspect, playback, setFollowing, selectWindow,
     attitude: time => run?.attitude?.(time),
     get recording() { return run?.recording ?? null; },
   };

@@ -4,7 +4,7 @@ import { passiveRig } from "./usb-attitude.mjs";
 import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.2.0";
 import { flightOrbitRows } from "./archived-replay.mjs";
 import { dynamicMission } from "./airframe.mjs";
-import { mission, scenario } from "./flight-model.mjs";
+import { mission, sample, scenario } from "./flight-model.mjs";
 import { code5PortSettings, generateCode5Port } from "./code5-port.mjs";
 import { mountAtDelay } from "./light-time.mjs";
 import { calculateSimulationCore, buildOrbitTrack, setOrbitTrackInput, sampleOrbitStates,
@@ -21,12 +21,18 @@ const body = {
   gustDurationS: 4, gustPeakN: 3,
 };
 
-export function passiveAircraft() {
-  return dynamicMission(mission(scenario), body);
+export function passiveAircraft(stationary = false) {
+  const aircraft = dynamicMission(mission(scenario), body);
+  if (!stationary) return aircraft;
+  const parked = sample(aircraft, 0);
+  return {
+    ...aircraft,
+    stateAt: time => ({ ...parked, t: time, phase: "静止定点" }),
+  };
 }
 
 export async function preparePassiveFlight(base, catalogue, source, windows, {
-  anchorIndex = 1, useHfss = false, timing = "integer", reselectWindows = null, recording = null,
+  anchorIndex = 1, useHfss = false, timing = "integer", reselectWindows = null, recording = null, stationary = false,
 } = {}) {
   if (!["integer", "receive", "fractional"].includes(timing)) throw Error("未知的 ADC 测距方式");
   const anchor = base.epochs[anchorIndex];
@@ -34,7 +40,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
     throw Error("缺少经过验证的 OCM 锚点或诊断 Code 5 波形模板");
   const elapsed = flightSeconds(taiNanoseconds(anchor.utc) - taiNanoseconds(base.epochs[0].utc));
   const frame = tangentFrame(base.anchor_ecef_m);
-  const aircraft = passiveAircraft();
+  const aircraft = passiveAircraft(stationary);
   const antenna = mountedModel(code5PortSettings.antenna);
   const { mount: at } = passiveRig(aircraft, antenna, recording, reselectWindows === null ? elapsed : 0);
   const cadence = calculateSimulationCore("passive_cadence", { anchor_utc: anchor.utc, windows });

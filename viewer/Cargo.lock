@@ -3736,7 +3736,7 @@ dependencies = [
 
 [[package]]
 name = "num_enum"
-version = "0.7.7"
+version = "0.7.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26"
 dependencies = [
@@ -3746,7 +3746,7 @@ dependencies = [
 
 [[package]]
 name = "num_enum_derive"
-version = "0.7.7"
+version = "0.7.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
 dependencies = [
@@ -4836,7 +4836,7 @@ dependencies = [
 
 [[package]]
 name = "starlink-downlink"
-version = "0.7.7"
+version = "0.7.8"
 dependencies = [
  "h3o",
  "serde",
@@ -4850,7 +4850,7 @@ dependencies = [
 
 [[package]]
 name = "starlink-viewer"
-version = "0.7.7"
+version = "0.7.8"
 dependencies = [
  "bevy",
  "gloo-net",

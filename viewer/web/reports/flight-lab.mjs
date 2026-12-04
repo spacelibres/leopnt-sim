@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.7.7";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.7.8";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,7 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer } from "./flight-renderer.mjs?v=0.2.0";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.7.8";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.7.8";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -51,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.2.0";
-import { passiveFlightView } from "./passive-view.mjs?v=0.2.0";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.2.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.7.7";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.7.8";
+import { passiveFlightView } from "./passive-view.mjs?v=0.7.8";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.7.8";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.7.8";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -67,6 +68,61 @@ const canvas = el("airspace"),
   flightPosition = el("flight-position"),
   form = el("settings"),
   fields = form.elements;
+document.body.classList.add("flight-deck");
+const deck = flightDeck(() => { pending = true; });
+const stagedButtons = document.createElement("div");
+stagedButtons.className = "deck-panel-actions";
+stagedButtons.append(el("open-iq"), el("close-iq"), el("open-waterfall"));
+const routeActions = document.createElement("div");
+routeActions.className = "deck-panel-actions";
+routeActions.append(el("start-joint"));
+deck.create("signal", "信号与接收试验", [stagedButtons, el("passive-flight-tools"), el("usb-hybrid"), el("iq-panel")],
+  { width: 470, height: 570 });
+deck.create("route", "航线与设备模型", [routeActions, el("flight-settings"), el("fem-readout"), el("airframe-readout")],
+  { left: true, width: 360, height: 515 });
+deck.create("device", "真实模块输入", [el("usb-navigation")], { width: 370, height: 420 });
+const skySelector = el("usb-sky-system").closest("label");
+const skyLayout = document.querySelector(".usb-sky-layout");
+deck.create("satellite", "卫星与天空图", [skySelector, el("usb-sky-note"), skyLayout, el("orbit-inspector")],
+  { width: 425, height: 455 });
+const reviewedPosition = document.createElement("p");
+reviewedPosition.hidden = true;
+deck.create("position", "定位与历元", [reviewedPosition, flightPosition, el("passive-flight-result"),
+  el("usb-hybrid-report"), document.querySelector(".nav-result"), el("receiver-timing"), el("inspect-last-window")],
+  { width: 450, height: 410 });
+deck.create("view", "镜头与图层", [document.querySelector(".views"), el("geoid-toggle"),
+  el("inspect-height"), document.querySelector(".key"), document.querySelector(".deck-legacy-nav a")],
+  { left: true, width: 305, height: 300 });
+const poseCanvas = document.createElement("canvas");
+poseCanvas.id = "deck-attitude-preview";
+poseCanvas.tabIndex = 0;
+poseCanvas.setAttribute("aria-label", "可旋转的飞行器姿态三维预览");
+const poseSource = document.createElement("p");
+poseSource.id = "deck-attitude-source";
+poseSource.textContent = "等待飞行器姿态";
+const poseAxes = document.createElement("p");
+poseAxes.id = "deck-attitude-axes";
+poseAxes.textContent = "机体轴 · 蓝 前 · 橙 右 · 绿 下";
+const attitudeReadout = document.querySelector(".telemetry");
+attitudeReadout.prepend(...["roll", "pitch", "yaw"].map(id => el(id).parentElement));
+deck.create("attitude", "飞行器姿态", [poseSource, poseCanvas, poseAxes, attitudeReadout,
+  document.querySelector(".usb-attitude-history")], { left: true, width: 350, height: 402 });
+const renderAttitude = attitudeViewport(poseCanvas);
+let poseDrawnAt = -Infinity;
+function updateAttitudePreview(state, source, epoch = null) {
+  if (!deck.isOpen("attitude")) return;
+  const now = performance.now();
+  if (now - poseDrawnAt < 32) return;
+  poseDrawnAt = now;
+  poseSource.textContent = !state ? source : [
+    source, Number.isFinite(epoch) ? "观测 " + epoch.toFixed(3) + " s" : null,
+    Number.isFinite(state.ageMs) ? "样本龄 " + state.ageMs.toFixed(0) + " ms" : null,
+  ].filter(Boolean).join(" · ");
+  renderAttitude(state?.basis ?? null);
+}
+const deckHistory = flightRunHistory(deck.create("log", "运行日志", [],
+  { left: true, bottom: true, width: 590, height: 285 }), deck.reset);
+let passiveHistory, hybridHistory, hybridReview;
 for (const [k, v] of Object.entries(scenario))
   if (fields.namedItem(k)) fields.namedItem(k).value = v;
 const sigmaKeys = ["horizontalSigma", "verticalSigma", "velocitySigma"];
@@ -82,12 +138,13 @@ function showTools(open) {
   closeArrival();
   document.body.classList.toggle("tools-open", open);
   el("flight-tools").setAttribute("aria-expanded", String(open));
-  el("flight-tools").textContent = open ? "收起工具" : "飞行工具";
-  if (!open && running && !camera.dynamicTracking) setCamera("mission");
+  if (open) deck.open("route");
+  else deck.close("route");
   pending = true;
 }
 el("flight-tools").onclick = () =>
   showTools(!document.body.classList.contains("tools-open"));
+deck.atClose("route", () => document.body.classList.remove("tools-open"));
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && document.querySelector(":popover-open")) return;
   if (event.key === "Escape" && inspectedCapture) {
@@ -300,9 +357,28 @@ const orbitalDisplay = continuousOrbits(orbitCatalogue, () => { pending = true; 
 const receiverTimings = new Map();
 let passiveMode = false;
 let usbCapture, hardwareModel;
-const usbNav = usbNavigation(el("usb-navigation"), () => { pending = true; });
-const hybrid = gnssBroadcastView(el("usb-hybrid"), () => usbNav.liveFix(), utc => usbNav.fixAt(utc),
-  () => { pending = true; });
+let inputMode = entry.has("hardware") ? "live" : "sim";
+const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"));
+const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc),
+  () => { pending = true; }, ({ event, details }) => {
+    if (event === "epoch") {
+      const seconds = details.step / 5, fix = details.outcome === "fix";
+      hybridHistory?.add({
+        kind: fix ? "fix" : "missing", epoch: seconds, epoch_utc: details.epoch_utc,
+        cycle: details.step + 1, status: details.outcome, reason: details.reason ?? null,
+        message: "第 " + (details.step + 1) + " 窗 · " + (fix ? "IQ 定位" : "缺测"),
+        latency_ms: details.publication_delay_ms,
+        seek: () => {
+          const snapshot = hybrid.historyAt(details.step);
+          if (!snapshot) return false;
+          hybridReview = snapshot;
+          el("deck-live-playhead").hidden = false;
+          pending = true;
+          return true;
+        },
+      });
+    } else if (event === "end") hybridHistory?.end();
+  });
 let beforeHybrid, hybridStarted;
 if (entry.get("hardware") === "1") el("usb-live").value = "gnss";
 if (entry.get("hardware") === "hybrid") {
@@ -317,13 +393,58 @@ el("usb-hybrid-motion").onchange = () => {
 };
 el("usb-hybrid-motion").onchange();
 el("open-usb-sky").onclick = () => {
-  const panel = el("usb-navigation");
-  panel.open = true;
-  panel.scrollIntoView({ block: "start" });
+  deck.open("satellite");
+};
+function setInputMode(mode, initial = false) {
+  if (!initial && mode === inputMode) return;
+  if (!initial) {
+    usbCapture?.abort();
+    if (passiveMode) {
+      stopPassiveFlight();
+      applyJoint();
+    }
+    endHybrid(true);
+    usbNav.clearLive();
+  }
+  inputMode = mode;
+  document.body.dataset.inputMode = mode;
+  deckHistory.setMode(mode);
+  const live = mode === "live";
+  el("deck-sim").setAttribute("aria-pressed", String(!live));
+  el("deck-live").setAttribute("aria-pressed", String(live));
+  el("deck-input-state").textContent = live ? "USB 模块按需接入 · 虚拟 IQ" : "仿真姿态 · 虚拟 IQ";
+  for (const option of el("usb-sky-system").options) {
+    option.hidden = !live && option.value !== "STARLINK";
+    option.disabled = option.hidden;
+  }
+  el("usb-sky-system").value = live ? "GNSS" : "STARLINK";
+  el("usb-sky-system").onchange();
+  refreshDeviceInputs();
+  if (live) deck.open("device");
+  else deck.close("device");
+  pending = true;
+}
+function refreshDeviceInputs() {
+  const live = inputMode === "live";
+  usbNav.setInputs(live && el("deck-use-imu").checked, live && el("deck-use-gnss").checked);
+  el("usb-record-flight").disabled = !live || !el("deck-use-imu").checked;
+  if (!hybrid.active && (!el("deck-use-imu").checked || el("usb-live").value === "gnss" && !el("deck-use-gnss").checked))
+    usbNav.clearLive();
+}
+el("deck-use-imu").onchange = el("deck-use-gnss").onchange = refreshDeviceInputs;
+el("deck-sim").onclick = () => setInputMode("sim");
+el("deck-live").onclick = () => setInputMode("live");
+el("deck-live-playhead").onclick = () => {
+  hybridReview = null;
+  el("deck-live-playhead").hidden = true;
+  pending = true;
 };
 function endHybrid(leaveUsb = false, resumeArchive = true) {
   if (!hybrid.active) return;
   hybrid.stop();
+  hybridReview = null;
+  el("deck-live-playhead").hidden = true;
+  reviewedPosition.hidden = true;
   usbNav.updateHybridSky(null);
   if (leaveUsb) usbNav.clearLive();
   const { restartArchive, rate, skySystem } = beforeHybrid;
@@ -352,13 +473,21 @@ function endHybrid(leaveUsb = false, resumeArchive = true) {
     el("clock").textContent = "—";
   }
   motion(false);
+  updateRunButton();
   pending = true;
 }
 
 el("usb-hybrid-stop").onclick = () => endHybrid(true);
 async function startHybrid(duration) {
   const button = el("usb-hybrid-start");
-  if (hybrid.active || button.disabled) return;
+  if (inputMode !== "live" || hybrid.active || button.disabled) return;
+  if (!el("deck-use-imu").checked || !el("deck-use-gnss").checked) {
+    el("usb-hybrid-source").textContent = "请在设备窗口启用 IMU 与 GPS／北斗";
+    deck.open("device");
+    return;
+  }
+  const currentHistory = deckHistory.start("GPS／北斗混合 IQ", () => hybrid.active && hybridHistory === currentHistory);
+  hybridHistory = currentHistory;
   button.disabled = true;
   el("start-gnss-trial").disabled = true;
   el("usb-hybrid").open = true;
@@ -383,6 +512,10 @@ async function startHybrid(duration) {
   el("usb-hybrid-noise-seed").disabled = true;
   try {
     await hybrid.start(duration, sample(aircraft, 0), stationary, windowSeconds, moving);
+    if (inputMode !== "live") {
+      hybrid.stop();
+      throw Error("输入模式已切换");
+    }
     const restartArchive = running && (passiveMode || !!code5Worker);
     stopPassiveFlight();
     code5Worker?.terminate();
@@ -403,6 +536,7 @@ async function startHybrid(duration) {
     scene.route(m, false);
     hybridStarted = performance.now();
     motion(true);
+    updateRunButton();
   } catch (error) {
     el("usb-hybrid-source").textContent = error.message;
     button.disabled = false;
@@ -423,17 +557,19 @@ const passive = passiveFlightView(el("passive-flight-result"), el("passive-error
   motion(false);
   time = seconds;
   pending = true;
-});
+}, entry => passiveHistory?.add(entry));
 function stopPassiveFlight() {
   if (!passiveMode) return;
   passiveMode = false;
   passive.stop();
+  passiveHistory?.end();
   document.body.classList.remove("passive-flight-active");
   el("exit-passive-flight").hidden = true;
   el("time").min = 0;
   el("time").disabled = false;
   el("rate").disabled = false;
   el("rate").hidden = false;
+  updateRunButton();
 }
 function canStartPassiveFlight() {
   return running && code5Flight && code5Source?.snapshots && dataset?.epochs[1];
@@ -470,7 +606,8 @@ function startPassiveFlight(recording = null) {
   passiveMode = true;
   document.body.classList.add("passive-flight-active");
   el("exit-passive-flight").hidden = false;
-  m = passiveAircraft();
+  const stationary = el("passive-flight-motion").value === "stationary";
+  m = passiveAircraft(stationary);
   activeModel = mountedModel(code5PortSettings.antenna);
   camera.dynamicTracking = false;
   if (camera.mode === "fix" || camera.mode === "height") setCamera("mission");
@@ -484,8 +621,13 @@ function startPassiveFlight(recording = null) {
   el("time").disabled = true;
   el("rate").disabled = true;
   el("rate").hidden = true;
+  const currentHistory = deckHistory.start((stationary ? "Ku 静止定点" : "Ku 仿真航线")
+    + (recording ? " · USB 姿态回放" : " · 仿真姿态"),
+    () => passiveMode && passiveHistory === currentHistory);
+  passiveHistory = currentHistory;
   passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
-    el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value, plan, recording);
+    el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value, plan, recording, stationary);
+  updateRunButton();
   pending = true;
 }
 if (passive) {
@@ -532,11 +674,13 @@ if (passive) {
       usbCapture.abort();
       return;
     }
+    if (inputMode !== "live" || !el("deck-use-imu").checked) return;
     if (!canStartPassiveFlight()) return;
     const duration = +el("passive-flight-duration").value;
     const button = el("usb-record-flight");
     const status = el("usb-record-status");
     usbCapture = new AbortController();
+    updateRunButton();
     button.textContent = "取消姿态录制";
     for (const id of ["start-passive-flight", "passive-flight-duration"])
       el(id).disabled = true;
@@ -553,6 +697,7 @@ if (passive) {
       status.textContent = usbCapture.signal.aborted ? "已取消姿态录制" : error.message;
     } finally {
       usbCapture = null;
+      updateRunButton();
       button.textContent = "录制实测姿态并运行";
       for (const id of ["start-passive-flight", "passive-flight-duration"])
         el(id).disabled = false;
@@ -560,6 +705,13 @@ if (passive) {
   };
 }
 el("usb-live").addEventListener("change", () => {
+  if (inputMode !== "live") {
+    usbNav.clearLive();
+    return;
+  }
+  if (["attitude", "gnss"].includes(el("usb-live").value)) el("deck-use-imu").checked = true;
+  if (el("usb-live").value === "gnss") el("deck-use-gnss").checked = true;
+  refreshDeviceInputs();
   endHybrid();
   if (passiveMode && usbNav.live) {
     stopPassiveFlight();
@@ -731,7 +883,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.7.7", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.7.8", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -1437,7 +1589,7 @@ function showChannelizedPort(last) {
 function navReadout(last) {
   last ??= null;
   if (camera.catalogueStar && camera.catalogueStar.layer !== last?.constellation)
-    el("orbit-inspector").hidePopover();
+    clearOrbitSelection();
   if (inspectedCapture && inspectedCapture !== last?.capture) closeArrival();
   if (last === displayed && !refreshPort) return;
   refreshPort = false;
@@ -2337,8 +2489,7 @@ canvas.onpointermove = (e) => {
 canvas.onpointerup = (e) => {
   if (
     downAt &&
-    Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4 &&
-    (!running || camera.mode === "orbital")
+    Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 4
   ) {
     const rect = canvas.getBoundingClientRect(),
       x = e.clientX - rect.left,
@@ -2351,8 +2502,12 @@ canvas.onpointerup = (e) => {
       e.clientY < inset.top ||
       e.clientY > inset.bottom
     ) {
-      if (camera.geoid) picked = geodetic(scene.globePoint(x, y));
-      orbitHit = !iqView.active && scene.satelliteAt(x, y);
+      if (!iqView.active && scene.aircraftAt(x, y)) {
+        deck.open("attitude");
+      } else {
+        if (camera.geoid) picked = geodetic(scene.globePoint(x, y));
+        orbitHit = !iqView.active && (!running || camera.mode === "orbital") && scene.satelliteAt(x, y);
+      }
       pending = true;
     }
   }
@@ -2537,16 +2692,18 @@ function inspectSatellite(sat) {
       return [dt, dd];
     }),
   );
-  dialog.showPopover();
+  dialog.hidden = false;
+  deck.open("satellite");
   camera.catalogueStar = sat;
   pending = true;
 }
-el("orbit-inspector").addEventListener("toggle", () => {
-  if (!el("orbit-inspector").matches(":popover-open")) {
-    camera.catalogueStar = null;
-    pending = true;
-  }
-});
+function clearOrbitSelection() {
+  el("orbit-inspector").hidden = true;
+  camera.catalogueStar = null;
+  pending = true;
+}
+el("clear-orbit-inspector").onclick = clearOrbitSelection;
+deck.atClose("satellite", clearOrbitSelection);
 canvas.onpointercancel = () => {
   drag = downAt = null;
 };
@@ -2708,7 +2865,8 @@ function placeLabels(labels) {
   for (const element of [
     inspector,
     el("inset-caption"),
-    document.querySelector(".scene .views"),
+    el("deck-tools"),
+    ...deck.visible,
   ]) {
     const rect = element.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
@@ -2913,6 +3071,7 @@ const iqView = receiverView({
     displayed = undefined;
     el("flight-tools").hidden = open;
     if (open) {
+      deck.open("signal");
       el("flight-trail-key").hidden = true;
       previousCamera = { ...camera };
       evidenceHeightChoice = null;
@@ -3014,9 +3173,9 @@ function usbMountModel() {
   return activeModel ?? hardwareModel;
 }
 
-function paintUsbAircraft(state) {
+function paintUsbAircraft(state, historical = null) {
   const position = hybrid.active ? hybrid.position(state) : state.position;
-  let pose = usbNav.livePose(tangentFrame, usbMountModel(), position);
+  let pose = historical ? historical.pose : usbNav.livePose(tangentFrame, usbMountModel(), position);
   if (hybrid.stationary && pose?.mount) {
     const centre = pose.mount.position;
     const relative = point => point.map((value, i) => value - centre[i]);
@@ -3027,23 +3186,38 @@ function paintUsbAircraft(state) {
     : hybrid.active ? "5 Hz 模块卫星 · IMU 实测姿态"
     : usbNav.usingGnss ? "GPS／北斗位置 · 实测姿态" : "仿真位置 · 实测姿态";
   document.body.classList.add("usb-preview");
-  el("phase").textContent = pose ? source : "等待有效的 USB 数据";
+  el("phase").textContent = historical ? "回看模块联调 · 第 " + (historical.step + 1) + " 窗"
+    : pose ? source : "等待有效的 USB 数据";
   el("coord-frame").textContent = hybrid.active ? "以实测 GNSS 位置为原点的 ENU"
     : usbNav.usingGnss ? "实测定位点附近的局部 ENU" : "仿真 ENU · USB 相对姿态";
-  el("clock").textContent = hybrid.active ? fmt(time, 1) + " / " + hybrid.duration + " s" : "USB 实时";
+  el("clock").textContent = hybrid.active ? fmt(historical ? historical.step / 5 : time, 1) + " / " + hybrid.duration + " s" : "USB 实时";
+  const receiveMode = el("flight-receive-mode");
+  receiveMode.hidden = false;
+  receiveMode.textContent = hybrid.active ? historical
+    ? historical.status + " · 回看 " + (historical.step / 5).toFixed(3) + " s"
+    : "5 Hz 混合信号 · 实时"
+    : "USB 实测输入";
   el("alt-label").textContent = usbNav.usingGnss ? "WGS84 椭球高" : "相对高度";
   el("yaw-label").textContent = "基准相对航向";
+  reviewedPosition.hidden = !historical && !usbNav.usingGnss;
+  reviewedPosition.textContent = historical
+    ? "回看第 " + (historical.step + 1) + " 窗 · " + historical.status + " · " + historical.position
+    : "模块位置 · " + ["usb-lon", "usb-lat", "usb-height"].map(id => el(id).textContent).join(" / ");
   el("alt").textContent = usbNav.usingGnss ? el("usb-height").textContent : fmt(position[2], 1) + " m";
   el("vel").textContent = hybrid.stationary ? "0.0 m/s"
     : hybrid.active ? fmt(Math.hypot(...state.velocity.slice(0, 2)), 1) + " m/s" : "—";
   for (const k of ["roll", "pitch", "yaw"])
     el(k).textContent = pose ? fmt(pose[k], 1) + "°" : "—";
-  canvas.style.visibility = pose ? "" : "hidden";
-  placeLabels(pose ? scene.frame(m, { ...state, ...pose, sigma: [null, null, null], navPosition: null },
-    { ...camera, mode: "pursuit", hardware: source, hybrid: hybrid.active && !hybrid.stationary, gnssScene: hybrid.scene,
-      dynamicTracking: false }, [], pose.mount) ?? [] : []);
+  updateAttitudePreview(pose, pose ? historical ? "该历元的 USB 姿态" : "USB 实测姿态" : "该时刻缺少有效 USB 姿态",
+    hybrid.active ? historical ? historical.step / 5 : time : null);
+  placeLabels(pose
+    ? scene.frame(m, { ...state, ...pose, sigma: [null, null, null], navPosition: null },
+      { ...camera, mode: "pursuit", hardware: source, hybrid: hybrid.active && !hybrid.stationary,
+        gnssScene: historical ? historical.scene : hybrid.scene,
+        dynamicTracking: false }, [], pose.mount) ?? []
+    : heightFrame ? scene.preview(camera, previewSky?.count ? [] : previewSatellites, [], null, [], previewSky) : []);
   flightPosition.hidden = true;
-  for (const id of ["airframe-readout", "flight-receive-mode", "local-inset", "inspect-last-window", "inspect-height"])
+  for (const id of ["airframe-readout", "local-inset", "inspect-last-window", "inspect-height"])
     el(id).hidden = true;
 }
 
@@ -3067,9 +3241,9 @@ function paint(now) {
         hybrid.update(time, seconds => sample(m, seconds), (position, velocity) =>
           usbNav.livePose(tangentFrame, usbMountModel(), position, velocity), () => usbNav.currentSatellites(), hybridStarted);
         usbNav.updateHybridSky(hybrid.sky);
-        el("time").value = time;
+        el("time").value = hybridReview ? hybridReview.step / 5 : time;
       }
-      paintUsbAircraft(state);
+      paintUsbAircraft(hybridReview ? sample(m, hybridReview.step / 5) : state, hybridReview);
       pending = false;
     }
     before = now;
@@ -3078,6 +3252,7 @@ function paint(now) {
   }
   if (document.body.classList.contains("usb-preview")) {
     document.body.classList.remove("usb-preview");
+    reviewedPosition.hidden = true;
     canvas.style.visibility = "";
     el("alt-label").textContent = "相对高度";
     el("yaw-label").textContent = "航向";
@@ -3367,6 +3542,7 @@ function paint(now) {
     const orbitLayer = display?.layer ?? null;
     const passiveScene = passiveMode ? passive.inspect(time) : null;
     const labels = scene.frame(m, s, { ...camera, orbitLayer, passiveScene, usbAttitude: !!measured }, history, support) || [];
+    updateAttitudePreview(s, measured ? "实测 IMU 姿态回放" : "飞行动力学仿真姿态", time);
     if (orbitKey) orbitKey.textContent = orbitLayer ? "HPOP 传播星位" : "OCM 卫星位置";
     el("toggle-flight-globe").hidden = !last || (!inFlight && camera.mode !== "orbital");
     el("inspect-last-window").hidden =
@@ -3711,7 +3887,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.7.7", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.7.8", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;
@@ -3831,6 +4007,7 @@ async function loadNavigation() {
   el("orbital").disabled = false;
   el("fix").disabled = false;
   el("apply-joint").disabled = false;
+  el("deck-run").disabled = false;
   renderChannels(joint ? data.sources.map(s => s.object) :
     entry.get("selection") === "pinned" ? data.code5Emitters ?? [] : []);
   const query = new URLSearchParams(location.search);
@@ -3845,7 +4022,7 @@ async function loadNavigation() {
     startJoint(query);
   else {
     document.body.classList.add("preview");
-    document.querySelector("aside").inert = !iqView.active;
+    el("flight-settings").inert = false;
     if (!iqView.active) {
       el("phase").textContent = "OCM 轨道快照 · 点选卫星查看原文信息";
       el("coord-frame").textContent = "ITRF2000 · WGS84 地球";
@@ -3985,6 +4162,30 @@ el("start-joint").onclick = () => {
     el("start-joint").hidden = false;
   }
 };
+function updateRunButton() {
+  el("deck-run").textContent = passiveMode || hybrid.active || usbCapture ? "停止试验" : "运行 5 Hz";
+}
+el("deck-run").onclick = () => {
+  if (usbCapture) usbCapture.abort();
+  else if (passiveMode) el("exit-passive-flight").click();
+  else if (hybrid.active) endHybrid(true);
+  else {
+    if (iqView.active) el("close-iq").click();
+    if (!running) el("start-joint").click();
+    if (inputMode === "live" && el("deck-use-gnss").checked) {
+      void startHybrid(Number(el("usb-hybrid-duration").value)).finally(updateRunButton);
+    } else if (inputMode === "live" && el("deck-use-imu").checked) {
+      el("usb-record-flight").click();
+    } else if (inputMode === "live") deck.open("device");
+    else startPassiveFlight();
+  }
+  updateRunButton();
+};
+if (entry.has("hardware") && inputMode === "live") {
+  el("deck-use-imu").checked = el("deck-use-gnss").checked = true;
+}
+setInputMode(inputMode, true);
+document.body.classList.remove("deck-mounting");
 if (scene) {
   loadGeoid(() => {
     pending = true;

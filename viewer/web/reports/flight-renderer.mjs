@@ -352,6 +352,66 @@ function webglFlightPainter(canvas, gl, invalidate) {
   };
 }
 
+export function attitudeViewport(canvas) {
+  const painter = canvasFlightPainter(canvas);
+  const body = painter.mesh(new Float32Array(airframe().vertices), "triangles");
+  const axes = new Shape();
+  axes.line([0, 0, 0], [1.9, 0, 0], [0.36, 0.85, 0.99]);
+  axes.line([0, 0, 0], [0, 1.9, 0], [1, 0.63, 0.32]);
+  axes.line([0, 0, 0], [0, 0, 1.7], [0.66, 0.93, 0.59]);
+  const axisMesh = painter.mesh(new Float32Array(axes.vertices), "lines");
+  const mast = new Shape();
+  mast.line([0, 0, -0.2], [0, 0, -0.95], WHITE);
+  const mastMesh = painter.mesh(new Float32Array(mast.vertices), "lines");
+  let yaw = -0.85, pitch = 0.45, distance = 4.5, last, basis;
+  function render(next = basis) {
+    basis = next;
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    const width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    painter.begin(0, 0, width, height, false);
+    if (!basis) return;
+    const origin = [0, 0, 0], stretch = [1, 1, 1];
+    const eye = [Math.cos(yaw) * Math.cos(pitch), Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)].map(v => v * distance);
+    const front = unit(scale(eye, -1)), right = unit(cross(front, [0, 0, 1]));
+    painter.camera(eye, right, cross(right, front), front, width, height);
+    painter.draw(body, origin, basis, stretch, body.count, {});
+    painter.draw(mastMesh, origin, basis, stretch, mastMesh.count, {});
+    painter.draw(axisMesh, origin, basis, stretch, axisMesh.count, {});
+  }
+  function rotate(dx, dy) {
+    yaw += dx * 0.01;
+    pitch = Math.min(1.42, Math.max(-1.42, pitch + dy * 0.01));
+    render();
+  }
+  canvas.onpointerdown = event => {
+    if (event.button !== 0) return;
+    canvas.setPointerCapture(event.pointerId);
+    last = [event.clientX, event.clientY];
+  };
+  canvas.onpointermove = event => {
+    if (!last) return;
+    rotate(event.clientX - last[0], event.clientY - last[1]);
+    last = [event.clientX, event.clientY];
+  };
+  canvas.onlostpointercapture = () => { last = null; };
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    distance = Math.min(7, Math.max(2.7, distance * Math.exp(event.deltaY * 0.002)));
+    render();
+  }, { passive: false });
+  canvas.onkeydown = event => {
+    const step = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    rotate(...step);
+  };
+  new ResizeObserver(() => render()).observe(canvas);
+  return render;
+}
+
 export function renderer(canvas, invalidate = () => {}, software = false) {
   const gl = software ? null : canvas.getContext("webgl", { alpha: true, antialias: true });
   const painter = gl ? webglFlightPainter(canvas, gl, invalidate) : canvasFlightPainter(canvas);
@@ -454,7 +514,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     graticule,
     normalizedEarth,
     earthCentre;
-  let geoidSurface, geoidLines, geoPoint, earthFrameTransform, globeRay;
+  let geoidSurface, geoidLines, geoPoint, earthFrameTransform, globeRay, aircraftHit;
   function geoidGeometry(nodes) {
     if (!geoPoint || !nodes) return;
     const shape = new Shape(),
@@ -1059,6 +1119,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     return labels;
   }
   function frame(m, s, cam, history = [], support = null, viewport = null) {
+    if (!viewport) aircraftHit = null;
     const width = viewport?.width ?? canvas.clientWidth,
       height = viewport?.height ?? canvas.clientHeight;
     if (!width || !height) return;
@@ -1560,6 +1621,14 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       if (pose) {
         const aircraftSize = distance * 0.017;
         const bodyPoint = scale(pose.position, 1e-6);
+        if (!viewport) {
+          const delta = sub(bodyPoint, eye), depth = dot(delta, front);
+          if (depth > 0) aircraftHit = [
+            width / 2 + 1.05 * height * dot(delta, right) / depth,
+            height / 2 - 1.05 * height * dot(delta, up) / depth,
+            Math.max(12, 1.3 * height * aircraftSize / depth),
+          ];
+        }
         draw(
           body,
           add(bodyPoint, scale(pose.basis[2], -0.38 * aircraftSize)),
@@ -1749,6 +1818,14 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
             ? Math.max(nominalSize, baseDistance * 0.035)
             : nominalSize;
     const bodyOrigin = add(s.position, scale(s.basis[2], -0.38 * size));
+    if (!viewport) {
+      const delta = sub(bodyOrigin, eye), depth = dot(delta, front);
+      if (depth > 0) aircraftHit = [
+        width / 2 + 1.05 * height * dot(delta, right) / depth,
+        height / 2 - 1.05 * height * dot(delta, up) / depth,
+        Math.max(14, 1.3 * height * size / depth),
+      ];
+    }
     draw(body, bodyOrigin, s.basis, [size, size, size]);
     for (const end of [-1, 1])
       for (const side of [-1, 1]) {
@@ -2243,5 +2320,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     geoidGeometry,
     globePoint,
     satelliteAt,
+    aircraftAt(x, y) {
+      return !!aircraftHit && Math.hypot(x - aircraftHit[0], y - aircraftHit[1]) <= aircraftHit[2];
+    },
   };
 }

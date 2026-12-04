@@ -60,7 +60,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.7.7", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.7.8", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -87,8 +87,8 @@ function download(band, utc, elapsed) {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
-  const el = id => panel.querySelector("#usb-hybrid-" + id);
+export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) {
+  const el = id => document.getElementById("usb-hybrid-" + id);
   let run, lastLog;
   const preview = el("iq");
   const ctx = preview.getContext("2d");
@@ -580,7 +580,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.7.7", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.7.8", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -602,7 +602,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const ggaHeightReference = stationary && Number.isFinite(fix.msl_m)
       ? { ellipsoid_m: fix.ellipsoid_m, msl_m: fix.msl_m } : null;
     run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary, windowSeconds, ggaHeightReference,
-      signal: null, initial, worker, log, moving, thermalNoise, step: -1,
+      signal: null, initial, worker, log, moving, thermalNoise, step: -1, history: new Map(),
       windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
       heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
     log.add("ready", {
@@ -617,7 +617,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     const current = run;
     worker.onmessage = ({ data }) => {
       if (run !== current || run.finished || run.inFlight?.step !== data.step) return;
-      const { step, dispatched, scheduled, imuAge, observedCount } = run.inFlight;
+      const { step, dispatched, scheduled, imuAge, observedCount, pose } = run.inFlight;
       run.inFlight = null;
       let result;
       if (data.result && step === run.step) {
@@ -629,6 +629,11 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
         if (step === run.step) clearEpoch(step, data.failure ?? "本周期缺测");
       }
       const now = performance.now();
+      run.history.set(step, {
+        step, pose, scene: result.outcome === "fix" || step === run.step && data.result ? run.scene : null,
+        position: step === run.step ? el("position").textContent : "—",
+        status: result.outcome === "fix" ? "IQ 定位" : "本窗无定位",
+      });
       logEpoch(step, { ...result, imu_age_ms: imuAge, observed_count: observedCount,
         observation_replay: data.result?.observation_replay ?? null,
         thermal_noise: thermalNoise && data.result ? data.result.signal.bands
@@ -686,6 +691,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
     get duration() { return run?.plan.duration_s; },
     get sky() { return run?.signal?.links ?? []; },
     get scene() { return run?.scene; },
+    historyAt(step) { return run?.history.get(step); },
     async start(duration, initial, stationary, windowSeconds, moving) {
       const noiseMode = el("receiver-noise").value;
       const seed = el("noise-seed").valueAsNumber;
@@ -699,13 +705,13 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
         el("log").textContent = (failed ? "日志落盘暂不可用，可导出浏览器副本 · " : "")
           + "logs/gnss-5hz/" + name + " · 已写入 " + saved + " 条"
           + (pending ? " · 待写入 " + pending + " 条" : "");
-      });
+      }, onLogEntry);
       lastLog = log;
       el("log").hidden = false;
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.7.7",
+        schema_version: 3, viewer_version: "0.7.8",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...(!stationary ? moving : {
           adaptive: false, robust: false, screen: false, age_weight: false, quality: false,
@@ -759,6 +765,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
           : "本周期缺少连续有效的 IMU 姿态";
         const reason = run.workerFailed ? "worker_crashed" : run.inFlight ? "worker_busy"
           : !ids?.length ? "missing_satellite_observations" : "missing_imu";
+        run.history.set(step, { step, pose, scene: null, position: "—", status: "本窗缺测" });
         logEpoch(step, { outcome: "missed", reason, imu_age_ms: pose?.ageMs ?? null,
           observed_count: ids?.length ?? null });
         clearEpoch(step, "本周期缺测");
@@ -770,7 +777,7 @@ export function gnssBroadcastView(panel, readFix, moduleFixAt, invalidate) {
       const receiver_ecef_m = run.anchor.toECEF(run.antenna);
       const receiver_velocity_ecef_m_s = run.stationary ? [0, 0, 0] : run.anchor.vectorToECEF(pose.mount.velocity);
       run.inFlight = { step, dispatched: performance.now(), scheduled: started + step * 200,
-        imuAge: pose.ageMs, observedCount: ids.length };
+        imuAge: pose.ageMs, observedCount: ids.length, pose };
       el("attitude").textContent = "机顶天线跟随实测 IMU · 用于本周期的样本龄 " + pose.ageMs.toFixed(0) + " ms";
       run.worker.postMessage({ step, input: {
         elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s, observed_ids: ids,

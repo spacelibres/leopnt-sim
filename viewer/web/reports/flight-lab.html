@@ -10,13 +10,19 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.7.8" />
   </head>
   <body>
     <header>
       <div class="brand">LEO<span>/</span>PNT</div>
-      <h1>无人机 Starlink 机会信号导航</h1>
-      <nav aria-label="三维视图">
+      <h1>三维导航</h1>
+      <div id="deck-mode" role="group" aria-label="输入来源">
+        <button id="deck-sim" type="button" aria-pressed="true">完全仿真</button>
+        <button id="deck-live" type="button" aria-pressed="false">仿真＋真实输入</button>
+      </div>
+      <span id="deck-input-state" role="status">仿真姿态 · 虚拟 IQ</span>
+      <button id="deck-run" type="button" disabled>运行 5 Hz</button>
+      <nav class="deck-legacy-nav" aria-label="三维工具入口">
         <button id="open-usb-sky" type="button" aria-controls="usb-navigation">卫星天空图</button>
         <button id="open-waterfall" type="button" aria-haspopup="dialog" disabled>录波瀑布图</button>
         <button
@@ -793,9 +799,20 @@
             <output></output>
           </figure>
           <div id="sat-labels"></div>
+          <nav id="deck-tools" aria-label="浮窗工具">
+            <button type="button" data-deck-tool="route">航线</button>
+            <button type="button" data-deck-tool="device" data-live-only>设备</button>
+            <button type="button" data-deck-tool="attitude">姿态</button>
+            <button type="button" data-deck-tool="satellite">卫星</button>
+            <button type="button" data-deck-tool="position">定位</button>
+            <button type="button" data-deck-tool="signal">信号</button>
+            <button type="button" data-deck-tool="log">日志</button>
+            <button type="button" data-deck-tool="view">视角</button>
+          </nav>
+          <div id="deck-windows" aria-label="三维浮窗"></div>
           <button id="toggle-flight-globe" type="button" aria-controls="airspace" hidden>展开星座</button>
-          <section id="orbit-inspector" popover="auto" aria-labelledby="orbit-heading">
-            <div><strong id="orbit-heading"></strong><button type="button" popovertarget="orbit-inspector" popovertargetaction="hide" aria-label="关闭卫星轨道详情">×</button></div>
+          <section id="orbit-inspector" hidden aria-labelledby="orbit-heading">
+            <div><strong id="orbit-heading"></strong><button type="button" id="clear-orbit-inspector" aria-label="取消选中卫星">×</button></div>
             <dl></dl>
           </section>
           <section id="range-inspector" popover="auto" aria-labelledby="range-heading">
@@ -856,6 +873,7 @@
         <section class="transport" aria-label="飞行时间轴">
           <span id="flight-receive-mode" role="status" hidden></span>
           <button id="play" disabled>开始飞行</button>
+          <button id="deck-live-playhead" type="button" hidden>回到实时</button>
           <button id="launch-passive-flight" type="button" aria-controls="passive-flight-tools" hidden>运行 5 Hz 试验</button>
           <button id="exit-passive-flight" type="button" hidden>返回归档回放</button>
           <input
@@ -897,7 +915,11 @@
           </div>
         </section>
         <details id="usb-navigation" open>
-          <summary>USB 无人机定位与卫星天空图</summary>
+          <summary>USB 实测输入</summary>
+          <div class="deck-device-switches">
+            <label><input id="deck-use-imu" type="checkbox"> IMU</label>
+            <label><input id="deck-use-gnss" type="checkbox"> GPS／北斗</label>
+          </div>
           <div class="passive-flight-actions">
             <label>三维位置与姿态
               <select id="usb-live">
@@ -928,8 +950,8 @@
             <div><dt>定位时分秒（UTC）</dt><dd id="usb-utc">—</dd></div>
           </dl>
           <details id="usb-hybrid">
-            <summary>GPS／北斗实测卫星 5 Hz 试验</summary>
-            <div class="passive-flight-actions">
+            <summary>GPS／北斗试验与 RINEX 检视</summary>
+            <div class="passive-flight-actions" data-live-only>
               <label>接收端运动
                 <select id="usb-hybrid-motion"><option value="flight">仿真航线</option><option value="stationary">静止定点</option></select>
               </label>
@@ -1073,9 +1095,12 @@
             </div>
           </div>
         </details>
-        <details id="passive-flight-tools" hidden>
+        <details id="passive-flight-tools" open hidden>
           <summary>5 Hz 纯卫星定位试验</summary>
           <div class="passive-flight-actions">
+            <label>接收端运动
+              <select id="passive-flight-motion"><option value="flight">仿真航线</option><option value="stationary">静止定点</option></select>
+            </label>
             <label>试验时长
               <select id="passive-flight-duration">
                 <option value="10">10 秒</option>
@@ -1101,8 +1126,8 @@
               </select>
             </label>
             <button id="start-passive-flight" type="button">运行 10 秒试验</button>
-            <button id="usb-record-flight" type="button">录制实测姿态并运行</button>
-            <button id="start-gnss-trial" type="button">用模块卫星运行 5 Hz</button>
+            <button id="usb-record-flight" type="button" data-live-only>录制实测姿态并运行</button>
+            <button id="start-gnss-trial" type="button" data-live-only>用模块卫星运行 5 Hz</button>
           </div>
           <p id="usb-record-status" role="status" hidden></p>
           <p id="passive-flight-error" role="alert" hidden></p>
@@ -1277,6 +1302,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.7.7"></script>
+    <script type="module" src="flight-lab.mjs?v=0.7.8"></script>
   </body>
 </html>
