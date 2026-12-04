@@ -21,6 +21,12 @@ export function sameUtc(a, b) {
   return key !== null && key === canonicalUtc(b);
 }
 
+// Presentation only. Keep the original precision for matching and timing.
+export function formatUtcMilliseconds(value) {
+  const parts = civilUtc(value);
+  return parts ? value.slice(0, 19) + "." + parts.fraction.padEnd(3, "0").slice(0, 3) + "Z" : null;
+}
+
 function civilUtc(utc) {
   const m =
     typeof utc === "string" &&

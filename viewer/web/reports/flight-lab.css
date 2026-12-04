@@ -1704,6 +1704,7 @@ body.flight-deck[data-input-mode="live"] [data-sim-only] { display: none; }
 .position-report h3 { margin: 2px 0 0; font-size: 13px; }
 .position-report h3 small, .position-epoch { color: var(--muted); font-size: 12px; font-weight: 400; }
 .position-status { color: var(--mint); }
+.position-coordinates td.simulation-antenna-height { color: var(--mint); font-weight: 650; white-space: nowrap; }
 .position-coordinates {
   width: 100%;
   border-collapse: collapse;

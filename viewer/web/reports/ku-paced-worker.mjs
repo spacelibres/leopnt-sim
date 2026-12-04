@@ -5,7 +5,7 @@ const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
   return {
-    viewer_version: "0.9.0", diagnostic_delivery: true, observation_source: plan.source,
+    viewer_version: "0.9.1", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,

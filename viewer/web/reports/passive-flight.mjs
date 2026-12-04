@@ -5,7 +5,7 @@ import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.2.0";
 import { flightOrbitRows } from "./archived-replay.mjs";
 import { dynamicMission } from "./airframe.mjs";
 import { mission, sample, scenario } from "./flight-model.mjs";
-import { code5PortSettings, generateCode5Port } from "./code5-port.mjs?v=0.9.0";
+import { code5PortSettings, generateCode5Port } from "./code5-port.mjs?v=0.9.1";
 import { mountAtDelay } from "./light-time.mjs";
 import { calculateSimulationCore, buildOrbitTrack, setOrbitTrackInput, sampleOrbitStates,
   passiveAdcActivity, receiverModule } from "./navigation-core.mjs";

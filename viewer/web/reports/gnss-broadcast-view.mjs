@@ -60,7 +60,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.0", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.1", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -144,9 +144,10 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     ].join(" · ");
     for (const [id, point] of [["position", epoch.estimate], ["reference", epoch.truth], ["body", epoch.body]]) {
       const values = coordinates(point);
-      el(id).querySelectorAll("td").forEach((cell, i) => { cell.textContent = values[i]; });
+      const cells = el(id).cells;
+      values.forEach((value, i) => { cells[i + 1].textContent = value; });
     }
-    el("body-height").textContent = "机身相对试验起点（ENU 向上） " + heightDifference(epoch.bodyUp);
+    el("antenna-height").textContent = meters(epoch.antennaUp);
     el("error-3d").textContent = meters(epoch.error?.spatial_m);
     el("error-horizontal").textContent = meters(epoch.error?.horizontal_m);
     el("error-height").textContent = heightDifference(epoch.error?.height_difference_m);
@@ -183,7 +184,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       run.squares += error.spatial_m ** 2;
       run.heightSquares += error.height_difference_m ** 2;
     }
-    const epoch = { step: run.step, estimate, truth, error, body, bodyUp: reference.bodyUp, attitude: run.attitude,
+    const epoch = { step: run.step, estimate, truth, error, body, antennaUp: reference.antennaUp, attitude: run.attitude,
       diagnostics: signal.links.length + " 路信号 · 秩 " + published.rank
         + (joint || rejectedCurrent ? (run.stationary ? "/3" : "/6") : "/4") + " · 处理 " + processingMs.toFixed(0) + " ms" };
     if (run.windowSeconds) {
@@ -605,7 +606,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.0", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.1", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -693,7 +694,6 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       ? plan.missing.map(row => row.id + " " + row.reason).join(" · ") : "无";
     el("module-detail").hidden = !stationary;
     el("body").hidden = stationary;
-    el("body-height").hidden = stationary;
     el("flight-reference").hidden = stationary;
     el("joint-detail").hidden = !windowSeconds;
     el("joint-rms-detail").hidden = !windowSeconds;
@@ -738,7 +738,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.9.0",
+        schema_version: 3, viewer_version: "0.9.1",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...moving,
         ephemeris_source: files.length ? "local_rinex" : "bkg",
@@ -785,7 +785,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       const reference = run.reference = {
         body_ecef_m: run.stationary ? null : run.anchor.toECEF(body),
         truth_ecef_m: antenna ? run.anchor.toECEF(antenna) : null,
-        bodyUp: run.stationary ? null : body[2],
+        antennaUp: antenna?.[2] ?? null,
       };
       const ids = observedIds();
       const hasPose = run.stationary ? pose?.mount : pose?.mount?.velocity;
@@ -823,7 +823,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     const { body, truth } = reference ? calculateSimulationCore("flight_position", {
       body_ecef_m: reference.body_ecef_m, truth_ecef_m: reference.truth_ecef_m,
     }) : {};
-    return { step, body, truth, bodyUp: reference?.bodyUp, status: "本窗无定位", diagnostics: reason,
+    return { step, body, truth, antennaUp: reference?.antennaUp, status: "本窗无定位", diagnostics: reason,
       joint: "本周期缺少新观测" };
   }
 

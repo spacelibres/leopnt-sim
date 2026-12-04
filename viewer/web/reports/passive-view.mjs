@@ -1,13 +1,13 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { code5PortSettings } from "./code5-port.mjs?v=0.9.0";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.0";
-import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.0";
-import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
+import { code5PortSettings } from "./code5-port.mjs?v=0.9.1";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.1";
+import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.1";
+import { flightSeconds, formatUtcMilliseconds, taiNanoseconds } from "./ocm-clock.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 import { inReceiveFrame } from "./light-time.mjs";
-import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.0";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.1";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { sample as sampleAircraft } from "./flight-model.mjs";
 
@@ -47,9 +47,9 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
   function start(base, source, aircraft, { paced, useHfss, timing, plan, recording, stationary, solver, solverName, satellites }) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.0", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.1", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
-      new Worker(new URL("./passive-consumer.mjs?v=0.9.0", import.meta.url), { type: "module" }));
+      new Worker(new URL("./passive-consumer.mjs?v=0.9.1", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);
@@ -57,10 +57,14 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     const frame = tangentFrame(base.anchor_ecef_m);
     const anchor = plan ? 0 : flightSeconds(taiNanoseconds(base.epochs[1].utc) - taiNanoseconds(base.epochs[0].utc));
     const { mount: at, attitude } = passiveRig(aircraft, mountedModel(code5PortSettings.antenna), recording, anchor);
-    const startingHeight = sampleAircraft(aircraft, anchor).position[2];
-    const bodyAt = time => {
-      const position = sampleAircraft(aircraft, time).position;
-      return { ecef: frame.toECEF(position), up: position[2] - startingHeight };
+    const takeoffHeight = sampleAircraft(aircraft, 0).position[2];
+    const bodyAt = time => frame.toECEF(sampleAircraft(aircraft, time).position);
+    const antennaHeightAt = time => {
+      try {
+        return at(time).position[2] - takeoffHeight;
+      } catch {
+        return null;
+      }
     };
     const windows = Array(plan?.windows ?? passiveFlightWindows).fill(null);
     const options = windows.map((_, id) => {
@@ -72,7 +76,8 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     select.replaceChildren(new Option("选择接收窗", ""), ...options);
     select.disabled = true;
     const current = run = {
-      producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows, attitude, recording, solver, solverName, satellites, bodyAt,
+      producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows, attitude,
+      recording, solver, solverName, satellites, bodyAt, antennaHeightAt,
       following: paced, selected: null, note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
       missingAdc: 0, completed: 0, publishedWindows: 0, jointPublished: 0, rmsCount: 0, squaredError: 0,
@@ -272,9 +277,9 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
               time: group.reference_sample == null ? null : timeOf(group.reference_sample),
               coordinates: truth ? scorePassiveGroup(
                 geometry ? group : { ...group, position_ecef_m: null },
-                () => frame.toECEF(truth), body.ecef,
+                () => frame.toECEF(truth), body,
               ) : null,
-              bodyUp: body?.up ?? null,
+              antennaUp: truth ? truth[2] - takeoffHeight : null,
               publishedAt: paced && disposition === "published" ? timeAtWall(publishedAt) : null,
               disposition,
               latencyMs: paced && disposition === "published" ? publishedAt - wallOf(group.reference_sample) : null,
@@ -348,11 +353,10 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     const snapshot = current?.row;
     const coords = row?.coordinates;
     const frameTime = snapshot?.time ?? current?.time ?? time;
-    const fallbackBody = snapshot?.coordinates?.body ? null : run.bodyAt(frameTime);
     const body = snapshot?.coordinates?.body ?? calculateSimulationCore("flight_position", {
-      body_ecef_m: fallbackBody.ecef,
+      body_ecef_m: run.bodyAt(frameTime),
     }).body;
-    const bodyUp = snapshot?.bodyUp ?? fallbackBody?.up;
+    const antennaUp = snapshot?.antennaUp ?? run.antennaHeightAt(frameTime);
     el("status").textContent = run.note;
     el("timing").textContent = run.timing === "fractional" ? "亚样点传播与测距" : "整数样点传播与测距";
     el("rf").textContent = run.hfss
@@ -385,10 +389,10 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     ].join(" · ");
     el("observation").textContent = row ? [
       "观测飞行 " + show(row.time, 3, " s"),
-      row.utc ? "报文发射 UTC " + row.utc : null,
+      row.utc ? "报文发射 UTC " + (formatUtcMilliseconds(row.utc) ?? "—") : null,
       row.publishedAt != null ? "发布飞行 " + show(row.publishedAt, 3, " s") : null,
       !historical ? "数据龄 " + show(age, 3, " s") : null,
-    ].filter(Boolean).join(" · ") : "";
+    ].filter(Boolean).join(" · ") : "仿真时刻 " + show(frameTime, 3, " s");
     el("latency").textContent = row ? [
       row.latencyMs == null ? null : "观测至发布 " + show(row.latencyMs, 1, " ms"),
       "排队与派发 " + show(row.queueMs, 1, " ms"),
@@ -401,15 +405,15 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     ]) {
       const values = [show(p?.longitude_deg, 7, "°"), show(p?.latitude_deg, 7, "°"),
         show(p?.ellipsoid_height_m, 2, " m")];
-      el(key).querySelectorAll("td").forEach((cell, i) => { cell.textContent = values[i]; });
+      const cells = el(key).cells;
+      values.forEach((value, i) => { cells[i + 1].textContent = value; });
     }
-    el("body-height").textContent = (row ? "" : "仿真时刻 " + show(frameTime, 3, " s") + " · ")
-      + "机身相对试验起点（ENU 向上） " + (bodyUp > 0 ? "+" : "") + show(bodyUp, 2, " m");
+    el("antenna-height").textContent = show(antennaUp, 2, " m");
     el("error").textContent = show(coords?.error?.spatial_m, 2, " m");
     el("horizontal").textContent = show(coords?.error?.horizontal_m, 2, " m");
     const height = coords?.error?.height_difference_m;
     el("height").textContent = (height > 0 ? "+" : "") + show(height, 2, " m");
-    el("quality").textContent = snapshot ? "第 " + (current.id + 1) + " 窗 · " + (snapshot.utc ?? "") + " · " +
+    el("quality").textContent = snapshot ? "第 " + (current.id + 1) + " 窗 · " + (formatUtcMilliseconds(snapshot.utc) ?? "—") + " · " +
       snapshot.observations.length + " 条当窗独立伪距 · 秩 " + (snapshot.rank ?? "—") + "/" + snapshot.rankRequired + " · " +
       ([windowStatus[snapshot.disposition], snapshot.reason].filter(Boolean).join(" · ")) +
       (snapshot.method === "joint" ? " · 联合 " + snapshot.jointCycles.length + " 历元／" + snapshot.jointObservations + " 条伪距"

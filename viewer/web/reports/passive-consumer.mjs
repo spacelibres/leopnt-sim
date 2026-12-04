@@ -1,4 +1,4 @@
-import { decodePassiveFlight } from "./passive-receive.mjs?v=0.9.0";
+import { decodePassiveFlight } from "./passive-receive.mjs?v=0.9.1";
 
 self.onmessage = ({ data: { id, bytes, firstSample, clock } }) => {
   try {
