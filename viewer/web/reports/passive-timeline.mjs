@@ -13,7 +13,7 @@ export function passivePlaybackTime(anchor, end, wallAnchor, now, finishedAt, ma
 
 // A normal playhead replays actual result availability. Explicitly opening a
 // window instead inspects that historical receipt at its observation epoch.
-export function passiveTimelineFrame(windows, time, selected, maxAgeSeconds) {
+export function passiveTimelineFrame(windows, time, selected, maxAgeSeconds, showTrail = true) {
   const historical = selected != null;
   const visible = windows.filter((window, index) => window &&
     (historical ? index <= selected : window.availableAt <= time));
@@ -21,6 +21,8 @@ export function passiveTimelineFrame(windows, time, selected, maxAgeSeconds) {
   const candidate = current?.fix ?? null;
   const age = candidate ? Math.max(0, time - candidate.time) : null;
   const expired = !historical && maxAgeSeconds != null && age > maxAgeSeconds;
+  const fix = expired ? null : candidate;
+  if (!showTrail) return { current, fix, age, expired, historical, segments: [] };
   const trail = [];
   for (const window of visible) {
     if (window.fix) trail.push({ id: window.id, position: window.fix.position });
@@ -30,5 +32,5 @@ export function passiveTimelineFrame(windows, time, selected, maxAgeSeconds) {
     if (trail[i - 1].id + 1 === trail[i].id)
       segments.push([trail[i - 1].position, trail[i].position]);
   }
-  return { current, fix: expired ? null : candidate, age, expired, historical, segments };
+  return { current, fix, age, expired, historical, segments };
 }

@@ -1,12 +1,8 @@
-import { code5PortSettings } from "./code5-port.mjs";
-import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.8.2";
+import { code5PortSettings } from "./code5-port.mjs?v=0.8.3";
+import { phaseSpeedBoundMps } from "./passive-flight.mjs?v=0.8.3";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
-const lookAhead = 45;
-const prefill = 30;
-const poolSize = 4;
-
-function synthesisPool(input, plan) {
+function synthesisPool(input, plan, { lookAhead, workers: capacity }) {
   const idle = [], workers = [], slots = new Map();
   let cursor = 0, next = 0, arcIndex = 0, failure;
   function slot(id) {
@@ -31,8 +27,8 @@ function synthesisPool(input, plan) {
     for (const entry of slots.values()) entry.resolve?.(failure);
   }
   try {
-    for (let i = 0; i < poolSize; i++) {
-      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.8.2", import.meta.url), { type: "module" });
+    for (let i = 0; i < capacity; i++) {
+      const worker = new Worker(new URL("./passive-synthesizer.mjs?v=0.8.3", import.meta.url), { type: "module" });
       workers.push(worker);
       worker.onerror = event => onError(event.message || "虚拟 IQ 合成线程不可用");
       worker.onmessage = ({ data }) => {
@@ -79,9 +75,15 @@ function synthesisPool(input, plan) {
   };
 }
 
-export async function streamPassiveFlight({ base, source, useHfss, timing, plan, recording, stationary }, send) {
+export async function streamPassiveFlight({ base, source, useHfss, timing, plan, recording, stationary, satellites }, send) {
   const hfss = useHfss ? calculateSimulationCore("hfss_info", {}) : null;
-  const pool = synthesisPool({ base, source, useHfss, timing, recording, stationary }, plan);
+  const expanded = satellites > 5;
+  const prefill = expanded ? 45 : 30;
+  const lookAhead = expanded ? 75 : 45;
+  // Expanded IQ needs more synthesis ahead of the ADC deadline, especially
+  // when the OCM arc or active emitters change. Leave CPU capacity for decoding.
+  const workers = expanded && navigator.hardwareConcurrency >= 12 ? 6 : 4;
+  const pool = synthesisPool({ base, source, useHfss, timing, recording, stationary, satellites }, plan, { lookAhead, workers });
   try {
     for (let id = 0; id < prefill; id++) {
       if (id % 5 === 0) send({ kind: "stage", note: `准备滚动 IQ 缓冲 ${id}/${prefill}` });
@@ -111,9 +113,9 @@ export async function streamPassiveFlight({ base, source, useHfss, timing, plan,
         await waitUntil(deadline);
         send({ kind: "adc-unavailable", id, reason: result?.error ?? "合成 IQ 未在 ADC 截止前就绪" });
       } else {
-        const { bytes, first_sample, activity_ready_sample } = result;
+        const { bytes, first_sample, activity_ready_sample, simulated_emitters } = result;
         await waitUntil(sampleWallTime(activity_ready_sample));
-        send({ kind: "adc", id, bytes, first_sample, activity_ready_sample }, bytes ? [bytes.buffer] : []);
+        send({ kind: "adc", id, bytes, first_sample, activity_ready_sample, simulated_emitters }, bytes ? [bytes.buffer] : []);
       }
       pool.advance(id);
     }

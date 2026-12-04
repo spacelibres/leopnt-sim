@@ -1,13 +1,13 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { code5PortSettings } from "./code5-port.mjs";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.8.2";
-import { passiveRangeFit } from "./passive-fit.mjs?v=0.8.2";
+import { code5PortSettings } from "./code5-port.mjs?v=0.8.3";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.8.3";
+import { passiveRangeFit } from "./passive-fit.mjs?v=0.8.3";
 import { flightSeconds, taiNanoseconds } from "./ocm-clock.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 import { inReceiveFrame } from "./light-time.mjs";
-import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.8.3";
 
 const maxAge = 1000;
 const c = 299792458;
@@ -42,10 +42,10 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     return true;
   }
 
-  function start(base, source, aircraft, paced, useHfss, timing, plan, recording, stationary = false, joint = false) {
+  function start(base, source, aircraft, { paced, useHfss, timing, plan, recording, stationary, joint, satellites }) {
     stop();
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.8.2", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.8.3", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
       new Worker(new URL("./passive-consumer.mjs", import.meta.url), { type: "module" }));
     const idle = [];
@@ -65,12 +65,13 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     select.replaceChildren(new Option("选择接收窗", ""), ...options);
     select.disabled = true;
     const current = run = {
-      producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows, attitude, recording, joint,
+      producer, consumers, paced, useHfss, timing, anchor, q, rows: [], windows, attitude, recording, joint, satellites,
       following: paced, selected: null, note: "核验 OCM 锚点并准备发射机",
       captured: 0, processed: 0, dropped: 0, expired: 0, older: 0, empty: 0, highWater: 0, errors: 0,
       missingAdc: 0, completed: 0, publishedWindows: 0, jointPublished: 0, rmsCount: 0, squaredError: 0,
       duration: plan ? (plan.end_sample - plan.first_transmit_sample) / plan.sample_rate_hz : 10,
     };
+    const emitterCounts = new Map();
     function timeOf(sample) {
       const rate = current.clock.sample_rate_hz;
       return anchor + (sample - current.firstTransmitTick) / rate;
@@ -113,10 +114,15 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
         joint_reason: row?.jointReason ?? null,
         joint_compute_ms: row?.jointMs ?? null,
         simulation_error_3d_m: row?.coordinates?.error?.spatial_m ?? null,
+        diagnostic: true,
+        simulated_emitter_capacity: satellites,
+        simulated_emitters: emitterCounts.get(id) ?? null,
+        decoded_ranges: row?.observations.length ?? null,
         reason: detail ?? row?.reason ?? null,
         used_fleets: row?.links?.map(link => link.fleet) ?? [],
         seek: () => run === current && selectWindow(id),
       });
+      emitterCounts.delete(id);
     }
     function drop(jobs, stamp) {
       current.dropped += jobs.length;
@@ -154,7 +160,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     producer.onmessage = ({ data }) => {
       if (run !== current || current.failed) return;
       if (data.kind === "ready") {
-        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan, recording, stationary });
+        producer.postMessage({ base, source, windows: windows.length, paced, useHfss, timing, plan, recording, stationary, satellites });
       } else if (data.kind === "start") {
         current.clock = data.clock;
         current.hfss = data.hfss;
@@ -167,6 +173,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
         current.note = paced ? "按虚拟 ADC 时钟限龄回放" : "离线采集与解码并行运行";
       } else if (data.kind === "adc") {
         current.captured++;
+        emitterCounts.set(data.id, data.simulated_emitters);
         if (!data.bytes) {
           current.empty++;
           completeWindow(data.id, "empty", performance.now());
@@ -304,10 +311,10 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     };
   }
 
-  function inspect(time) {
+  function inspect(time, showTrail) {
     if (!run) return null;
     const published = run.rows.filter(r => r.disposition === "published");
-    const result = passiveTimelineFrame(run.windows, time, run.selected, run.paced ? maxAge / 1000 : null);
+    const result = passiveTimelineFrame(run.windows, time, run.selected, run.paced ? maxAge / 1000 : null, showTrail);
     const { current, fix: row, age, expired, historical } = result;
     const snapshot = current?.row;
     const coords = row?.coordinates;
@@ -318,6 +325,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
       : run.useHfss ? "准备 HFSS 仿真方向图" : "TE₁₀ 解析方向响应";
     const delays = published.map(r => r.latencyMs).filter(Number.isFinite);
     el("counters").textContent = [
+      "仿真发射容量 " + run.satellites + " 颗",
       "ADC 周期 " + (run.captured + run.missingAdc) + "/" + run.windows.length, "已处理 " + run.processed, "解码线程 " + run.consumers.length,
       "唯一解 " + published.length, "等待 " + run.q.size, "丢弃 " + run.dropped,
       "队列峰值 " + run.highWater, "迟到解 " + run.expired, "乱序解 " + run.older,
@@ -367,7 +375,7 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
       ([windowStatus[snapshot.disposition], snapshot.reason].filter(Boolean).join(" · ")) +
       (snapshot.method === "joint" ? " · 联合 " + snapshot.jointCycles.length + " 历元／" + snapshot.jointObservations + " 条伪距"
         : snapshot.jointReason ? " · 联合暂不可用 · " + snapshot.jointReason : "") +
-      (row?.links.length ? " · 采用 fleet " + row.links.map(link => link.fleet).join("、") : "")
+      (row?.links.length ? " · 仿真通道 " + row.links.map(link => link.fleet).join("、") : "")
       : (current ? "第 " + (current.id + 1) + " 窗 · " + windowStatus[current.status]
         + (current.detail ? " · " + current.detail : "") : run.lastError ?? "");
     showErrorInset(inset, row);

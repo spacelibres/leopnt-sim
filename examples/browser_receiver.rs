@@ -889,6 +889,7 @@ mod browser {
             }
             writeln!(Events::default(), "{}", json!({
                 "event": "code5_source", "sample_count": burst.samples.len(), "allocation_sha256":burst.allocation_sha256,
+                "fleet_number": burst.record.fleet_number,
                 "message_utc": utc, "position_ecef_m":burst.record.orbital_state.position,
                 "velocity_ecef_m_s":burst.record.orbital_state.velocity,
                 "samples_ptr":bytes.as_ptr() as usize

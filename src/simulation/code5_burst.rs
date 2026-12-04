@@ -34,6 +34,7 @@ pub fn modulate_at_ocm(
         utc,
         position,
         velocity,
+        None,
     )?)
 }
 
@@ -45,6 +46,7 @@ fn allocation_at_ocm(
     utc: &str,
     position: [f64; 3],
     velocity: [f64; 3],
+    laboratory_slot: Option<u16>,
 ) -> Result<VerifiedAllocation> {
     use crate::code5::{
         bits_to_bytes_msb, default_code, descramble_codeword, GPS_NANOS_BIT, GPS_NANOS_WIDTH,
@@ -107,6 +109,14 @@ fn allocation_at_ocm(
     }
     put(GPS_SECONDS_BIT, GPS_SECONDS_WIDTH, u64::from(seconds));
     put(GPS_NANOS_BIT, GPS_NANOS_WIDTH, u64::from(nanos));
+    if let Some(slot) = laboratory_slot {
+        // These wire values identify slots of the virtual transmitter bank.
+        // They carry no physical fleet identity.
+        if !(5..8).contains(&slot) {
+            return Err(invalid("invalid expanded laboratory transmitter slot"));
+        }
+        put(crate::code5::FLEET_BIT, crate::code5::FLEET_WIDTH, u64::from(slot));
+    }
     let systematic: Vec<_> = (0..K)
         .map(|i| ((block[i / 8] >> (i % 8)) & 1) ^ pn.bit(PN_PHASE + (i ^ 7) as i64))
         .collect();
@@ -133,6 +143,7 @@ pub struct EmissionState {
     source_velocity_ecef_m_s: [f64; 3],
     source_allocation_sha256: Option<String>,
     source_fleet: Option<u16>,
+    laboratory_slot: Option<u16>,
     utc: String,
     position_ecef_m: [f64; 3],
     velocity_ecef_m_s: [f64; 3],
@@ -159,6 +170,13 @@ pub fn modulate_path(
     let verified = VerifiedAllocation::parse(h1, words)?;
     let allocation = match state {
         Some(s) => {
+            if s.laboratory_slot.is_some()
+                && (propagation.is_none() || s.source_allocation_sha256.is_some() || s.source_fleet.is_some())
+            {
+                return Err(crate::Error::InvalidArgument {
+                    message: "laboratory slots apply only to synthesized transmitters, not received allocations".into(),
+                });
+            }
             if s.source_allocation_sha256
                 .as_ref()
                 .is_some_and(|d| d != &verified.digest)
@@ -196,6 +214,7 @@ pub fn modulate_path(
                 &s.utc,
                 s.position_ecef_m,
                 s.velocity_ecef_m_s,
+                s.laboratory_slot,
             )?
         }
         None => verified,

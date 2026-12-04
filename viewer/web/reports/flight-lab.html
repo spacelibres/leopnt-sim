@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.2" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.8.3" />
   </head>
   <body>
     <header>
@@ -852,6 +852,7 @@
             <button id="orbital" aria-pressed="false" disabled>星地全景</button>
             <button id="mount" aria-pressed="false" disabled>天线近景</button>
           </div>
+          <label id="passive-trail-toggle"><input id="show-passive-trail" type="checkbox">显示 Ku 定位历史连线</label>
           <div class="key">
             <span class="orbit-key">OCM 卫星位置</span>
             <span class="lobe-key">归一化场幅方向图</span
@@ -1161,6 +1162,12 @@
                 <option value="single">单窗定位</option>
               </select>
             </label>
+            <label>仿真发射星数上限
+              <select id="passive-flight-satellites">
+                <option value="8">最多 8 颗</option>
+                <option value="5">最多 5 颗</option>
+              </select>
+            </label>
             <button id="start-passive-flight" type="button">运行 10 秒试验</button>
             <button id="usb-record-flight" type="button" data-live-only>录制实测姿态并运行</button>
             <button id="start-gnss-trial" type="button" data-live-only>用模块卫星运行 5 Hz</button>
@@ -1353,6 +1360,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.2"></script>
+    <script type="module" src="flight-lab.mjs?v=0.8.3"></script>
   </body>
 </html>

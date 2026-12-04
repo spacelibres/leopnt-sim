@@ -506,9 +506,6 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
   ray.line([0, 0, 0], [0, 0, 1], [0.48, 0.7, 1]);
   const fixMark = lineMesh(mark),
     sightRay = lineMesh(ray);
-  const truthCross = new Shape();
-  for (const axis of I) truthCross.line(scale(axis, -1), axis, TEAL);
-  const truthMark = lineMesh(truthCross);
   let earth,
     mapSurface,
     graticule,
@@ -826,6 +823,10 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     dashedRay.line([0, 0, i / 10], [0, 0, (i + 0.6) / 10], [0.9, 0.79, 0.55]);
   const modelOnlyRay = lineMesh(dashedRay);
   let passiveTrail, passiveSegments = [];
+  function drawPositionEstimate(estimate, antenna, size) {
+    draw(fixMark, estimate, I, Array(3).fill(size));
+    draw(rangeDifferenceLine, antenna, [I[0], I[1], sub(estimate, antenna)]);
+  }
   function drawPassiveScene(passive, metresToScene, size, label, rayLength = null, drawLinks = true) {
     if (!passive) return;
     const segments = passive.segments;
@@ -842,10 +843,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     const fix = passive.fix;
     if (!fix) return;
     const position = scale(fix.position, metresToScene), truth = scale(fix.truth, metresToScene);
-    draw(truthMark, truth, I, Array(3).fill(size * 0.75));
-    draw(fixMark, position, I, Array(3).fill(size));
-    draw(rangeDifferenceLine, truth, [I[0], I[1], sub(position, truth)]);
-    label?.("纯卫星定位 · " + fix.time.toFixed(3) + " s", position);
+    drawPositionEstimate(position, truth, size);
+    label?.("Ku IQ 定位 · " + fix.time.toFixed(3) + " s", position);
     if (!drawLinks) return;
     for (const link of fix.links) {
       const origin = scale(link.antenna, metresToScene);
@@ -854,7 +853,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       const end = add(origin, span);
       draw(sightRay, origin, [I[0], I[1], span]);
       if (rayLength == null) draw(fixMark, end, I, Array(3).fill(size * 0.65));
-      label?.("采用 fleet " + link.fleet, end);
+      label?.("仿真通道 " + link.fleet + " · 参与", end);
     }
   }
   function drawFlightTrails(state, metresToScene = 1, showNavigation = true) {
@@ -1858,7 +1857,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
           ]);
         }
       }
-    if (!fixView && s.sigma.every((v) => v !== null))
+    if (!fixView && !cam.passiveScene && s.sigma.every((v) => v !== null))
       draw(ellipse, s.position, I, s.sigma);
     const markerSize = overview ? distance * 0.006 : 0.23;
     if (cam.mode !== "pursuit")
@@ -1875,8 +1874,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       if (cam.gnssScene) {
         const { antenna, estimate, links } = cam.gnssScene;
         if (estimate) {
-          draw(fixMark, estimate, I, Array(3).fill(markerSize));
-          draw(rangeDifferenceLine, antenna, [I[0], I[1], sub(estimate, antenna)]);
+          drawPositionEstimate(estimate, antenna, markerSize);
           labelPoint(labels, "IQ 伪距定位", estimate);
         }
         for (const link of links) {

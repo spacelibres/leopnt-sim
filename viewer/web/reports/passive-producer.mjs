@@ -1,18 +1,18 @@
 import { loadOrbitIndex } from "./archived-replay.mjs";
-import { preparePassiveFlight } from "./passive-flight.mjs?v=0.8.2";
-import { streamPassiveFlight } from "./passive-stream.mjs?v=0.8.2";
+import { preparePassiveFlight } from "./passive-flight.mjs?v=0.8.3";
+import { streamPassiveFlight } from "./passive-stream.mjs?v=0.8.3";
 
-self.onmessage = async ({ data: { base, source, windows, paced, useHfss, timing, plan, recording, stationary } }) => {
+self.onmessage = async ({ data: { base, source, windows, paced, useHfss, timing, plan, recording, stationary, satellites } }) => {
   try {
     self.postMessage({ kind: "stage", note: "读取并校验 OCM 档案" });
     if (plan) {
-      await streamPassiveFlight({ base, source, useHfss, timing, plan, recording, stationary }, (data, transfer = []) =>
+      await streamPassiveFlight({ base, source, useHfss, timing, plan, recording, stationary, satellites }, (data, transfer = []) =>
         self.postMessage(data, transfer));
       return;
     }
     const catalogue = await loadOrbitIndex();
     self.postMessage({ kind: "stage", note: "核对接收几何并初始化 HPOP 播发" });
-    const trial = await preparePassiveFlight(base, catalogue, source, windows, { useHfss, timing, recording, stationary });
+    const trial = await preparePassiveFlight(base, catalogue, source, windows, { useHfss, timing, recording, stationary, satellites });
     // Prepare virtual RF before starting the real-time replay clock. The
     // receiver still receives only one ADC span at each scheduled arrival.
     const buffered = [];

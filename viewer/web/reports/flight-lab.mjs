@@ -17,7 +17,7 @@ import {
   code5CenterLimitsHz,
   code5PortSettings,
   checkCode5Center,
-} from "./code5-port.mjs";
+} from "./code5-port.mjs?v=0.8.3";
 import { burstPacketKey, readRecordingExcerpt } from "./iq-receiver.mjs";
 import { loadBroadcastReference } from "./broadcast.mjs";
 import { geodetic, loadGeoid, verticalHeight, heightColumn } from "./geoid.mjs";
@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.2";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.8.3";
 import {
   branchSummary,
   portOverlapDetail,
@@ -36,8 +36,8 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.2";
-import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.2";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.8.3";
+import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.8.3";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
 import { loadOrbitIndex } from "./archived-replay.mjs";
@@ -52,10 +52,10 @@ import { drawDwells, firstFourSummary } from "./dwell-chart.mjs";
 import { timingAt, timingSummary } from "./flight-timing.mjs";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
-import { passiveAircraft } from "./passive-flight.mjs?v=0.8.2";
-import { passiveFlightView } from "./passive-view.mjs?v=0.8.2";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.2";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.2";
+import { passiveAircraft } from "./passive-flight.mjs?v=0.8.3";
+import { passiveFlightView } from "./passive-view.mjs?v=0.8.3";
+import { usbNavigation } from "./usb-nav-view.mjs?v=0.8.3";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.8.3";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -91,8 +91,9 @@ deck.create("position", "定位与历元", [reviewedPosition, flightPosition, el
   el("usb-hybrid-report"), document.querySelector(".nav-result"), el("receiver-timing"), el("inspect-last-window")],
   { width: 485, maxWidth: 790 });
 deck.create("view", "镜头与图层", [document.querySelector(".views"), el("geoid-toggle"),
-  el("inspect-height"), document.querySelector(".key"), document.querySelector(".deck-legacy-nav a")],
+  el("passive-trail-toggle"), el("inspect-height"), document.querySelector(".key"), document.querySelector(".deck-legacy-nav a")],
   { left: true, width: 305 });
+el("show-passive-trail").onchange = () => { pending = true; };
 const poseCanvas = document.createElement("canvas");
 poseCanvas.id = "deck-attitude-preview";
 poseCanvas.tabIndex = 0;
@@ -610,6 +611,7 @@ function startPassiveFlight(recording = null) {
   el("exit-passive-flight").hidden = false;
   const stationary = el("passive-flight-motion").value === "stationary";
   const joint = el("passive-flight-solver").value === "joint";
+  const satellites = Number(el("passive-flight-satellites").value);
   m = passiveAircraft(stationary);
   activeModel = mountedModel(code5PortSettings.antenna);
   camera.dynamicTracking = false;
@@ -625,12 +627,14 @@ function startPassiveFlight(recording = null) {
   el("rate").disabled = true;
   el("rate").hidden = true;
   const currentHistory = deckHistory.start((stationary ? "Ku 静止定点" : "Ku 仿真航线")
-    + (joint ? " · 五窗联合解" : " · 单窗定位")
+    + " · 最多 " + satellites + " 星" + (joint ? " · 五窗联合解" : " · 单窗定位")
     + (recording ? " · USB 姿态回放" : " · 仿真姿态"),
     () => passiveMode && passiveHistory === currentHistory);
   passiveHistory = currentHistory;
-  passive.start(dataset, code5Source, m, el("passive-flight-mode").value === "paced",
-    el("passive-flight-antenna").value === "hfss", el("passive-flight-timing").value, plan, recording, stationary, joint);
+  passive.start(dataset, code5Source, m, {
+    paced: el("passive-flight-mode").value === "paced", useHfss: el("passive-flight-antenna").value === "hfss",
+    timing: el("passive-flight-timing").value, plan, recording, stationary, joint, satellites,
+  });
   updateRunButton();
   pending = true;
 }
@@ -887,7 +891,7 @@ function calculateNavigation(
     }
     const timing = { start: performance.now() };
     receiverTimings.set(epoch.utc, timing);
-    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.2", import.meta.url), {
+    const worker = code5Worker ?? new Worker(new URL("./iq-worker.mjs?v=0.8.3", import.meta.url), {
       type: "module",
     });
     code5Worker = worker;
@@ -3543,7 +3547,7 @@ function paint(now) {
       (inFlight || camera.mode === "orbital");
     const display = liveOrbit ? orbitForSky ?? orbitalDisplay(dataset.epochs, time, heightFrame) : null;
     const orbitLayer = display?.layer ?? null;
-    const passiveScene = passiveMode ? passive.inspect(time) : null;
+    const passiveScene = passiveMode ? passive.inspect(time, el("show-passive-trail").checked) : null;
     const labels = scene.frame(m, s, { ...camera, orbitLayer, passiveScene, usbAttitude: !!measured }, history, support) || [];
     updateAttitudePreview(s, measured ? "实测 IMU 姿态回放" : "飞行动力学仿真姿态", time);
     if (orbitKey) orbitKey.textContent = orbitLayer ? "HPOP 传播星位" : "OCM 卫星位置";
@@ -3890,7 +3894,7 @@ el("replay-source-files").onchange = event => {
   event.target.value = "";
   if (!files.length || !baseFlightArchive || !code5Flight) return;
   replayWorker?.terminate();
-  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.2", import.meta.url), {type: "module"});
+  const worker = new Worker(new URL("./iq-worker.mjs?v=0.8.3", import.meta.url), {type: "module"});
   replayWorker = worker;
   const details = el("replay-source-details");
   details.hidden = true;

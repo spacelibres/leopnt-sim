@@ -5,7 +5,7 @@ import { scheduleFlightEpoch } from "./dynamic-selection.mjs?v=0.2.0";
 import { flightOrbitRows } from "./archived-replay.mjs";
 import { dynamicMission } from "./airframe.mjs";
 import { mission, sample, scenario } from "./flight-model.mjs";
-import { code5PortSettings, generateCode5Port } from "./code5-port.mjs";
+import { code5PortSettings, generateCode5Port } from "./code5-port.mjs?v=0.8.3";
 import { mountAtDelay } from "./light-time.mjs";
 import { calculateSimulationCore, buildOrbitTrack, setOrbitTrackInput, sampleOrbitStates,
   passiveAdcActivity, receiverModule } from "./navigation-core.mjs";
@@ -33,11 +33,24 @@ export function passiveAircraft(stationary = false) {
 
 export async function preparePassiveFlight(base, catalogue, source, windows, {
   anchorIndex = 1, useHfss = false, timing = "integer", reselectWindows = null, recording = null, stationary = false,
+  satellites = null,
 } = {}) {
   if (!["integer", "receive", "fractional"].includes(timing)) throw Error("未知的 ADC 测距方式");
+  if (satellites !== null && (!Number.isInteger(satellites) || satellites < 5 || satellites > 8))
+    throw Error("仿真发射容量须为 5 至 8");
   const anchor = base.epochs[anchorIndex];
   if (!catalogue || !anchor || !source?.snapshots?.[0]?.channels?.length)
     throw Error("缺少经过验证的 OCM 锚点或诊断 Code 5 波形模板");
+  const channels = source.snapshots[0].channels;
+  const capacity = satellites ?? channels.length;
+  const donors = channels.slice(0, capacity);
+  const expandedCount = donors.length === 5 ? capacity - donors.length : 0;
+  const extraSlots = Array.from({ length: expandedCount }, (_, index) => ({
+    channel_id: "laboratory-slot-" + (5 + index),
+    donorId: donors[index].channel_id,
+    laboratorySlot: 5 + index,
+  }));
+  const slotById = new Map(extraSlots.map(slot => [slot.channel_id, slot]));
   const elapsed = flightSeconds(taiNanoseconds(anchor.utc) - taiNanoseconds(base.epochs[0].utc));
   const frame = tangentFrame(base.anchor_ecef_m);
   const aircraft = passiveAircraft(stationary);
@@ -49,7 +62,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
     throw Error("5 Hz 短弧超出当前仿真航线覆盖");
   const schedule = (utc, time, modeledRows = null) => scheduleFlightEpoch({
     catalogue, base, raw: { ...anchor, utc }, frame, mount: at(time), model: antenna,
-    mountAt: mountAtDelay(at, time, aircraft.duration), templates: source.snapshots[0].channels,
+    mountAt: mountAtDelay(at, time, aircraft.duration), templates: [...donors, ...extraSlots],
     yieldToPage: false, modeledRows,
   });
   let selection = reselectWindows === null ? await schedule(anchor.utc, elapsed) : null;
@@ -120,7 +133,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
       const { utc, offset_s, transmit_sample } = emission;
       await selectFor(index);
       if (!selection.selected.length) return {
-        first_sample: null, bytes: null, timing_links: [],
+        first_sample: null, bytes: null, timing_links: [], simulated_emitters: 0,
         through_sample: transmit_sample + cadence.period_samples,
         activity_ready_sample: transmit_sample + cadence.period_samples,
       };
@@ -142,8 +155,11 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
           throw Error("试验超出声明的天线相位中心速度范围");
       }
       const aperture = apertureAtEpoch(modeled, frame, at(transmitTime), antenna, receive);
+      const templateAssignments = selection.assignments.map(assignment => ({
+        ...assignment, ...slotById.get(assignment.template),
+      }));
       const { bytes, hfssLinks, timingLinks } = await generateCode5Port(receiverModule, source, archive, code5PortSettings, {
-        utc, aperture, templateAssignments: selection.assignments, simulatedEmission: modeled, adcSupportSamples, useHfss,
+        utc, aperture, templateAssignments, simulatedEmission: modeled, adcSupportSamples, useHfss,
         fractionalPropagation: timing === "fractional",
       });
       const bounds = passiveAdcActivity(bytes);
@@ -154,6 +170,7 @@ export async function preparePassiveFlight(base, catalogue, source, windows, {
         bytes: bounds ? bytes.slice(4 * bounds[0], 4 * bounds[1]) : null,
         through_sample: transmit_sample + cadence.period_samples,
         activity_ready_sample: bounds ? transmit_sample + bounds[1] : transmit_sample + cadence.period_samples,
+        simulated_emitters: timingLinks.length,
         timing_links: timingLinks.map(link => ({
           allocation_sha256: link.allocation_sha256,
           continuous_arrival_sample: transmit_sample + link.continuous_arrival_ticks,

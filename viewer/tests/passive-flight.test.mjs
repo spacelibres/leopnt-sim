@@ -55,8 +55,32 @@ test("live replay withholds future fixes and leaves gaps for windows without a p
   assert.equal(view(60.95).fix, null);
   assert.equal(view(60.95).current.status, "underdetermined");
   assert.deepEqual(view(61.2).segments, [[a.position, b.position]]);
+  const pointOnly = passiveTimelineFrame(windows, 61.2, null, 1, false);
+  assert.equal(pointOnly.fix, d);
+  assert.deepEqual(pointOnly.segments, []);
   assert.equal(view(61.7).fix, null);
   assert.equal(passiveTimelineFrame(windows, 60, 0, 1).fix, a);
+});
+
+test("eight simulated Ku emissions yield distinct ranges from the ADC", async () => {
+  const root = new URL("../web/reports/", import.meta.url);
+  const read = name => readFile(new URL(name, root));
+  const [base, log, orbit] = await Promise.all([
+    read("overlap-flight.json").then(JSON.parse),
+    read("four-code5-diagnostic.json").then(JSON.parse),
+    loadOrbitIndex(async name => new Response(await read(name))),
+  ]);
+  const source = code5TransmitterInput(log);
+  await assert.rejects(preparePassiveFlight(base, orbit, source, 16, { satellites: 9 }), /容量/);
+  const trial = await preparePassiveFlight(base, orbit, source, 16, { satellites: 8 });
+  assert.equal(trial.emitters.length, 8);
+  assert.equal(new Set(trial.emitters.map(emitter => emitter.object)).size, 8);
+  const block = await trial.transmit(15);
+  assert.equal(block.simulated_emitters, 8);
+  const group = decodePassiveFlight(block.bytes, block.first_sample, trial.clock).groups[0];
+  assert.equal(group.status, "available");
+  assert.equal(group.used.length, 8);
+  assert.deepEqual(group.observations.map(row => row.fleet_number).sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7]);
 });
 
 test("passive acquisition advances with a busy decoder and stale results stay unpublished", () => {

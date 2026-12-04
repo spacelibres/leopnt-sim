@@ -187,11 +187,11 @@ export async function generateCode5Port(
         new Set(assignments.map(p => p.object)).size !== assignments.length ||
         new Set(assignments.map(p => p.template)).size !== assignments.length)
       throw Error("本窗诊断发射机和模板须一一对应");
-    channels = assignments.map(({object, template}) => {
-      const donor = snapshot.channels.find(c => c.channel_id === template);
+    channels = assignments.map(({object, template, donorId = template, laboratorySlot}) => {
+      const donor = snapshot.channels.find(c => c.channel_id === donorId);
       if (!donor || !archive.sources.some(s => s.object === object))
         throw Error("缺少本窗播发模板或 OCM 原文");
-      return {channel_id: object, template, allocation: donor.allocation};
+      return {channel_id: object, template: donorId, laboratorySlot, allocation: donor.allocation};
     });
   }
   if (replay && (!flight || !Array.isArray(channels) || !channels.length ||
@@ -269,6 +269,7 @@ export async function generateCode5Port(
   const supportRuns = new Map();
   const hfssLinks = [];
   const timingLinks = [];
+  const transmittedFleets = new Set();
   for (const channel of channels) {
     const name = channel.channel_id;
     if (settings.disabled?.has(name)) continue;
@@ -340,6 +341,7 @@ export async function generateCode5Port(
             source_velocity_ecef_m_s: replay ? channel.origin.velocity : origin.velocities_ecef_m_s?.[channel.template ?? name],
             ...(replay && {source_allocation_sha256: channel.receipt.allocation_sha256,
               source_fleet: channel.receipt.fleet}),
+            laboratory_slot: channel.laboratorySlot,
             utc: epoch.utc,
             position_ecef_m: xyz,
             velocity_ecef_m_s: velocity,
@@ -366,6 +368,10 @@ export async function generateCode5Port(
       throw Error(name + " 的播发星位或消息历元与" + source + "不符");
     }
     if (propagated) {
+      if ((channel.laboratorySlot != null && tx.fleet_number !== channel.laboratorySlot) ||
+          transmittedFleets.has(tx.fleet_number))
+        throw Error("本窗仿真发射编号重复或无法独立解码");
+      transmittedFleets.add(tx.fleet_number);
       if (tx.sample_count >= samples - delay)
         throw Error("虚拟 ADC 计算区间未覆盖完整播发波形");
       mix(delay, path.range_m, link.rangeRateMps, aperture.frequencyHz,

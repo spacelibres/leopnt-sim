@@ -1,5 +1,5 @@
 import { loadOrbitIndex } from "./archived-replay.mjs";
-import { preparePassiveFlight } from "./passive-flight.mjs?v=0.8.2";
+import { preparePassiveFlight } from "./passive-flight.mjs?v=0.8.3";
 
 let input, catalogue, trial, preparedArc;
 self.onmessage = async ({ data }) => {
@@ -13,9 +13,9 @@ self.onmessage = async ({ data }) => {
   const { id, arc } = data;
   try {
     if (preparedArc !== arc.anchor_index) {
-      const { base, source, useHfss, timing, plan, recording, stationary } = input;
+      const { base, source, useHfss, timing, plan, recording, stationary, satellites } = input;
       trial = await preparePassiveFlight(base, await catalogue, source, arc.windows, {
-        anchorIndex: arc.anchor_index, useHfss, timing, reselectWindows: plan.reselect_windows, recording, stationary,
+        anchorIndex: arc.anchor_index, useHfss, timing, reselectWindows: plan.reselect_windows, recording, stationary, satellites,
       });
       const offset = BigInt(trial.clock.gps_origin_ns) - BigInt(plan.adc_gps_origin_ns);
       if (trial.clock.sample_rate_hz !== plan.sample_rate_hz ||
@@ -26,11 +26,12 @@ self.onmessage = async ({ data }) => {
     }
     const adc = await trial.transmit(id - arc.first_window);
     if (!adc) throw Error("短弧缺少该播发周期");
-    const { bytes, first_sample, activity_ready_sample } = adc;
+    const { bytes, first_sample, activity_ready_sample, simulated_emitters } = adc;
     self.postMessage({
       id, bytes,
       first_sample: bytes ? first_sample + arc.sample_offset : null,
       activity_ready_sample: activity_ready_sample + arc.sample_offset,
+      simulated_emitters,
     }, bytes ? [bytes.buffer] : []);
   } catch (error) {
     self.postMessage({ id, error: error.message || String(error) });
