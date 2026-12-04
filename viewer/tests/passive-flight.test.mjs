@@ -6,6 +6,7 @@ import { code5TransmitterInput } from "../web/reports/code5-port.mjs";
 import { passiveFlightWindows, preparePassiveFlight, scorePassiveGroup } from "../web/reports/passive-flight.mjs";
 import { passiveQueue } from "../web/reports/passive-queue.mjs";
 import { decodePassiveFlight } from "../web/reports/passive-receive.mjs";
+import { passiveRangeFit } from "../web/reports/passive-fit.mjs";
 import { passivePlaybackTime, passiveTimelineFrame } from "../web/reports/passive-timeline.mjs";
 import { calculateSimulationCore } from "../web/reports/navigation-core.mjs";
 
@@ -71,6 +72,26 @@ test("passive acquisition advances with a busy decoder and stale results stay un
   assert.equal(queue.admit(100, 100, 1250), "expired");
   assert.equal(queue.admit(300, 1140, 1250), "published");
   assert.equal(queue.admit(299, 1135, 1250), "older");
+});
+
+test("the Ku joint fit uses only decoded epochs at or before its terminal observation", async () => {
+  const file = new URL("../../docs/PASSIVE_FLIGHT_V0.0.4.json", import.meta.url);
+  const report = JSON.parse(await readFile(file));
+  const group = step => report.epochs[step].groups[0];
+  const fit = passiveRangeFit(false);
+  for (const step of [0, 1, 2]) assert.equal(fit(step, group(step)).solution, undefined);
+  fit(5, group(5));
+  const older = fit(4, { ...group(4), position_ecef_m: null });
+  assert.deepEqual(older.cycles, [2, 3, 5]);
+  assert.equal(older.solution.status, "available");
+  assert.equal(older.solution.observation_step, 4);
+  assert.equal(older.solution.rank, 6);
+  assert.ok(Number.isFinite(older.solution.latest_clock_bias_m));
+  assert.equal(fit(6, { ...group(6), observations: [] }).solution, undefined);
+
+  const noCausalSeed = passiveRangeFit(false);
+  noCausalSeed(5, group(5));
+  assert.match(noCausalSeed(4, { ...group(4), position_ecef_m: null }).reason, /更早的卫星定位初值/);
 });
 
 test("5 Hz pilot detection uses absolute ADC samples and decoded subsecond transmit time", async () => {

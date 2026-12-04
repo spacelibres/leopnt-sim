@@ -73,11 +73,13 @@ enum Request {
     GnssTrialEpoch {
         input: super::gnss_broadcast::Burst,
     },
+    #[serde(alias = "pseudorange_static_fit")]
     GnssStaticFit {
         origin_ecef_m: [f64; 3],
         epochs: Vec<Vec<crate::navigation::RangeObservation>>,
         robust: bool,
     },
+    #[serde(alias = "pseudorange_moving_fit")]
     GnssMovingFit {
         origin_ecef_m: [f64; 3],
         epochs: Vec<crate::navigation::stationary::TimedRanges>,

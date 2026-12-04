@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.1" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.8.2" />
   </head>
   <body>
     <header>
@@ -1155,6 +1155,12 @@
                 <option value="fractional">亚样点传播与测距</option>
               </select>
             </label>
+            <label>定位解算
+              <select id="passive-flight-solver">
+                <option value="joint">1 秒末端联合解</option>
+                <option value="single">单窗定位</option>
+              </select>
+            </label>
             <button id="start-passive-flight" type="button">运行 10 秒试验</button>
             <button id="usb-record-flight" type="button" data-live-only>录制实测姿态并运行</button>
             <button id="start-gnss-trial" type="button" data-live-only>用模块卫星运行 5 Hz</button>
@@ -1347,6 +1353,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.1"></script>
+    <script type="module" src="flight-lab.mjs?v=0.8.2"></script>
   </body>
 </html>
