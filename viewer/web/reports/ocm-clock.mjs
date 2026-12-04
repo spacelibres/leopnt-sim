@@ -22,7 +22,7 @@ export function sameUtc(a, b) {
 }
 
 // Display in the browser's time zone. Keep the UTC input for epoch matching.
-export function formatLocalMilliseconds(value) {
+export function localTimeFields(value) {
   const parts = civilUtc(value);
   if (!parts) return null;
   const { midnight, secondsOfDay, fraction } = parts;
@@ -35,7 +35,12 @@ export function formatLocalMilliseconds(value) {
   const zone = (offset < 0 ? "-" : "+") + pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
   const date = [String(local.getFullYear()).padStart(4, "0"), pad(local.getMonth() + 1), pad(local.getDate())].join("-");
   const time = [pad(local.getHours()), pad(local.getMinutes()), leapSecond ? "60" : pad(local.getSeconds())].join(":");
-  return date + " " + time + "." + fraction.padEnd(3, "0").slice(0, 3) + " " + zone;
+  return { date, time: time + "." + fraction.padEnd(3, "0").slice(0, 3) + " " + zone };
+}
+
+export function formatLocalMilliseconds(value) {
+  const fields = localTimeFields(value);
+  return fields ? fields.date + " " + fields.time : null;
 }
 
 function civilUtc(utc) {

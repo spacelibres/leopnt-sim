@@ -11,7 +11,7 @@ test("the flight deck starts with a stale clock module and shows module fixes in
       // Reproduce the old module interface for requests keyed by the unversioned URL.
       const body = (await response.text()).replace(
         "export function formatLocalMilliseconds(", "function formatLocalMilliseconds(",
-      );
+      ).replace("export function localTimeFields(", "function localTimeFields(");
       await route.fulfill({ response, body });
     });
     await page.route("https://tile.openstreetmap.org/**", route => route.abort());
@@ -35,20 +35,35 @@ test("the flight deck starts with a stale clock module and shows module fixes in
     });
     assert.equal(await page.locator("body > section[role=alert]").count(), 0,
       await page.locator("body > section[role=alert]").allTextContents());
-    const waitForFixTime = expected => page.waitForFunction(text => {
-      const fields = Array.from(document.querySelectorAll('[data-usb-fix="utc"]'));
-      return fields.length === 2 && fields.every(field => field.textContent === text);
-    }, expected);
-    await waitForFixTime("2026-12-04 17:57:07.123 +08:00");
+    const waitForFixTime = (date, time) => page.waitForFunction(({ date, time }) => {
+      const fieldsMatch = (key, text) => {
+        const fields = Array.from(document.querySelectorAll('[data-usb-fix="' + key + '"]'));
+        return fields.length === 2 && fields.every(field => field.textContent === text);
+      };
+      return fieldsMatch("date", date) && fieldsMatch("utc", time);
+    }, { date, time });
+    await waitForFixTime("2026-12-04", "17:57:07.123 +08:00");
+    await page.evaluate(() => {
+      document.body.dataset.dateWrites = "0";
+      const observer = new MutationObserver(records => {
+        document.body.dataset.dateWrites = String(Number(document.body.dataset.dateWrites) + records.length);
+      });
+      for (const field of document.querySelectorAll('[data-usb-fix="date"]')) {
+        observer.observe(field, { childList: true, characterData: true, subtree: true });
+      }
+    });
     await page.clock.setFixedTime(new Date("2026-12-04T10:12:10.456Z"));
     utc = null;
-    await waitForFixTime("2026-12-04 18:12:10.456 +08:00");
+    await waitForFixTime("2026-12-04", "18:12:10.456 +08:00");
     assert.deepEqual(await page.locator("[data-usb-fix-time-label]").allTextContents(),
       ["接收时间（电脑本地）", "接收时间（电脑本地）"]);
     utc = "2026-12-04T09:57:08.000Z";
-    await waitForFixTime("2026-12-04 17:57:08.000 +08:00");
+    await waitForFixTime("2026-12-04", "17:57:08.000 +08:00");
     assert.deepEqual(await page.locator("[data-usb-fix-time-label]").allTextContents(),
-      ["定位时间（本地）", "定位时间（本地）"]);
+      ["定位历元（本地）", "定位历元（本地）"]);
+    assert.equal(await page.locator("body").getAttribute("data-date-writes"), "0");
+    utc = "2026-12-04T16:00:00.000Z";
+    await waitForFixTime("2026-12-05", "00:00:00.000 +08:00");
     await page.locator("#deck-signal").click();
     await page.locator("#deck-window-signal").waitFor();
   } finally {
@@ -3286,7 +3301,7 @@ test("the 600-second receiver crosses its first reselection using versioned asse
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
   });
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext({ timezoneId: "Asia/Shanghai" });
     const page = await context.newPage();
     let unversionedRequests = 0;
     await context.route(url => url.pathname.endsWith("/dynamic-selection.mjs") && !url.search, route => {
@@ -3306,8 +3321,8 @@ test("the 600-second receiver crosses its first reselection using versioned asse
     assert.equal(unversionedRequests, 0);
     await windows.selectOption("50");
     const quality = page.locator("[data-passive=quality]");
-    await quality.filter({ hasText: /第 51 窗/ }).waitFor();
-    assert.match(await quality.textContent(), /2026-11-30T13:08:52\.000000000Z/);
+    await quality.filter({ hasText: /第 51 窗/ }).waitFor({ state: "attached" });
+    assert.match(await quality.textContent(), /报文发射（本地） 2026-11-30 21:08:52\.000 \+08:00/);
   } finally {
     await browser.close();
   }

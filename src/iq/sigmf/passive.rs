@@ -152,6 +152,14 @@ fn group_ranges(
         let finish = rows.iter().map(|r| r.tick).max();
         let span = start.zip(finish).map(|(first, last)| last - first);
         let reference_tick = start.zip(span).map(|(first, span)| first + span / 2);
+        let reference_utc = reference_tick
+            .and_then(|tick| tick.checked_mul(NS_PER_SAMPLE))
+            .and_then(|ns| adc_origin_ns.checked_add(ns))
+            .and_then(|ns| {
+                let seconds = u32::try_from(ns / 1_000_000_000).ok()?;
+                let nanos = (ns % 1_000_000_000) as u32;
+                crate::gps::calibrate(seconds, nanos).ok().map(|time| time.utc_string)
+            });
         let motion_bound = span.filter(|_| speed_bound.is_finite() && speed_bound > 0.0)
             .map(|s| speed_bound * (s / 2 + s % 2) as f64 / f64::from(SAMPLE_RATE_HZ));
         let mut missing = Vec::new();
@@ -193,6 +201,7 @@ fn group_ranges(
             "arrivals": rows.len(),
             "duplicate_fleets": duplicates,
             "reference_sample": reference_tick,
+            "reference_utc": reference_utc,
             "receive_span_samples": span,
             "motion_bound_m": motion_bound,
             "observations": observations,
@@ -254,6 +263,7 @@ mod tests {
             false,
         );
         assert_eq!(group[0]["reference_sample"], 5_500_000);
+        assert_eq!(group[0]["reference_utc"], "2018-01-14T21:19:42.022000000Z");
         assert_eq!(group[0]["duplicate_fleets"], json!([2]));
         assert_eq!(group[0]["observations"].as_array().unwrap().len(), 1);
         let range = group[0]["observations"][0]["pseudorange_m"]

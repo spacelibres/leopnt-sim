@@ -1,8 +1,8 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs?v=0.9.5";
+import { skyplot } from "./skyplot.mjs?v=0.9.6";
 import { attitudeHistory } from "./attitude-history.mjs";
-import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.5";
+import { localTimeFields } from "./ocm-clock.mjs?v=0.9.6";
 
 const base = "http://127.0.0.1:8772";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -157,17 +157,22 @@ export function usbNavigation(refresh, skyVisible) {
   }
 
   function updateFixFields(fix) {
-    const fixTime = formatLocalMilliseconds(fix?.utc);
+    const fixTime = localTimeFields(fix?.utc);
     const useReceiptTime = Boolean(fix && !fixTime);
-    const label = useReceiptTime ? "接收时间（电脑本地）" : "定位时间（本地）";
+    const shownTime = useReceiptTime ? localTimeFields(new Date().toISOString()) : fixTime;
+    const label = useReceiptTime ? "接收时间（电脑本地）" : "定位历元（本地）";
     const values = {
       lon: number(fix?.longitude_deg, 7, "°"),
       lat: number(fix?.latitude_deg, 7, "°"),
       height: number(fix?.ellipsoid_m, 2, " m"),
       msl: number(fix?.msl_m, 2, " m"),
-      utc: useReceiptTime ? formatLocalMilliseconds(new Date().toISOString()) : fixTime ?? "—",
+      date: shownTime?.date ?? "—",
+      utc: shownTime?.time ?? "—",
     };
-    for (const field of fixFields) field.textContent = values[field.dataset.usbFix];
+    for (const field of fixFields) {
+      const text = values[field.dataset.usbFix];
+      if (field.textContent !== text) field.textContent = text;
+    }
     for (const field of fixTimeLabels) if (field.textContent !== label) field.textContent = label;
   }
 
