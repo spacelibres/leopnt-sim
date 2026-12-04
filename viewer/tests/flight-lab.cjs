@@ -40,8 +40,15 @@ test("the flight deck starts with a stale clock module and shows module fixes in
       return fields.length === 2 && fields.every(field => field.textContent === text);
     }, expected);
     await waitForFixTime("2026-12-04 17:57:07.123 +08:00");
+    await page.clock.setFixedTime(new Date("2026-12-04T10:12:10.456Z"));
     utc = null;
-    await waitForFixTime("09:57:07.123 UTC · 日期缺失");
+    await waitForFixTime("2026-12-04 18:12:10.456 +08:00");
+    assert.deepEqual(await page.locator("[data-usb-fix-time-label]").allTextContents(),
+      ["接收时间（电脑本地）", "接收时间（电脑本地）"]);
+    utc = "2026-12-04T09:57:08.000Z";
+    await waitForFixTime("2026-12-04 17:57:08.000 +08:00");
+    assert.deepEqual(await page.locator("[data-usb-fix-time-label]").allTextContents(),
+      ["定位时间（本地）", "定位时间（本地）"]);
     await page.locator("#deck-signal").click();
     await page.locator("#deck-window-signal").waitFor();
   } finally {
@@ -3191,7 +3198,7 @@ test("a decoded ray opens its recorded ADC samples on the flying globe without a
   }
 });
 
-test("the 3D timeline labels observation epochs and offers the 5 Hz trial", async () => {
+test("the 5 Hz Ku trial opens the position panel and keeps running when dismissed", async () => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_BIN,
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
@@ -3203,17 +3210,20 @@ test("the 3D timeline labels observation epochs and offers the 5 Hz trial", asyn
       process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
     );
     await page.goto(url.href);
-    await page.waitForFunction(
-      () => document.querySelector("#sat-labels")?.textContent.includes("观测历元 60 s"),
-      null, { timeout: 100000 },
-    );
     const mode = page.locator("#flight-receive-mode");
-    assert.equal(await mode.textContent(), "OCM 历元回放");
+    await mode.filter({ hasText: "OCM 历元回放" }).waitFor();
     assert.doesNotMatch(await page.locator("#sat-labels").textContent(), /60 s 接收窗/);
     await page.locator("#rate").selectOption("12");
-    const launch = page.locator("#launch-passive-flight");
+    await page.locator("#deck-signal").click();
+    const launch = page.locator("#start-passive-flight");
     const exit = page.locator("#exit-passive-flight");
+    const positionPanel = page.locator("#deck-window-position");
+    const positionTool = page.locator('[data-deck-tool="position"]');
+    assert.equal(await positionPanel.isVisible(), false);
     await launch.click();
+    await positionPanel.waitFor({ timeout: 5000 });
+    assert.equal(await positionTool.getAttribute("aria-expanded"), "true");
+    assert.equal(await page.locator("#passive-flight-result").isVisible(), true);
     await page.waitForFunction(() =>
       document.querySelector("#flight-receive-mode").textContent.startsWith("5 Hz 仿真"),
     );
@@ -3226,6 +3236,9 @@ test("the 3D timeline labels observation epochs and offers the 5 Hz trial", asyn
     assert.equal(await page.locator("#rate").isVisible(), false);
     assert.equal(await page.locator("#passive-flight-tools").evaluate(node => node.open), true);
     assert.equal(await launch.isVisible(), false);
+    await positionTool.click();
+    await positionPanel.waitFor({ state: "hidden" });
+    assert.match(await mode.textContent(), /^5 Hz 仿真/);
     await exit.click();
     await launch.waitFor();
     assert.equal(await mode.textContent(), "OCM 历元回放");
@@ -3255,10 +3268,11 @@ test("the 600-second trial reports a missing OCM endpoint without starting the A
       process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
     );
     await page.goto(url.href);
+    await page.locator("#deck-signal[aria-controls]").click();
     const alert = page.locator("#passive-flight-error");
     await alert.waitFor();
     assert.match(await alert.textContent(), /11 个 OCM 锚点/);
-    assert.equal(await page.locator("#passive-flight-result").isVisible(), false);
+    assert.equal(await page.locator("#deck-window-position").isVisible(), false);
     await page.locator("#passive-flight-duration").selectOption("10");
     assert.equal(await alert.isVisible(), false);
   } finally {

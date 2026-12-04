@@ -1,8 +1,8 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs?v=0.9.3";
+import { skyplot } from "./skyplot.mjs?v=0.9.4";
 import { attitudeHistory } from "./attitude-history.mjs";
-import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.3";
+import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.4";
 
 const base = "http://127.0.0.1:8772";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -20,6 +20,7 @@ async function request(path, session) {
 export function usbNavigation(refresh, skyVisible) {
   const el = id => document.getElementById("usb-" + id);
   const fixFields = document.querySelectorAll("[data-usb-fix]");
+  const fixTimeLabels = document.querySelectorAll("[data-usb-fix-time-label]");
   const filter = el("sky-system");
   const chart = skyplot(el("sky"), el("sky-rows"), el("sky-selection"));
   const history = attitudeHistory(el("attitude-chart"), {
@@ -156,17 +157,18 @@ export function usbNavigation(refresh, skyVisible) {
   }
 
   function updateFixFields(fix) {
-    const clock = /^(\d{2})(\d{2})(\d{2})(?:\.(\d+))?$/.exec(fix?.utc_hhmmss ?? "");
+    const fixTime = formatLocalMilliseconds(fix?.utc);
+    const useReceiptTime = Boolean(fix && !fixTime);
+    const label = useReceiptTime ? "接收时间（电脑本地）" : "定位时间（本地）";
     const values = {
       lon: number(fix?.longitude_deg, 7, "°"),
       lat: number(fix?.latitude_deg, 7, "°"),
       height: number(fix?.ellipsoid_m, 2, " m"),
       msl: number(fix?.msl_m, 2, " m"),
-      utc: formatLocalMilliseconds(fix?.utc) ?? (clock
-        ? clock.slice(1, 4).join(":") + "." + (clock[4] ?? "").padEnd(3, "0").slice(0, 3) + " UTC · 日期缺失"
-        : "—"),
+      utc: useReceiptTime ? formatLocalMilliseconds(new Date().toISOString()) : fixTime ?? "—",
     };
     for (const field of fixFields) field.textContent = values[field.dataset.usbFix];
+    for (const field of fixTimeLabels) if (field.textContent !== label) field.textContent = label;
   }
 
   return {
