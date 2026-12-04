@@ -1474,7 +1474,11 @@ body.preview:not(.usb-preview) #toggle-flight-globe {
   flex-wrap: wrap;
   gap: .55rem 1.25rem;
 }
-.usb-gnss-values dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+.usb-gnss-values > div { min-width: 0; }
+.usb-gnss-values dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#usb-module-position .usb-gnss-values { margin: 0; }
+#usb-module-position { padding: 9px 11px; border: 1px solid #304952; border-radius: 7px; background: #182e36; }
+#usb-module-position dt, #usb-module-position-status { color: var(--muted); }
 .usb-attitude-history { max-width: 740px; }
 .usb-attitude-history h3 { font-size: 1rem; margin: .65rem 0 .3rem; }
 .usb-attitude-values { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: .35rem 0; }

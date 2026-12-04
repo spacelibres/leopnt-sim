@@ -1,6 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs?v=0.8.5";
+import { skyplot } from "./skyplot.mjs?v=0.8.6";
 import { attitudeHistory } from "./attitude-history.mjs";
 
 const base = "http://127.0.0.1:8772";
@@ -18,6 +18,7 @@ async function request(path, session) {
 
 export function usbNavigation(refresh, skyVisible) {
   const el = id => document.getElementById("usb-" + id);
+  const fixFields = document.querySelectorAll("[data-usb-fix]");
   const filter = el("sky-system");
   const chart = skyplot(el("sky"), el("sky-rows"), el("sky-selection"));
   const history = attitudeHistory(el("attitude-chart"), {
@@ -124,7 +125,7 @@ export function usbNavigation(refresh, skyVisible) {
       gnss = null;
     }
     const fix = gnss?.fix;
-    el("gnss-values").hidden = fix?.status !== "available";
+    const available = fix?.status === "available";
     gnssEcef = null;
     if (fix?.status === "available" && Number.isFinite(fix.ellipsoid_m)) {
       gnssEcef = calculateSimulationCore("gnss_ecef", fix);
@@ -134,20 +135,35 @@ export function usbNavigation(refresh, skyVisible) {
         if (recentFixes.length > 8) recentFixes.shift();
       }
     }
-    el("gnss-status").textContent = fix?.status === "available"
+    showGnss(available
       ? ["GPS／北斗模块定位", fix.dimension ? fix.dimension + "D" : null,
         fix.used_count != null ? fix.used_count + " 颗 · GGA" : null,
         fix.hdop != null ? "HDOP " + number(fix.hdop, 1) : null].filter(Boolean).join(" · ")
-      : gnss?.status === "available" ? "模块已连接 · 当前无定位解" : "GPS／北斗未连接";
-    el("lon").textContent = number(fix?.longitude_deg, 7, "°");
-    el("lat").textContent = number(fix?.latitude_deg, 7, "°");
-    el("height").textContent = number(fix?.ellipsoid_m, 2, " m");
-    el("msl").textContent = number(fix?.msl_m, 2, " m");
-    const utc = fix?.utc_hhmmss;
-    el("utc").textContent = utc ? utc.slice(0, 2) + ":" + utc.slice(2, 4) + ":" + utc.slice(4) : "—";
+      : gnss?.status === "available" ? "模块已连接 · 当前无定位解" : "GPS／北斗未连接", available);
+    updateFixFields(available ? fix : null);
     if (!["STARLINK", "HYBRID"].includes(filter.value)) selectSky();
     if (el("live").value !== "off") refresh();
     setTimeout(() => readGnss(signal), 500);
+  }
+
+  function showGnss(status, available = false) {
+    el("gnss-status").textContent = status;
+    el("module-position-status").hidden = available;
+    if (!available) el("module-position-status").textContent = status;
+    el("gnss-values").hidden = !available;
+    el("module-position-values").hidden = !available;
+  }
+
+  function updateFixFields(fix) {
+    const clock = fix?.utc_hhmmss;
+    const values = {
+      lon: number(fix?.longitude_deg, 7, "°"),
+      lat: number(fix?.latitude_deg, 7, "°"),
+      height: number(fix?.ellipsoid_m, 2, " m"),
+      msl: number(fix?.msl_m, 2, " m"),
+      utc: fix?.utc ?? (clock ? clock.slice(0, 2) + ":" + clock.slice(2, 4) + ":" + clock.slice(4) : "—"),
+    };
+    for (const field of fixFields) field.textContent = values[field.dataset.usbFix];
   }
 
   return {
@@ -155,6 +171,7 @@ export function usbNavigation(refresh, skyVisible) {
     get usingGnss() { return el("live").value === "gnss"; },
     get starlinkRequested() { return skyVisible() && filter.value === "STARLINK"; },
     setInputs(imu, navigation) {
+      el("module-position").hidden = !navigation;
       if (imu && !imuSession) {
         imuSession = new AbortController();
         el("attitude-status").textContent = "正在连接 USB 姿态";
@@ -169,16 +186,15 @@ export function usbNavigation(refresh, skyVisible) {
       }
       if (navigation && !gnssSession) {
         gnssSession = new AbortController();
-        el("gnss-status").textContent = "正在连接 GPS／北斗";
+        showGnss("正在连接 GPS／北斗");
         void readGnss(gnssSession.signal);
       } else if (!navigation) {
         gnssSession?.abort();
         gnssSession = null;
         gnss = gnssEcef = origin = null;
-        el("gnss-values").hidden = true;
         recentFixes.length = 0;
-        for (const id of ["lon", "lat", "height", "msl", "utc"]) el(id).textContent = "—";
-        el("gnss-status").textContent = "USB 定位输入未启用";
+        updateFixFields(null);
+        showGnss("USB 定位输入未启用");
         if (!["STARLINK", "HYBRID"].includes(filter.value)) selectSky();
       }
       refresh();

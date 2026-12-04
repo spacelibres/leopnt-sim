@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.8.5" />
+    <link rel="stylesheet" href="flight-lab.css?v=0.8.6" />
   </head>
   <body>
     <header>
@@ -918,8 +918,8 @@
         <details id="usb-navigation" open>
           <summary title="按需启用模块并查看真实姿态与定位状态">USB 实测输入</summary>
           <div class="deck-device-switches">
-            <label><input id="deck-use-imu" type="checkbox"> IMU</label>
-            <label><input id="deck-use-gnss" type="checkbox"> GPS／北斗</label>
+            <label><input id="deck-use-imu" type="checkbox" checked> IMU</label>
+            <label><input id="deck-use-gnss" type="checkbox" checked> GPS／北斗</label>
           </div>
           <div class="passive-flight-actions">
             <label>三维位置与姿态
@@ -944,12 +944,23 @@
           </section>
           <p id="usb-gnss-status">正在连接 USB 定位模块</p>
           <dl id="usb-gnss-values" class="usb-gnss-values" hidden>
-            <div><dt>实测经度</dt><dd id="usb-lon">—</dd></div>
-            <div><dt>实测纬度</dt><dd id="usb-lat">—</dd></div>
-            <div><dt>WGS84 椭球高</dt><dd id="usb-height">—</dd></div>
-            <div><dt>GGA 海拔高（模块）</dt><dd id="usb-msl">—</dd></div>
-            <div><dt>定位时分秒（UTC）</dt><dd id="usb-utc">—</dd></div>
+            <div><dt>经度</dt><dd data-usb-fix="lon">—</dd></div>
+            <div><dt>纬度</dt><dd data-usb-fix="lat">—</dd></div>
+            <div><dt>WGS84 椭球高</dt><dd id="usb-height" data-usb-fix="height">—</dd></div>
+            <div><dt>GGA 海拔高</dt><dd data-usb-fix="msl">—</dd></div>
+            <div><dt>定位时间（UTC）</dt><dd data-usb-fix="utc">—</dd></div>
           </dl>
+          <section id="usb-module-position" class="position-report" aria-labelledby="usb-module-position-title" hidden>
+            <h2 id="usb-module-position-title">GPS／北斗模块实时定位</h2>
+            <p id="usb-module-position-status" role="status">正在连接 GPS／北斗</p>
+            <dl id="usb-module-position-values" class="usb-gnss-values" hidden>
+              <div><dt>经度</dt><dd data-usb-fix="lon">—</dd></div>
+              <div><dt>纬度</dt><dd data-usb-fix="lat">—</dd></div>
+              <div><dt>WGS84 椭球高</dt><dd data-usb-fix="height">—</dd></div>
+              <div><dt>GGA 海拔高</dt><dd data-usb-fix="msl">—</dd></div>
+              <div><dt>定位时间（UTC）</dt><dd data-usb-fix="utc">—</dd></div>
+            </dl>
+          </section>
           <details id="usb-hybrid" data-live-only hidden>
             <summary title="用模块卫星、广播星历和实测姿态生成虚拟 IQ，再独立解算位置">GPS／北斗混合定位</summary>
             <div class="passive-flight-actions">
@@ -1376,6 +1387,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.8.5&amp;layout=modes"></script>
+    <script type="module" src="flight-lab.mjs?v=0.8.6&amp;layout=modes"></script>
   </body>
 </html>
