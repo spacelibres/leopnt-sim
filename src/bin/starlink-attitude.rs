@@ -204,6 +204,8 @@ fn response(
     let now = tick(clock);
     let body = if path == "/gnss" {
         gnss.lock().unwrap().snapshot(now)
+    } else if path == "/gnss-timing" {
+        gnss.lock().unwrap().timing_snapshot(&session.to_string())
     } else {
         let state = history.lock().unwrap();
         match path {

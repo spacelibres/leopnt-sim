@@ -1,7 +1,7 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { tangentFrame } from "./navigation.mjs";
 import { gnssRunLog } from "./gnss-run-log.mjs?v=0.2.5";
-import { formatLocalMilliseconds, localTimeFields } from "./ocm-clock.mjs?v=0.9.6";
+import { formatLocalMilliseconds, localTimeFields } from "./ocm-clock.mjs?v=0.9.7";
 
 const localEpoch = milliseconds => formatLocalMilliseconds(new Date(milliseconds).toISOString());
 
@@ -63,7 +63,7 @@ async function fileText(file) {
 }
 
 async function offlineReport(input) {
-  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.6", import.meta.url), { type: "module" });
+  const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.7", import.meta.url), { type: "module" });
   try {
     return await new Promise((resolve, reject) => {
       worker.onerror = () => reject(Error("离线解算模块未能加载"));
@@ -608,13 +608,13 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
   async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise) {
     const snapshot = await readFix();
     const rinex = files.length ? await Promise.all(files.map(fileText)) : await filesFor(snapshot.fix.utc, log);
-    const { fix, satellites, ecef } = await readFix();
+    const { fix, satellites, ecef, selection } = await readFix();
     if (!files.length && dayKey(new Date(snapshot.fix.utc)) !== dayKey(new Date(fix.utc)))
       throw Error("UTC 日界已切换，请按新历元重新开始");
     const plan = calculateSimulationCore("prepare_gnss_broadcast", { input: {
       utc: fix.utc, origin_ecef_m: ecef, duration_s: duration, observed: satellites, rinex,
     }});
-    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.6", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./gnss-trial-worker.mjs?v=0.9.7", import.meta.url), { type: "module" });
     try {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
@@ -641,6 +641,8 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
     log.add("ready", {
       start_epoch_utc: plan.utc, planned: run.windows, input_satellites: satellites.length, rinex_files: rinex.length,
+      module_fix_selection: selection ?? null,
+      module_fix_age_us: fix.age_us ?? null, module_timing: fix.timing ?? null,
       replay_origin_ecef_m: plan.origin_ecef_m.map(value => Math.sign(value) * Math.round(Math.abs(value) / 10000) * 10000),
       replay_ephemerides: plan.tracks.map(({ eph }) => ({
         system: eph.system, prn: eph.prn, toe_s: eph.toe, toc_s: eph.toc,
@@ -746,7 +748,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.9.6",
+        schema_version: 3, viewer_version: "0.9.7",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...moving,
         ephemeris_source: files.length ? "local_rinex" : "bkg",

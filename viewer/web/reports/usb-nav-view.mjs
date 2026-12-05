@@ -1,8 +1,8 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { levelNorth, usbPose } from "./usb-attitude.mjs";
-import { skyplot } from "./skyplot.mjs?v=0.9.6";
+import { skyplot } from "./skyplot.mjs?v=0.9.7";
 import { attitudeHistory } from "./attitude-history.mjs";
-import { localTimeFields } from "./ocm-clock.mjs?v=0.9.6";
+import { localTimeFields } from "./ocm-clock.mjs?v=0.9.7";
 
 const base = "http://127.0.0.1:8772";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -131,9 +131,11 @@ export function usbNavigation(refresh, skyVisible) {
     gnssEcef = null;
     if (fix?.status === "available" && Number.isFinite(fix.ellipsoid_m)) {
       gnssEcef = calculateSimulationCore("gnss_ecef", fix);
-      const utc = Date.parse(fix.utc);
-      if (Number.isFinite(utc) && utc !== recentFixes.at(-1)?.utc) {
-        recentFixes.push({ utc, ecef: gnssEcef });
+      const dated = fix.utc ? fix : gnss.confirmed_fix;
+      const utc = Date.parse(dated?.utc);
+      if (Number.isFinite(utc) && Number.isFinite(dated.ellipsoid_m) && utc !== recentFixes.at(-1)?.utc) {
+        const ecef = dated === fix ? gnssEcef : calculateSimulationCore("gnss_ecef", dated);
+        if (ecef) recentFixes.push({ utc, ecef });
         if (recentFixes.length > 8) recentFixes.shift();
       }
     }
@@ -159,8 +161,13 @@ export function usbNavigation(refresh, skyVisible) {
   function updateFixFields(fix) {
     const fixTime = localTimeFields(fix?.utc);
     const useReceiptTime = Boolean(fix && !fixTime);
-    const shownTime = useReceiptTime ? localTimeFields(new Date().toISOString()) : fixTime;
-    const label = useReceiptTime ? "接收时间（电脑本地）" : "定位历元（本地）";
+    const serialReceived = fix?.timing?.gga?.host_received_unix_ms;
+    const hasSerialReceipt = Number.isFinite(serialReceived);
+    const shownTime = useReceiptTime
+      ? localTimeFields(new Date(hasSerialReceipt ? serialReceived : Date.now()).toISOString()) : fixTime;
+    const label = useReceiptTime
+      ? (hasSerialReceipt ? "串口接收时间（本地）" : "网页接收时间（本地）")
+      : "定位历元（本地）";
     const values = {
       lon: number(fix?.longitude_deg, 7, "°"),
       lat: number(fix?.latitude_deg, 7, "°"),
@@ -223,10 +230,12 @@ export function usbNavigation(refresh, skyVisible) {
       if (!signal) throw Error("请在设备窗口启用 GPS／北斗输入");
       for (let attempt = 0; attempt < 8; attempt++) {
         const result = await request("/gnss", signal);
-        const fix = result.fix;
-        if (fix?.status === "available" && fix.utc && Number.isFinite(fix.ellipsoid_m)
+        const latest = result.fix;
+        const fix = latest?.utc ? latest : result.confirmed_fix;
+        if (latest?.status === "available" && fix?.status === "available" && fix.utc && Number.isFinite(fix.ellipsoid_m)
           && result.satellites?.some(row => row.system === "GPS" || row.system === "BDS")) {
-          return { fix, satellites: result.satellites, ecef: calculateSimulationCore("gnss_ecef", fix) };
+          return { fix, satellites: result.satellites, ecef: calculateSimulationCore("gnss_ecef", fix),
+            selection: fix === latest ? "latest_gga" : "confirmed_gga" };
         }
         await pause(250);
       }

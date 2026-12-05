@@ -24,6 +24,7 @@ Starlink_Downlink_IQ.csv
 
 # Local flight trial diagnostics
 /logs/gnss-5hz/
+/logs/gnss-serial/
 /logs/ku-paced/
 /logs/ui-v078/
 

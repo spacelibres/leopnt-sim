@@ -16,12 +16,13 @@ test("the flight deck starts with a stale clock module and shows module fixes in
     });
     await page.route("https://tile.openstreetmap.org/**", route => route.abort());
     let utc = "2026-12-04T09:57:07.123456Z";
+    let timing;
     await page.route("http://127.0.0.1:8772/**", route => {
       const isGnss = new URL(route.request().url()).pathname === "/gnss";
       return route.fulfill({
         headers: { "Access-Control-Allow-Origin": "*" },
         json: isGnss
-          ? { status: "available", fix: { status: "available", utc, utc_hhmmss: "095707.123" }, satellites: [] }
+          ? { status: "available", fix: { status: "available", utc, utc_hhmmss: "095707.123", timing }, satellites: [] }
           : { session: "test", sample: null },
       });
     });
@@ -56,7 +57,11 @@ test("the flight deck starts with a stale clock module and shows module fixes in
     utc = null;
     await waitForFixTime("2026-12-04", "18:12:10.456 +08:00");
     assert.deepEqual(await page.locator("[data-usb-fix-time-label]").allTextContents(),
-      ["接收时间（电脑本地）", "接收时间（电脑本地）"]);
+      ["网页接收时间（本地）", "网页接收时间（本地）"]);
+    timing = { gga: { host_received_unix_ms: Date.parse("2026-12-04T10:12:08.321Z") } };
+    await waitForFixTime("2026-12-04", "18:12:08.321 +08:00");
+    assert.deepEqual(await page.locator("[data-usb-fix-time-label]").allTextContents(),
+      ["串口接收时间（本地）", "串口接收时间（本地）"]);
     utc = "2026-12-04T09:57:08.000Z";
     await waitForFixTime("2026-12-04", "17:57:08.000 +08:00");
     assert.deepEqual(await page.locator("[data-usb-fix-time-label]").allTextContents(),

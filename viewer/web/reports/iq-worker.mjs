@@ -6,7 +6,7 @@ self.onmessage = async ({ data }) => {
     const {
       assessFlightFiles, checkRecordingClock, decodeRecording,
       inspectAdcPps, inspectKuSite, inspectKuRover,
-    } = await import("./iq-receiver.mjs?v=0.9.6");
+    } = await import("./iq-receiver.mjs?v=0.9.7");
     let metadata,
       meta,
       iq,
@@ -54,7 +54,7 @@ self.onmessage = async ({ data }) => {
     const wasmStarted = performance.now();
     const reusedModule = receiverModule !== undefined;
     if (!receiverModule) {
-      const res = await fetch(new URL("./browser-receiver.wasm?v=0.9.6", import.meta.url));
+      const res = await fetch(new URL("./browser-receiver.wasm?v=0.9.7", import.meta.url));
       if (!res.ok) throw Error("无法加载 250 MS/s 解码器");
       receiverModule = await WebAssembly.compile(await res.arrayBuffer());
     }
@@ -65,7 +65,7 @@ self.onmessage = async ({ data }) => {
       const synthesisStarted = performance.now();
       postMessage({ kind: "modulating" });
       const { generateCode5Port, code5PortSettings } = await import(
-        "./code5-port.mjs?v=0.9.6"
+        "./code5-port.mjs?v=0.9.7"
       );
       const [source, orbits] = data.transmission
         ? [data.transmission, data.orbits]
@@ -118,7 +118,7 @@ self.onmessage = async ({ data }) => {
       if (data.code5Example && flight.receiver_log?.diagnostic !== true)
         throw Error("四星算例缺少诊断标记");
       if (data.code5Example) {
-        const { compareFourCode5Example } = await import("./code5-port.mjs?v=0.9.6");
+        const { compareFourCode5Example } = await import("./code5-port.mjs?v=0.9.7");
         const archive = await fetch(
           new URL("./navigation-case.json", import.meta.url),
         )
@@ -221,7 +221,7 @@ self.onmessage = async ({ data }) => {
       await checkRecordingOrbits(module, result, files.filter(f => inputs.has(f.name)));
     }
     if (result.end.code5_bursts) {
-      const { compareCode5Simulation } = await import("./code5-port.mjs?v=0.9.6");
+      const { compareCode5Simulation } = await import("./code5-port.mjs?v=0.9.7");
       result.simulation_check = compareCode5Simulation(result, modelReference);
     }
     performanceStages.validationMs = performance.now() - validationStarted;

@@ -1,13 +1,13 @@
 import { mountedModel } from "./antenna-fem.mjs";
 import { passiveRig } from "./usb-attitude.mjs";
-import { code5PortSettings } from "./code5-port.mjs?v=0.9.6";
-import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.6";
-import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.6";
-import { flightSeconds, formatLocalMilliseconds, localTimeFields, taiNanoseconds } from "./ocm-clock.mjs?v=0.9.6";
+import { code5PortSettings } from "./code5-port.mjs?v=0.9.7";
+import { passiveFlightWindows, scorePassiveGroup } from "./passive-flight.mjs?v=0.9.7";
+import { passiveRangeFit } from "./passive-fit.mjs?v=0.9.7";
+import { flightSeconds, formatLocalMilliseconds, localTimeFields, taiNanoseconds } from "./ocm-clock.mjs?v=0.9.7";
 import { tangentFrame } from "./navigation.mjs";
 import { passiveQueue } from "./passive-queue.mjs";
 import { inReceiveFrame } from "./light-time.mjs";
-import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.6";
+import { passivePlaybackTime, passiveTimelineFrame } from "./passive-timeline.mjs?v=0.9.7";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { sample as sampleAircraft } from "./flight-model.mjs";
 
@@ -49,9 +49,9 @@ export function passiveFlightView(panel, inset, refresh, jump, reportWindow = ()
     el("position-date").textContent = localTimeFields(base.epochs[plan ? 0 : 1].utc)?.date ?? "—";
     el("position-time").textContent = "—";
     panel.hidden = false;
-    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.6", import.meta.url), { type: "module" });
+    const producer = new Worker(new URL("./passive-producer.mjs?v=0.9.7", import.meta.url), { type: "module" });
     const consumers = Array.from({ length: plan ? 6 : useHfss ? 4 : 3 }, () =>
-      new Worker(new URL("./passive-consumer.mjs?v=0.9.6", import.meta.url), { type: "module" }));
+      new Worker(new URL("./passive-consumer.mjs?v=0.9.7", import.meta.url), { type: "module" }));
     const idle = [];
     const active = new Map();
     const q = passiveQueue(paced ? maxAge : null, paced ? 5 : passiveFlightWindows);
