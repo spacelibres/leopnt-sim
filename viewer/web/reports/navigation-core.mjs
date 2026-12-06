@@ -102,6 +102,30 @@ export function passiveAdcActivity(bytes) {
   return span === 0n ? null : [Number(span & 0xffffffffn), Number(span >> 32n)];
 }
 
+function kuCall(entry, kind, ...args) {
+  if (typeof api[entry] !== "function") throw Error("请刷新页面以载入 Ku 试验模块");
+  event = null;
+  if (api[entry](...args) !== 0 || event?.event !== kind)
+    throw Error(event?.reason ?? "Ku 试验模块未返回结果");
+  return event;
+}
+
+export function prepareGnssKuTransmitter(input) {
+  writeAdc(encoder.encode(JSON.stringify(input)));
+  return kuCall("prepare_gnss_ku_transmitter", "ku_transmitter").value;
+}
+
+export function generateGnssKuWindow(period) {
+  const {value, ptr, length} = kuCall("generate_gnss_ku_window", "ku_window", period);
+  const iq = new Uint8Array(api.memory.buffer, ptr, length).slice().buffer;
+  return {...value, iq};
+}
+
+export function receiveGnssKuWindow(iq, first, clock) {
+  writeAdc(new Uint8Array(iq));
+  return kuCall("receive_gnss_ku_window", "ku_receive", BigInt(first), BigInt(clock)).value;
+}
+
 export function receivePassiveAdc(bytes, firstSample, clock, sigma, motionBound, fractional = false) {
   writeAdc(bytes);
   event = null;

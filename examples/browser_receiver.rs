@@ -452,9 +452,14 @@ mod browser {
             let limit = header["additional_margin_ns"]
                 .as_f64()
                 .ok_or("missing association margin")?;
-            let compare_rate = header["assume_common_emission_rate"].as_bool().unwrap_or(false);
+            let compare_rate = header["assume_common_emission_rate"]
+                .as_bool()
+                .unwrap_or(false);
             let report = starlink_downlink::iq::station_pair::inspect_with_rate_diagnostic(
-                first, second, limit, compare_rate,
+                first,
+                second,
+                limit,
+                compare_rate,
             );
             writeln!(
                 Events::default(),
@@ -729,6 +734,66 @@ mod browser {
         }))
     }
 
+    thread_local! {
+        static KU_TRANSMITTER: RefCell<Option<simulation::gnss_ku::LiveTransmitter>> =
+            const { RefCell::new(None) };
+    }
+
+    #[no_mangle]
+    pub extern "C" fn prepare_gnss_ku_transmitter() -> i32 {
+        status((|| {
+            let tx = REQUEST
+                .with_borrow(|bytes| simulation::gnss_ku::LiveTransmitter::prepare(bytes))
+                .map_err(|e| e.to_string())?;
+            let metadata = tx.metadata();
+            KU_TRANSMITTER.set(Some(tx));
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"ku_transmitter","value":metadata})
+            )
+            .map_err(|e| e.to_string())
+        })())
+    }
+
+    #[no_mangle]
+    pub extern "C" fn generate_gnss_ku_window(period: usize) -> i32 {
+        status((|| {
+            let (iq, metadata) = KU_TRANSMITTER.with_borrow(|tx| {
+                tx.as_ref()
+                    .ok_or_else(|| "Ku transmitter is not prepared".to_string())?
+                    .generate(period)
+                    .map_err(|e| e.to_string())
+            })?;
+            REQUEST.with_borrow_mut(|bytes| {
+                *bytes = iq;
+                writeln!(
+                    Events::default(),
+                    "{}",
+                    json!({
+                        "event":"ku_window","value":metadata,"ptr":bytes.as_ptr() as usize,
+                        "length":bytes.len(),
+                    })
+                )
+                .map_err(|e| e.to_string())
+            })
+        })())
+    }
+
+    #[no_mangle]
+    pub extern "C" fn receive_gnss_ku_window(first: u64, clock: u64) -> i32 {
+        status(REQUEST.with_borrow(|iq| {
+            let result =
+                simulation::gnss_ku::receive_window(iq, first, clock).map_err(|e| e.to_string())?;
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"ku_receive","value":result})
+            )
+            .map_err(|e| e.to_string())
+        }))
+    }
+
     #[no_mangle]
     pub extern "C" fn light_time_step(
         sx: f64,
@@ -917,7 +982,8 @@ mod browser {
                 1 => recording.track_code5_reusing(FileStream),
                 2 => recording.track_code5_fleets(FileStream),
                 _ => return Err("unknown frame tracking mode".into()),
-            }.map_err(|e| e.to_string())?;
+            }
+            .map_err(|e| e.to_string())?;
             writeln!(Events::default(), "{report}").map_err(|e| e.to_string())
         });
         status(result)
@@ -925,11 +991,12 @@ mod browser {
 
     fn validated_recording(raw: &[u8]) -> Result<Recording, String> {
         let job: Request = serde_json::from_slice(raw).map_err(|e| e.to_string())?;
-        let recording = Recording::from_metadata(
-            Path::new(&job.metadata_filename),
-            job.metadata.as_bytes(),
-        ).map_err(|e| e.to_string())?;
-        recording.validate_dataset(&job.dataset_filename, job.size).map_err(|e| e.to_string())?;
+        let recording =
+            Recording::from_metadata(Path::new(&job.metadata_filename), job.metadata.as_bytes())
+                .map_err(|e| e.to_string())?;
+        recording
+            .validate_dataset(&job.dataset_filename, job.size)
+            .map_err(|e| e.to_string())?;
         Ok(recording)
     }
 

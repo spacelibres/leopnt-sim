@@ -1,13 +1,14 @@
 //! Diagnostic GNSS ranging signals driven by a hardware fix and broadcast orbits.
 mod code;
 mod interference;
+pub(super) mod isolation;
 mod observations;
 mod positioning;
 mod receiver;
 mod replay;
 mod rinex;
 pub(crate) mod rtk_reference;
-mod thermal;
+pub(super) mod thermal;
 
 use super::{
     numerics::{dot, scale, sub, Vector},
@@ -47,8 +48,8 @@ struct Observation {
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct Plan {
-    utc: String,
-    origin_ecef_m: Vector,
+    pub(super) utc: String,
+    pub(super) origin_ecef_m: Vector,
     duration_s: f64,
     gps_seconds: f64,
     subsecond_s: f64,
@@ -88,6 +89,10 @@ pub(super) struct Burst {
     preceding_range_quality: Option<Vec<quality::PreviousEpoch>>,
     #[serde(default)]
     thermal_noise: Option<thermal::ThermalNoise>,
+    #[serde(default)]
+    diagnostic_integration_ms: Option<u8>,
+    #[serde(default)]
+    tracking_aid: Option<receiver::TrackingAid>,
 }
 
 #[derive(Serialize)]
@@ -321,7 +326,7 @@ pub(super) fn burst(input: Burst) -> Result<Signal, &'static str> {
     synthesize(&input, None)
 }
 
-fn synthesize(input: &Burst, aperture_rate: Option<u32>) -> Result<Signal, &'static str> {
+fn synthesize(input: &Burst, aperture: Option<(u32, usize)>) -> Result<Signal, &'static str> {
     let at = input.elapsed_s;
     let rx = input.receiver_ecef_m;
     let rv = input.receiver_velocity_ecef_m_s;
@@ -335,8 +340,11 @@ fn synthesize(input: &Burst, aperture_rate: Option<u32>) -> Result<Signal, &'sta
         return Err("虚拟热噪声的附加衰减无效");
     }
     let gps = input.plan.gps_seconds + at;
+    let aperture_rate = aperture.map(|(rate, _)| rate);
     let sample_rate_hz = aperture_rate.unwrap_or(SAMPLE_RATE);
-    let samples = aperture_rate.map_or(SAMPLES, |rate| (rate / 1000) as usize);
+    let samples = aperture.map_or(SAMPLES, |(rate, milliseconds)| {
+        (rate / 1000) as usize * milliseconds
+    });
     let mut links = Vec::new();
     let mut bands = Vec::new();
     for system in [System::Gps, System::Bds] {
@@ -446,6 +454,8 @@ pub(super) struct TrialEpoch {
     position: receiver::Solution,
     channel_diagnostics: Vec<receiver::ChannelDiagnostic>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    tracking: Option<receiver::TrackingReport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     corrected_ranges: Option<Vec<receiver::CorrectedRange>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     observation_replay: Option<replay::Epoch>,
@@ -466,9 +476,13 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     if input.observed_ids.is_none() {
         return Err("缺少本周期模块观测星表");
     }
-    let signal = synthesize(&input, Some(receiver::ADC_RATE))?;
+    let milliseconds = input.diagnostic_integration_ms.unwrap_or(1);
+    if !matches!(milliseconds, 1 | 2 | 5) {
+        return Err("诊断虚拟 ADC 积分时长只支持 1、2 或 5 毫秒");
+    }
+    let signal = synthesize(&input, Some((receiver::ADC_RATE, usize::from(milliseconds))))?;
     let coarse_position = coarse_grid(input.plan.origin_ecef_m);
-    let samples = receiver::acquire_ranges(
+    let (samples, tracking) = receiver::acquire_ranges(
         input
             .plan
             .tracks
@@ -478,6 +492,7 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
         input.plan.gps_seconds + input.elapsed_s,
         input.plan.subsecond_s + input.elapsed_s,
         coarse_position,
+        input.tracking_aid.as_ref().and_then(|aid| aid.at(input.elapsed_s)),
     );
     let position = receiver::solve_ranges(&samples, coarse_position);
     let error = position.position_ecef_m.map(|estimate| {
@@ -491,6 +506,7 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     Ok(TrialEpoch {
         diagnostic: true,
         channel_diagnostics: position.channel_diagnostics(&signal.links),
+        tracking,
         signal,
         corrected_ranges: input.include_corrected_ranges.then(|| {
             position.corrected_ranges(
@@ -512,6 +528,22 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     })
 }
 
+impl Plan {
+    /// Broadcast-derived Earth-fixed state at a requested transmit epoch.
+    pub(super) fn transmit_states(&self, elapsed_s: f64) -> Vec<super::gnss_ku::State> {
+        if !(0.0..=self.duration_s).contains(&elapsed_s) {
+            return Vec::new();
+        }
+        let gps = self.gps_seconds + elapsed_s;
+        self.tracks.iter().filter(|track| track.eph.available(gps - 0.25, gps + 0.25))
+            .map(|track| super::gnss_ku::State {
+                id: track.eph.id(),
+                position: orbit(track.eph, gps).position,
+                velocity: orbit_rates(track.eph, gps).0,
+            }).collect()
+    }
+}
+
 pub(super) use replay::compare as compare_observations;
 
 pub(super) fn inspect_rinex_observations(text: &str) -> Result<serde_json::Value, &'static str> {
@@ -525,7 +557,7 @@ pub(super) fn solve_rinex_observations(input: CodePositionRequest) -> Result<ser
     serde_json::to_value(report).map_err(|error| error.to_string())
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub(super) struct Window {
     step: u32,
     ranges: Vec<receiver::CorrectedRange>,

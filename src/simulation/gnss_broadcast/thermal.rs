@@ -61,7 +61,7 @@ impl ThermalNoise {
     }
 }
 
-struct Noise(u64);
+pub(in crate::simulation) struct Noise(pub(in crate::simulation) u64);
 
 impl Noise {
     fn uniform(&mut self) -> f64 {
@@ -73,7 +73,7 @@ impl Noise {
         ((value >> 12) as f64 + 0.5) * (1.0 / 4_503_599_627_370_496.0)
     }
 
-    fn pair(&mut self) -> [f64; 2] {
+    pub(in crate::simulation) fn pair(&mut self) -> [f64; 2] {
         let magnitude = (-2.0 * self.uniform().ln()).sqrt();
         let (sin, cos) = (std::f64::consts::TAU * self.uniform()).sin_cos();
         [magnitude * cos, magnitude * sin]

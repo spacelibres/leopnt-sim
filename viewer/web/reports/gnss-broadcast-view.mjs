@@ -33,7 +33,7 @@ async function archive(day, report) {
   }
 }
 
-async function filesFor(utc, log) {
+export async function broadcastFilesFor(utc, log) {
   const request = async day => {
     const start = performance.now();
     const details = { day, http_status: null, reason: null };
@@ -193,7 +193,10 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       run.heightSquares += error.height_difference_m ** 2;
     }
     const epoch = { step: run.step, estimate, truth, error, body, antennaUp: reference.antennaUp, attitude: run.attitude,
-      diagnostics: signal.links.length + " 路信号 · 秩 " + published.rank
+      diagnostics: signal.links.length + " 路信号"
+        + (result.tracking ? " · 跨窗 " + result.tracking.followed.length
+          + " · 重捕获 " + result.tracking.reacquired.length : "")
+        + " · 秩 " + published.rank
         + (joint || rejectedCurrent ? (run.stationary ? "/3" : "/6") : "/4") + " · 处理 " + processingMs.toFixed(0) + " ms" };
     if (run.windowSeconds) {
       epoch.joint = joint
@@ -202,6 +205,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
           + (joint.downweighted_observations == null ? "" : " · 降权 " + joint.downweighted_observations + " 条")
           + (result.quality_estimator === "robust_fallback" ? " · 回退鲁棒解" : "")
           + (result.recovery_trigger ? " · 扩窗回退（" + result.recovery_trigger + "）" : "")
+          + (result.isolated_satellite ? " · 排除 " + result.isolated_satellite.id + " 本窗伪距" : "")
           + (screening === "rejected_historical" ? " · 排除第 " + (joint.rejected_step + 1) + " 窗" : "")
         : result.joint_fit
           ? "联合解暂不可用 · " + result.joint_fit.reason
@@ -253,7 +257,8 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     el("rows").replaceChildren(...signal.links.map(link => {
       const tr = document.createElement("tr");
       for (const value of [link.id, link.elevation_deg.toFixed(1), link.propagation_ms.toFixed(3),
-        link.doppler_hz.toFixed(1), used.has(link.id) ? "参与" : "—"]) {
+        link.doppler_hz.toFixed(1), used.has(link.id) ? "参与" :
+          result.isolated_satellite?.id === link.id ? "本窗排除" : "—"]) {
         const td = document.createElement("td");
         td.textContent = value;
         tr.append(td);
@@ -280,6 +285,8 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       major_sigma_m: published.uncertainty?.axes?.[0] ?? null,
       single_fallback_withheld: gatedFallback,
       downweighted_observations: joint?.downweighted_observations ?? null,
+      isolated_satellite: result.isolated_satellite ?? null,
+      tracking: result.tracking ?? null,
       quality_estimator: result.quality_estimator ?? null,
       quality_rejection_reason: result.quality_rejection_reason ?? null,
       recovery_trigger: result.recovery_trigger ?? null,
@@ -551,6 +558,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       const labels = {
         single: "单窗", moving_robust: "1 秒鲁棒", moving_quality: "1 秒质量加权",
         moving_quality_gated: "质量加权与单窗门限", static_robust: "静止鲁棒联合",
+        moving_quality_isolation: "质量加权与逐星复核",
         moving_quality_recovery: "扩窗 · 匀速",
         moving_acceleration_recovery: "扩窗 · 估计加速度",
       };
@@ -559,7 +567,8 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
         for (const value of [
           labels[row.method], row.recovery_window_s ?? "—", row.single_max_major_sigma_m ?? "—", row.fixes, row.joint_fixes,
           row.withheld_single_fixes, formatM(row.spatial_rmse_m), formatM(row.spatial_p95_m),
-          formatM(row.spatial_p99_m), row.above_3m ?? "—",
+          formatM(row.spatial_p99_m), formatM(row.height_p99_m), row.above_3m ?? "—",
+          row.isolated_observations ?? "—",
         ]) {
           const column = document.createElement("td");
           column.textContent = value;
@@ -605,9 +614,9 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     void lastLog?.flush();
   });
 
-  async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise) {
+  async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise, integrationMs) {
     const snapshot = await readFix();
-    const rinex = files.length ? await Promise.all(files.map(fileText)) : await filesFor(snapshot.fix.utc, log);
+    const rinex = files.length ? await Promise.all(files.map(fileText)) : await broadcastFilesFor(snapshot.fix.utc, log);
     const { fix, satellites, ecef, selection } = await readFix();
     if (!files.length && dayKey(new Date(snapshot.fix.utc)) !== dayKey(new Date(fix.utc)))
       throw Error("UTC 日界已切换，请按新历元重新开始");
@@ -636,7 +645,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     const ggaHeightReference = stationary && Number.isFinite(fix.msl_m)
       ? { ellipsoid_m: fix.ellipsoid_m, msl_m: fix.msl_m } : null;
     run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary, windowSeconds, ggaHeightReference,
-      signal: null, initial, worker, log, moving, thermalNoise, step: -1, history: new Map(),
+      signal: null, initial, worker, log, moving, thermalNoise, integrationMs, step: -1, history: new Map(),
       windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
       heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
     log.add("ready", {
@@ -729,6 +738,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       showEpoch(snapshot?.epoch ?? run.latest, run.reviewing);
     },
     async start(duration, initial, stationary, windowSeconds, moving) {
+      const integrationMs = Number(el("integration-ms").value);
       const noiseMode = el("receiver-noise").value;
       const seed = el("noise-seed").valueAsNumber;
       if (noiseMode !== "ideal" && (!Number.isInteger(seed) || seed < 0 || seed > 4294967295))
@@ -753,10 +763,11 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
         cadence_hz: 5, window_s: windowSeconds, ...moving,
         ephemeris_source: files.length ? "local_rinex" : "bkg",
         thermal_noise: thermalNoise,
+        iq_integration_ms: integrationMs,
       });
       void log.flush();
       try {
-        await startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise);
+        await startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise, integrationMs);
       } catch (error) {
         log.finish({ reason: "start_failed", error: error.message });
         throw error;
@@ -783,7 +794,8 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
         return;
       }
       if (step > run.step + 1) {
-        run.log.add("gap", { first_step: run.step + 1, last_step: step - 1, reason: "browser_skipped_epoch" });
+        run.log.add("gap", { first_step: run.step + 1, last_step: step - 1,
+        reason: "browser_skipped_epoch", page_visibility: document.visibilityState });
       }
       run.missed += step - run.step - 1;
       run.step = step;
@@ -824,6 +836,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       run.worker.postMessage({ step, input: {
         elapsed_s: t, receiver_ecef_m, receiver_velocity_ecef_m_s, observed_ids: ids,
         thermal_noise: run.thermalNoise,
+        diagnostic_integration_ms: run.integrationMs,
       }});
       counters();
     },

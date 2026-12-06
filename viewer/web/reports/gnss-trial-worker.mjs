@@ -1,6 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 
-let plan, windowEpochs, stationary, moving;
+let plan, windowEpochs, stationary, moving, previousMoving, previousTracking;
 const history = [];
 self.onmessage = ({ data }) => {
   if (typeof data.replayLog === "string" || typeof data.observationFile === "string" || data.rinexPosition) {
@@ -22,6 +22,8 @@ self.onmessage = ({ data }) => {
     stationary = data.stationary;
     moving = data.moving ?? { adaptive: data.adaptive, robust: data.robust };
     history.length = 0;
+    previousMoving = undefined;
+    previousTracking = undefined;
     self.postMessage({ ready: true });
     return;
   }
@@ -37,10 +39,13 @@ self.onmessage = ({ data }) => {
       residuals: window.ranges.map(({ id, single_residual_m }) => ({ id, single_residual_m })),
     })) : undefined;
     const result = calculateSimulationCore("gnss_trial_epoch", {
-      input: { ...input, plan, include_corrected_ranges: windowEpochs > 0, record_observations: true, preceding_range_quality },
+      input: {
+        ...input, plan, include_corrected_ranges: windowEpochs > 0, record_observations: true,
+        preceding_range_quality, tracking_aid: moving.tracking ? previousTracking : undefined,
+      },
     });
     if (windowEpochs) {
-      const ranges = result.corrected_ranges;
+      let ranges = result.corrected_ranges;
       if (quality) {
         result.quality_factors = ranges.map(range => [range.id, range.quality ?? null]);
       }
@@ -54,9 +59,26 @@ self.onmessage = ({ data }) => {
               ? windowEpochs : undefined,
           };
           if (quality) {
-            Object.assign(result, calculateSimulationCore("gnss_quality_fit", request));
+            Object.assign(result, calculateSimulationCore("gnss_quality_fit", {
+              ...request, previous_moving: stationary ? undefined : previousMoving,
+            }));
+            if (result.isolated_satellite) {
+              ranges = ranges.filter(range => range.id !== result.isolated_satellite.id);
+              history.at(-1).ranges = ranges;
+            }
           } else {
             result.joint_fit = calculateSimulationCore("gnss_moving_fit", request);
+          }
+          const fix = result.joint_fit;
+          if (!stationary && fix.position_ecef_m && fix.velocity_ecef_m_s) {
+            previousMoving = { step, position_ecef_m: fix.position_ecef_m, velocity_ecef_m_s: fix.velocity_ecef_m_s };
+            if (moving.tracking) {
+              const used = new Set(ranges.map(range => range.id));
+              previousTracking = {
+                previous: previousMoving,
+                ranges: result.observation_replay.ranges.filter(range => used.has(range.id)),
+              };
+            }
           }
           if (result.joint_fit.rejected_step != null) {
             const rejected = history.findIndex(epoch => epoch.step === result.joint_fit.rejected_step);

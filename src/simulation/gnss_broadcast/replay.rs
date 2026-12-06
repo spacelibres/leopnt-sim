@@ -1,6 +1,6 @@
 //! Re-run the navigation stage with observations extracted by the trial receiver.
 use super::{
-    checked_ecef, coarse_grid, moving_fit, quality, quality_fit, receiver, static_fit,
+    checked_ecef, coarse_grid, isolation, moving_fit, quality, quality_fit, receiver, static_fit,
     timed_ranges, Vector, Window, SHORT_RECOVERY_STEPS,
 };
 use crate::{
@@ -57,6 +57,9 @@ struct Metrics {
     scored: usize,
     spatial_rmse_m: Option<f64>,
     height_rmse_m: Option<f64>,
+    height_p99_m: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    isolated_observations: Option<usize>,
     spatial_p95_m: Option<f64>,
     spatial_p99_m: Option<f64>,
     max_spatial_m: Option<f64>,
@@ -66,7 +69,7 @@ struct Metrics {
 struct Scores {
     metrics: Metrics,
     spatial_m: Vec<f64>,
-    height_squared_m2: f64,
+    absolute_height_m: Vec<f64>,
 }
 
 impl Scores {
@@ -82,13 +85,15 @@ impl Scores {
                 scored: 0,
                 spatial_rmse_m: None,
                 height_rmse_m: None,
+                height_p99_m: None,
+                isolated_observations: None,
                 spatial_p95_m: None,
                 spatial_p99_m: None,
                 max_spatial_m: None,
                 above_3m: None,
             },
             spatial_m: Vec::new(),
-            height_squared_m2: 0.0,
+            absolute_height_m: Vec::new(),
         }
     }
 
@@ -109,7 +114,7 @@ impl Scores {
         if let Some(reference) = truth {
             let error = local_enu(reference, point);
             self.spatial_m.push(error.range_m);
-            self.height_squared_m2 += error.up_m.powi(2);
+            self.absolute_height_m.push(error.up_m.abs());
         }
     }
 
@@ -121,7 +126,10 @@ impl Scores {
             let percentile = |p: usize| self.spatial_m[(n * p).div_ceil(100) - 1];
             let squared: f64 = self.spatial_m.iter().map(|value| value.powi(2)).sum();
             self.metrics.spatial_rmse_m = Some((squared / n as f64).sqrt());
-            self.metrics.height_rmse_m = Some((self.height_squared_m2 / n as f64).sqrt());
+            let height_squared: f64 = self.absolute_height_m.iter().map(|value| value.powi(2)).sum();
+            self.metrics.height_rmse_m = Some((height_squared / n as f64).sqrt());
+            self.absolute_height_m.sort_unstable_by(f64::total_cmp);
+            self.metrics.height_p99_m = Some(self.absolute_height_m[(n * 99).div_ceil(100) - 1]);
             self.metrics.spatial_p95_m = Some(percentile(95));
             self.metrics.spatial_p99_m = Some(percentile(99));
             self.metrics.max_spatial_m = self.spatial_m.last().copied();
@@ -159,6 +167,23 @@ fn valid_epoch(epoch: &Epoch) -> bool {
                 && observation.sigma_m.is_finite()
                 && observation.sigma_m > 0.0
         })
+}
+
+fn preceding_quality(history: &[Window]) -> Vec<quality::PreviousEpoch> {
+    history
+        .iter()
+        .map(|window| quality::PreviousEpoch {
+            elapsed_s: f64::from(window.step) / f64::from(HZ),
+            residuals: window
+                .ranges
+                .iter()
+                .map(|range| quality::PreviousResidual {
+                    id: range.id.clone(),
+                    single_residual_m: range.single_residual_m,
+                })
+                .collect(),
+        })
+        .collect()
 }
 
 pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
@@ -238,6 +263,13 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
         ..Default::default()
     };
     let mut history: Vec<Window> = Vec::new();
+    let mut screened_history: Vec<Window> = Vec::new();
+    let mut previous_moving = None;
+    let mut screened_scores = (!stationary).then(|| {
+        let mut scores = Scores::new("moving_quality_isolation", Some(MAX_AXIS_M));
+        scores.metrics.isolated_observations = Some(0);
+        scores
+    });
     let mut scores = vec![Scores::new("single", None)];
     if stationary {
         if window_epochs > 0 {
@@ -270,22 +302,7 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
         };
         history.retain(|window| step - window.step < keep);
         let single = receiver::solve_ranges(&epoch.ranges, coarse);
-        let preceding = (!stationary).then(|| {
-            history
-                .iter()
-                .map(|window| quality::PreviousEpoch {
-                    elapsed_s: f64::from(window.step) / f64::from(HZ),
-                    residuals: window
-                        .ranges
-                        .iter()
-                        .map(|range| quality::PreviousResidual {
-                            id: range.id.clone(),
-                            single_residual_m: range.single_residual_m,
-                        })
-                        .collect(),
-                })
-                .collect::<Vec<_>>()
-        });
+        let preceding = (!stationary).then(|| preceding_quality(&history));
         let ranges = single.corrected_ranges(
             coarse,
             f64::from(step) / f64::from(HZ),
@@ -294,6 +311,38 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
         let fit_current = window_epochs > 0 && ranges.len() > 1;
         if fit_current {
             history.push(Window { step, ranges });
+        }
+        if let Some(score) = &mut screened_scores {
+            screened_history.retain(|window| step - window.step < HZ);
+            let mut joint = None;
+            if fit_current {
+                let elapsed = f64::from(step) / f64::from(HZ);
+                let ranges = single.corrected_ranges(
+                    coarse, elapsed, Some(&preceding_quality(&screened_history)),
+                );
+                screened_history.push(Window { step, ranges });
+                if step + 1 >= HZ {
+                    let result = isolation::fit(
+                        origin, &screened_history, step, robust, false, previous_moving,
+                    )?;
+                    if let Some(rejected) = result.isolated_satellite {
+                        if let Some(window) = screened_history.last_mut() {
+                            window.ranges.retain(|range| range.id != rejected.id);
+                        }
+                        if !late {
+                            score.metrics.isolated_observations =
+                                score.metrics.isolated_observations.map(|count| count + 1);
+                        }
+                    }
+                    joint = result.fit.joint_fit.position();
+                    if !late {
+                        previous_moving = isolation::PreviousFix::from_solution(step, &result.fit.joint_fit);
+                    }
+                }
+            }
+            if !late {
+                score.add(joint, &single, epoch.simulation_reference_ecef_m);
+            }
         }
         if late {
             late_observation_epochs += 1;
@@ -354,6 +403,7 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
             }
         }
     }
+    scores.extend(screened_scores);
     serde_json::to_value(Comparison {
         source: "software_adc_code_observations",
         planned_epochs: ready.planned,

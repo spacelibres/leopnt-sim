@@ -990,8 +990,18 @@
               <button id="usb-hybrid-stop" type="button" hidden>结束混合仿真</button>
             </div>
             <details class="signal-settings">
-              <summary title="选择本地广播星历，或配置虚拟接收噪声和随机种子">星历与接收噪声</summary>
+              <summary title="选择本地广播星历，或配置虚拟接收噪声和随机种子">星历与接收参数</summary>
               <div class="passive-flight-actions">
+                <label title="延长连续虚拟 IQ 可改善码测距，也会增加每个定位周期的处理时间">
+                  IQ 观测时长
+                  <select id="usb-hybrid-integration-ms">
+                    <option value="1">1 ms</option>
+                    <option value="2">2 ms</option>
+                  </select>
+                </label>
+                <label title="用前一窗的 IQ 解和码延迟辅助当前窗捕获，丢失后重新捕获">
+                  <input id="usb-hybrid-tracking" type="checkbox"> 跨窗捕获（试验）
+                </label>
                 <label>接收噪声
                   <select id="usb-hybrid-receiver-noise">
                     <option value="ideal">无热噪声</option>
@@ -1058,7 +1068,7 @@
               <label>5 Hz 运行日志 <input id="usb-hybrid-replay-file" type="file" accept=".jsonl"></label>
               <p id="usb-hybrid-replay-status" role="status"></p>
               <div class="usb-sky-table"><table>
-                <thead><tr><th>方法</th><th>扩窗宽度（s）</th><th>单窗最大 σ（m）</th><th>有效解</th><th>联合解</th><th>拒绝回退</th><th>三维 RMSE（m）</th><th>P95（m）</th><th>P99（m）</th><th>超过 3 m</th></tr></thead>
+                <thead><tr><th>方法</th><th>扩窗宽度（s）</th><th>单窗最大 σ（m）</th><th>有效解</th><th>联合解</th><th>拒绝回退</th><th>三维 RMSE（m）</th><th>P95（m）</th><th>P99（m）</th><th>高度 P99（m）</th><th>超过 3 m</th><th>排除观测</th></tr></thead>
                 <tbody id="usb-hybrid-replay-results"></tbody>
               </table></div>
             </details>
@@ -1155,6 +1165,74 @@
           </div>
         </details>
         <p id="signal-input-hint" class="note" hidden></p>
+        <details id="gnss-ku-trial" data-live-only hidden>
+          <summary>GPS／北斗星历驱动的 Ku 定位</summary>
+          <p class="note">COM4 实测起点 · 5 Hz</p>
+          <div class="passive-flight-actions">
+            <label>接收端运动
+              <select id="gnss-ku-motion"><option value="stationary">静止定点</option><option value="flight">仿真航线＋COM3 姿态</option></select>
+            </label>
+            <label>试验时长
+              <select id="gnss-ku-duration"><option value="10">10 秒</option><option value="60">60 秒</option><option value="600">600 秒</option></select>
+            </label>
+            <label><input id="gnss-ku-doppler" type="checkbox">模拟多普勒</label>
+            <label>白噪声 RMS（ADC 计数）
+              <input id="gnss-ku-noise" type="number" value="0" min="0" max="1000" step="1">
+            </label>
+            <label><input id="gnss-ku-drop" type="checkbox">中途停播一颗星 1 秒</label>
+            <button type="button" id="gnss-ku-start">运行 Ku Code 5 试验</button>
+            <button type="button" id="gnss-ku-stop" hidden>停止</button>
+            <button type="button" id="gnss-ku-download" hidden>下载试验日志</button>
+            <label>查看已保存的 Ku 试验日志
+              <input type="file" id="gnss-ku-open-log" accept=".jsonl,.ndjson,application/x-ndjson">
+            </label>
+          </div>
+          <details class="signal-settings">
+            <summary>虚拟 ADC 时钟对照</summary>
+            <div class="passive-flight-actions">
+              <label>起始钟偏（ns）
+                <input id="gnss-ku-bias" type="number" required value="80" step="1">
+              </label>
+              <label>钟偏漂移（ns/s）
+                <input id="gnss-ku-drift" type="number" required value="0" step="any">
+              </label>
+            </div>
+          </details>
+        </details>
+        <section id="gnss-ku-position" class="position-report" data-live-only hidden aria-labelledby="gnss-ku-position-title">
+          <h3 id="gnss-ku-position-title">Ku Code 5 定位（仿真）</h3>
+          <p id="gnss-ku-status" class="note" role="status"></p>
+          <p class="note" data-ku-fix="epoch">等待 Ku 定位解</p>
+          <table class="position-coordinates" aria-label="同一窗口的 Ku IQ 解算与仿真天线坐标">
+            <thead>
+              <tr><th scope="col">来源</th><th scope="col">经度</th><th scope="col">纬度</th><th scope="col">WGS84 椭球高</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Ku IQ 解算</th><td data-ku-fix="longitude">—</td><td data-ku-fix="latitude">—</td><td data-ku-fix="height">—</td></tr>
+              <tr><th scope="row">仿真天线真值</th><td data-ku-fix="truth-longitude">—</td><td data-ku-fix="truth-latitude">—</td><td data-ku-fix="truth-height">—</td></tr>
+            </tbody>
+          </table>
+          <h3>同历元误差 <small>相对仿真天线真值</small></h3>
+          <dl class="position-metrics">
+            <div><dt>三维</dt><dd data-ku-fix="error-3d">—</dd></div>
+            <div><dt>水平</dt><dd data-ku-fix="error-horizontal">—</dd></div>
+            <div><dt title="解算椭球高减仿真天线椭球高">高度差</dt><dd data-ku-fix="error-height">—</dd></div>
+          </dl>
+          <h3>试验累计 <small>5 Hz · RMSE 对照仿真天线真值</small></h3>
+          <dl class="position-metrics">
+            <div><dt>三维 RMSE</dt><dd data-ku-total="rms-3d">—</dd></div>
+            <div><dt>高度 RMSE</dt><dd data-ku-total="rms-height">—</dd></div>
+            <div><dt>理想伪距解三维 RMSE</dt><dd data-ku-total="rms-ideal">—</dd></div>
+            <div><dt>IQ 伪距 RMSE</dt><dd data-ku-total="rms-range">—</dd></div>
+            <div><dt>钟偏拟合误差 RMSE</dt><dd data-ku-total="rms-clock">—</dd></div>
+            <div><dt>唯一解</dt><dd data-ku-total="fixes">—</dd></div>
+            <div><dt>已统计／总窗口</dt><dd data-ku-total="windows">—</dd></div>
+            <div><dt>接收端已返回结果</dt><dd data-ku-total="processed">—</dd></div>
+            <div><dt>缺测或未及时出解</dt><dd data-ku-total="missed">—</dd></div>
+          </dl>
+          <p id="gnss-ku-log-note" class="note" hidden>这份旧日志保存了三维误差。仿真天线坐标、水平误差和高度差从新版试验开始记录。</p>
+          <p id="gnss-ku-result" class="note"></p>
+        </section>
         <details id="passive-flight-tools" open hidden>
           <summary id="passive-flight-summary" title="用仿真的 Ku 卫星信号生成 IQ，并从伪距解算位置">Ku 仿真定位</summary>
           <div class="passive-flight-actions">
@@ -1416,6 +1494,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.9.7&amp;layout=modes"></script>
+    <script type="module" src="flight-lab.mjs?v=0.9.7&amp;layout=modes&amp;ku-position=7"></script>
   </body>
 </html>

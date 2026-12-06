@@ -70,7 +70,7 @@ struct Observation {
     corrected: RangeObservation,
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub(super) struct CorrectedRange {
     pub(super) id: String,
     #[serde(flatten)]
@@ -78,7 +78,7 @@ pub(super) struct CorrectedRange {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) single_residual_m: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    quality: Option<quality::Factors>,
+    pub(super) quality: Option<quality::Factors>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) quality_sigma_m: Option<f64>,
 }
@@ -177,8 +177,12 @@ fn match_code(
     reference_s: f64,
     coarse_delay_s: f64,
     doppler_hz: f64,
+    tracking: bool,
 ) -> Option<(f64, f64)> {
-    if iq.len() != 2 * N || iq.iter().all(|v| *v == 0) {
+    if !matches!(iq.len() / (2 * N), 1 | 2 | 5)
+        || iq.len() % (2 * N) != 0
+        || iq.iter().all(|v| *v == 0)
+    {
         return None;
     }
     let d1 = system == System::Bds && !code::bds_geo(prn);
@@ -196,7 +200,15 @@ fn match_code(
             value
         })
         .collect();
-    let mut data = wiped.clone();
+    let mut periods = wiped.chunks_exact(N);
+    let mut data = periods.next()?.to_vec();
+    // Code-period folding only seeds the FFT. Fractional refinement uses all
+    // samples and the Doppler-adjusted chip clock across the whole aperture.
+    for period in periods {
+        for (sum, &sample) in data.iter_mut().zip(period) {
+            *sum += sample;
+        }
+    }
     fft().forward(&mut data);
     let width = SPECTRA.with(|cell| {
         let mut spectra = cell.borrow_mut();
@@ -230,10 +242,10 @@ fn match_code(
     let middle = nominal.round() as isize;
     let radius = (COARSE_SEARCH_M / (C * step_s)).floor() as isize;
     let candidates = middle - radius..=middle + radius;
-    let peak = candidates
-        .clone()
+    let peak_radius = if tracking { 3 } else { radius };
+    let peak = (middle - peak_radius..=middle + peak_radius)
         .max_by(|&a, &b| energy(a).total_cmp(&energy(b)))?;
-    if peak.abs_diff(middle) >= radius as usize {
+    if peak.abs_diff(middle) >= peak_radius as usize {
         return None;
     }
     let prompt = energy(peak);
@@ -280,7 +292,11 @@ fn match_code(
         }
     }
     let offset = (lo + hi) / 2.0;
-    let delay = coarse_delay_s + (peak as f64 + offset - nominal) * step_s;
+    let shift = peak as f64 + offset - nominal;
+    if tracking && shift.abs() > 2.5 {
+        return None;
+    }
+    let delay = coarse_delay_s + shift * step_s;
     let ratio = prompt / sidelobe.max(f64::MIN_POSITIVE);
     ratio.is_finite().then_some((delay, ratio))
 }
@@ -291,46 +307,123 @@ struct Detection {
     peak_ratio: f64,
 }
 
+#[derive(Deserialize)]
+pub(super) struct TrackingAid {
+    previous: super::isolation::PreviousFix,
+    ranges: Vec<TrackedRange>,
+}
+
+#[derive(Deserialize)]
+struct TrackedRange {
+    id: String,
+    raw_pseudorange_m: f64,
+    psr_peak_ratio: f64,
+}
+
+pub(super) struct TrackingContext<'a> {
+    previous_position: Vector,
+    position: Vector,
+    velocity: Vector,
+    ranges: &'a [TrackedRange],
+}
+
+impl TrackingAid {
+    pub(super) fn at(&self, elapsed: f64) -> Option<TrackingContext<'_>> {
+        let cycle = (elapsed * 5.0).round();
+        if !(1.0..=u32::MAX as f64).contains(&cycle)
+            || (elapsed * 5.0 - cycle).abs() > 1e-7
+        {
+            return None;
+        }
+        Some(TrackingContext {
+            previous_position: self.previous.position_ecef_m,
+            position: self.previous.predict(cycle as u32)?,
+            velocity: self.previous.velocity_ecef_m_s,
+            ranges: &self.ranges,
+        })
+    }
+}
+
+#[derive(Default, Serialize)]
+pub(super) struct TrackingReport {
+    followed: Vec<String>,
+    reacquired: Vec<String>,
+    lost: Vec<String>,
+}
+
+fn assisted_delay(e: Ephemeris, gps_s: f64, context: &TrackingContext<'_>) -> Option<f64> {
+    let id = e.id();
+    let prior = context.ranges.iter().find(|range| {
+        range.id == id
+            && range.psr_peak_ratio.is_finite()
+            && range.psr_peak_ratio >= 2.5
+            && range.raw_pseudorange_m.is_finite()
+            && range.raw_pseudorange_m > 0.0
+    })?;
+    let last = gps_s - 0.2;
+    if !e.available(last - 0.15, last) {
+        return None;
+    }
+    let (sat, _, transit) = light_path(e, last, context.previous_position);
+    let residual = prior.raw_pseudorange_m - C * (transit - (sat.clock_s - e.tgd));
+    (residual.abs() <= 150.0).then_some(residual / C)
+}
+
 fn acquire(
     band: &Band,
     e: Ephemeris,
     gps_s: f64,
     reference_s: f64,
     coarse: Vector,
+    tracking: Option<&TrackingContext<'_>>,
+    report: &mut TrackingReport,
 ) -> Option<interference::Acquired<Detection>> {
     if e.system != band.system || !e.available(gps_s - 0.15, gps_s) {
         return None;
     }
-    let (state, point, transit) = light_path(e, gps_s, coarse);
-    let left = orbit(e, gps_s - transit - 0.25);
-    let right = orbit(e, gps_s - transit + 0.25);
-    let velocity = scale(sub(right.position, left.position), 2.0);
-    let range_rate =
-        propagation::range_rate(point, coarse, C * transit, transit, velocity, [0.0; 3])?;
-    let doppler =
-        carrier(e.system) as f64 * ((right.clock_s - left.clock_s) * 2.0 - range_rate / C);
-    let clock_correction_s = state.clock_s - e.tgd;
-    let (delay, peak_ratio) = match_code(
-        &band.iq,
-        e.system,
-        e.prn,
-        reference_s,
-        transit - clock_correction_s,
-        doppler,
-    )?;
-    interference::Acquired::new(
-        Detection {
-            ephemeris: e,
-            clock_correction_s,
-            peak_ratio,
-        },
-        e.system,
-        e.prn,
-        reference_s,
-        delay,
-        doppler,
-        N,
-    )
+    let measure = |rx, rv, prior_offset: Option<f64>| {
+        let (state, point, transit) = light_path(e, gps_s, rx);
+        let left = orbit(e, gps_s - transit - 0.25);
+        let right = orbit(e, gps_s - transit + 0.25);
+        let velocity = scale(sub(right.position, left.position), 2.0);
+        let range_rate = propagation::range_rate(point, rx, C * transit, transit, velocity, rv)?;
+        let doppler =
+            carrier(e.system) as f64 * ((right.clock_s - left.clock_s) * 2.0 - range_rate / C);
+        let clock_correction_s = state.clock_s - e.tgd;
+        let (delay, peak_ratio) = match_code(
+            &band.iq,
+            e.system,
+            e.prn,
+            reference_s,
+            transit - clock_correction_s + prior_offset.unwrap_or(0.0),
+            doppler,
+            prior_offset.is_some(),
+        )?;
+        interference::Acquired::new(
+            Detection { ephemeris: e, clock_correction_s, peak_ratio },
+            e.system,
+            e.prn,
+            reference_s,
+            delay,
+            doppler,
+            band.iq.len() / 2,
+        )
+    };
+    if let Some((context, offset)) = tracking.and_then(|t| assisted_delay(e, gps_s, t).map(|offset| (t, offset))) {
+        let id = e.id();
+        if let Some(channel) = measure(context.position, context.velocity, Some(offset)) {
+            report.followed.push(id);
+            return Some(channel);
+        }
+        let fallback = measure(coarse, [0.0; 3], None);
+        if fallback.is_some() {
+            report.reacquired.push(id);
+        } else {
+            report.lost.push(id);
+        }
+        return fallback;
+    }
+    measure(coarse, [0.0; 3], None)
 }
 
 pub(super) fn acquire_ranges<'a>(
@@ -339,13 +432,17 @@ pub(super) fn acquire_ranges<'a>(
     gps_s: f64,
     reference_s: f64,
     coarse: Vector,
-) -> Vec<RangeSample> {
+    tracking: Option<TrackingContext<'_>>,
+) -> (Vec<RangeSample>, Option<TrackingReport>) {
     let mut samples = Vec::new();
+    let mut report = TrackingReport::default();
     let tracks: Vec<_> = tracks.into_iter().collect();
     for band in bands.iter().filter(|band| band.sample_rate_hz == ADC_RATE) {
         let mut channels: Vec<_> = tracks
             .iter()
-            .filter_map(|t| acquire(band, t.eph, gps_s, reference_s, coarse))
+            .filter_map(|t| {
+                acquire(band, t.eph, gps_s, reference_s, coarse, tracking.as_ref(), &mut report)
+            })
             .collect();
         interference::refine(&band.iq, &mut channels);
         for channel in channels {
@@ -369,7 +466,7 @@ pub(super) fn acquire_ranges<'a>(
             });
         }
     }
-    samples
+    (samples, tracking.map(|_| report))
 }
 
 pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution {
@@ -476,26 +573,33 @@ mod tests {
         let doppler = -1441.0;
         for system in [System::Gps, System::Bds] {
             let chips = code::chips(system, 6).unwrap();
-            let mut signal = vec![[0.0; 2]; N];
-            code::accumulate(
-                &mut signal,
-                &chips,
-                reference - delay,
-                0.0,
-                0.2,
-                doppler,
-                1.0,
-                system == System::Bds,
-                Some(ADC_RATE),
-            );
-            let samples: Vec<_> = signal
-                .into_iter()
-                .flat_map(|pair| pair.map(|v| (8191.0 * v) as i16))
-                .collect();
-            let (estimated, ratio) =
-                match_code(&samples, system, 6, reference, coarse, doppler).unwrap();
-            assert!((estimated - delay).abs() <= 0.5 / f64::from(ADC_RATE));
-            assert!(ratio > 2.0);
+            for milliseconds in [1, 2, 5] {
+                let mut signal = vec![[0.0; 2]; N * milliseconds];
+                code::accumulate(
+                    &mut signal,
+                    &chips,
+                    reference - delay,
+                    doppler / carrier(system) as f64,
+                    0.2,
+                    doppler,
+                    1.0,
+                    system == System::Bds,
+                    Some(ADC_RATE),
+                );
+                let samples: Vec<_> = signal
+                    .into_iter()
+                    .flat_map(|pair| pair.map(|v| (8191.0 * v) as i16))
+                    .collect();
+                let (estimated, ratio) =
+                    match_code(&samples, system, 6, reference, coarse, doppler, false).unwrap();
+                assert!((estimated - delay).abs() <= 0.5 / f64::from(ADC_RATE));
+                assert!(ratio > 2.0);
+                let (tracked, _) =
+                    match_code(&samples, system, 6, reference, delay, doppler, true).unwrap();
+                assert!((tracked - delay).abs() <= 0.5 / f64::from(ADC_RATE));
+                let wrong = delay + 14.0 / f64::from(ADC_RATE);
+                assert!(match_code(&samples, system, 6, reference, wrong, doppler, true).is_none());
+            }
         }
         let absent = solve_ranges(&[], [6_380_000.0, 0.0, 0.0]);
         assert_eq!(absent.status, "unavailable");
@@ -534,7 +638,7 @@ mod tests {
                 .iter()
                 .map(|&(prn, delay, doppler, _, _)| {
                     let (estimate, _) =
-                        match_code(&adc, system, prn, reference, delay + 0.000_017, doppler)
+                        match_code(&adc, system, prn, reference, delay + 0.000_017, doppler, false)
                             .unwrap();
                     interference::Acquired::new(delay, system, prn, reference, estimate, doppler, N)
                         .unwrap()

@@ -316,7 +316,7 @@ pub fn decode_code5_gate(bytes: &[u8]) -> Result<Value> {
 }
 
 mod passive;
-pub use passive::{active_adc_samples, decode_passive_adc, decode_passive_adc_timing};
+pub use passive::{active_adc_samples, decode_passive_adc, decode_passive_adc_timing, decode_trial_adc};
 
 /// Each spectrum search and FEC decode consumes one physical ADC lane.
 fn decode_lane(

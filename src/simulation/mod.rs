@@ -20,6 +20,7 @@ pub mod browser;
 pub mod code5_burst;
 pub mod flight;
 mod gnss_broadcast;
+pub mod gnss_ku;
 pub(crate) use gnss_broadcast::{checked_ecef, rtk_reference};
 mod numerics;
 pub mod orbit_display;

@@ -74,6 +74,10 @@ fn run(args: &[String]) -> Result<()> {
         output.flush()?;
         return Ok(());
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if args.first().map(String::as_str) == Some("gnss-ku") {
+        return starlink_downlink::simulation::gnss_ku::run(&args[1..]);
+    }
     if args.first().map(String::as_str) == Some("flight") {
         return run_flight(&args[1..]);
     }
@@ -358,6 +362,9 @@ fn print_usage() {
          \x20 starlink-simulate flight [--sigmf FILE ...] [--ocm FILE ...] [--telemetry FILE] [--reference-telemetry FILE] [--antenna FILE] [--receiver-log FILE] [--mask DEG]\n\
          \x20 starlink-simulate replay --iq FILE | starlink-unpack capture250 --iq -\n\
          \x20 starlink-simulate replay --sigmf FILE [--pace]\n\
+         \x20 starlink-simulate gnss-ku <check|trial> OBSERVED.json NAV.rnx TEMPLATES.json OUTPUT_DIR\n\
+         \x20 starlink-simulate gnss-ku receive DATASET.sigmf-meta RECEIVER.jsonl\n\
+         \x20 starlink-simulate gnss-ku reference INPUTS.json\n\
          \x20 starlink-simulate --ocm FILE [--ocm FILE ...] --lat DEG --lon DEG --alt M\n\
          \x20                    [--mask DEG] [--satellite-index N] [--epoch-index N]\n\
          \x20                    [--carrier-hz HZ] [--max-frames N] [--json]\n\

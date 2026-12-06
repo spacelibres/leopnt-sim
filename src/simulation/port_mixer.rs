@@ -96,6 +96,19 @@ impl PortMixer {
     }
 
     pub fn finish(&self, out: &mut Vec<u8>) -> Result<(), &'static str> {
+        self.finish_with_noise(out, 0.0, 0)
+    }
+
+    /// Add replayable diagnostic white noise in ADC-count units before quantization.
+    pub(super) fn finish_with_noise(
+        &self,
+        out: &mut Vec<u8>,
+        sigma_adc: f64,
+        seed: u64,
+    ) -> Result<(), &'static str> {
+        if !sigma_adc.is_finite() || sigma_adc < 0.0 {
+            return Err("虚拟 Ku ADC 噪声无效");
+        }
         out.clear();
         let capacity = self
             .voltage
@@ -104,11 +117,19 @@ impl PortMixer {
             .ok_or("ADC 字节长度超出范围")?;
         out.try_reserve_exact(capacity)
             .map_err(|_| "模拟端口 IQ 超过可用内存")?;
-        for &value in self.voltage.iter().flatten() {
-            if !value.is_finite() {
-                return Err("模拟端口电压超出可表示范围");
+        let mut noise = super::gnss_broadcast::thermal::Noise(seed);
+        for &[i, q] in &self.voltage {
+            let [ni, nq] = if sigma_adc > 0.0 {
+                noise.pair()
+            } else {
+                [0.0; 2]
+            };
+            for value in [i + sigma_adc * ni, q + sigma_adc * nq] {
+                if !value.is_finite() {
+                    return Err("模拟端口电压超出可表示范围");
+                }
+                out.extend(adc(value).to_le_bytes());
             }
-            out.extend(adc(value).to_le_bytes());
         }
         Ok(())
     }

@@ -58,6 +58,20 @@ pub fn decode_passive_adc_timing(
     phase_speed_bound_m_s: f64,
     fractional: bool,
 ) -> Result<Value> {
+    decode_trial_adc(bytes, first_sample, Some(adc_gps_origin_ns), delay_sigma_m, phase_speed_bound_m_s, fractional, false)
+}
+
+/// Offline laboratory receiver. A missing ADC clock still permits packet
+/// decoding, but supplies no arrival-time ranges.
+pub fn decode_trial_adc(
+    bytes: &[u8],
+    first_sample: u64,
+    adc_gps_origin_ns: Option<u64>,
+    delay_sigma_m: f64,
+    phase_speed_bound_m_s: f64,
+    fractional: bool,
+    retain_decoded: bool,
+) -> Result<Value> {
     if bytes.is_empty() || bytes.len() % 4 != 0 {
         return Err(invalid(
             "passive ADC span must contain whole complex samples",
@@ -81,15 +95,34 @@ pub fn decode_passive_adc_timing(
         )
     };
     let hash = format!("{:x}", sha2::Sha512::digest(bytes));
-    Ok(json!({
+    let mut report = json!({
         "event": "passive_adc",
         "decoder_path": path,
         "first_sample": first_sample,
         "end_sample": end,
         "sha512": hash,
         "verified_packets": records.len(),
-        "groups": group_ranges(&records, end, adc_gps_origin_ns, delay_sigma_m, phase_speed_bound_m_s, fractional),
-    }))
+        "groups": adc_gps_origin_ns.map_or_else(Vec::new, |origin|
+            group_ranges(&records, end, origin, delay_sigma_m, phase_speed_bound_m_s, fractional)),
+    });
+    if retain_decoded {
+        report["decoded_frames"] = json!(records.iter().map(|packet| json!({
+            "fleet_number": packet.fleet_number,
+            "allocation_sha256": packet.allocation_sha256,
+            "satellite_ecef_m": packet.satellite_position_ecef_m,
+            "state_gps_ns": packet.decoded_gps_ns.map(|n| n.to_string()),
+            "message_utc": packet.message_utc,
+            "window_sample_start": packet.window_sample_start,
+            "pss_sample_offset": packet.pss_sample_offset,
+            "provenance": "decoded_and_measured_virtual_iq",
+        })).collect::<Vec<_>>());
+        report["time_status"] = json!(if adc_gps_origin_ns.is_some() {
+            "virtual_adc_clock_available"
+        } else {
+            "adc_clock_unavailable"
+        });
+    }
+    Ok(report)
 }
 
 fn group_ranges(

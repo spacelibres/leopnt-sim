@@ -93,6 +93,7 @@ enum Request {
         step: u32,
         #[serde(default)]
         recover_short: bool,
+        previous_moving: Option<super::gnss_broadcast::isolation::PreviousFix>,
         #[serde(flatten)]
         options: crate::navigation::stationary::WindowOptions,
     },
@@ -274,8 +275,10 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             json!(super::gnss_broadcast::static_fit(origin_ecef_m, &epochs, robust)?),
         GnssMovingFit { origin_ecef_m, epochs, step, options } =>
             json!(super::gnss_broadcast::moving_fit(origin_ecef_m, &epochs, step, options)?),
-        GnssQualityFit { origin_ecef_m, epochs, step, options, recover_short } =>
-            json!(super::gnss_broadcast::quality_fit_with_recovery(origin_ecef_m, &epochs, step, options, recover_short)?),
+        GnssQualityFit { origin_ecef_m, epochs, step, options, recover_short, previous_moving } =>
+            json!(super::gnss_broadcast::isolation::fit(
+                origin_ecef_m, &epochs, step, options, recover_short, previous_moving,
+            )?),
         KuMovingFit { origin_ecef_m, epochs, step, method, fixed_position } =>
             super::ku_positioning::fit(origin_ecef_m, &epochs, step, method, fixed_position)?,
         CompareGnssObservations { jsonl } => super::compare_gnss_observations(&jsonl)?,

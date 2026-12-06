@@ -18,7 +18,7 @@ pub(crate) struct PreviousResidual {
 #[derive(Clone, Copy, Deserialize, Serialize)]
 pub(crate) struct Factors {
     elevation: f64,
-    peak: f64,
+    pub(crate) peak: f64,
     recent_residual: f64,
     pub(crate) applied: f64,
 }

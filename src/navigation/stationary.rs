@@ -379,6 +379,14 @@ impl WindowSolution {
     pub(crate) fn reason(&self) -> &'static str {
         self.solution.reason
     }
+
+    pub(crate) fn velocity(&self) -> Option<Vector3> {
+        self.solution.velocity_ecef_m_s
+    }
+
+    pub(crate) fn vertical_sigma(&self) -> Option<f64> {
+        self.solution.uncertainty.vertical_sigma_m
+    }
 }
 
 fn median(values: &mut [f64]) -> f64 {

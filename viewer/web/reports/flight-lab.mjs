@@ -56,6 +56,7 @@ import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.9.7";
 import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.7";
+import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 
 const el = (id) => document.getElementById(id);
 const entry = new URLSearchParams(location.search);
@@ -78,7 +79,7 @@ el("signal-diagnostics").append(stagedButtons, el("iq-panel"), el("capture-timin
 const routeActions = document.createElement("div");
 routeActions.className = "deck-panel-actions";
 routeActions.append(el("start-joint"));
-deck.create("signal", "信号配置与运行", [el("signal-input-hint"), el("usb-hybrid"), el("passive-flight-tools"), el("signal-diagnostics")],
+deck.create("signal", "信号配置与运行", [el("signal-input-hint"), el("usb-hybrid"), el("gnss-ku-trial"), el("passive-flight-tools"), el("signal-diagnostics")],
   { width: 480, maxWidth: 860 });
 deck.create("route", "航线与设备模型", [routeActions, el("flight-settings"), el("fem-readout"), el("airframe-readout")],
   { left: true, width: 410, maxWidth: 520 });
@@ -87,7 +88,7 @@ const skySelector = el("usb-sky-system").closest("label");
 const skyLayout = document.querySelector(".usb-sky-layout");
 deck.create("satellite", "卫星与天空图", [skySelector, el("usb-sky-note"), skyLayout, el("orbit-inspector")],
   { width: 440, maxWidth: 660 });
-deck.create("position", "定位与历元", [el("usb-module-position"), flightPosition, el("passive-flight-result"),
+deck.create("position", "定位与历元", [el("gnss-ku-position"), el("usb-module-position"), flightPosition, el("passive-flight-result"),
   el("usb-hybrid-report"), document.querySelector(".nav-result"), el("receiver-timing"), el("inspect-last-window")],
   { width: 485, maxWidth: 790 });
 deck.create("view", "镜头与图层", [document.querySelector(".views"), el("geoid-toggle"),
@@ -361,6 +362,8 @@ let usbCapture, hardwareModel;
 let lastUsbFollowFrame;
 let inputMode = entry.has("hardware") ? "live" : "sim";
 const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"));
+const gnssKu = bindGnssKuTrial(el("gnss-ku-trial"), el("gnss-ku-position"),
+  () => usbNav.liveFix(), (...args) => usbNav.record(...args), () => deck.open("position"));
 const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc),
   () => { pending = true; }, ({ event, details }) => {
     if (event === "epoch") {
@@ -382,7 +385,7 @@ const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc
       });
     } else if (event === "end") hybridHistory?.end();
   });
-let beforeHybrid, hybridStarted, inputRevision = 0;
+let beforeHybrid, hybridStarted, hybridTimer, inputRevision = 0;
 if (entry.get("hardware") === "1") el("usb-live").value = "gnss";
 if (entry.get("hardware") === "hybrid") {
   el("usb-hybrid").open = true;
@@ -409,7 +412,9 @@ el("usb-hybrid-motion").onchange = el("usb-hybrid-static").onchange = () => {
   el("usb-hybrid-window-label").hidden = !stationary || ["0", "adaptive", "quality-recovery"].includes(solver);
   el("usb-hybrid-moving-label").hidden = stationary;
   el("usb-hybrid-static-label").hidden = !stationary;
+  el("usb-hybrid-tracking").disabled = stationary || el("usb-hybrid-moving").value === "0";
 };
+el("usb-hybrid-moving").onchange = el("usb-hybrid-motion").onchange;
 el("usb-hybrid-motion").onchange();
 el("open-usb-sky").onclick = () => {
   deck.open("satellite");
@@ -458,6 +463,7 @@ function refreshSignalControls() {
   }
   ku.hidden = !kuVisible;
   gps.hidden = !gpsVisible;
+  el("gnss-ku-trial").hidden = !gnss && !gnssKu.active;
   el("start-passive-flight").hidden = passiveMode;
   el("usb-record-flight").hidden = passiveMode;
   el("exit-passive-flight").hidden = !passiveMode;
@@ -511,8 +517,26 @@ el("deck-live-playhead").onclick = () => {
   el("deck-live-playhead").hidden = true;
   pending = true;
 };
+function scheduleHybridEpoch() {
+  if (!hybrid.active || !playing) return;
+  const now = performance.now();
+  const elapsed = Math.min(hybrid.duration, Math.max(0, now - hybridStarted) / 1000);
+  hybrid.update(elapsed, seconds => sample(m, seconds), (position, velocity) =>
+    usbNav.livePose(tangentFrame, usbMountModel(), position, velocity),
+    () => usbNav.currentSatellites(), hybridStarted);
+  pending = true;
+  if (elapsed >= hybrid.duration) {
+    time = hybrid.duration;
+    motion(false);
+    return;
+  }
+  const next = hybridStarted + (Math.floor(elapsed * 5 + 1e-8) + 1) * 200;
+  hybridTimer = setTimeout(scheduleHybridEpoch, Math.max(1, next - performance.now()));
+}
+
 function endHybrid(leaveUsb = false, resumeArchive = true) {
   if (!hybrid.active) return;
+  clearTimeout(hybridTimer);
   hybrid.stop();
   hybridReview = null;
   el("deck-live-playhead").hidden = true;
@@ -534,8 +558,10 @@ function endHybrid(leaveUsb = false, resumeArchive = true) {
   el("usb-hybrid-window").disabled = false;
   el("usb-hybrid-moving").disabled = false;
   el("usb-hybrid-static").disabled = false;
+  el("usb-hybrid-integration-ms").disabled = false;
   el("usb-hybrid-receiver-noise").disabled = false;
   el("usb-hybrid-noise-seed").disabled = false;
+  el("usb-hybrid-motion").onchange();
   el("usb-hybrid-stop").hidden = true;
   el("usb-hybrid-start").hidden = false;
   el("usb-hybrid-start").disabled = false;
@@ -575,6 +601,7 @@ async function startHybrid(duration) {
     recover_short: movingMode === "quality-recovery",
     screen: movingMode === "screen" || movingMode === "screen-age",
     age_weight: movingMode === "age" || movingMode === "screen-age",
+    tracking: !stationary && movingMode !== "0" && el("usb-hybrid-tracking").checked,
   };
   const windowSeconds = movingMode === "0" ? 0 : stationary && !moving.adaptive && !moving.recover_short
     ? Number(el("usb-hybrid-window").value) : 1;
@@ -583,6 +610,8 @@ async function startHybrid(duration) {
   el("usb-hybrid-window").disabled = true;
   el("usb-hybrid-moving").disabled = true;
   el("usb-hybrid-static").disabled = true;
+  el("usb-hybrid-integration-ms").disabled = true;
+  el("usb-hybrid-tracking").disabled = true;
   el("usb-hybrid-receiver-noise").disabled = true;
   el("usb-hybrid-noise-seed").disabled = true;
   try {
@@ -614,6 +643,7 @@ async function startHybrid(duration) {
     hybridStarted = performance.now();
     motion(true);
     deck.open("position");
+    scheduleHybridEpoch();
   } catch (error) {
     el("usb-hybrid-source").textContent = error.message;
     button.disabled = false;
@@ -622,6 +652,8 @@ async function startHybrid(duration) {
     el("usb-hybrid-window").disabled = false;
     el("usb-hybrid-moving").disabled = false;
     el("usb-hybrid-static").disabled = false;
+    el("usb-hybrid-integration-ms").disabled = false;
+    el("usb-hybrid-motion").onchange();
     el("usb-hybrid-receiver-noise").disabled = false;
     el("usb-hybrid-noise-seed").disabled = false;
   } finally {
@@ -3345,7 +3377,6 @@ function paint(now) {
   if (usbNav.live && !passiveMode) {
     if (hybrid.active && playing) {
       time = Math.min(hybrid.duration, Math.max(0, now - hybridStarted) / 1000);
-      if (time >= hybrid.duration) motion(false);
       pending = true;
     }
     if (pending) {
@@ -3354,8 +3385,6 @@ function paint(now) {
         ? orbitalDisplay(dataset.epochs, time, heightFrame, true) : null;
       updateUsbSky(state, orbit);
       if (hybrid.active) {
-        hybrid.update(time, seconds => sample(m, seconds), (position, velocity) =>
-          usbNav.livePose(tangentFrame, usbMountModel(), position, velocity), () => usbNav.currentSatellites(), hybridStarted);
         usbNav.updateHybridSky(hybrid.sky);
         el("time").value = hybridReview ? hybridReview.step / 5 : time;
       }
