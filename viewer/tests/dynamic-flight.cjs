@@ -9,7 +9,7 @@ test("the flying receiver hands off catalogue objects and plots only verified jo
     const page = await browser.newPage({viewport:{width:1520,height:980}, reducedMotion:"reduce"});
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    const base = process.env.VIEWER_URL ?? "http://127.0.0.1:8080/";
+    const base = process.env.VIEWER_URL ?? "http://127.0.0.1:8769/";
     await page.goto(new URL("?view=flight&pass=overlap&epoch=0",base).href);
     await page.waitForSelector("#epochs button",{state:"attached"});
     const epochs = page.locator("#epochs button");
@@ -81,7 +81,7 @@ test("missing orbit, range calibration or a fourth verified source leaves the dy
           data.snapshots[0].channels = data.snapshots[0].channels.slice(0,3);
           await route.fulfill({json:data});
         });
-      const url = new URL("?view=flight&pass=overlap&epoch=0",process.env.VIEWER_URL??"http://127.0.0.1:8080/");
+      const url = new URL("?view=flight&pass=overlap&epoch=0",process.env.VIEWER_URL??"http://127.0.0.1:8769/");
       if (missing==="calibration") url.searchParams.set("delayCalibration","missing");
       await page.goto(url.href);
       await page.waitForFunction(() => {
@@ -114,7 +114,7 @@ test("a missing middle orbit epoch coasts on the same globe and the next IQ wind
     const page = await browser.newPage({reducedMotion:"reduce"});
     await page.route("**/overlap-flight.json", route => route.fulfill({json:base}));
     await page.route("**/"+missing+".bin",route => route.fulfill({status:404,body:""}));
-    await page.goto(new URL("?view=flight&pass=overlap&epoch=0",process.env.VIEWER_URL??"http://127.0.0.1:8080/").href);
+    await page.goto(new URL("?view=flight&pass=overlap&epoch=0",process.env.VIEWER_URL??"http://127.0.0.1:8769/").href);
     await page.waitForFunction(() => document.querySelectorAll("#epochs button")[3]?.classList.contains("has-fix"),
       null,{timeout:240000});
     const canvas = await page.locator("#airspace").elementHandle();

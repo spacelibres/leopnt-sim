@@ -229,7 +229,7 @@ winit creates a second canvas and the provided one swallows the events.
 Then open, for example:
 
 ```text
-http://127.0.0.1:8080/?ocm=./ephemerides/STARLINK-38122.txt&tle=./starlink.tle&lat=23.4801&lon=134.9445&alt=0
+http://127.0.0.1:8769/?ocm=./ephemerides/STARLINK-38122.txt&tle=./starlink.tle&lat=23.4801&lon=134.9445&alt=0
 ```
 
 That receiver is the printed OCM sub-satellite point at the first epoch; the

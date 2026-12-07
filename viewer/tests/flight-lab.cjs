@@ -28,7 +28,7 @@ test("the flight deck starts with a stale clock module and shows module fixes in
     });
     const url = new URL(
       "?view=flight&pass=overlap&hardware=test&render=software",
-      process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+      process.env.VIEWER_URL || "http://127.0.0.1:8769/",
     );
     await page.goto(url.href);
     await page.waitForSelector("body[data-input-mode] #deck-signal, body > section[role=alert]", {
@@ -96,7 +96,7 @@ for (const render of ["software", "webgl"]) {
       await page.route("https://tile.openstreetmap.org/**", route => route.abort());
       const url = new URL(
         `?view=flight&pass=overlap&hardware=test&render=${render}`,
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       );
       await page.goto(url.href);
       const phase = text => page.waitForFunction(
@@ -164,7 +164,7 @@ test("adjacent nanosecond epochs clear and restore the 3D flight observations on
     await page.goto(
       new URL(
         "?view=joint&epoch=1&camera=orbital",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     const content = (id) => page.locator("#" + id).textContent();
@@ -226,7 +226,7 @@ test("flying UAV, IQ ranging and rank loss in a real WebGL browser", async () =>
     await page.goto(
       new URL(
         "?view=joint&camera=follow",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(() =>
@@ -341,7 +341,7 @@ test("mounted antenna FEM changes actual simulated receive gates and the WebGL c
     page.on("pageerror", (e) => errors.push(e.message));
     const url = new URL(
       "?view=joint&camera=mount&frequencyGHz=12.7&epoch=1",
-      process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+      process.env.VIEWER_URL || "http://127.0.0.1:8769/",
     );
     await page.goto(url.href);
     await page.waitForFunction(() =>
@@ -486,7 +486,7 @@ test("Earth homepage starts one coupled run in place; all cameras use the same U
     page.on("request", (r) => {
       if (r.url().includes("_bg.wasm")) archiveRequests.push(r.url());
     });
-    await page.goto(new URL("?selection=pinned", process.env.VIEWER_URL || "http://127.0.0.1:8080/").href, {
+    await page.goto(new URL("?selection=pinned", process.env.VIEWER_URL || "http://127.0.0.1:8769/").href, {
       waitUntil: "domcontentloaded",
     });
     await page.waitForSelector("#start-joint");
@@ -648,7 +648,7 @@ test("same Earth displays only verified raw IQ, then restores the joint flight e
     await page.goto(
       new URL(
         "?view=joint&motion=dynamic&frequencyGHz=12.7&epoch=1",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769",
       ).href,
     );
     await page.waitForFunction(() =>
@@ -793,7 +793,7 @@ test("raw capture entry works without a virtual OCM case", async () => {
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769",
       ).href,
     );
     await page.locator("#iq-files").waitFor({ state: "visible" });
@@ -910,7 +910,7 @@ test("the globe preserves decoded locks but clears positions for invalid or reve
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     const files = page.locator("#iq-files");
@@ -1013,7 +1013,7 @@ test("the globe distinguishes five receiver locks from the locks at each physica
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     const files = page.locator("#iq-files");
@@ -1145,7 +1145,7 @@ test("the globe links a hardware PSS counter to its selected original ADC lane",
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     await page.locator("#iq-files").setInputFiles([
@@ -1292,7 +1292,7 @@ test("missing globe mesh preserves EGM2008 heights from the full-resolution mode
     await page.goto(
       new URL(
         "?view=joint&motion=dynamic&frequencyGHz=12.7&epoch=1",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769",
       ).href,
     );
     await page.waitForFunction(() =>
@@ -1334,7 +1334,7 @@ test("local source files drive the shared globe, a paired lock and the supplied 
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769",
       ).href,
     );
     const selector = page.locator("#iq-files");
@@ -1428,7 +1428,7 @@ test("current flight exports both SigMF files and recomputes the original five-s
     await page.goto(
       new URL(
         "?view=joint&motion=dynamic&frequencyGHz=12.7&epoch=1",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769",
       ).href,
     );
     await page.waitForFunction(() =>
@@ -1527,7 +1527,7 @@ test("globe draws the current body attitude at receiver close and the earlier at
     await page.goto(
       new URL(
         "/reports/flight-model.mjs",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     const states = await page.evaluate(async () => {
@@ -1655,7 +1655,7 @@ test("one start flies the joint mission, incorporates Starlink fixes, then coast
         return draw.call(this, mode, first, count);
       };
     });
-    await page.goto(new URL("?selection=pinned", process.env.VIEWER_URL || "http://127.0.0.1:8080/").href);
+    await page.goto(new URL("?selection=pinned", process.env.VIEWER_URL || "http://127.0.0.1:8769/").href);
     const canvas = await page.locator("#airspace").elementHandle();
     const start = page.getByRole("button", { name: "开始飞行", exact: true });
     await start.waitFor();
@@ -1925,7 +1925,7 @@ test("the flight reports a missing Doppler lane and withholds a four-range ambig
     await page.goto(
       new URL(
         "?view=joint&motion=dynamic&frequencyGHz=12.7&epoch=1",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(() =>
@@ -1980,7 +1980,7 @@ test("flying decodes continuous single-antenna IQ and independently replays its 
     await page.goto(
       new URL(
         "?view=joint&motion=dynamic&frequencyGHz=12.7&epoch=1",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(() =>
@@ -2094,7 +2094,7 @@ test("four-lane SigMF shows all synchronous stored IQ traces and the verified sa
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     const canvas = await page.locator("#airspace").elementHandle();
@@ -2198,7 +2198,7 @@ test("the 3D flown trail ends at the current simulated position on playback and 
     await page.goto(
       new URL(
         "/reports/flight-renderer.mjs",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     const traces = await page.evaluate(async () => {
@@ -2265,7 +2265,7 @@ test("a calibrated receiver log shows a joint navigation fix and removes it on r
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     const original = await page.locator("#airspace").elementHandle();
@@ -2345,7 +2345,7 @@ test("imported four-star ranges and a paired flight file share one metric inset 
     await page.goto(
       new URL(
         "?view=receiver",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769",
       ).href,
     );
     await page.locator("#iq-panel").waitFor({ state: "visible" });
@@ -2425,7 +2425,7 @@ test("reference recording waterfall covers the entire file and stays unavailable
     const page = await browser.newPage({
       viewport: { width: 1440, height: 900 },
     });
-    const base = process.env.VIEWER_URL || "http://127.0.0.1:8080/";
+    const base = process.env.VIEWER_URL || "http://127.0.0.1:8769/";
     await page.goto(base);
     await page.getByRole("button", { name: "录波瀑布图", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "原始 IQ 瀑布图" });
@@ -2507,7 +2507,7 @@ test("verified 1004-carrier IQ is selectable down to the last observed slot", as
     const page = await browser.newPage({
       viewport: { width: 1365, height: 900 },
     });
-    const base = process.env.VIEWER_URL || "http://127.0.0.1:8080/";
+    const base = process.env.VIEWER_URL || "http://127.0.0.1:8769/";
     await page.goto(new URL("/#subcarriers", base).href);
     const figure = page.locator("#sc-figure"),
       k = page.locator("#sc-carrier"),
@@ -2591,7 +2591,7 @@ test("four diagnostic Code 5 states and independent height produce a fix with th
     await page.goto(
       new URL(
         "?view=receiver&case=four-code5",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     await page.locator("#iq-panel").waitFor({ state: "visible" });
@@ -2988,7 +2988,7 @@ test("five independent Code 5 broadcasts give one globe fix directly from a sing
       }),
       errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    const origin = process.env.VIEWER_URL || "http://127.0.0.1:8080/";
+    const origin = process.env.VIEWER_URL || "http://127.0.0.1:8769/";
     await page.goto(new URL("?view=receiver&case=code5-port", origin).href);
     await page.waitForFunction(
       () =>
@@ -3118,7 +3118,7 @@ test("a decoded ray opens its recorded ADC samples on the flying globe without a
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&camera=orbital&epoch=1",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(
@@ -3227,7 +3227,7 @@ test("the 5 Hz Ku trial opens the position panel and keeps running when dismisse
     const page = await browser.newPage({ viewport: { width: 675, height: 873 } });
     const url = new URL(
       "?view=flight&pass=overlap&camera=orbital&render=software&time=62",
-      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
     );
     await page.goto(url.href);
     const mode = page.locator("#flight-receive-mode");
@@ -3285,7 +3285,7 @@ test("the 600-second trial reports a missing OCM endpoint without starting the A
     });
     const url = new URL(
       "?view=flight&pass=overlap&render=software&receive=5hz&duration=600",
-      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
     );
     await page.goto(url.href);
     await page.locator("#deck-signal[aria-controls]").click();
@@ -3315,7 +3315,7 @@ test("the 600-second receiver crosses its first reselection using versioned asse
     });
     const url = new URL(
       "?view=flight&pass=overlap&render=software&receive=5hz&duration=600&antenna=hfss&timing=fractional",
-      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
     );
     await page.goto(url.href);
     const windows = page.locator("[data-passive=window]");
@@ -3345,7 +3345,7 @@ test("a flight time link between windows retains the historical IQ on the inset"
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&time=61.5",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     const replay = page.locator("#inspect-last-window");
@@ -3420,7 +3420,7 @@ test("a received ray opens its original packet on the flying canvas without movi
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&epoch=1",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     const direction = page
@@ -3691,7 +3691,7 @@ test("changing a transmitter cancels a pending flight capture and preserves a fo
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&camera=mount&epoch=1&attitudeBoundDeg=5",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     await page.getByText("选择接收通道", { exact: true }).click();
@@ -3933,7 +3933,7 @@ test("partial OCM sky shows the modeled links on Earth while the unavailable ADC
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&camera=orbital&epoch=1&attitudeBoundDeg=5",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(
@@ -4027,7 +4027,7 @@ test("unavailable transmitter inventory leaves the sky count unknown on the shar
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&epoch=1&camera=orbital&attitudeBoundDeg=5",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(() =>
@@ -4079,7 +4079,7 @@ test("a full-width Code 5 channel rejects edge tuning and accepts an explicit in
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&frequencyGHz=12.7",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
     );
     const field = page.locator("input[name=frequencyGHz]");
@@ -4118,7 +4118,7 @@ test("fixed single-ADC dwells drive the same flight using independently decoded 
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&reception=fixed&epoch=1",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(
@@ -4261,7 +4261,7 @@ test("reference fixed acquisition shows one decoded fleet and no receiver positi
     await page.goto(
       new URL(
         "?view=receiver&recording=reference&reception=fixed",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(
@@ -4309,7 +4309,7 @@ test("a second OCM pass shows the four overlapping port sources, their IQ window
     await page.goto(
       new URL(
         "?view=flight&selection=pinned&pass=overlap&epoch=2",
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/",
       ).href,
     );
     await page.waitForFunction(
@@ -4443,7 +4443,7 @@ test("the flight globe updates catalogue pose bounds and keeps the five decoded 
         return draw.call(this, mode, start, count);
       };
     });
-    const base = process.env.VIEWER_URL ?? "http://127.0.0.1:8080/";
+    const base = process.env.VIEWER_URL ?? "http://127.0.0.1:8769/";
     await page.goto(
       new URL("?view=flight&selection=pinned&epoch=1&attitudeBoundDeg=5", base).href,
     );
@@ -4620,7 +4620,7 @@ test("the default globe batches the archived OCM constellation and flight keeps 
         return draw.call(this, mode, first, count);
       };
     });
-    await page.goto(process.env.VIEWER_URL || "http://127.0.0.1:8080/");
+    await page.goto(process.env.VIEWER_URL || "http://127.0.0.1:8769/");
     await page.waitForFunction(() => window.constellationDraw > 0);
     const archive = await page.evaluate(async () => {
       const data = await (await fetch("/reports/constellation.json")).json();
@@ -4717,7 +4717,7 @@ test("a verified airborne fix delivered late steers the current flight without r
     });
     const url = new URL(
       "?view=flight&selection=pinned&epoch=1",
-      process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+      process.env.VIEWER_URL || "http://127.0.0.1:8769/",
     );
     await page.goto(url.href);
     await page.waitForFunction(
@@ -4783,7 +4783,7 @@ test("local recording supplies the Code 5 transmitters on the existing 3D flight
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(new URL("?view=flight&pass=overlap&epoch=2",
-      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/").href);
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8769/").href);
     const ready = () => document.querySelector("#antenna-reception")?.textContent.includes("参与测距 5 颗");
     await page.waitForFunction(ready, null, {timeout:240000});
     const canvas = await page.locator("canvas").first().elementHandle();
@@ -4850,7 +4850,7 @@ test("the receiver globe identifies five exact OCM states in ordinary IQ without
     const page = await browser.newPage({reducedMotion:"reduce", viewport:{width:1450,height:960}});
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
-    await page.goto(new URL("?view=receiver", process.env.VIEWER_URL ?? "http://127.0.0.1:8080/").href);
+    await page.goto(new URL("?view=receiver", process.env.VIEWER_URL ?? "http://127.0.0.1:8769/").href);
     await page.locator("#iq-files").setInputFiles([
       {name:"catalogue-test.sigmf-data",mimeType:"application/octet-stream",buffer:bytes},
       {name:"catalogue-test.sigmf-meta",mimeType:"application/json",buffer:meta},
@@ -4897,7 +4897,7 @@ test("a bare ADC recording adds five catalogue satellites to the same 3D flight 
     const errors=[];
     page.on("pageerror", e => errors.push(e.message));
     await page.goto(new URL("?view=flight&pass=overlap&epoch=2",
-      process.env.VIEWER_URL ?? "http://127.0.0.1:8080/").href);
+      process.env.VIEWER_URL ?? "http://127.0.0.1:8769/").href);
     await page.waitForFunction(() => document.querySelector("#replay-source-input")?.hidden === false);
     await page.locator("#flight-tools").click();
     await page.getByText("选择接收通道",{exact:true}).click();
@@ -4936,7 +4936,7 @@ test("orbit verification links open the correct files for the displayed flight",
     const page = await browser.newPage({reducedMotion:"reduce"});
     for (const pass of ["", "&pass=overlap"]) {
       await page.goto(new URL("?view=flight&epoch=2" + pass,
-        process.env.VIEWER_URL ?? "http://127.0.0.1:8080/").href);
+        process.env.VIEWER_URL ?? "http://127.0.0.1:8769/").href);
       await page.waitForFunction(() => document.querySelector("#ocm-archive-summary")?.textContent.includes("11,187 份 OCM"));
       const [report, index, flight] = await page.evaluate(async () => {
         return Promise.all(["ocm-archive-report", "ocm-index-link", "ocm-flight-link"].map(async id => {
@@ -4972,7 +4972,7 @@ test("flight globe marks the objects gained and lost to FEM bending at their rec
         return draw.call(this,mode,start,count);
       };
     });
-    await page.goto(new URL("?view=flight&selection=pinned&pass=overlap&epoch=2",process.env.VIEWER_URL??"http://127.0.0.1:8080/").href);
+    await page.goto(new URL("?view=flight&selection=pinned&pass=overlap&epoch=2",process.env.VIEWER_URL??"http://127.0.0.1:8769/").href);
     await page.getByRole("button",{name:"展开星座",exact:true}).click();
     await page.waitForFunction(()=>{
       const text=document.getElementById("constellation-count")?.textContent;

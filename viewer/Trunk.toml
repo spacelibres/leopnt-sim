@@ -15,6 +15,10 @@ if (!window.jointView) {
 </script>"""
 pattern_preload = ""
 
+[serve]
+# Fixed development port, matching the local workflow.
+port = 8769
+
 [watch]
 # The default is the target's parent folder (`web/`), so edits under `src/`
 # would not trigger a rebuild.  Watch the crate inputs explicitly.

@@ -19,7 +19,7 @@ test("OCM playback and exact-epoch UAV geometry in the WebGL scene", async () =>
     await page.goto(
       new URL(
         "?view=archive",
-        process.env.VIEWER_URL || "http://127.0.0.1:8080/",
+        process.env.VIEWER_URL || "http://127.0.0.1:8769/",
       ).href,
       {
         waitUntil: "domcontentloaded",

@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V0.9.9](docs/versions/V0.9.9.md) · 新增真实飞行器 WiFi 姿态桥（/fly/attitude、/fly/status、/fly/telemetry），飞行页接入真实姿态并在运行日志导出中附加飞机全量遥测快照，GPS／北斗 数据源与姿态源解耦，界面字号整体放大。
 - [V0.9.8](docs/versions/V0.9.8.md) · 新增 GNSS 星历驱动的 Ku 联合收发试验、逐星故障排除和跨窗捕获，5 Hz 接收定时器独立于三维绘制。
 - [V0.9.7](docs/versions/V0.9.7.md) · USB 桥接优先发布最新 GGA，保留独立的已确认历元，记录 GGA 和 ZDA 串口读取时标。
 - [V0.9.6](docs/versions/V0.9.6.md) · 定位日期与时分秒分栏显示，GPS／北斗和 Ku 定位结果明确显示各自的定位历元。

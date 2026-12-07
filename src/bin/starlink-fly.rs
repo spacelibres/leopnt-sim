@@ -1,0 +1,490 @@
+//! Local read-only bridge for the XW Z1 aircraft's own WiFi telemetry.
+//!
+//! The `fly` project's `web-control` program sits between the browser and the
+//! aircraft: it binds `127.0.0.1:12354` on the host and relays the aircraft's
+//! HTTP telemetry.  This bridge replaces that relay for the flight interface.
+//! The process is itself the WiFi client: it connects to the aircraft's HTTP
+//! server (default <http://192.168.4.1:12354>, firmware `xw-drone`) and
+//! republishes the measured attitude on <http://127.0.0.1:8773> using the same
+//! ABI as the USB attitude bridge, so the aircraft pose can be driven without
+//! a 12354 relay on the host.
+//!
+//! Telemetry is taken from `GET /telemetry/stream` (chunked NDJSON, the
+//! aircraft pushes about 65 Hz).  When that long connection is refused or
+//! breaks, the bridge falls back to polling `GET /telemetry`.
+//!
+//! The aircraft has no GNSS, barometer or optical flow, so it can only supply
+//! attitude, IMU, control output, motor duty, voltage and RSSI.  Position,
+//! velocity and altitude stay unavailable.
+
+use serde::Deserialize;
+use std::collections::VecDeque;
+use std::fmt::Write as _;
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+/// Default aircraft HTTP address (self-developed `xw-drone` firmware).
+const DEFAULT_TARGET: &str = "http://192.168.4.1:12354";
+/// Fixed host port for this bridge.  8772 is the USB attitude bridge.
+const DEFAULT_PORT: u16 = 8773;
+/// A quaternion older than this is not fresh enough to drive the pose.
+const MAX_AGE_US: u64 = 150_000;
+/// Retained sample window (µs), for rate estimation.
+const HISTORY_US: u64 = 660_000_000;
+/// Delay before retrying a broken telemetry stream.
+const RECONNECT_MS: u64 = 1_000;
+/// Delay between fallback `GET /telemetry` polls.
+const POLL_MS: u64 = 200;
+/// The only pages allowed to read this bridge.
+const ALLOWED_ORIGINS: [&str; 2] = ["http://127.0.0.1:8769", "http://localhost:8769"];
+
+/// One `xw-drone` telemetry object (`GET /telemetry`, `GET /telemetry/stream`).
+///
+/// Only the fields the flight interface consumes are named; `serde` ignores
+/// the rest.  Units follow the firmware: angles are degrees, `loop` is Hz,
+/// `t` is the aircraft clock in seconds, `voltage` is volts, `rssi` is dBm.
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(default)]
+struct Telemetry {
+    roll: f32,
+    pitch: f32,
+    yaw: f32,
+    qw: f32,
+    qx: f32,
+    qy: f32,
+    qz: f32,
+    gx: f32,
+    gy: f32,
+    gz: f32,
+    voltage: f32,
+    armed: i32,
+    mode: i32,
+    landed: i32,
+    #[serde(rename = "loop")]
+    loop_rate: f32,
+    t: f32,
+    rssi: i32,
+    txf: u32,
+    rcv: u32,
+}
+
+impl Telemetry {
+    /// Body quaternion `[w, x, y, z]`, or `None` when it is not a unit rotation.
+    fn quaternion(&self) -> Option<[f32; 4]> {
+        let q = [self.qw, self.qx, self.qy, self.qz];
+        let norm_squared: f32 = q.iter().map(|v| v * v).sum();
+        (q.iter().all(|v| v.is_finite()) && (0.9..=1.1).contains(&norm_squared)).then_some(q)
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Sample {
+    tick: u64,
+    quaternion: [f32; 4],
+}
+
+#[derive(Default)]
+struct History {
+    samples: VecDeque<Sample>,
+    telemetry: Option<Telemetry>,
+    /// Latest frame exactly as the firmware sent it, so `/fly/telemetry` can
+    /// republish every field (attitude, IMU, battery, control, RSSI …).
+    raw: Option<serde_json::Value>,
+    telemetry_tick: u64,
+    frames: u64,
+    streaming: bool,
+    last_error: Option<String>,
+}
+
+fn http_agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .timeout_connect(Duration::from_secs(5))
+        .timeout_read(Duration::from_secs(3))
+        .build()
+}
+
+/// Store one decoded telemetry frame at the host receive time.
+fn record(history: &Mutex<History>, clock: Instant, raw: serde_json::Value, telemetry: Telemetry) {
+    let tick = clock.elapsed().as_micros() as u64;
+    let mut state = history.lock().unwrap();
+    state.frames += 1;
+    state.raw = Some(raw);
+    state.telemetry = Some(telemetry);
+    state.telemetry_tick = tick;
+    state.last_error = None;
+    let Some(quaternion) = telemetry.quaternion() else {
+        return;
+    };
+    while state
+        .samples
+        .front()
+        .is_some_and(|sample| tick.saturating_sub(sample.tick) > HISTORY_US)
+    {
+        state.samples.pop_front();
+    }
+    if state.samples.back().map_or(true, |sample| sample.tick < tick) {
+        state.samples.push_back(Sample { tick, quaternion });
+    }
+}
+
+fn note_error(history: &Mutex<History>, streaming: bool, error: String) {
+    let mut state = history.lock().unwrap();
+    state.streaming = streaming;
+    state.last_error = Some(error);
+}
+
+fn open_stream(agent: &ureq::Agent, target: &str) -> Result<ureq::Response, String> {
+    agent
+        .get(&format!("{target}/telemetry/stream"))
+        .call()
+        .map_err(|error| error.to_string())
+}
+
+fn poll_once(agent: &ureq::Agent, target: &str) -> Result<String, String> {
+    agent
+        .get(&format!("{target}/telemetry"))
+        .call()
+        .map_err(|error| error.to_string())?
+        .into_string()
+        .map_err(|error| error.to_string())
+}
+
+/// Preferred source: the aircraft's chunked NDJSON stream.  Every line is one
+/// `Telemetry` object; a read timeout means the aircraft stopped pushing.
+fn consume_stream(history: &Mutex<History>, clock: Instant, response: ureq::Response) -> String {
+    let mut reader = BufReader::new(response.into_reader());
+    let mut line = String::new();
+    loop {
+        line.clear();
+        match reader.read_line(&mut line) {
+            Ok(0) => return "telemetry stream ended".into(),
+            Ok(_) => {
+                if let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) {
+                    if let Ok(telemetry) = serde_json::from_value::<Telemetry>(value.clone()) {
+                        record(history, clock, value, telemetry);
+                    }
+                }
+            }
+            Err(error) => return error.to_string(),
+        }
+    }
+}
+
+fn acquire(target: String, history: &Mutex<History>, clock: Instant) -> ! {
+    let agent = http_agent();
+    loop {
+        match open_stream(&agent, &target) {
+            Ok(response) => {
+                history.lock().unwrap().streaming = true;
+                let error = consume_stream(history, clock, response);
+                note_error(history, false, error);
+                std::thread::sleep(Duration::from_millis(RECONNECT_MS));
+            }
+            Err(error) => {
+                match poll_once(&agent, &target) {
+                    Ok(body) => match serde_json::from_str::<serde_json::Value>(&body) {
+                        Ok(value) => match serde_json::from_value::<Telemetry>(value.clone()) {
+                            Ok(telemetry) => {
+                                record(history, clock, value, telemetry);
+                                history.lock().unwrap().last_error = None;
+                            }
+                            Err(parse) => note_error(
+                                history,
+                                false,
+                                format!("{error}; unparseable /telemetry: {parse}"),
+                            ),
+                        },
+                        Err(parse) => note_error(
+                            history,
+                            false,
+                            format!("{error}; unparseable /telemetry: {parse}"),
+                        ),
+                    },
+                    Err(poll) => note_error(history, false, format!("{error}; {poll}")),
+                }
+                std::thread::sleep(Duration::from_millis(POLL_MS));
+            }
+        }
+    }
+}
+
+fn encode_sample(out: &mut String, sample: Sample) {
+    let [w, x, y, z] = sample.quaternion;
+    write!(out, "[{},{w},{x},{y},{z}]", sample.tick).unwrap();
+}
+
+/// `GET /fly/attitude`: same shape as the USB bridge's `/attitude`, so the
+/// flight interface can swap the source without changing its pose pipeline.
+fn attitude_body(state: &History, now: u64, session: u128, target: &str) -> String {
+    match state
+        .samples
+        .back()
+        .filter(|sample| now.saturating_sub(sample.tick) <= MAX_AGE_US)
+    {
+        Some(&sample) => {
+            let mut out = format!(
+                "{{\"session\":\"{session}\",\"now_us\":{now},\"provenance\":\"measured\",\"source\":\"wifi\",\"target\":\"{target}\",\"sample\":"
+            );
+            encode_sample(&mut out, sample);
+            out.push_str(",\"status\":\"available\",\"missing_inputs\":[\"gnss\",\"barometer\",\"optical_flow\"]}");
+            out
+        }
+        None => format!(
+            "{{\"session\":\"{session}\",\"now_us\":{now},\"provenance\":\"unavailable\",\"source\":\"wifi\",\"target\":\"{target}\",\"sample\":null,\"status\":\"unavailable\",\"reason\":\"no_fresh_aircraft_attitude\",\"missing_inputs\":[\"gnss\",\"barometer\",\"optical_flow\"]}}"
+        ),
+    }
+}
+
+/// Samples counted inside the trailing second: an approximate push rate, not a
+/// firmware-reported frequency.
+fn rate_hz(state: &History, now: u64) -> usize {
+    state
+        .samples
+        .iter()
+        .filter(|sample| now.saturating_sub(sample.tick) <= 1_000_000)
+        .count()
+}
+
+/// `GET /fly/status`: connection state plus the latest decoded measurements.
+fn status_body(state: &History, now: u64, session: u128, target: &str) -> String {
+    let age_ms = if state.frames == 0 {
+        None
+    } else {
+        Some(now.saturating_sub(state.telemetry_tick) / 1000)
+    };
+    let error = match &state.last_error {
+        Some(text) => format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\"")),
+        None => "null".into(),
+    };
+    let telemetry = match state.telemetry {
+        Some(t) => format!(
+            "{{\"roll\":{:.4},\"pitch\":{:.4},\"yaw\":{:.4},\"voltage\":{:.2},\"armed\":{},\"mode\":{},\"landed\":{},\"loop_hz\":{:.1},\"t_s\":{:.2},\"rssi_dbm\":{},\"frames_tx\":{},\"frames_rx\":{},\"provenance\":\"measured\"}}",
+            t.roll, t.pitch, t.yaw, t.voltage, t.armed, t.mode, t.landed, t.loop_rate, t.t, t.rssi, t.txf, t.rcv
+        ),
+        None => "null".into(),
+    };
+    let last_frame = match age_ms {
+        Some(ms) => format!("{ms}"),
+        None => "null".into(),
+    };
+    format!(
+        "{{\"session\":\"{session}\",\"now_us\":{now},\"source\":\"wifi\",\"target\":\"{target}\",\"status\":\"{}\",\"stream\":{},\"frames\":{},\"rate_hz\":{},\"last_frame_ms\":{last_frame},\"telemetry\":{telemetry},\"position\":{{\"status\":\"unavailable\",\"reason\":\"aircraft has no GNSS, barometer or optical flow\",\"missing_inputs\":[\"gnss\",\"barometer\",\"optical_flow\"]}},\"reason\":{error}}}",
+        if age_ms.is_some() { "connected" } else { "unavailable" },
+        state.streaming,
+        state.frames,
+        rate_hz(state, now),
+    )
+}
+
+/// `GET /fly/telemetry`: the latest aircraft frame exactly as the firmware
+/// sent it, so a recorder can keep every exposed field (attitude, body
+/// quaternion, IMU gyro, battery voltage, control state, RSSI and counters)
+/// without the bridge having to enumerate them.
+fn telemetry_body(state: &History, now: u64, target: &str) -> String {
+    let age_ms = if state.frames == 0 {
+        None
+    } else {
+        Some(now.saturating_sub(state.telemetry_tick) / 1000)
+    };
+    match (&state.raw, age_ms) {
+        (Some(raw), Some(age_ms)) => format!(
+            "{{\"now_us\":{now},\"source\":\"wifi\",\"target\":\"{target}\",\"status\":\"available\",\"age_ms\":{age_ms},\"telemetry\":{raw}}}"
+        ),
+        _ => format!(
+            "{{\"now_us\":{now},\"source\":\"wifi\",\"target\":\"{target}\",\"status\":\"unavailable\",\"age_ms\":null,\"telemetry\":null}}"
+        ),
+    }
+}
+
+fn serve(
+    mut stream: TcpStream,
+    history: &Mutex<History>,
+    session: u128,
+    target: &str,
+    clock: Instant,
+) -> io::Result<()> {
+    stream.set_read_timeout(Some(Duration::from_millis(250)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+    let mut reader = BufReader::new(&stream);
+    let mut request = reader.by_ref().take(4096);
+    let mut line = String::new();
+    request.read_line(&mut line)?;
+    let first = line.trim_end().to_owned();
+    let mut cors = String::new();
+    loop {
+        line.clear();
+        if request.read_line(&mut line)? == 0 || line.trim().is_empty() {
+            break;
+        }
+        if let Some((key, value)) = line.trim_end().split_once(':') {
+            if key.eq_ignore_ascii_case("origin") {
+                let origin = value.trim();
+                if !ALLOWED_ORIGINS.contains(&origin) {
+                    return Ok(());
+                }
+                cors = format!("Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n");
+            }
+        }
+    }
+    let mut parts = first.split_ascii_whitespace();
+    let method = parts.next();
+    let path = parts.next().unwrap_or_default();
+    if method != Some("GET") {
+        return Ok(());
+    }
+    let now = clock.elapsed().as_micros() as u64;
+    let body = {
+        let state = history.lock().unwrap();
+        match path {
+            "/fly/attitude" => attitude_body(&state, now, session, target),
+            "/fly/status" => status_body(&state, now, session, target),
+            "/fly/telemetry" => telemetry_body(&state, now, target),
+            _ => {
+                return write!(
+                    stream,
+                    "HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n{cors}\r\n"
+                );
+            }
+        }
+    };
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n{cors}\r\n{body}",
+        body.len(),
+    )
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut target = DEFAULT_TARGET.to_string();
+    let mut port = DEFAULT_PORT;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--host" | "--target" => target = args.next().ok_or("--host needs a URL")?,
+            "--port" => port = args.next().ok_or("--port needs a number")?.parse()?,
+            _ => {
+                return Err(format!(
+                    "usage: starlink-fly [--host {DEFAULT_TARGET}] [--port {DEFAULT_PORT}]"
+                )
+                .into())
+            }
+        }
+    }
+    let listener = TcpListener::bind(("127.0.0.1", port))?;
+    let clock = Instant::now();
+    let session = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let history = Arc::new(Mutex::new(History::default()));
+    let shared = Arc::clone(&history);
+    let target_thread = target.clone();
+    std::thread::spawn(move || acquire(target_thread, &shared, clock));
+    println!("aircraft WiFi bridge listening on http://127.0.0.1:{port}  (aircraft {target})");
+    let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    for stream in listener.incoming().flatten() {
+        use std::sync::atomic::Ordering::Relaxed;
+        if active.load(Relaxed) >= 16 {
+            continue;
+        }
+        active.fetch_add(1, Relaxed);
+        let (history, active) = (Arc::clone(&history), Arc::clone(&active));
+        let target = target.clone();
+        std::thread::spawn(move || {
+            let _ = serve(stream, &history, session, &target, clock);
+            active.fetch_sub(1, Relaxed);
+        });
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // One representative `xw-drone` /telemetry line (level attitude, unit
+    // quaternion), matching web_rc.rs `telemetry_json`.
+    const LINE: &str = r#"{"roll":0.0,"pitch":0.0,"yaw":12.5,"qw":1.0,"qx":0.0,"qy":0.0,"qz":0.0,"gx":0.0,"gy":0.0,"gz":0.0,"voltage":3.87,"armed":0,"mode":3,"landed":1,"loop":987.6,"t":42.5,"rssi":-58,"txf":900,"rcv":12}"#;
+
+    fn telemetry(line: &str) -> Telemetry {
+        serde_json::from_str(line).unwrap()
+    }
+
+    fn with_sample(quaternion: [f32; 4]) -> History {
+        let mut state = History::default();
+        state.frames = 1;
+        state.telemetry = Some(telemetry(LINE));
+        state.raw = Some(serde_json::from_str(LINE).unwrap());
+        state.telemetry_tick = 1_000;
+        state.samples.push_back(Sample { tick: 1_000, quaternion });
+        state
+    }
+
+    #[test]
+    fn parses_aircraft_telemetry() {
+        let t = telemetry(LINE);
+        assert!((t.yaw - 12.5).abs() < 1e-6);
+        assert!((t.voltage - 3.87).abs() < 1e-6);
+        assert_eq!(t.mode, 3);
+        assert_eq!(t.rssi, -58);
+        assert_eq!(t.quaternion(), Some([1.0, 0.0, 0.0, 0.0]));
+    }
+
+    #[test]
+    fn missing_fields_default_and_absent_quaternion() {
+        let t = telemetry(r#"{"yaw":5.0}"#);
+        assert_eq!(t.roll, 0.0);
+        assert_eq!(t.quaternion(), None);
+    }
+
+    #[test]
+    fn rejects_non_unit_quaternion() {
+        let t = telemetry(r#"{"qw":2.0,"qx":0.0,"qy":0.0,"qz":0.0}"#);
+        assert_eq!(t.quaternion(), None);
+    }
+
+    #[test]
+    fn attitude_unavailable_without_a_fresh_sample() {
+        let body = attitude_body(&History::default(), 5_000, 7, DEFAULT_TARGET);
+        assert!(body.contains("\"sample\":null"));
+        assert!(body.contains("\"status\":\"unavailable\""));
+        assert!(!body.contains("\"sample\":["));
+    }
+
+    #[test]
+    fn attitude_respects_freshness() {
+        let state = with_sample([1.0, 0.0, 0.0, 0.0]);
+        let fresh = attitude_body(&state, 1_050, 7, DEFAULT_TARGET);
+        assert!(fresh.contains("\"sample\":[1000,1,0,0,0]"));
+        assert!(fresh.contains("\"status\":\"available\""));
+        let stale = attitude_body(&state, 1_000 + MAX_AGE_US + 1, 7, DEFAULT_TARGET);
+        assert!(stale.contains("\"sample\":null"));
+        assert!(stale.contains("\"status\":\"unavailable\""));
+    }
+
+    #[test]
+    fn status_reports_telemetry_and_missing_position() {
+        let state = with_sample([1.0, 0.0, 0.0, 0.0]);
+        let body = status_body(&state, 1_050, 7, DEFAULT_TARGET);
+        assert!(body.contains("\"status\":\"connected\""));
+        assert!(body.contains("\"roll\":0.0000"));
+        assert!(body.contains("\"provenance\":\"measured\""));
+        assert!(body.contains("\"status\":\"unavailable\""));
+        assert!(body.contains("\"gnss\""));
+    }
+
+    #[test]
+    fn telemetry_passthrough_keeps_unparsed_fields() {
+        let state = with_sample([1.0, 0.0, 0.0, 0.0]);
+        let body = telemetry_body(&state, 1_050, DEFAULT_TARGET);
+        assert!(body.contains("\"status\":\"available\""));
+        assert!(body.contains("\"age_ms\":0"));
+        // Fields the typed struct keeps, plus the IMU gyro the raw frame carries.
+        assert!(body.contains("\"voltage\":3.87"));
+        assert!(body.contains("\"gx\":0.0"));
+        assert!(body.contains("\"gy\":0.0"));
+        assert!(body.contains("\"gz\":0.0"));
+        assert!(body.contains("\"rssi\":-58"));
+        let empty = telemetry_body(&History::default(), 1_050, DEFAULT_TARGET);
+        assert!(empty.contains("\"telemetry\":null"));
+    }
+}

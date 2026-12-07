@@ -361,7 +361,8 @@ let passiveMode = false;
 let usbCapture, hardwareModel;
 let lastUsbFollowFrame;
 let inputMode = entry.has("hardware") ? "live" : "sim";
-const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"));
+const usbSource = entry.get("hardware") === "fly" ? "fly" : "usb";
+const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"), usbSource);
 const gnssKu = bindGnssKuTrial(el("gnss-ku-trial"), el("gnss-ku-position"),
   () => usbNav.liveFix(), (...args) => usbNav.record(...args), () => deck.open("position"));
 const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc),
@@ -373,6 +374,7 @@ const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc
         cycle: details.step + 1, status: details.outcome, reason: details.reason ?? null,
         message: "第 " + (details.step + 1) + " 窗 · " + (fix ? "IQ 定位" : "缺测"),
         latency_ms: details.publication_delay_ms,
+        aircraft: usbNav.aircraft(),
         seek: () => {
           const snapshot = hybrid.historyAt(details.step);
           if (!snapshot) return false;
@@ -387,6 +389,11 @@ const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc
   });
 let beforeHybrid, hybridStarted, hybridTimer, inputRevision = 0;
 if (entry.get("hardware") === "1") el("usb-live").value = "gnss";
+if (entry.get("hardware") === "fly") {
+  // Aircraft WiFi supplies the attitude; GPS／北斗 position comes from the
+  // 8772 USB bridge, so both live inputs stay enabled.
+  el("usb-live").value = "gnss";
+}
 if (entry.get("hardware") === "hybrid") {
   el("usb-hybrid").open = true;
   if (entry.get("duration") === "600") el("usb-hybrid-duration").value = "600";
@@ -668,7 +675,7 @@ const passive = passiveFlightView(el("passive-flight-result"), el("passive-error
   motion(false);
   time = seconds;
   pending = true;
-}, entry => passiveHistory?.add(entry));
+}, entry => passiveHistory?.add({ ...entry, aircraft: usbNav.aircraft() }));
 function stopPassiveFlight() {
   if (!passiveMode) return;
   passiveMode = false;

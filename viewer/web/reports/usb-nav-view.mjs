@@ -4,20 +4,33 @@ import { skyplot } from "./skyplot.mjs?v=0.9.7";
 import { attitudeHistory } from "./attitude-history.mjs";
 import { localTimeFields } from "./ocm-clock.mjs?v=0.9.7";
 
-const base = "http://127.0.0.1:8772";
+// Attitude sources.  `usb` is the 8772 serial bridge; `fly` is the 8773 bridge
+// that reads the aircraft's own WiFi telemetry (no serial link).  The aircraft
+// has no GNSS, so GPS／北斗 always comes from the 8772 USB bridge, independent
+// of the selected attitude source.
+const sources = {
+  usb: { base: "http://127.0.0.1:8772", attitude: "/attitude", gnss: "http://127.0.0.1:8772", label: "USB 串口" },
+  fly: {
+    base: "http://127.0.0.1:8773", attitude: "/fly/attitude", telemetry: "/fly/telemetry",
+    gnss: "http://127.0.0.1:8772", label: "飞行器 WiFi",
+  },
+};
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const number = (value, places, suffix = "") =>
   Number.isFinite(value) ? value.toFixed(places) + suffix : "—";
 
-async function request(path, session) {
-  const response = await fetch(base + path, {
-    cache: "no-store", signal: AbortSignal.any([session, AbortSignal.timeout(2500)]),
-  });
-  if (!response.ok) throw Error("USB 串口服务不可用");
-  return response.json();
-}
-
-export function usbNavigation(refresh, skyVisible) {
+export function usbNavigation(refresh, skyVisible, source = "usb") {
+  const link = sources[source] ?? sources.usb;
+  async function fetchJson(url, session) {
+    const response = await fetch(url, {
+      cache: "no-store", signal: AbortSignal.any([session, AbortSignal.timeout(2500)]),
+    });
+    if (!response.ok) throw Error(link.label + "服务不可用");
+    return response.json();
+  }
+  const request = (path, session) => fetchJson(link.base + path, session);
+  // GPS／北斗 reads the 8772 USB bridge even when the attitude comes from fly.
+  const requestGnss = session => fetchJson(link.gnss + "/gnss", session);
   const el = id => document.getElementById("usb-" + id);
   const fixFields = document.querySelectorAll("[data-usb-fix]");
   const fixTimeLabels = document.querySelectorAll("[data-usb-fix-time-label]");
@@ -31,6 +44,8 @@ export function usbNavigation(refresh, skyVisible) {
   const recentFixes = [];
   let latestPointAt = -Infinity;
   let imuSession, gnssSession;
+  // Latest aircraft telemetry frame (fly source only), snapshotted for logging.
+  let aircraftData, aircraftReceivedAt, aircraftSession;
 
   const skyLegends = {
     STARLINK: "青色 Starlink 仿真星位",
@@ -80,7 +95,7 @@ export function usbNavigation(refresh, skyVisible) {
   async function readAttitude(signal) {
     if (signal.aborted) return;
     try {
-      const result = await request("/attitude", signal);
+      const result = await request(link.attitude, signal);
       if (signal.aborted) return;
       if (attitude?.session && result.session !== attitude.session) history.clear();
       if (result.session !== attitude?.session || !result.sample) {
@@ -98,14 +113,14 @@ export function usbNavigation(refresh, skyVisible) {
       } else history.unavailable();
       el("attitude-status").textContent = attitude.sample
         ? "姿态已接收 · 相对对准 · 样本龄 " + number((attitude.now_us - attitude.sample[0]) / 1000, 0, " ms")
-        : "姿态不可用 · 等待有效串口四元数";
+        : "姿态不可用 · 等待有效机体四元数";
     } catch {
       if (signal.aborted) return;
       attitude = null;
       priorSample = null;
       reference = null;
       history.unavailable();
-      el("attitude-status").textContent = "姿态未连接 · 等待本机 USB 服务";
+      el("attitude-status").textContent = "姿态未连接 · 等待本机 " + link.label + " 服务";
     } finally {
       if (!signal.aborted) {
         el("align").disabled = !attitude?.sample;
@@ -115,10 +130,27 @@ export function usbNavigation(refresh, skyVisible) {
     }
   }
 
-  async function readGnss(signal) {
+  // Poll the aircraft's full telemetry frame so the log export can attach it
+  // to each recorded observation.  Only the fly source exposes this endpoint.
+  async function readAircraft(signal) {
     if (signal.aborted) return;
     try {
-      const result = await request("/gnss", signal);
+      const result = await request(link.telemetry, signal);
+      if (signal.aborted) return;
+      aircraftData = result?.telemetry
+        ? { received_at: new Date().toISOString(), age_ms: result.age_ms ?? null, ...result.telemetry }
+        : null;
+      aircraftReceivedAt = performance.now();
+    } catch {
+      if (!signal.aborted) aircraftData = null;
+    } finally {
+      if (!signal.aborted) setTimeout(() => readAircraft(signal), 200);
+    }
+  }
+
+  async function readGnss(signal) {    if (signal.aborted) return;
+    try {
+      const result = await requestGnss(signal);
       if (signal.aborted) return;
       gnss = result;
       gnssReceivedAt = performance.now();
@@ -185,21 +217,33 @@ export function usbNavigation(refresh, skyVisible) {
 
   return {
     get live() { return el("live").value !== "off"; },
+    // Latest aircraft telemetry frame, or null when stale/unavailable.
+    aircraft() {
+      if (!aircraftData || performance.now() - aircraftReceivedAt > 1500) return null;
+      return aircraftData;
+    },
     get usingGnss() { return el("live").value === "gnss"; },
     get starlinkRequested() { return skyVisible() && filter.value === "STARLINK"; },
     setInputs(imu, navigation) {
       el("module-position").hidden = !navigation;
       if (imu && !imuSession) {
         imuSession = new AbortController();
-        el("attitude-status").textContent = "正在连接 USB 姿态";
+        el("attitude-status").textContent = "正在连接 " + link.label + " 姿态";
         void readAttitude(imuSession.signal);
+        if (link.telemetry && !aircraftSession) {
+          aircraftSession = new AbortController();
+          void readAircraft(aircraftSession.signal);
+        }
       } else if (!imu) {
         imuSession?.abort();
         imuSession = null;
+        aircraftSession?.abort();
+        aircraftSession = null;
+        aircraftData = null;
         attitude = reference = priorSample = null;
         history.clear();
         el("align").disabled = true;
-        el("attitude-status").textContent = "USB 姿态输入未启用";
+        el("attitude-status").textContent = link.label + " 姿态输入未启用";
       }
       if (navigation && !gnssSession) {
         gnssSession = new AbortController();
@@ -229,7 +273,7 @@ export function usbNavigation(refresh, skyVisible) {
       const signal = gnssSession?.signal;
       if (!signal) throw Error("请在设备窗口启用 GPS／北斗输入");
       for (let attempt = 0; attempt < 8; attempt++) {
-        const result = await request("/gnss", signal);
+        const result = await requestGnss(signal);
         const latest = result.fix;
         const fix = latest?.utc ? latest : result.confirmed_fix;
         if (latest?.status === "available" && fix?.status === "available" && fix.utc && Number.isFinite(fix.ellipsoid_m)
@@ -291,7 +335,7 @@ export function usbNavigation(refresh, skyVisible) {
     async record(duration, signal, progress) {
       if (!imuSession) throw Error("请在设备窗口启用 IMU 输入");
       signal = AbortSignal.any([signal, imuSession.signal]);
-      const first = await request("/attitude", signal);
+      const first = await request(link.attitude, signal);
       if (!first.sample) throw Error("开始录制前需要有效的 USB 姿态数据");
       const aligned = first.session === attitude?.session && reference ? reference : first.sample.slice(1);
       const start = first.sample[0] + 100_000;
@@ -299,7 +343,7 @@ export function usbNavigation(refresh, skyVisible) {
       const deadline = performance.now() + (duration + 5) * 1000;
       for (;;) {
         signal.throwIfAborted();
-        const now = await request("/attitude", signal);
+        const now = await request(link.attitude, signal);
         if (now.session !== first.session) throw Error("USB 服务已重启，录制中断");
         if (!now.sample) throw Error("USB 姿态中断，录制已停止");
         progress(Math.max(0, Math.min(duration, (now.sample[0] - start) / 1e6)));
