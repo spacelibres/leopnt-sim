@@ -179,7 +179,7 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
         // freshness gate even when the deck runs outside live mode (the joint
         // Ku／Code5 trial drives a real-input aircraft while `#usb-live` is off),
         // so poll fast whenever the measured-flight toggle is on.
-        const fast = el("live").value !== "off" || el("usb-measured-flight").checked;
+        const fast = el("live").value !== "off" || el("measured-flight").checked;
         setTimeout(() => readAttitude(signal), fast ? 65 : 250);
       }
     }
@@ -433,6 +433,18 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       });
       return { ...pose, position, tick, ageMs };
     },
+    // Diagnose which live-pose input is missing so the flight page can say why
+    // the aircraft is hidden (same gate as `livePose`, read-only).
+    poseState() {
+      if (!attitude) return "no_service";
+      if (!attitude.sample) return "no_sample";
+      if (!reference) return "unaligned";
+      const ageMs = (attitude.now_us - attitude.sample[0]) / 1000 + performance.now() - attitudeReceivedAt;
+      return ageMs > 150 ? "stale" : "ok";
+    },
+    // Latest valid module fix in ECEF; used to latch the real start point that
+    // anchors the measured flight frame.  Null while no fix is available.
+    liveEcef() { return gnssEcef ?? null; },
     updateStarlink(time, layer, frame, observer, archive, flying) {
       if (filter.value !== "STARLINK") return;
       const state = layer ? "hpop" : archive ? "ocm" : null;

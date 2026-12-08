@@ -1,4 +1,4 @@
-import { broadcastFilesFor } from "./gnss-broadcast-view.mjs?v=1.0.5";
+import { broadcastFilesFor } from "./gnss-broadcast-view.mjs?v=1.0.6";
 import { gnssRunLog } from "./gnss-run-log.mjs?v=0.2.5";
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { formatLocalMilliseconds } from "./ocm-clock.mjs?v=0.9.7";

@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=1.0.5" />
+    <link rel="stylesheet" href="flight-lab.css?v=1.0.6" />
   </head>
   <body>
     <header>
@@ -929,11 +929,11 @@
                 <option value="fly">飞行器（WiFi · 8773）</option>
               </select>
             </label>
-            <label>三维位置与姿态
+            <label>接收端运动
               <select id="usb-live">
                 <option value="off">仿真</option>
-                <option value="attitude">仿真位置 · 实测姿态</option>
-                <option value="gnss">GPS／北斗位置 · 实测姿态</option>
+                <option value="attitude">仿真航线（仿真位置 · 实测姿态）</option>
+                <option value="gnss">真实航线（实时 GPS／北斗位置 · 实测姿态）</option>
                 <option value="hybrid" disabled hidden>GPS／北斗混合信号仿真</option>
               </select>
             </label>
@@ -1104,7 +1104,7 @@
                   <tr id="usb-hybrid-body" hidden><th scope="row">仿真机身参考点</th><td>—</td><td>—</td><td>—</td><td>—</td></tr>
                 </tbody>
               </table>
-              <p id="usb-hybrid-flight-reference" class="position-epoch" hidden>飞行航迹以模块的起始定位为原点。模块实时位置与仿真航线分别更新。</p>
+              <p id="usb-hybrid-flight-reference" class="position-epoch">飞行航迹以模块的起始定位为原点。模块实时位置与仿真航线分别更新。</p>
               <h3>同历元误差 <small>相对仿真天线真值</small></h3>
               <dl class="position-metrics">
                 <div><dt>三维</dt><dd id="usb-hybrid-error-3d">—</dd></div>
@@ -1508,6 +1508,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=1.0.5&amp;layout=modes&amp;ku-position=7"></script>
+    <script type="module" src="flight-lab.mjs?v=1.0.6&amp;layout=modes&amp;ku-position=7"></script>
   </body>
 </html>

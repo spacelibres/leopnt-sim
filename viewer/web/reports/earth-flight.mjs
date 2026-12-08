@@ -616,8 +616,9 @@ export function runEarthFlight(
   captures = null,
   resume = null,
   measured = null,
+  measuredAnchorEcef = null,
 ) {
-  const toENU = tangentFrame(dataset.anchor_ecef_m),
+  const toENU = tangentFrame(measuredAnchorEcef ?? dataset.anchor_ecef_m),
     origin = taiNanoseconds(dataset.epochs[0]?.utc);
   let previous = null;
   const steps = dataset.epochs

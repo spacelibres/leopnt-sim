@@ -13,7 +13,7 @@ if (window.jointView) {
       a.href = new URL(a.getAttribute("href"), url).href;
     const css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = new URL("flight-lab.css?v=1.0.5", url);
+    css.href = new URL("flight-lab.css?v=1.0.6", url);
     const styles = new Promise((done, fail) => {
       css.onload = done;
       css.onerror = () => fail(Error("无法载入场景样式"));
@@ -25,7 +25,7 @@ if (window.jointView) {
     document.title = source.title;
     document.body.classList.add("flight-deck", "deck-mounting");
     document.body.replaceChildren(...source.body.childNodes);
-    await import("./flight-lab.mjs?v=1.0.5");
+    await import("./flight-lab.mjs?v=1.0.6");
   } catch (error) {
     document.body.classList.remove("flight-deck", "deck-mounting");
     const status = document.createElement("section");
