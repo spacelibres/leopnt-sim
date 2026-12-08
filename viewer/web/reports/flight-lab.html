@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=1.0.0" />
+    <link rel="stylesheet" href="flight-lab.css?v=1.0.1" />
   </head>
   <body>
     <header>
@@ -922,6 +922,12 @@
             <label><input id="deck-use-gnss" type="checkbox" checked> GPS／北斗</label>
           </div>
           <div class="passive-flight-actions">
+            <label>姿态来源
+              <select id="usb-attitude-source" title="选择实测姿态来自 USB 串口姿态模块，还是飞行器自身 WiFi 遥测">
+                <option value="usb">姿态模块（串口 COM3 · 8772）</option>
+                <option value="fly">飞行器（WiFi · 8773）</option>
+              </select>
+            </label>
             <label>三维位置与姿态
               <select id="usb-live">
                 <option value="off">仿真</option>
@@ -932,7 +938,8 @@
             </label>
             <button id="usb-align" type="button" disabled>将当前姿态设为基准</button>
           </div>
-          <p id="usb-attitude-status">正在连接 USB 姿态驱动</p>
+          <p id="usb-attitude-source-note" class="note">姿态来源：姿态模块（串口 COM3 · 8772）</p>
+          <p id="usb-attitude-status">正在连接实测姿态驱动</p>
           <section id="usb-attitude-history" class="usb-attitude-history" aria-labelledby="usb-attitude-history-title" hidden>
             <h3 id="usb-attitude-history-title">IMU 实时姿态 · 最近 30 秒</h3>
             <div class="usb-attitude-values">
@@ -1496,6 +1503,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=1.0.0&amp;layout=modes&amp;ku-position=7"></script>
+    <script type="module" src="flight-lab.mjs?v=1.0.1&amp;layout=modes&amp;ku-position=7"></script>
   </body>
 </html>

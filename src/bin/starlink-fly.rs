@@ -308,6 +308,53 @@ fn telemetry_body(state: &History, now: u64, target: &str) -> String {
     }
 }
 
+/// Replay the recorded body-attitude window.  Mirrors the USB bridge's
+/// `/capture` contract (`src/bin/starlink-attitude.rs`) so the flight page's
+/// recorder works unchanged against the WiFi source: `{"status":"available",
+/// "samples":[[tick,w,x,y,z],…],"session"}` on success, else
+/// `capture_outside_history`.  The window is rejected when it is reversed,
+/// wider than 602 s, malformed, or not fully covered by retained samples.
+fn capture_body(path: &str, state: &History, session: u128) -> String {
+    let unavailable = || {
+        format!(
+            "{{\"session\":\"{session}\",\"status\":\"unavailable\",\"samples\":null,\"reason\":\"capture_outside_history\"}}"
+        )
+    };
+    let Some((from, through)) = path
+        .strip_prefix("/fly/capture?from_us=")
+        .and_then(|query| query.split_once("&through_us="))
+    else {
+        return unavailable();
+    };
+    let (Ok(from), Ok(through)) = (from.parse::<u64>(), through.parse::<u64>()) else {
+        return unavailable();
+    };
+    if through <= from || through - from > 602_000_000 {
+        return unavailable();
+    }
+    let Some(begin) = state.samples.iter().rposition(|sample| sample.tick <= from) else {
+        return unavailable();
+    };
+    let Some(end) = state.samples.iter().position(|sample| sample.tick >= through) else {
+        return unavailable();
+    };
+    let mut out = format!("{{\"status\":\"available\",\"samples\":[");
+    for (i, sample) in state
+        .samples
+        .iter()
+        .skip(begin)
+        .take(end - begin + 1)
+        .enumerate()
+    {
+        if i != 0 {
+            out.push(',');
+        }
+        encode_sample(&mut out, *sample);
+    }
+    write!(out, "],\"session\":\"{session}\"}}").unwrap();
+    out
+}
+
 /// CORS header for a whitelisted page, or `None` when the origin is not allowed.
 fn cors_header(origin: &str) -> Option<String> {
     ALLOWED_ORIGINS
@@ -580,6 +627,7 @@ fn serve(
             "/fly/attitude" => attitude_body(&state, now, session, target),
             "/fly/status" => status_body(&state, now, session, target),
             "/fly/telemetry" => telemetry_body(&state, now, target),
+            _ if path.starts_with("/fly/capture?from_us=") => capture_body(path, &state, session),
             _ => {
                 return write!(
                     stream,
@@ -793,5 +841,48 @@ mod tests {
         assert!(stamped.contains("\"status\":\"available\""));
         assert!(stamped.contains("\"voltage\":3.87"));
         assert!(with_status("garbage", "available").contains("\"status\":\"available\""));
+    }
+
+    #[test]
+    fn capture_replays_recorded_window() {
+        let mut state = History::default();
+        for tick in [1_000u64, 1_050, 1_100, 1_150, 1_200] {
+            state.samples.push_back(Sample {
+                tick,
+                quaternion: [1.0, 0.0, 0.0, 0.0],
+            });
+        }
+        let body = capture_body("/fly/capture?from_us=1050&through_us=1150", &state, 9);
+        assert!(body.contains("\"status\":\"available\""));
+        assert!(body.contains(
+            "\"samples\":[[1050,1,0,0,0],[1100,1,0,0,0],[1150,1,0,0,0]]"
+        ));
+        assert!(body.contains("\"session\":\"9\""));
+    }
+
+    #[test]
+    fn capture_outside_history_is_unavailable() {
+        let empty = capture_body("/fly/capture?from_us=1000&through_us=2000", &History::default(), 9);
+        assert!(empty.contains("\"status\":\"unavailable\""));
+        assert!(empty.contains("\"samples\":null"));
+        assert!(empty.contains("capture_outside_history"));
+        let state = with_sample([1.0, 0.0, 0.0, 0.0]);
+        for path in [
+            // Reversed window.
+            "/fly/capture?from_us=2000&through_us=1000",
+            // Wider than the retained 602 s window.
+            "/fly/capture?from_us=0&through_us=602000001",
+            // A window the retained samples do not span.
+            "/fly/capture?from_us=500000&through_us=501000",
+            // Malformed.
+            "/fly/capture?from_us=&through_us=1000",
+            "/fly/capture?from_us=1000",
+            "/fly/capture",
+        ] {
+            assert!(
+                capture_body(path, &state, 9).contains("capture_outside_history"),
+                "expected unavailable for {path}"
+            );
+        }
     }
 }

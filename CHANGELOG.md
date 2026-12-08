@@ -2,6 +2,7 @@
 
 ## 本地版本
 
+- [V1.0.1](docs/versions/V1.0.1.md) · 飞行页「USB 实测输入」新增「姿态来源」下拉，用设备名区分「姿态模块（串口 COM3 · 8772）」与「飞行器（WiFi · 8773）」并在读数旁常驻来源标识，可在运行时切换；8773 桥新增 `/fly/capture` 镜像 8772 契约，使「录制实测姿态 / 被动飞行 / Ku＋实测姿态」在飞行器 WiFi 源下同样可用。
 - [V1.0.0](docs/versions/V1.0.0.md) · 飞行页新增「飞行器遥控」面板：WiFi 桥升级为可写，经 8773 转发 `/fly/rc`、`/fly/button`、`/fly/heartbeat`、`/fly/console`；新增 USB 串口控制台桥（8774，`starlink-rc`）发送离散指令并回读控制台输出；解锁／上锁／急停与模式切换按 `hardware` 模式分别走 WiFi 或串口。
 - [V0.9.9](docs/versions/V0.9.9.md) · 新增真实飞行器 WiFi 姿态桥（/fly/attitude、/fly/status、/fly/telemetry），飞行页接入真实姿态并在运行日志导出中附加飞机全量遥测快照，GPS／北斗 数据源与姿态源解耦，界面字号整体放大。
 - [V0.9.8](docs/versions/V0.9.8.md) · 新增 GNSS 星历驱动的 Ku 联合收发试验、逐星故障排除和跨窗捕获，5 Hz 接收定时器独立于三维绘制。

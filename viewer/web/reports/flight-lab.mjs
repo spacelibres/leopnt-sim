@@ -55,7 +55,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.9.7";
-import { remoteControl } from "./remote-control.mjs?v=1.0.0";
+import { remoteControl } from "./remote-control.mjs?v=1.0.1";
 import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.7";
 import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 
@@ -364,6 +364,7 @@ let usbCapture, hardwareModel;
 let lastUsbFollowFrame;
 let inputMode = entry.has("hardware") ? "live" : "sim";
 const usbSource = entry.get("hardware") === "fly" ? "fly" : "usb";
+el("usb-attitude-source").value = usbSource;
 const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"), usbSource);
 const remote = remoteControl(el("remote-panel"), {
   source: usbSource,
@@ -513,10 +514,10 @@ function refreshDeviceInputs() {
   el("usb-attitude-history").hidden = !imu;
   const summary = el("passive-flight-summary");
   summary.textContent = live ? "Ku＋实测姿态" : "Ku 仿真定位";
-  summary.title = live ? "录制 USB IMU 姿态，并用仿真的 Ku IQ 解算位置"
+  summary.title = live ? "录制实测姿态，并用仿真的 Ku IQ 解算位置"
     : "用仿真的 Ku 卫星信号生成 IQ，并从伪距解算位置";
   const inputs = [imu ? "IMU" : "", gnss ? "GPS／北斗" : ""].filter(Boolean).join("＋");
-  el("deck-input-state").textContent = live ? inputs ? "已启用 " + inputs : "待启用 USB 模块" : "Ku 仿真 · 虚拟 IQ";
+  el("deck-input-state").textContent = live ? inputs ? "已启用 " + inputs : "待启用实测模块" : "Ku 仿真 · 虚拟 IQ";
   if (!hybrid.active && (!imu || usbNav.usingGnss && !gnss))
     usbNav.clearLive();
   refreshSkySources();
@@ -826,11 +827,11 @@ if (passive) {
     status.hidden = false;
     try {
       const recording = await usbNav.record(duration, usbCapture.signal, elapsed => {
-        status.textContent = "正在录制 USB 姿态 · " + elapsed.toFixed(1) + " / " + duration + " 秒";
+        status.textContent = "正在录制实测姿态 · " + elapsed.toFixed(1) + " / " + duration + " 秒";
       });
       if (!canStartPassiveFlight() || +el("passive-flight-duration").value !== duration)
         throw Error("试验条件已改变，请重新录制");
-      status.textContent = "已采用 USB 实测姿态 · " + recording.samples.length + " 帧 · 刚性天线支架";
+      status.textContent = "已采用实测姿态 · " + recording.samples.length + " 帧 · 刚性天线支架";
       startPassiveFlight(recording);
     } catch (error) {
       status.textContent = usbCapture.signal.aborted ? "已取消姿态录制" : error.message;
@@ -859,6 +860,20 @@ el("usb-live").addEventListener("change", () => {
   if (usbNav.live) motion(false);
 });
 el("usb-align").addEventListener("click", () => { lastUsbFollowFrame = null; });
+// Switch the measured-attitude source at runtime: the USB serial attitude
+// module (8772) or the aircraft's own WiFi telemetry (8773).  GNSS stays on
+// the 8772 USB bridge either way, so only the attitude streams reconnect.
+el("usb-attitude-source").addEventListener("change", () => {
+  lastUsbFollowFrame = null;
+  if (passiveMode) {
+    stopPassiveFlight();
+    applyJoint();
+  }
+  endHybrid(true);
+  usbNav.setSource(el("usb-attitude-source").value);
+  refreshDeviceInputs();
+  if (usbNav.live) motion(false);
+});
 const livePort = flightPortReceiver(() => {
   refreshPort = true;
   pending = true;

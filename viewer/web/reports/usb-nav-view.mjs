@@ -4,15 +4,20 @@ import { skyplot } from "./skyplot.mjs?v=0.9.7";
 import { attitudeHistory } from "./attitude-history.mjs";
 import { localTimeFields } from "./ocm-clock.mjs?v=0.9.7";
 
-// Attitude sources.  `usb` is the 8772 serial bridge; `fly` is the 8773 bridge
-// that reads the aircraft's own WiFi telemetry (no serial link).  The aircraft
-// has no GNSS, so GPS／北斗 always comes from the 8772 USB bridge, independent
-// of the selected attitude source.
+// Attitude sources.  `usb` is the 8772 serial bridge (attitude module on a USB
+// serial port); `fly` is the 8773 bridge that reads the aircraft's own WiFi
+// telemetry (no serial link).  The aircraft has no GNSS, so GPS／北斗 always
+// comes from the 8772 USB bridge, independent of the selected attitude source.
+// `capture` replays a recorded body-attitude window for the flight recorder.
 const sources = {
-  usb: { base: "http://127.0.0.1:8772", attitude: "/attitude", gnss: "http://127.0.0.1:8772", label: "USB 串口" },
+  usb: {
+    base: "http://127.0.0.1:8772", attitude: "/attitude", capture: "/capture",
+    gnss: "http://127.0.0.1:8772", label: "姿态模块（串口 COM3 · 8772）",
+  },
   fly: {
-    base: "http://127.0.0.1:8773", attitude: "/fly/attitude", telemetry: "/fly/telemetry",
-    gnss: "http://127.0.0.1:8772", label: "飞行器 WiFi",
+    base: "http://127.0.0.1:8773", attitude: "/fly/attitude", capture: "/fly/capture",
+    telemetry: "/fly/telemetry", gnss: "http://127.0.0.1:8772",
+    label: "飞行器（WiFi · 8773）",
   },
 };
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -20,7 +25,7 @@ const number = (value, places, suffix = "") =>
   Number.isFinite(value) ? value.toFixed(places) + suffix : "—";
 
 export function usbNavigation(refresh, skyVisible, source = "usb") {
-  const link = sources[source] ?? sources.usb;
+  let link = sources[source] ?? sources.usb;
   async function fetchJson(url, session) {
     const response = await fetch(url, {
       cache: "no-store", signal: AbortSignal.any([session, AbortSignal.timeout(2500)]),
@@ -39,6 +44,10 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
   const history = attitudeHistory(el("attitude-chart"), {
     roll: el("history-roll"), pitch: el("history-pitch"), yaw: el("history-yaw"),
   });
+  // Keep the persistent "source" label next to the attitude readout in sync.
+  const showSource = () => {
+    el("attitude-source-note").textContent = "姿态来源：" + link.label;
+  };
   let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver, hybridSky;
   let priorSample, attitudeReceivedAt, gnssReceivedAt;
   const recentFixes = [];
@@ -224,11 +233,30 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
     },
     get usingGnss() { return el("live").value === "gnss"; },
     get starlinkRequested() { return skyVisible() && filter.value === "STARLINK"; },
+    // Switch the attitude source at runtime.  Aborts both attitude streams,
+    // drops the alignment reference and history, then lets the caller's
+    // `refreshDeviceInputs()` reconnect against the new link.  The GNSS link
+    // stays on the 8772 USB bridge regardless of the attitude source.
+    setSource(name) {
+      const next = sources[name] ?? sources.usb;
+      if (next === link) return;
+      link = next;
+      imuSession?.abort();
+      imuSession = null;
+      aircraftSession?.abort();
+      aircraftSession = null;
+      aircraftData = null;
+      attitude = reference = priorSample = null;
+      history.clear();
+      el("align").disabled = true;
+      showSource();
+    },
     setInputs(imu, navigation) {
       el("module-position").hidden = !navigation;
+      showSource();
       if (imu && !imuSession) {
         imuSession = new AbortController();
-        el("attitude-status").textContent = "正在连接 " + link.label + " 姿态";
+        el("attitude-status").textContent = "正在连接 " + link.label;
         void readAttitude(imuSession.signal);
         if (link.telemetry && !aircraftSession) {
           aircraftSession = new AbortController();
@@ -336,7 +364,7 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       if (!imuSession) throw Error("请在设备窗口启用 IMU 输入");
       signal = AbortSignal.any([signal, imuSession.signal]);
       const first = await request(link.attitude, signal);
-      if (!first.sample) throw Error("开始录制前需要有效的 USB 姿态数据");
+      if (!first.sample) throw Error("开始录制前需要有效的实测姿态数据");
       const aligned = first.session === attitude?.session && reference ? reference : first.sample.slice(1);
       const start = first.sample[0] + 100_000;
       const through = start + duration * 1e6 + 50_000;
@@ -344,14 +372,14 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       for (;;) {
         signal.throwIfAborted();
         const now = await request(link.attitude, signal);
-        if (now.session !== first.session) throw Error("USB 服务已重启，录制中断");
-        if (!now.sample) throw Error("USB 姿态中断，录制已停止");
+        if (now.session !== first.session) throw Error(link.label + " 服务已重启，录制中断");
+        if (!now.sample) throw Error("实测姿态中断，录制已停止");
         progress(Math.max(0, Math.min(duration, (now.sample[0] - start) / 1e6)));
         if (now.sample[0] >= through) break;
-        if (performance.now() > deadline) throw Error("USB 姿态录制超时");
+        if (performance.now() > deadline) throw Error("实测姿态录制超时");
         await pause(200);
       }
-      const result = await request("/capture?from_us=" + (start - 50_000) + "&through_us=" + through, signal);
+      const result = await request(link.capture + "?from_us=" + (start - 50_000) + "&through_us=" + through, signal);
       signal.throwIfAborted();
       const samples = result.samples;
       if (result.session !== first.session || !samples?.length)

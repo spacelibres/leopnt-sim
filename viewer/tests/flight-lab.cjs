@@ -4995,3 +4995,51 @@ test("flight globe marks the objects gained and lost to FEM bending at their rec
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 });
+
+test("the flight deck switches the measured-attitude source at runtime", async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN,
+    args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+  try {
+    const page = await browser.newPage({reducedMotion:"reduce"});
+    const calls = {usb: 0, fly: 0};
+    await page.route("http://127.0.0.1:8772/**", route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/attitude") calls.usb += 1;
+      return route.fulfill({
+        headers: {"Access-Control-Allow-Origin": "*"},
+        json: path === "/attitude"
+          ? {session: "usb-test", sample: [1_000, 1, 0, 0, 0], now_us: 1_000}
+          : {status: "unavailable", fix: null, satellites: []},
+      });
+    });
+    await page.route("http://127.0.0.1:8773/**", route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/fly/attitude") calls.fly += 1;
+      const json = path === "/fly/attitude"
+        ? {session: "fly-test", sample: [2_000, 1, 0, 0, 0], now_us: 2_000}
+        : path === "/fly/telemetry" ? {status: "unavailable", age_ms: null, telemetry: null}
+        : {status: "unavailable"};
+      return route.fulfill({headers: {"Access-Control-Allow-Origin": "*"}, json});
+    });
+    await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+    await page.goto(new URL("?view=flight&pass=overlap&hardware=fly&render=software",
+      process.env.VIEWER_URL || "http://127.0.0.1:8769/").href);
+    await page.waitForSelector("#usb-attitude-source");
+    // ?hardware=fly selects the aircraft source, and the persistent label says so.
+    assert.equal(await page.locator("#usb-attitude-source").inputValue(), "fly");
+    assert.match(await page.locator("#usb-attitude-source-note").textContent(), /飞行器（WiFi · 8773）/);
+    // The route counters are advanced by Node-side handlers, so poll them.
+    const poll = async predicate => {
+      for (let i = 0; i < 80 && !predicate(); i += 1) await page.waitForTimeout(50);
+    };
+    await page.locator("#usb-live").selectOption("attitude");
+    await poll(() => calls.fly >= 1);
+    assert.ok(calls.fly >= 1, "the aircraft source should poll /fly/attitude");
+    assert.equal(calls.usb, 0, "the USB attitude endpoint must stay untouched while fly is selected");
+    // Switching to the USB module reroutes attitude polling to the 8772 bridge.
+    await page.locator("#usb-attitude-source").selectOption("usb");
+    await poll(() => calls.usb >= 1);
+    assert.ok(calls.usb >= 1, "the USB source should poll the 8772 /attitude endpoint");
+    assert.match(await page.locator("#usb-attitude-source-note").textContent(), /姿态模块（串口 COM3 · 8772）/);
+  } finally {await browser.close();}
+});
