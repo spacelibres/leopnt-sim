@@ -76,6 +76,65 @@ test("the flight deck starts with a stale clock module and shows module fixes in
   }
 });
 
+test("the measured GNSS track accumulates fixes and resets with the live mode", async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
+  try {
+    const page = await browser.newPage();
+    let tick = 0, step = 0, advancing = true;
+    const epoch = Date.parse("2026-12-04T09:57:07.000Z");
+    await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+    await page.route("http://127.0.0.1:8772/**", route => {
+      const path = new URL(route.request().url()).pathname;
+      const headers = { "Access-Control-Allow-Origin": "*" };
+      if (path === "/attitude") {
+        tick += 65_000;
+        return route.fulfill({ headers, json: { session: "test", sample: [tick, 1, 0, 0, 0], now_us: tick } });
+      }
+      if (path === "/gnss") {
+        // Each request is one walk step until the walk is frozen.
+        if (advancing) step += 1;
+        return route.fulfill({ headers, json: { status: "available", fix: {
+          status: "available", utc: new Date(epoch + step * 1000).toISOString(),
+          latitude_deg: 31.0 + step * 1e-5, longitude_deg: 121.0, ellipsoid_m: 20,
+          dimension: 3, used_count: 6, hdop: 1.0 }, satellites: [] } });
+      }
+      return route.fulfill({ headers, json: {} });
+    });
+    const url = new URL(
+      "?view=flight&pass=overlap&hardware=test&render=software",
+      process.env.VIEWER_URL || "http://127.0.0.1:8769/",
+    );
+    await page.goto(url.href);
+    await page.waitForSelector("body[data-input-mode] #deck-signal, body > section[role=alert]",
+      { state: "attached" });
+    assert.equal(await page.locator("body > section[role=alert]").count(), 0,
+      await page.locator("body > section[role=alert]").allTextContents());
+    await page.locator("#usb-live").selectOption("gnss");
+    await page.locator("#usb-measured-track").evaluate(el => {
+      el.checked = true;
+      el.dispatchEvent(new Event("change"));
+    });
+    await page.waitForFunction(() => {
+      const match = document.querySelector("#usb-measured-status")?.textContent
+        ?.match(/已累积 (\d+) 个定位点/);
+      return match && Number(match[1]) >= 4;
+    });
+    // A stationary receiver must not keep growing the measured track.
+    advancing = false;
+    await page.waitForTimeout(1500);
+    const held = await page.locator("#usb-measured-status").textContent();
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator("#usb-measured-status").textContent(), held,
+      "a frozen receiver must not add measured points");
+    // Changing the live mode drops the accumulated track.
+    await page.locator("#usb-live").selectOption("attitude");
+    await page.waitForFunction(() =>
+      document.querySelector("#usb-measured-status")?.textContent === "等待 GPS／北斗定位点");
+  } finally {
+    await browser.close();
+  }
+});
+
 for (const render of ["software", "webgl"]) {
   test(`the USB follow view preserves its camera when the attitude is missing or stale (${render})`, async () => {
     const browser = await chromium.launch({

@@ -36,7 +36,7 @@ import {
   projectionSummary,
   rangeResponseSummary,
 } from "./flight-evidence.mjs";
-import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=0.9.7";
+import { renderer, attitudeViewport } from "./flight-renderer.mjs?v=1.0.4";
 import { flightDeck, flightRunHistory } from "./flight-deck.mjs?v=0.9.7";
 import { tangentFrame } from "./navigation.mjs";
 import { replayFlightArchive } from "./recording-sources.mjs";
@@ -54,8 +54,8 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
-import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.3";
-import { remoteControl } from "./remote-control.mjs?v=1.0.3";
+import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.4";
+import { remoteControl } from "./remote-control.mjs?v=1.0.4";
 import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.7";
 import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 
@@ -862,6 +862,10 @@ el("usb-live").addEventListener("change", () => {
   if (usbNav.live) motion(false);
 });
 el("usb-align").addEventListener("click", () => { lastUsbFollowFrame = null; });
+el("usb-measured-track").addEventListener("change", () => {
+  el("usb-measured-status").hidden = !el("usb-measured-track").checked;
+  pending = true;
+});
 // Switch the measured-attitude source at runtime: the USB serial attitude
 // module (8772) or the aircraft's own WiFi telemetry (8773).  GNSS stays on
 // the 8772 USB bridge either way, so only the attitude streams reconnect.
@@ -3386,6 +3390,16 @@ function paintUsbAircraft(state, historical = null) {
   sceneElement.classList.toggle("pursuit", !orbital);
   sceneElement.classList.toggle("orbital", orbital);
   if (orbitKey) orbitKey.textContent = "Starlink OCM 归档";
+  // Overlay the measured GNSS ground track when requested, resolved into the
+  // same local ENU frame the aircraft is drawn in.  The simulated flight trail
+  // stays on screen beside it for comparison.
+  const measuredTrack = el("usb-measured-track").checked
+    ? usbNav.measuredTrack(tangentFrame) : null;
+  if (measuredTrack && displayPose?.position) measuredTrack.head = displayPose.position;
+  const trackSummary = usbNav.measuredSummary();
+  el("usb-measured-status").textContent = trackSummary.count
+    ? "已累积 " + trackSummary.count + " 个定位点 · " + fmt(trackSummary.span_s, 1) + " s"
+    : "等待 GPS／北斗定位点";
   // Missing sensor data affects the aircraft presentation, never the selected camera.
   placeLabels(!orbital
     ? scene.frame(m, { ...state, ...displayPose, sigma: [null, null, null], navPosition: null },
@@ -3393,6 +3407,7 @@ function paintUsbAircraft(state, historical = null) {
         hideAircraft: !displayPose, hybrid: hybrid.active && !hybrid.stationary,
         globeArchive: showGlobe ? archive : null,
         gnssScene: historical ? historical.scene : hybrid.scene,
+        measuredTrack, simState: state,
         dynamicTracking: false }, [], displayPose?.mount) ?? []
     : heightFrame ? scene.preview(camera, archive.satellites, [], null, [], archive.constellation) : []);
   flightPosition.hidden = true;

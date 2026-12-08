@@ -31,6 +31,11 @@ const sources = {
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const number = (value, places, suffix = "") =>
   Number.isFinite(value) ? value.toFixed(places) + suffix : "—";
+// A measured ground track is one point per distinct GNSS fix.  Consecutive
+// fixes closer than the movement floor are dropped as receiver noise, and a
+// link gap above the timeout starts a new segment so the polyline is not
+// bridged across missing data.
+const trackLimit = 1800, trackGapMs = 6000, trackMoveM = 0.4;
 
 export function usbNavigation(refresh, skyVisible, source = "usb") {
   let link = sources[source] ?? sources.usb;
@@ -59,6 +64,10 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
   let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver, hybridSky;
   let priorSample, attitudeReceivedAt, gnssReceivedAt;
   const recentFixes = [];
+  // Raw measured GNSS fixes, resolved lazily against the same local frame
+  // `livePose` latches, so the measured track head coincides with the live
+  // aircraft.  `break` marks the first point of each segment after a gap.
+  const measuredFixes = [];
   let latestPointAt = -Infinity;
   let imuSession, gnssSession;
   // Latest aircraft telemetry frame (fly source only), snapshotted for logging.
@@ -100,6 +109,7 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
   };
   el("live").onchange = () => {
     origin = null;
+    measuredFixes.length = 0;
     refresh();
   };
   el("align").onclick = () => {
@@ -165,6 +175,19 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
     }
   }
 
+  // Append one distinct GNSS fix to the measured track.  A fix is dropped when
+  // it repeats the previous epoch or when it barely moved; a long gap starts a
+  // new segment.  The list stays bounded so the longest walk remains cheap.
+  function appendMeasuredFix(utc, ecef) {
+    const last = measuredFixes.at(-1);
+    if (last && utc - last.utc <= trackGapMs &&
+        Math.hypot(ecef[0] - last.ecef[0], ecef[1] - last.ecef[1], ecef[2] - last.ecef[2]) < trackMoveM)
+      return;
+    measuredFixes.push({ utc, ecef, break: !last || utc - last.utc > trackGapMs });
+    if (measuredFixes.length > trackLimit)
+      measuredFixes.splice(0, measuredFixes.length - trackLimit);
+  }
+
   async function readGnss(signal) {    if (signal.aborted) return;
     try {
       const result = await requestGnss(signal);
@@ -184,8 +207,11 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       const utc = Date.parse(dated?.utc);
       if (Number.isFinite(utc) && Number.isFinite(dated.ellipsoid_m) && utc !== recentFixes.at(-1)?.utc) {
         const ecef = dated === fix ? gnssEcef : calculateSimulationCore("gnss_ecef", dated);
-        if (ecef) recentFixes.push({ utc, ecef });
-        if (recentFixes.length > 8) recentFixes.shift();
+        if (ecef) {
+          recentFixes.push({ utc, ecef });
+          if (recentFixes.length > 8) recentFixes.shift();
+          appendMeasuredFix(utc, ecef);
+        }
       }
     }
     showGnss(available
@@ -241,6 +267,26 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
     },
     get usingGnss() { return el("live").value === "gnss"; },
     get starlinkRequested() { return skyVisible() && filter.value === "STARLINK"; },
+    // Count and elapsed span of the accumulated measured track, cheap enough
+    // for a per-frame status line.
+    measuredSummary() {
+      return {
+        count: measuredFixes.length,
+        span_s: measuredFixes.length ? (measuredFixes.at(-1).utc - measuredFixes[0].utc) / 1000 : 0,
+      };
+    },
+    // Resolve the measured fixes into the local ENU frame `livePose` uses.
+    // Points are grouped into segments that are not joined across a link gap.
+    measuredTrack(frameFor) {
+      if (!measuredFixes.length) return null;
+      origin ??= frameFor(measuredFixes[0].ecef);
+      const segments = [];
+      for (const fix of measuredFixes) {
+        if (fix.break || !segments.length) segments.push([]);
+        segments.at(-1).push(origin(fix.ecef));
+      }
+      return { segments, origin_ecef: origin.origin.slice() };
+    },
     // Switch the attitude source at runtime.  Aborts both attitude streams,
     // drops the alignment reference and history, then lets the caller's
     // `refreshDeviceInputs()` reconnect against the new link.  The GNSS link
@@ -255,6 +301,8 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       aircraftSession = null;
       aircraftData = null;
       attitude = reference = priorSample = null;
+      origin = null;
+      measuredFixes.length = 0;
       history.clear();
       el("align").disabled = true;
       showSource();
@@ -290,6 +338,7 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
         gnssSession = null;
         gnss = gnssEcef = origin = null;
         recentFixes.length = 0;
+        measuredFixes.length = 0;
         updateFixFields(null);
         showGnss("USB 定位输入未启用");
         if (!["STARLINK", "HYBRID"].includes(filter.value)) selectSky();
@@ -304,6 +353,7 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
     clearLive() {
       el("live").value = "off";
       origin = null;
+      measuredFixes.length = 0;
     },
     async liveFix() {
       const signal = gnssSession?.signal;

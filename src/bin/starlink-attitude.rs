@@ -38,9 +38,9 @@ fn tick(clock: Instant) -> u64 {
     clock.elapsed().as_micros() as u64
 }
 
-fn acquire(port: &str, history: &Mutex<History>, clock: Instant) -> ! {
+fn acquire(port: &str, baud: u32, history: &Mutex<History>, clock: Instant) -> ! {
     loop {
-        match serial::open(port, 115_200) {
+        match serial::open(port, baud) {
             Ok(mut file) => {
                 let mut decoder = codec::Decoder::default();
                 let mut buffer = [0; 1024];
@@ -257,6 +257,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut attitude_port: Option<String> = None;
     let mut gnss_port: Option<String> = None;
     let mut http: u16 = 8772;
+    let mut baud: u32 = 115_200;
     let mut index = 0;
     while index < args.len() {
         match args[index].as_str() {
@@ -274,12 +275,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 http = args[index + 1].parse()?;
                 index += 2;
             }
+            // Line speed of the attitude port only; the aircraft's own serial
+            // link may not run at the module's 115200.
+            "--baud" if index + 1 < args.len() => {
+                baud = args[index + 1].parse()?;
+                index += 2;
+            }
             other => return Err(format!("unknown argument: {other}").into()),
         }
     }
     let Some(device) = attitude_port else {
         return Err(
-            "usage: starlink-attitude --port COM3 [--gnss COM4] [--http 8772] | --probe CAPTURE.bin"
+            "usage: starlink-attitude --port COM3 [--gnss COM4] [--http 8772] [--baud 115200] | --probe CAPTURE.bin"
                 .into(),
         );
     };
@@ -294,7 +301,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let session = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
     let history = Arc::new(Mutex::new(History::default()));
     let shared = Arc::clone(&history);
-    std::thread::spawn(move || acquire(&device, &shared, clock));
+    std::thread::spawn(move || acquire(&device, baud, &shared, clock));
     let gnss = Arc::new(Mutex::new(gnss::State::default()));
     if let Some(device) = gnss_port {
         let shared = Arc::clone(&gnss);

@@ -13,7 +13,8 @@ const WHITE = [0.82, 0.88, 0.89],
   BLACK = [0.16, 0.22, 0.25],
   TEAL = [0.1, 0.86, 0.75];
 const ORANGE = [1, 0.57, 0.2],
-  PINK = [0.98, 0.48, 0.78];
+  PINK = [0.98, 0.48, 0.78],
+  MEASURED = [1, 0.27, 0.27];
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const scale = (v, s) => v.map((x) => x * s);
@@ -812,6 +813,7 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
     return lineMesh(shape);
   };
   const trailHead = unitLine(TEAL),
+    measuredHead = unitLine(MEASURED),
     navigationHead = unitLine(navTrailColor),
     supportLine = unitLine([1, 0.73, 0.29]),
     rangeDifferenceLine = unitLine([0.98, 0.55, 0.82]),
@@ -876,6 +878,37 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       if (showNavigation && start.navigation && state.navPosition)
         partial(navigationHead, start.navigation, state.navPosition);
     }
+  }
+  // Overlay the measured ground track beside the simulated flight trail.  The
+  // polyline is rebuilt only when its shape or local origin changes.
+  let measuredTrail, measuredSignature = "";
+  function drawMeasuredTrack(track, size, label) {
+    if (!track?.segments?.length) {
+      if (measuredTrail) {
+        painter.release(measuredTrail);
+        measuredTrail = undefined;
+        measuredSignature = "";
+      }
+      return;
+    }
+    const signature =
+      track.segments.map((s) => s.length).join(",") + "|" + track.origin_ecef.join(",");
+    if (signature !== measuredSignature) {
+      const shape = new Shape();
+      for (const segment of track.segments)
+        for (let j = 1; j < segment.length; j++)
+          shape.line(segment[j - 1], segment[j], MEASURED);
+      if (measuredTrail) painter.release(measuredTrail);
+      measuredTrail = shape.vertices.length ? lineMesh(shape) : undefined;
+      measuredSignature = signature;
+    }
+    if (measuredTrail) draw(measuredTrail);
+    const newest = track.segments.at(-1).at(-1);
+    if (track.head && Math.hypot(...sub(track.head, newest)) > 0.01)
+      draw(measuredHead, newest, [I[0], I[1], sub(track.head, newest)]);
+    for (const segment of track.segments)
+      if (segment.length === 1) draw(fixMark, segment[0], I, [size, size, size]);
+    label?.("实测航迹 · 最新定位点", newest);
   }
   function receiveLine(observation) {
     const bounds = observation?.iq_frequency_shift_hz_bounds;
@@ -1792,8 +1825,8 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       draw(floorLines, centre);
     } else draw(grid);
     if (cam.hideAircraft) return [];
-    if (!fixView && (!cam.hardware || cam.hybrid)) {
-      drawFlightTrails(s, 1, !cam.passiveScene);
+    if (!fixView && (!cam.hardware || cam.hybrid || cam.measuredTrack)) {
+      drawFlightTrails(cam.measuredTrack ? cam.simState ?? s : s, 1, !cam.passiveScene);
       if (cam.dynamicTracking) drawVerifiedFlightFixes(history, 1, overview ? distance * 0.012 : 0.42);
     }
     // The mesh is a schematic centred on the simulated reference point. Its
@@ -1865,6 +1898,9 @@ export function renderer(canvas, invalidate = () => {}, software = false) {
       labelPoint(labels, cam.hardware ? "无人机 · " + cam.hardware : "无人机", s.position);
       drawPassiveScene(cam.passiveScene, 1, markerSize,
         (name, point) => labelPoint(labels, name, point), distance * 0.33);
+      if (cam.measuredTrack)
+        drawMeasuredTrack(cam.measuredTrack, markerSize,
+          (name, point) => labelPoint(labels, name, point));
       if (cam.gnssScene) {
         const { antenna, estimate, links } = cam.gnssScene;
         if (estimate) {
