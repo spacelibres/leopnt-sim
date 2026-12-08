@@ -165,3 +165,4 @@ Before committing, answer all of these:
 - 以 Git 标签记录版本。从 `V0.0.1` 开始依次递增，个位到 9 后进位，例如 `V0.0.9 → V0.1.0` 和 `V0.9.9 → V1.0.0`。Cargo 使用相同数字版本，省略 `V` 前缀。
 - 每次升版时，在同一提交中更新两个 Cargo 包的版本及其锁文件、新增 `docs/versions/Vx.y.z.md`，并从 `CHANGELOG.md` 链接到该文档。版本说明记录更改、实际验证和已知限制。
 - 验证通过后提交并创建与版本说明同名的 Git 注解标签。日常提交可继续累积到下一个版本。保留历史标签和对应的版本说明。
+- 推送位置：远端 `origin` = `https://ghproxy.net/https://github.com/spacelibres/leopnt-sim.git`；`main` 分支与各版本注解标签都推送该远端。该地址是 GitHub 代理镜像，匿名写入会被拒绝（`No anonymous write access`），需要可用的凭据。
