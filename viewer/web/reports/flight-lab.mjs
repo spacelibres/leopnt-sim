@@ -55,6 +55,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
 import { usbNavigation } from "./usb-nav-view.mjs?v=0.9.7";
+import { remoteControl } from "./remote-control.mjs?v=1.0.0";
 import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.7";
 import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 
@@ -84,6 +85,7 @@ deck.create("signal", "信号配置与运行", [el("signal-input-hint"), el("usb
 deck.create("route", "航线与设备模型", [routeActions, el("flight-settings"), el("fem-readout"), el("airframe-readout")],
   { left: true, width: 410, maxWidth: 520 });
 deck.create("device", "真实模块输入", [el("usb-navigation")], { width: 390, maxWidth: 520 });
+deck.create("remote", "飞行器遥控", [el("remote-panel")], { width: 390, maxWidth: 560 });
 const skySelector = el("usb-sky-system").closest("label");
 const skyLayout = document.querySelector(".usb-sky-layout");
 deck.create("satellite", "卫星与天空图", [skySelector, el("usb-sky-note"), skyLayout, el("orbit-inspector")],
@@ -363,6 +365,11 @@ let lastUsbFollowFrame;
 let inputMode = entry.has("hardware") ? "live" : "sim";
 const usbSource = entry.get("hardware") === "fly" ? "fly" : "usb";
 const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"), usbSource);
+const remote = remoteControl(el("remote-panel"), {
+  source: usbSource,
+  isOpen: () => deck.isOpen("remote"),
+  refresh: () => { pending = true; },
+});
 const gnssKu = bindGnssKuTrial(el("gnss-ku-trial"), el("gnss-ku-position"),
   () => usbNav.liveFix(), (...args) => usbNav.record(...args), () => deck.open("position"));
 const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc),

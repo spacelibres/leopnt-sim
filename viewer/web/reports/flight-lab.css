@@ -1868,3 +1868,71 @@ body.flight-deck .deck-window .telemetry {
   #deck-tools button { min-width: 44px; min-height: 29px; padding-inline: 5px; }
   .flight-deck .scene-top { max-width: calc(100% - 70px); }
 }
+.rc-panel { display: grid; gap: 10px; font-size: 14px; }
+.rc-block {
+  display: grid;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid #2b444d;
+  border-radius: 7px;
+  background: #172b32;
+}
+.rc-heading { margin: 0; font-size: 14px; font-weight: 600; color: #bce1de; }
+.rc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rc-action {
+  padding: 4px 9px;
+  border: 1px solid #3c6069;
+  border-radius: 5px;
+  background: #16323a;
+  color: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rc-action:hover { background: #1d424c; }
+.rc-action:disabled { opacity: .5; cursor: default; }
+.rc-sticks-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.rc-stick { display: grid; gap: 4px; justify-items: center; }
+.rc-stick-label { font-size: 12px; color: #8fb0b7; text-align: center; }
+.rc-readout { margin: 0; color: #bce1de; font-variant-numeric: tabular-nums; }
+.rc-note { margin: 0; color: #8fb0b7; font-size: 13px; }
+.rc-status { margin: 0; color: #bce1de; font-variant-numeric: tabular-nums; }
+.rc-console {
+  margin: 0;
+  max-height: 12rem;
+  overflow: auto;
+  padding: 6px 8px;
+  background: #0b1a20;
+  border: 1px solid #28424a;
+  border-radius: 5px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rc-pad {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px solid #3c6069;
+  border-radius: 8px;
+  background: radial-gradient(ellipse, #16323a, #0a1920 72%);
+  touch-action: none;
+  cursor: crosshair;
+}
+.rc-pad:focus-visible { outline: 2px solid #5ad9ff; }
+.rc-pad::before, .rc-pad::after { content: ""; position: absolute; background: #2b444d; }
+.rc-pad::before { left: calc(50% - 0.5px); top: 0; width: 1px; height: 100%; }
+.rc-pad::after { top: calc(50% - 0.5px); left: 0; height: 1px; width: 100%; }
+.rc-pad-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #5ad9ff;
+  box-shadow: 0 0 6px #5ad9ff;
+}
+.rc-pad.rc-disabled { opacity: .45; pointer-events: none; }

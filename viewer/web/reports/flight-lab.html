@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=0.9.7" />
+    <link rel="stylesheet" href="flight-lab.css?v=1.0.0" />
   </head>
   <body>
     <header>
@@ -803,6 +803,7 @@
             <button type="button" data-deck-tool="route" title="设置航线、飞行器与天线模型">航线</button>
             <button type="button" data-deck-tool="device" data-live-only title="启用 USB IMU 或 GPS／北斗并查看连接状态">设备</button>
             <button type="button" data-deck-tool="attitude" title="查看三维机身姿态、滚转、俯仰和航向">姿态</button>
+            <button type="button" data-deck-tool="remote" data-live-only title="通过 WiFi（8773）或 USB 串口（8774）操控飞机的油门、摇杆、解锁与模式">遥控</button>
             <button type="button" data-deck-tool="satellite" title="查看卫星天空图、信号来源及选中卫星的轨道">卫星</button>
             <button type="button" data-deck-tool="position" title="查看定位结果、同历元误差和接收窗">定位</button>
             <button type="button" data-deck-tool="log" title="逐窗查看、回看或导出试验记录">日志</button>
@@ -913,6 +914,7 @@
             </dl>
           </div>
         </section>
+        <div id="remote-panel" class="rc-panel"></div>
         <details id="usb-navigation" open>
           <summary title="按需启用模块并查看真实姿态与定位状态">USB 实测输入</summary>
           <div class="deck-device-switches">
@@ -1494,6 +1496,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=0.9.7&amp;layout=modes&amp;ku-position=7"></script>
+    <script type="module" src="flight-lab.mjs?v=1.0.0&amp;layout=modes&amp;ku-position=7"></script>
   </body>
 </html>

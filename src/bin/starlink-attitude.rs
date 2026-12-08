@@ -7,8 +7,10 @@ mod codec;
 mod gnss;
 #[path = "starlink-attitude/run_log.rs"]
 mod run_log;
-#[path = "starlink-attitude/serial.rs"]
-mod serial;
+// The Win32 serial port bindings live in the library so the USB console bridge
+// (`starlink-rc`) shares them; re-export here so `super::serial::open` still
+// resolves inside the modules above.
+pub(crate) use starlink_downlink::serial;
 
 use std::collections::VecDeque;
 use std::fmt::Write as _;

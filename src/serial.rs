@@ -73,7 +73,8 @@ mod win32 {
             write_multiplier: 0,
             write_constant: 0,
         };
-        // Open with write access for the communications API; never send serial data.
+        // Open with write access for the communications API; the attitude
+        // bridge never sends serial data, but the console bridge does.
         if unsafe { SetCommState(handle, &dcb) } == 0
             || unsafe { SetCommTimeouts(handle, &timeouts) } == 0
             || unsafe { PurgeComm(handle, 8) } == 0

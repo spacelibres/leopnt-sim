@@ -1,4 +1,4 @@
-//! Local read-only bridge for the XW Z1 aircraft's own WiFi telemetry.
+//! Local bridge for the XW Z1 aircraft's own WiFi telemetry and web control.
 //!
 //! The `fly` project's `web-control` program sits between the browser and the
 //! aircraft: it binds `127.0.0.1:12354` on the host and relays the aircraft's
@@ -16,6 +16,14 @@
 //! The aircraft has no GNSS, barometer or optical flow, so it can only supply
 //! attitude, IMU, control output, motor duty, voltage and RSSI.  Position,
 //! velocity and altitude stay unavailable.
+//!
+//! The bridge is read-write.  Besides republishing telemetry it forwards the
+//! flight page's control requests to the aircraft's Web RC endpoints: `POST
+//! /fly/rc` and `/fly/button` reach `POST /web_rc`, `POST /fly/heartbeat`
+//! reaches `POST /web_rc/heartbeat`, `GET /fly/rc-status` reaches `GET
+//! /web_rc/status`, and `/fly/console` reaches `POST /console/cmd` and `GET
+//! /console`.  When the aircraft is offline every forwarding endpoint answers
+//! `200` with `"status":"unavailable"` and a reason instead of inventing data.
 
 use serde::Deserialize;
 use std::collections::VecDeque;
@@ -39,6 +47,8 @@ const RECONNECT_MS: u64 = 1_000;
 const POLL_MS: u64 = 200;
 /// The only pages allowed to read this bridge.
 const ALLOWED_ORIGINS: [&str; 2] = ["http://127.0.0.1:8769", "http://localhost:8769"];
+/// Largest request body accepted from the flight page (stick, button, console).
+const MAX_BODY: usize = 8192;
 
 /// One `xw-drone` telemetry object (`GET /telemetry`, `GET /telemetry/stream`).
 ///
@@ -298,6 +308,154 @@ fn telemetry_body(state: &History, now: u64, target: &str) -> String {
     }
 }
 
+/// CORS header for a whitelisted page, or `None` when the origin is not allowed.
+fn cors_header(origin: &str) -> Option<String> {
+    ALLOWED_ORIGINS
+        .contains(&origin)
+        .then(|| format!("Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n"))
+}
+
+/// Escape a string for embedding in a JSON reply.
+fn json_escape(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\r', "\\r")
+        .replace('\n', "\\n")
+}
+
+/// Map the flight page's stick body `{th,r,p,y}` to the firmware's
+/// `{"t":1,...}`.  Axes are rounded and clamped to the firmware's −100‥100.
+fn stick_body(page: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(page).ok()?;
+    let number = |key: &str| {
+        value
+            .get(key)
+            .and_then(|v| v.as_f64())
+            .filter(|v| v.is_finite())
+    };
+    let (th, r, p, y) = (number("th")?, number("r")?, number("p")?, number("y")?);
+    let clamp = |v: f64| v.round().clamp(-100.0, 100.0) as i64;
+    Some(format!(
+        "{{\"t\":1,\"th\":{},\"r\":{},\"p\":{},\"y\":{}}}",
+        clamp(th),
+        clamp(r),
+        clamp(p),
+        clamp(y)
+    ))
+}
+
+/// Map the flight page's button body `{b,s}` to the firmware's `{"t":2,...}`.
+/// Out-of-range button indices are rejected so a typo cannot toggle a reserved
+/// bit in the firmware's button register.
+fn button_body(page: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(page).ok()?;
+    let b = value.get("b").and_then(|v| v.as_i64())?;
+    if !(0..16).contains(&b) {
+        return None;
+    }
+    let s = if value.get("s").and_then(|v| v.as_i64()).unwrap_or(0) != 0 {
+        1
+    } else {
+        0
+    };
+    Some(format!("{{\"t\":2,\"b\":{b},\"s\":{s}}}"))
+}
+
+/// Normalize the aircraft's `/web_rc` reply `{"s","m","arm"[,"warn"]}` into the
+/// flight page's ABI.  Unknown fields stay `null`, never `0`.
+fn rc_reply(firmware: &str) -> String {
+    let value: serde_json::Value =
+        serde_json::from_str(firmware).unwrap_or(serde_json::Value::Null);
+    let mode = match value.get("m").and_then(|v| v.as_i64()) {
+        Some(m) => m.to_string(),
+        None => "null".into(),
+    };
+    let armed = match value.get("arm").and_then(|v| v.as_i64()) {
+        Some(a) => a.to_string(),
+        None => "null".into(),
+    };
+    let warn = match value.get("warn").and_then(|v| v.as_str()) {
+        Some(text) => format!("\"{}\"", json_escape(text)),
+        None => "null".into(),
+    };
+    format!("{{\"status\":\"available\",\"mode\":{mode},\"armed\":{armed},\"warn\":{warn}}}")
+}
+
+/// Reply for a control endpoint when the aircraft is offline.
+fn unavailable_rc(reason: &str) -> String {
+    format!(
+        "{{\"status\":\"unavailable\",\"mode\":null,\"armed\":null,\"warn\":null,\"reason\":\"{}\"}}",
+        json_escape(reason)
+    )
+}
+
+/// Reply for a malformed stick or button body.
+fn bad_request(reason: &str) -> String {
+    format!(
+        "{{\"status\":\"bad_request\",\"mode\":null,\"armed\":null,\"warn\":null,\"reason\":\"{}\"}}",
+        json_escape(reason)
+    )
+}
+
+/// Reply for a console command that could not be delivered.
+fn unavailable_console(reason: &str) -> String {
+    format!(
+        "{{\"status\":\"unavailable\",\"ok\":null,\"reason\":\"{}\"}}",
+        json_escape(reason)
+    )
+}
+
+/// Stamp the aircraft's JSON reply with a `status` field, so the flight page
+/// can tell a forwarded reply from an offline one.
+fn with_status(firmware: &str, status: &str) -> String {
+    match serde_json::from_str::<serde_json::Value>(firmware) {
+        Ok(mut value) => {
+            if let Some(object) = value.as_object_mut() {
+                object.insert("status".into(), serde_json::Value::String(status.into()));
+            }
+            value.to_string()
+        }
+        Err(_) => format!("{{\"status\":\"{status}\"}}"),
+    }
+}
+
+/// Forward one request to the aircraft.  A `Some(body)` sends a `POST` with that
+/// JSON body, a `None` sends a `GET`.  Returns the aircraft's response body,
+/// including for non-2xx replies, so the caller can still surface the payload.
+fn forward(
+    agent: &ureq::Agent,
+    path: &str,
+    target: &str,
+    body: Option<&str>,
+) -> Result<String, String> {
+    let url = format!("{target}{path}");
+    let request = match body {
+        Some(_) => agent.post(&url),
+        None => agent.get(&url),
+    };
+    let result = match body {
+        Some(text) => request
+            .set("Content-Type", "application/json")
+            .send_string(text),
+        None => request.call(),
+    };
+    match result {
+        Ok(response) => response.into_string().map_err(|error| error.to_string()),
+        Err(ureq::Error::Status(_, response)) => {
+            response.into_string().map_err(|error| error.to_string())
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// Forward a control request and normalize the aircraft reply.
+fn forward_rc(agent: &ureq::Agent, path: &str, target: &str, body: Option<&str>) -> String {
+    match forward(agent, path, target, body) {
+        Ok(text) => rc_reply(&text),
+        Err(reason) => unavailable_rc(&reason),
+    }
+}
+
 fn serve(
     mut stream: TcpStream,
     history: &Mutex<History>,
@@ -308,11 +466,12 @@ fn serve(
     stream.set_read_timeout(Some(Duration::from_millis(250)))?;
     stream.set_write_timeout(Some(Duration::from_secs(2)))?;
     let mut reader = BufReader::new(&stream);
-    let mut request = reader.by_ref().take(4096);
+    let mut request = reader.by_ref().take((MAX_BODY + 4096) as u64);
     let mut line = String::new();
     request.read_line(&mut line)?;
     let first = line.trim_end().to_owned();
     let mut cors = String::new();
+    let mut length = None;
     loop {
         line.clear();
         if request.read_line(&mut line)? == 0 || line.trim().is_empty() {
@@ -321,18 +480,98 @@ fn serve(
         if let Some((key, value)) = line.trim_end().split_once(':') {
             if key.eq_ignore_ascii_case("origin") {
                 let origin = value.trim();
-                if !ALLOWED_ORIGINS.contains(&origin) {
-                    return Ok(());
+                match cors_header(origin) {
+                    Some(header) => cors = header,
+                    None => return Ok(()),
                 }
-                cors = format!("Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n");
+            }
+            if key.eq_ignore_ascii_case("content-length") {
+                length = value.trim().parse::<usize>().ok();
             }
         }
     }
     let mut parts = first.split_ascii_whitespace();
-    let method = parts.next();
+    let method = parts.next().unwrap_or_default();
     let path = parts.next().unwrap_or_default();
-    if method != Some("GET") {
+    let request_body = match length.filter(|&n| n > 0 && n <= MAX_BODY) {
+        Some(n) => {
+            let mut buffer = vec![0; n];
+            reader.read_exact(&mut buffer)?;
+            String::from_utf8_lossy(&buffer).into_owned()
+        }
+        None => String::new(),
+    };
+    if method == "OPTIONS" {
+        return write!(
+            stream,
+            "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\nContent-Length: 0\r\n{cors}\r\n"
+        );
+    }
+    if method == "POST" {
+        let agent = http_agent();
+        let reply = match path {
+            "/fly/rc" => match stick_body(&request_body) {
+                Some(firmware) => forward_rc(&agent, "/web_rc", target, Some(&firmware)),
+                None => bad_request("invalid stick body"),
+            },
+            "/fly/heartbeat" => forward_rc(&agent, "/web_rc/heartbeat", target, Some("{\"t\":4}")),
+            "/fly/button" => match button_body(&request_body) {
+                Some(firmware) => forward_rc(&agent, "/web_rc", target, Some(&firmware)),
+                None => bad_request("invalid button body"),
+            },
+            "/fly/console" => match forward(&agent, "/console/cmd", target, Some(&request_body)) {
+                Ok(text) => with_status(&text, "available"),
+                Err(reason) => unavailable_console(&reason),
+            },
+            _ => {
+                return write!(
+                    stream,
+                    "HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n{cors}\r\n"
+                );
+            }
+        };
+        return write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n{cors}\r\n{reply}",
+            reply.len(),
+        );
+    }
+    if method != "GET" {
         return Ok(());
+    }
+    if path == "/fly/rc-status" {
+        let agent = http_agent();
+        let reply = match forward(&agent, "/web_rc/status", target, None) {
+            Ok(text) => with_status(&text, "available"),
+            Err(reason) => format!(
+                "{{\"status\":\"unavailable\",\"voltage\":null,\"enabled\":null,\"active\":null,\"reason\":\"{}\"}}",
+                json_escape(&reason)
+            ),
+        };
+        return write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n{cors}\r\n{reply}",
+            reply.len(),
+        );
+    }
+    if path == "/fly/console" || path.starts_with("/fly/console?") {
+        let agent = http_agent();
+        let suffix = path
+            .split_once('?')
+            .map(|(_, query)| format!("?{query}"))
+            .unwrap_or_default();
+        let reply = match forward(&agent, &format!("/console{suffix}"), target, None) {
+            Ok(text) => with_status(&text, "available"),
+            Err(reason) => format!(
+                "{{\"status\":\"unavailable\",\"total\":null,\"next\":null,\"has_more\":null,\"lines\":[],\"reason\":\"{}\"}}",
+                json_escape(&reason)
+            ),
+        };
+        return write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n{cors}\r\n{reply}",
+            reply.len(),
+        );
     }
     let now = clock.elapsed().as_micros() as u64;
     let body = {
@@ -486,5 +725,73 @@ mod tests {
         assert!(body.contains("\"rssi\":-58"));
         let empty = telemetry_body(&History::default(), 1_050, DEFAULT_TARGET);
         assert!(empty.contains("\"telemetry\":null"));
+    }
+
+    #[test]
+    fn stick_body_maps_and_clamps_axes() {
+        assert_eq!(
+            stick_body(r#"{"th":-100,"r":0,"p":12,"y":-45}"#).unwrap(),
+            r#"{"t":1,"th":-100,"r":0,"p":12,"y":-45}"#
+        );
+        // Values outside the firmware range are clamped, not forwarded raw.
+        assert_eq!(
+            stick_body(r#"{"th":250,"r":-250,"p":30.6,"y":0}"#).unwrap(),
+            r#"{"t":1,"th":100,"r":-100,"p":31,"y":0}"#
+        );
+        // A missing axis is a malformed body, not a silent zero.
+        assert_eq!(stick_body(r#"{"th":0,"r":0,"p":0}"#), None);
+        assert_eq!(stick_body("not json"), None);
+    }
+
+    #[test]
+    fn button_body_rejects_reserved_indices() {
+        assert_eq!(
+            button_body(r#"{"b":2,"s":1}"#).unwrap(),
+            r#"{"t":2,"b":2,"s":1}"#
+        );
+        assert_eq!(button_body(r#"{"b":0}"#).unwrap(), r#"{"t":2,"b":0,"s":0}"#);
+        assert_eq!(button_body(r#"{"b":16,"s":0}"#), None);
+        assert_eq!(button_body(r#"{"s":0}"#), None);
+    }
+
+    #[test]
+    fn rc_reply_normalizes_and_keeps_unknown_null() {
+        let ok = rc_reply(r#"{"s":"ok","m":2,"arm":1}"#);
+        assert!(ok.contains("\"status\":\"available\""));
+        assert!(ok.contains("\"mode\":2"));
+        assert!(ok.contains("\"armed\":1"));
+        assert!(ok.contains("\"warn\":null"));
+        let warned = rc_reply(r#"{"s":"ok","m":3,"arm":0,"warn":"油门过高"}"#);
+        assert!(warned.contains("\"warn\":\"油门过高\""));
+        // An unparseable reply must not fabricate a mode or armed flag.
+        let broken = rc_reply("garbage");
+        assert!(broken.contains("\"mode\":null"));
+        assert!(broken.contains("\"armed\":null"));
+    }
+
+    #[test]
+    fn offline_and_bad_request_replies_are_honest() {
+        let offline = unavailable_rc("connection refused");
+        assert!(offline.contains("\"status\":\"unavailable\""));
+        assert!(offline.contains("\"mode\":null"));
+        assert!(offline.contains("connection refused"));
+        let bad = bad_request("invalid stick body");
+        assert!(bad.contains("\"status\":\"bad_request\""));
+        assert!(bad.contains("\"armed\":null"));
+    }
+
+    #[test]
+    fn cors_allows_only_the_whitelisted_pages() {
+        assert!(cors_header("http://127.0.0.1:8769").is_some());
+        assert!(cors_header("http://localhost:8769").is_some());
+        assert!(cors_header("http://evil.example").is_none());
+    }
+
+    #[test]
+    fn status_stamp_marks_forwarded_payloads() {
+        let stamped = with_status(r#"{"voltage":3.87,"enabled":true}"#, "available");
+        assert!(stamped.contains("\"status\":\"available\""));
+        assert!(stamped.contains("\"voltage\":3.87"));
+        assert!(with_status("garbage", "available").contains("\"status\":\"available\""));
     }
 }

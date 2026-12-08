@@ -32,6 +32,10 @@ pub mod navigation;
 pub mod pn;
 pub mod receiver;
 pub mod scenario;
+// The serial port bindings use the Win32 communications API and the native
+// filesystem, so the module is left out of the wasm32 build.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod serial;
 pub mod simulation;
 pub mod validation;
 
