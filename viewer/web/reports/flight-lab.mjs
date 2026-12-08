@@ -54,8 +54,8 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
-import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.2";
-import { remoteControl } from "./remote-control.mjs?v=1.0.2";
+import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.3";
+import { remoteControl } from "./remote-control.mjs?v=1.0.3";
 import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.7";
 import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 
@@ -363,7 +363,8 @@ let passiveMode = false;
 let usbCapture, hardwareModel;
 let lastUsbFollowFrame;
 let inputMode = entry.has("hardware") ? "live" : "sim";
-const usbSource = entry.get("hardware") === "fly" ? "fly" : "usb";
+const hardware = entry.get("hardware");
+const usbSource = hardware === "fly" || hardware === "usb2" ? hardware : "usb";
 el("usb-attitude-source").value = usbSource;
 const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"), usbSource);
 const remote = remoteControl(el("remote-panel"), {
@@ -397,9 +398,10 @@ const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc
   });
 let beforeHybrid, hybridStarted, hybridTimer, inputRevision = 0;
 if (entry.get("hardware") === "1") el("usb-live").value = "gnss";
-if (entry.get("hardware") === "fly") {
-  // Aircraft WiFi supplies the attitude; GPS／北斗 position comes from the
-  // 8772 USB bridge, so both live inputs stay enabled.
+if (entry.get("hardware") === "fly" || entry.get("hardware") === "usb2") {
+  // The aircraft supplies the attitude (over WiFi or its own serial link);
+  // GPS／北斗 position still comes from the 8772 USB bridge, so both live
+  // inputs stay enabled.
   el("usb-live").value = "gnss";
 }
 if (entry.get("hardware") === "hybrid") {

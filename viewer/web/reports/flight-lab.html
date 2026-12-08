@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=1.0.2" />
+    <link rel="stylesheet" href="flight-lab.css?v=1.0.3" />
   </head>
   <body>
     <header>
@@ -923,8 +923,9 @@
           </div>
           <div class="passive-flight-actions">
             <label>姿态来源
-              <select id="usb-attitude-source" title="选择实测姿态来自 USB 串口姿态模块，还是飞行器自身 WiFi 遥测">
+              <select id="usb-attitude-source" title="选择实测姿态来源：串口姿态模块、飞行器串口，或飞行器自身 WiFi 遥测">
                 <option value="usb">姿态模块（串口 · 8772）</option>
+                <option value="usb2">飞行器（串口 · 8775）</option>
                 <option value="fly">飞行器（WiFi · 8773）</option>
               </select>
             </label>
@@ -1503,6 +1504,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=1.0.2&amp;layout=modes&amp;ku-position=7"></script>
+    <script type="module" src="flight-lab.mjs?v=1.0.3&amp;layout=modes&amp;ku-position=7"></script>
   </body>
 </html>

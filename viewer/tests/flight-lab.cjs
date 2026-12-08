@@ -5001,7 +5001,7 @@ test("the flight deck switches the measured-attitude source at runtime", async (
     args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
   try {
     const page = await browser.newPage({reducedMotion:"reduce"});
-    const calls = {usb: 0, fly: 0};
+    const calls = {usb: 0, usb2: 0, fly: 0};
     await page.route("http://127.0.0.1:8772/**", route => {
       const path = new URL(route.request().url()).pathname;
       if (path === "/attitude") calls.usb += 1;
@@ -5009,6 +5009,16 @@ test("the flight deck switches the measured-attitude source at runtime", async (
         headers: {"Access-Control-Allow-Origin": "*"},
         json: path === "/attitude"
           ? {session: "usb-test", sample: [1_000, 1, 0, 0, 0], now_us: 1_000}
+          : {status: "unavailable", fix: null, satellites: []},
+      });
+    });
+    await page.route("http://127.0.0.1:8775/**", route => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/attitude") calls.usb2 += 1;
+      return route.fulfill({
+        headers: {"Access-Control-Allow-Origin": "*"},
+        json: path === "/attitude"
+          ? {session: "usb2-test", sample: [3_000, 1, 0, 0, 0], now_us: 3_000}
           : {status: "unavailable", fix: null, satellites: []},
       });
     });
@@ -5041,5 +5051,10 @@ test("the flight deck switches the measured-attitude source at runtime", async (
     await poll(() => calls.usb >= 1);
     assert.ok(calls.usb >= 1, "the USB source should poll the 8772 /attitude endpoint");
     assert.match(await page.locator("#usb-attitude-source-note").textContent(), /姿态模块（串口 · 8772）/);
+    // Switching to the aircraft's serial link reroutes polling to the 8775 bridge.
+    await page.locator("#usb-attitude-source").selectOption("usb2");
+    await poll(() => calls.usb2 >= 1);
+    assert.ok(calls.usb2 >= 1, "the aircraft serial source should poll the 8775 /attitude endpoint");
+    assert.match(await page.locator("#usb-attitude-source-note").textContent(), /飞行器（串口 · 8775）/);
   } finally {await browser.close();}
 });

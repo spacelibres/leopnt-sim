@@ -4,15 +4,23 @@ import { skyplot } from "./skyplot.mjs?v=0.9.7";
 import { attitudeHistory } from "./attitude-history.mjs";
 import { localTimeFields } from "./ocm-clock.mjs?v=0.9.7";
 
-// Attitude sources.  `usb` is the 8772 serial bridge (attitude module on a USB
-// serial port); `fly` is the 8773 bridge that reads the aircraft's own WiFi
-// telemetry (no serial link).  The aircraft has no GNSS, so GPS／北斗 always
-// comes from the 8772 USB bridge, independent of the selected attitude source.
+// Attitude sources.  All three carry the same body-quaternion ABI, so the pose
+// pipeline is source-agnostic and only the link differs:
+//   `usb`  — 8772 bridge, the attitude module on its own serial port;
+//   `usb2` — 8775 bridge, the aircraft's own serial link (a second instance of
+//            the serial bridge, since one process reads one COM port);
+//   `fly`  — 8773 bridge, the aircraft's WiFi telemetry (no serial link).
+// GNSS still comes from the module on the 8772 bridge's `--gnss` port, so ＧＰＳ
+// ／北斗 is independent of the selected attitude source.
 // `capture` replays a recorded body-attitude window for the flight recorder.
 const sources = {
   usb: {
     base: "http://127.0.0.1:8772", attitude: "/attitude", capture: "/capture",
     gnss: "http://127.0.0.1:8772", label: "姿态模块（串口 · 8772）",
+  },
+  usb2: {
+    base: "http://127.0.0.1:8775", attitude: "/attitude", capture: "/capture",
+    gnss: "http://127.0.0.1:8772", label: "飞行器（串口 · 8775）",
   },
   fly: {
     base: "http://127.0.0.1:8773", attitude: "/fly/attitude", capture: "/fly/capture",

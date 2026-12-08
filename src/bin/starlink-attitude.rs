@@ -240,8 +240,8 @@ fn response(
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    match args.as_slice() {
-        [flag, path] if flag == "--probe" => {
+    if let [flag, path] = args.as_slice() {
+        if flag == "--probe" {
             let samples = codec::Decoder::default().push(&std::fs::read(path)?);
             println!(
                 "valid_quaternions={} first_wxyz={:?}",
@@ -251,57 +251,78 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if samples.is_empty() {
                 return Err("capture has no valid quaternion".into());
             }
+            return Ok(());
         }
-        [flag, port, rest @ ..] if flag == "--port" => {
-            let gnss_port = match rest {
-                [] => None,
-                [flag, device] if flag == "--gnss" && !port.eq_ignore_ascii_case(device) => {
-                    Some(device.clone())
-                }
-                _ => return Err("expected a separate --gnss COM port".into()),
-            };
-            let listener = TcpListener::bind("127.0.0.1:8772")?;
-            let clock = Instant::now();
-            let session = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-            let history = Arc::new(Mutex::new(History::default()));
-            let port = port.clone();
-            let shared = Arc::clone(&history);
-            std::thread::spawn(move || acquire(&port, &shared, clock));
-            let gnss = Arc::new(Mutex::new(gnss::State::default()));
-            if let Some(port) = gnss_port {
-                let shared = Arc::clone(&gnss);
-                std::thread::spawn(move || gnss::acquire(&port, &shared, clock));
+    }
+    let mut attitude_port: Option<String> = None;
+    let mut gnss_port: Option<String> = None;
+    let mut http: u16 = 8772;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--port" if index + 1 < args.len() => {
+                attitude_port = Some(args[index + 1].clone());
+                index += 2;
             }
-            println!("USB navigation listening on http://127.0.0.1:8772");
-            let archives = Arc::new(broadcast::Store::default());
-            let logs = Arc::new(run_log::Store::new(
-                std::env::current_dir()?.join("logs").join("gnss-5hz"),
-            ));
-            let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-            for stream in listener.incoming().flatten() {
-                use std::sync::atomic::Ordering::Relaxed;
-                if active.load(Relaxed) >= 16 {
-                    continue;
-                }
-                active.fetch_add(1, Relaxed);
-                let (history, gnss, archives, logs, active) = (
-                    Arc::clone(&history),
-                    Arc::clone(&gnss),
-                    Arc::clone(&archives),
-                    Arc::clone(&logs),
-                    Arc::clone(&active),
-                );
-                std::thread::spawn(move || {
-                    let _ = response(stream, &history, &gnss, &archives, &logs, clock, session);
-                    active.fetch_sub(1, Relaxed);
-                });
+            "--gnss" if index + 1 < args.len() => {
+                gnss_port = Some(args[index + 1].clone());
+                index += 2;
             }
+            // Windows hosts run one bridge per serial device, so a second
+            // instance needs its own HTTP port.
+            "--http" if index + 1 < args.len() => {
+                http = args[index + 1].parse()?;
+                index += 2;
+            }
+            other => return Err(format!("unknown argument: {other}").into()),
         }
-        _ => {
-            return Err(
-                "usage: starlink-attitude --port COM3 [--gnss COM4] | --probe CAPTURE.bin".into(),
-            )
+    }
+    let Some(device) = attitude_port else {
+        return Err(
+            "usage: starlink-attitude --port COM3 [--gnss COM4] [--http 8772] | --probe CAPTURE.bin"
+                .into(),
+        );
+    };
+    if gnss_port
+        .as_deref()
+        .is_some_and(|port| port.eq_ignore_ascii_case(&device))
+    {
+        return Err("expected a separate --gnss COM port".into());
+    }
+    let listener = TcpListener::bind(("127.0.0.1", http))?;
+    let clock = Instant::now();
+    let session = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let history = Arc::new(Mutex::new(History::default()));
+    let shared = Arc::clone(&history);
+    std::thread::spawn(move || acquire(&device, &shared, clock));
+    let gnss = Arc::new(Mutex::new(gnss::State::default()));
+    if let Some(device) = gnss_port {
+        let shared = Arc::clone(&gnss);
+        std::thread::spawn(move || gnss::acquire(&device, &shared, clock));
+    }
+    println!("USB navigation listening on http://127.0.0.1:{http}");
+    let archives = Arc::new(broadcast::Store::default());
+    let logs = Arc::new(run_log::Store::new(
+        std::env::current_dir()?.join("logs").join("gnss-5hz"),
+    ));
+    let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    for stream in listener.incoming().flatten() {
+        use std::sync::atomic::Ordering::Relaxed;
+        if active.load(Relaxed) >= 16 {
+            continue;
         }
+        active.fetch_add(1, Relaxed);
+        let (history, gnss, archives, logs, active) = (
+            Arc::clone(&history),
+            Arc::clone(&gnss),
+            Arc::clone(&archives),
+            Arc::clone(&logs),
+            Arc::clone(&active),
+        );
+        std::thread::spawn(move || {
+            let _ = response(stream, &history, &gnss, &archives, &logs, clock, session);
+            active.fetch_sub(1, Relaxed);
+        });
     }
     Ok(())
 }
