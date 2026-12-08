@@ -4836,7 +4836,7 @@ dependencies = [
 
 [[package]]
 name = "starlink-downlink"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "h3o",
  "serde",
@@ -4850,7 +4850,7 @@ dependencies = [
 
 [[package]]
 name = "starlink-viewer"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "bevy",
  "gloo-net",

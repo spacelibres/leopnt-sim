@@ -37,6 +37,29 @@ const number = (value, places, suffix = "") =>
 // bridged across missing data.
 const trackLimit = 1800, trackGapMs = 6000, trackMoveM = 0.4;
 
+// Real measured motion for the flight page: the newest fix not later than
+// `utc` is zero-order held (never interpolated) into `frame`, and the ENU
+// velocity is a finite difference of the two newest distinct fixes (category
+// `derived`; null while only one distinct fix exists, never 0).  Returns null
+// when no fix falls inside the same 2 s hold window `fixAt` uses, so the caller
+// treats the epoch as missing instead of inventing one.  Kept pure (the fix log
+// is passed in) so it is unit-testable without a DOM; `measuredAt` supplies the
+// live `recentFixes`.
+export function holdFix(fixes, frame, utc) {
+  const held = fixes.findLast(fix => fix.utc <= utc && utc - fix.utc <= 2000);
+  if (!held) return null;
+  const previous = fixes.findLast(fix => fix.utc < held.utc) ?? null;
+  const dtSeconds = previous ? (held.utc - previous.utc) / 1000 : 0;
+  const position = frame(held.ecef);
+  const prior = previous ? frame(previous.ecef) : null;
+  return {
+    position, ecef: held.ecef, fix_utc: held.utc, age_ms: utc - held.utc,
+    velocity: prior && dtSeconds > 0
+      ? position.map((value, i) => (value - prior[i]) / dtSeconds) : null,
+    source: "gnss_zero_order_hold",
+  };
+}
+
 export function usbNavigation(refresh, skyVisible, source = "usb") {
   let link = sources[source] ?? sources.usb;
   async function fetchJson(url, session) {
@@ -152,7 +175,12 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       if (!signal.aborted) {
         el("align").disabled = !attitude?.sample;
         refresh();
-        setTimeout(() => readAttitude(signal), el("live").value !== "off" ? 65 : 250);
+        // The measured flight reads the live attitude through `livePose`'s 150 ms
+        // freshness gate even when the deck runs outside live mode (the joint
+        // Ku／Code5 trial drives a real-input aircraft while `#usb-live` is off),
+        // so poll fast whenever the measured-flight toggle is on.
+        const fast = el("live").value !== "off" || el("usb-measured-flight").checked;
+        setTimeout(() => readAttitude(signal), fast ? 65 : 250);
       }
     }
   }
@@ -380,6 +408,11 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
     fixAt(utc) {
       if (gnss?.status !== "available" || performance.now() - gnssReceivedAt > 1800) return null;
       return recentFixes.findLast(fix => fix.utc <= utc && utc - fix.utc <= 2000) ?? null;
+    },
+    // Zero-order hold the live GNSS fix log into the local frame for the flight
+    // page (see `holdFix` for the contract).
+    measuredAt(frame, utc) {
+      return holdFix(recentFixes, frame, utc);
     },
     livePose(frameFor, model, simulatedPosition, simulatedVelocity = null) {
       if (!attitude?.sample || !reference) return null;

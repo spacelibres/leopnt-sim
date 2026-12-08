@@ -615,6 +615,7 @@ export function runEarthFlight(
   settings,
   captures = null,
   resume = null,
+  measured = null,
 ) {
   const toENU = tangentFrame(dataset.anchor_ecef_m),
     origin = taiNanoseconds(dataset.epochs[0]?.utc);
@@ -628,8 +629,23 @@ export function runEarthFlight(
       return { epoch, elapsed, t: flightSeconds(elapsed) };
     })
     .filter((s) => s.t <= nextMission.duration);
-  const trajectory =
-    resume?.trajectory ?? (model ? mountTrajectory(nextMission, model) : null);
+  // Measured mode (real GNSS position + attitude): the antenna mount and the
+  // error reference follow the closed OCM epoch nearest in flight time instead
+  // of the simulated mission.  A missing real fix leaves them null, never
+  // substituted with simulated motion.
+  // `measuredAt` keys fixes by epoch in UTC milliseconds, so map the requested
+  // flight time to the nearest closed OCM epoch's UTC milliseconds before a
+  // real-fix lookup.  OCM epochs carry up to nanosecond fractions; Date.parse
+  // truncates them to milliseconds, matching the module's GGA epoch key.
+  const utcAt = (t) => {
+    let best = null;
+    for (const step of steps)
+      if (!best || Math.abs(step.t - t) < Math.abs(best.t - t)) best = step;
+    return best ? Date.parse(best.epoch.utc) : null;
+  };
+  const trajectory = measured
+    ? (t) => measured.mountAt?.(utcAt(t)) ?? null
+    : resume?.trajectory ?? (model ? mountTrajectory(nextMission, model) : null);
   const transmitters = dataset.sources.map((s) => s.object);
   const orbitSources = new Map();
   for (const source of dataset.sources)
@@ -645,8 +661,15 @@ export function runEarthFlight(
         Array.isArray(xyz) && xyz.length === 3 && xyz.every(Number.isFinite),
     );
     const epoch = { ...raw, positions_ecef_m: Object.fromEntries(positions) };
-    const truth = sample(nextMission, t),
-      mount = trajectory?.(t);
+    const base = sample(nextMission, t);
+    const measuredFix = measured
+      ? measured.positionAt?.(Date.parse(epoch.utc)) ?? null
+      : null;
+    const truth = measuredFix
+      ? { ...base, position: measuredFix.position, velocity: measuredFix.velocity,
+          navPosition: null }
+      : base;
+    const mount = trajectory?.(t);
     const aperture = mount
       ? apertureAtEpoch(
           epoch,
@@ -772,8 +795,9 @@ export function runEarthFlight(
       }
       return { ...p, display_object };
     });
-    const receiverPosition =
-      aperture?.position ?? (captures ? null : truth.position);
+    const receiverPosition = measuredFix
+      ? measuredFix.position
+      : aperture?.position ?? (captures ? null : truth.position);
     const horizon = flightHorizon(toENU, receiverPosition);
     const displayStates = dataset.dynamicSelection ? positions.filter(([name]) => modelEmitters?.has(name)) : positions;
     const satelliteStates = displayStates.map(([name, xyz]) => {
@@ -811,7 +835,8 @@ export function runEarthFlight(
         ? null
         : Math.max(availableAt, coded?.flownThrough ?? availableAt);
     let appliedAtReason = null;
-    if (!nextMission.correct) appliedAtReason = "所选航线未启用飞控更新";
+    if (measured) appliedAtReason = "实测模式不启用飞控更新";
+    else if (!nextMission.correct) appliedAtReason = "所选航线未启用飞控更新";
     else if (!airborne) appliedAtReason = "观测时机体尚未离地";
     else if (!solution.position_enu_m)
       appliedAtReason = solution.reason ?? "缺少唯一的机载定位解";
@@ -905,6 +930,10 @@ export function runEarthFlight(
       truth,
       receiverPosition,
       mount,
+      measured_mode: measured !== null,
+      measured_reference: measuredFix
+        ? compareNavigationEllipsoid(solution, toENU.toECEF(measuredFix.position))
+        : null,
       aperture,
       observations,
       satelliteStates,

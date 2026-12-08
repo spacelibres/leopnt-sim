@@ -135,6 +135,61 @@ test("the measured GNSS track accumulates fixes and resets with the live mode", 
   }
 });
 
+test("the measured flight toggle reports when the real GNSS drives the aircraft", async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
+  try {
+    const page = await browser.newPage();
+    let tick = 0, step = 0;
+    const epoch = Date.parse("2026-12-04T09:57:07.000Z");
+    await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+    await page.route("http://127.0.0.1:8772/**", route => {
+      const path = new URL(route.request().url()).pathname;
+      const headers = { "Access-Control-Allow-Origin": "*" };
+      if (path === "/attitude") {
+        tick += 65_000;
+        return route.fulfill({ headers, json: { session: "test", sample: [tick, 1, 0, 0, 0], now_us: tick } });
+      }
+      if (path === "/gnss") {
+        step += 1;
+        return route.fulfill({ headers, json: { status: "available", fix: {
+          status: "available", utc: new Date(epoch + step * 1000).toISOString(),
+          latitude_deg: 31.0 + step * 1e-5, longitude_deg: 121.0, ellipsoid_m: 20,
+          dimension: 3, used_count: 6, hdop: 1.0 }, satellites: [] } });
+      }
+      return route.fulfill({ headers, json: {} });
+    });
+    const url = new URL(
+      "?view=flight&pass=overlap&hardware=test&render=software",
+      process.env.VIEWER_URL || "http://127.0.0.1:8769/",
+    );
+    await page.goto(url.href);
+    await page.waitForSelector("body[data-input-mode] #deck-signal, body > section[role=alert]",
+      { state: "attached" });
+    assert.equal(await page.locator("body > section[role=alert]").count(), 0,
+      await page.locator("body > section[role=alert]").allTextContents());
+    await page.locator("#usb-live").selectOption("gnss");
+    // The status line is only shown while the measured flight is enabled.
+    assert.equal(await page.locator("#usb-measured-flight-status").isVisible(), false);
+    await page.locator("#usb-measured-flight").evaluate(el => {
+      el.checked = true;
+      el.dispatchEvent(new Event("change"));
+    });
+    // No real GNSS fix is driving the aircraft yet, so it must not fabricate one.
+    await page.waitForFunction(() =>
+      document.querySelector("#usb-measured-flight-status")?.textContent
+        === "已启用实测飞行 · 等待 GPS／北斗定位");
+    assert.equal(await page.locator("#usb-measured-flight-status").isVisible(), true);
+    await page.locator("#usb-measured-flight").evaluate(el => {
+      el.checked = false;
+      el.dispatchEvent(new Event("change"));
+    });
+    await page.waitForFunction(() =>
+      document.querySelector("#usb-measured-flight-status")?.hidden === true);
+  } finally {
+    await browser.close();
+  }
+});
+
 for (const render of ["software", "webgl"]) {
   test(`the USB follow view preserves its camera when the attitude is missing or stale (${render})`, async () => {
     const browser = await chromium.launch({

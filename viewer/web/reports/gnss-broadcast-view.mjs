@@ -614,7 +614,11 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     void lastLog?.flush();
   });
 
-  async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise, integrationMs) {
+  async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise, integrationMs, measured = false) {
+    // Measured mode drives the receiver and the error reference from the real
+    // GNSS position instead of the simulated flight plan, so the aircraft is
+    // never the stationary case and the initial body offset is unused.
+    const effectiveStationary = measured === true ? false : stationary;
     const snapshot = await readFix();
     const rinex = files.length ? await Promise.all(files.map(fileText)) : await broadcastFilesFor(snapshot.fix.utc, log);
     const { fix, satellites, ecef, selection } = await readFix();
@@ -628,7 +632,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error("5 Hz 接收机加载超时")), 12000);
         worker.onmessage = ({ data }) => {
-          if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, stationary, moving });
+          if (data.loaded) worker.postMessage({ plan, windowEpochs: windowSeconds * 5, stationary: effectiveStationary, moving });
           if (!data.ready) return;
           clearTimeout(timer);
           resolve();
@@ -642,10 +646,12 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       worker.terminate();
       throw error;
     }
-    const ggaHeightReference = stationary && Number.isFinite(fix.msl_m)
+    const ggaHeightReference = effectiveStationary && Number.isFinite(fix.msl_m)
       ? { ellipsoid_m: fix.ellipsoid_m, msl_m: fix.msl_m } : null;
-    run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary, windowSeconds, ggaHeightReference,
-      signal: null, initial, worker, log, moving, thermalNoise, integrationMs, step: -1, history: new Map(),
+    run = { plan, anchor: tangentFrame(ecef), utcMs: Date.parse(plan.utc), stationary: effectiveStationary, windowSeconds, ggaHeightReference,
+      signal: null, initial: measured === true ? { position: [0, 0, 0], velocity: [0, 0, 0] } : initial,
+      measured: measured === true, livePosition: null, liveVelocity: null,
+      worker, log, moving, thermalNoise, integrationMs, step: -1, history: new Map(),
       windows: Math.round(duration * 5), processed: 0, unique: 0, missed: 0, squares: 0,
       heightSquares: 0, inFlight: null, paired: { count: 0, single: 0, joint: 0 } };
     log.add("ready", {
@@ -701,7 +707,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       counters();
       if (run.reachedEnd) finish("completed");
     };
-    el("source").textContent = (stationary ? "仿真固定起点 " : "实测起点 ") + fix.longitude_deg.toFixed(7) + "°, "
+    el("source").textContent = (effectiveStationary ? "仿真固定起点 " : "实测起点 ") + fix.longitude_deg.toFixed(7) + "°, "
       + fix.latitude_deg.toFixed(7) + "° · WGS84 椭球高 " + fix.ellipsoid_m.toFixed(2) + " m"
       + (ggaHeightReference ? " · 起点 GGA 海拔高 " + fix.msl_m.toFixed(2) + " m" : "")
       + " · " + (formatLocalMilliseconds(plan.utc) ?? "—") + " · " + (files.length ? "本地 RINEX" : "BKG RINEX");
@@ -711,9 +717,9 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     el("matched").textContent = stats.join(" · ") + " · 最大实测天空方向差 " + max.toFixed(2) + "°";
     el("missing").textContent = plan.missing.length
       ? plan.missing.map(row => row.id + " " + row.reason).join(" · ") : "无";
-    el("module-detail").hidden = !stationary;
-    el("body").hidden = stationary;
-    el("flight-reference").hidden = stationary;
+    el("module-detail").hidden = !effectiveStationary;
+    el("body").hidden = effectiveStationary;
+    el("flight-reference").hidden = effectiveStationary;
     el("joint-detail").hidden = !windowSeconds;
     el("joint-rms-detail").hidden = !windowSeconds;
     el("joint-rms").textContent = "—";
@@ -731,13 +737,18 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     get duration() { return run?.plan.duration_s; },
     get sky() { return run?.signal?.links ?? []; },
     get scene() { return run?.scene; },
+    get measured() { return run?.measured === true; },
+    get anchor() { return run?.anchor ?? null; },
+    get planUtcMs() { return run?.utcMs ?? null; },
+    get livePosition() { return run?.livePosition ?? null; },
+    get liveVelocity() { return run?.liveVelocity ?? null; },
     historyAt(step) { return run?.history.get(step); },
     review(snapshot) {
       if (!run) return;
       run.reviewing = Boolean(snapshot);
       showEpoch(snapshot?.epoch ?? run.latest, run.reviewing);
     },
-    async start(duration, initial, stationary, windowSeconds, moving) {
+    async start(duration, initial, stationary, windowSeconds, moving, measured = false) {
       const integrationMs = Number(el("integration-ms").value);
       const noiseMode = el("receiver-noise").value;
       const seed = el("noise-seed").valueAsNumber;
@@ -767,7 +778,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       });
       void log.flush();
       try {
-        await startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise, integrationMs);
+        await startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise, integrationMs, measured);
       } catch (error) {
         log.finish({ reason: "start_failed", error: error.message });
         throw error;
@@ -801,9 +812,23 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       run.step = step;
       const t = step / 5;
       const state = at(t);
+      if (run.measured && !state) {
+        run.missed++;
+        run.attitude = "本周期无实测定位（超过 2 秒保持窗）";
+        run.reference = null;
+        run.livePosition = run.liveVelocity = null;
+        clearEpoch(step, "本周期缺测");
+        counters();
+        if (run.reachedEnd && !run.inFlight) finish("completed");
+        return;
+      }
       const body = this.position(state);
+      if (run.measured) {
+        run.livePosition = body;
+        run.liveVelocity = state.velocity;
+      }
       const pose = measurePose(body, run.stationary ? null : state.velocity);
-      const antenna = run.stationary ? [0, 0, 0] : pose?.mount?.position;
+      const antenna = run.measured ? body : run.stationary ? [0, 0, 0] : pose?.mount?.position;
       const reference = run.reference = {
         body_ecef_m: run.stationary ? null : run.anchor.toECEF(body),
         truth_ecef_m: antenna ? run.anchor.toECEF(antenna) : null,

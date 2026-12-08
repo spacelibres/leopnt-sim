@@ -6,7 +6,7 @@ import {
   orbitPacketEvidence,
   flightPoseEnvelope,
   airborneReceptionSummary,
-} from "./earth-flight.mjs";
+} from "./earth-flight.mjs?v=1.0.5";
 import {
   movingPss,
   movingTimingDescription,
@@ -54,9 +54,9 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
-import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.4";
-import { remoteControl } from "./remote-control.mjs?v=1.0.4";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.7";
+import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.5";
+import { remoteControl } from "./remote-control.mjs?v=1.0.5";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=1.0.5";
 import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 
 const el = (id) => document.getElementById(id);
@@ -509,8 +509,11 @@ function refreshSkySources() {
 
 function refreshDeviceInputs() {
   const live = inputMode === "live";
-  const imu = live && el("deck-use-imu").checked;
-  const gnss = live && el("deck-use-gnss").checked;
+  // The measured-flight toggle also drives real inputs outside live mode so the
+  // Ku／Code5 joint trial can run on a real GNSS position and attitude.
+  const measured = el("usb-measured-flight").checked;
+  const imu = (live || measured) && el("deck-use-imu").checked;
+  const gnss = (live || measured) && el("deck-use-gnss").checked;
   usbNav.setInputs(imu, gnss);
   el("usb-record-flight").disabled = !imu;
   el("usb-attitude-history").hidden = !imu;
@@ -538,7 +541,13 @@ function scheduleHybridEpoch() {
   if (!hybrid.active || !playing) return;
   const now = performance.now();
   const elapsed = Math.min(hybrid.duration, Math.max(0, now - hybridStarted) / 1000);
-  hybrid.update(elapsed, seconds => sample(m, seconds), (position, velocity) =>
+  const at = hybrid.measured
+    ? seconds => {
+        const held = usbNav.measuredAt(hybrid.anchor, hybrid.planUtcMs + Math.round(seconds * 1000));
+        return held ? { position: held.position, velocity: held.velocity } : null;
+      }
+    : seconds => sample(m, seconds);
+  hybrid.update(elapsed, at, (position, velocity) =>
     usbNav.livePose(tangentFrame, usbMountModel(), position, velocity),
     () => usbNav.currentSatellites(), hybridStarted);
   pending = true;
@@ -609,7 +618,8 @@ async function startHybrid(duration) {
   el("usb-hybrid").open = true;
   el("usb-hybrid-duration").value = String(duration);
   const aircraft = running ? m : passiveAircraft();
-  const stationary = el("usb-hybrid-motion").value === "stationary";
+  const measured = el("usb-measured-flight").checked;
+  const stationary = measured ? false : el("usb-hybrid-motion").value === "stationary";
   const movingMode = el(stationary ? "usb-hybrid-static" : "usb-hybrid-moving").value;
   const moving = {
     adaptive: movingMode === "adaptive",
@@ -632,7 +642,8 @@ async function startHybrid(duration) {
   el("usb-hybrid-receiver-noise").disabled = true;
   el("usb-hybrid-noise-seed").disabled = true;
   try {
-    await hybrid.start(duration, sample(aircraft, 0), stationary, windowSeconds, moving);
+    if (measured) el("usb-hybrid-source").textContent = "实测飞行（真实位置驱动）";
+    await hybrid.start(duration, sample(aircraft, 0), stationary, windowSeconds, moving, measured);
     if (inputMode !== "live" || inputRevision !== startingRevision ||
         !el("deck-use-imu").checked || !el("deck-use-gnss").checked) {
       hybrid.stop();
@@ -866,6 +877,13 @@ el("usb-measured-track").addEventListener("change", () => {
   el("usb-measured-status").hidden = !el("usb-measured-track").checked;
   pending = true;
 });
+// Toggle the measured flight (real GNSS position driving the aircraft).  Real
+// inputs are (re)enabled here so the joint trial outside live mode still accrues
+// GNSS / attitude; press the trial's start control afterwards to re-apply it.
+el("usb-measured-flight").addEventListener("change", () => {
+  refreshDeviceInputs();
+  pending = true;
+});
 // Switch the measured-attitude source at runtime: the USB serial attitude
 // module (8772) or the aircraft's own WiFi telemetry (8773).  GNSS stays on
 // the 8772 USB bridge either way, so only the attitude streams reconnect.
@@ -1003,6 +1021,20 @@ function calculateNavigation(
   code5Worker = null;
   receiverTimings.clear();
   flownThrough = 0;
+  // Real measured motion for the joint trial: the receiver and the error
+  // reference come from the held GNSS fix at each epoch's own UTC.
+  const measuredFrame = tangentFrame(dataset.anchor_ecef_m);
+  const measuredInputs = el("usb-measured-flight").checked
+    ? {
+        positionAt: utc => usbNav.measuredAt(measuredFrame, utc),
+        mountAt: utc => {
+          const held = usbNav.measuredAt(measuredFrame, utc);
+          return held
+            ? usbNav.livePose(measuredFrame, usbMountModel(), held.position, held.velocity)?.mount ?? null
+            : null;
+        },
+      }
+    : null;
   const captures = code5Flight ? new Map() : null;
   const dynamic = captures && code5Source?.snapshots && entry.get("selection") !== "pinned";
   camera.dynamicTracking = !!dynamic;
@@ -1031,7 +1063,7 @@ function calculateNavigation(
     }
   }
   publishNavigation(
-    runEarthFlight(flightData, nextMission, model, settings, captures),
+    runEarthFlight(flightData, nextMission, model, settings, captures, null, measuredInputs),
   );
   if (!captures) return;
   receiveNext();
@@ -1068,7 +1100,7 @@ function calculateNavigation(
         runEarthFlight(flightData, nextMission, model, settings, captures, {
           prefix: navigation.slice(0, index),
           trajectory: mountAt,
-        }),
+        }, measuredInputs),
       );
       timing.navigationMs = performance.now() - navigationStarted;
       if (dynamic) {
@@ -3336,15 +3368,20 @@ function usbMountModel() {
 }
 
 function paintUsbAircraft(state, historical = null) {
-  const position = hybrid.active ? hybrid.position(state) : state.position;
-  let pose = historical ? historical.pose : usbNav.livePose(tangentFrame, usbMountModel(), position);
+  const measured = hybrid.active && hybrid.measured;
+  const position = hybrid.active
+    ? measured ? hybrid.livePosition ?? hybrid.position(state) : hybrid.position(state)
+    : state.position;
+  let pose = historical ? historical.pose
+    : usbNav.livePose(tangentFrame, usbMountModel(), position, measured ? hybrid.liveVelocity : null);
   if (hybrid.stationary && pose?.mount) {
     const centre = pose.mount.position;
     const relative = point => point.map((value, i) => value - centre[i]);
     pose = { ...pose, position: relative(pose.position), phase: "已着陆",
       mount: { ...pose.mount, position: relative(centre), points: pose.mount.points.map(relative) } };
   }
-  const source = hybrid.stationary ? "静止定点 · 5 Hz 模块卫星 · IMU 实测姿态"
+  const source = measured ? "实测 GPS／北斗位置 · 实测姿态"
+    : hybrid.stationary ? "静止定点 · 5 Hz 模块卫星 · IMU 实测姿态"
     : hybrid.active ? "5 Hz 模块卫星 · IMU 实测姿态"
     : usbNav.usingGnss ? "GPS／北斗位置 · 实测姿态" : "仿真位置 · 实测姿态";
   const followContext = hybrid.active ? beforeHybrid : el("usb-live").value;
@@ -3355,7 +3392,8 @@ function paintUsbAircraft(state, historical = null) {
   document.body.classList.add("usb-preview");
   el("phase").textContent = historical ? "回看模块联调 · 第 " + (historical.step + 1) + " 窗"
     : pose ? source : holdingPose ? "等待有效的 USB 数据 · 保留上次机身画面" : "等待有效的 USB 数据";
-  el("coord-frame").textContent = hybrid.active ? "以实测 GNSS 位置为原点的 ENU"
+  el("coord-frame").textContent = measured ? "以实测 GNSS 位置为原点的 ENU · 实测航线"
+    : hybrid.active ? "以实测 GNSS 位置为原点的 ENU"
     : usbNav.usingGnss ? "实测定位点附近的局部 ENU" : "仿真 ENU · USB 相对姿态";
   el("clock").textContent = hybrid.active ? fmt(historical ? historical.step / 5 : time, 1) + " / " + hybrid.duration + " s" : "USB 实时";
   const receiveMode = el("flight-receive-mode");
@@ -3364,10 +3402,12 @@ function paintUsbAircraft(state, historical = null) {
     ? historical.status + " · 回看 " + (historical.step / 5).toFixed(3) + " s"
     : "5 Hz 混合信号 · 实时"
     : "USB 实测输入";
-  el("alt-label").textContent = usbNav.usingGnss ? "WGS84 椭球高" : "相对高度";
+  el("alt-label").textContent = (measured || usbNav.usingGnss) ? "WGS84 椭球高" : "相对高度";
   el("yaw-label").textContent = "基准相对航向";
-  el("alt").textContent = usbNav.usingGnss ? el("usb-height").textContent : fmt(position[2], 1) + " m";
-  el("vel").textContent = hybrid.stationary ? "0.0 m/s"
+  el("alt").textContent = (measured || usbNav.usingGnss) ? el("usb-height").textContent : fmt(position[2], 1) + " m";
+  el("vel").textContent = measured
+    ? hybrid.liveVelocity ? fmt(Math.hypot(...hybrid.liveVelocity.slice(0, 2)), 1) + " m/s" : "—"
+    : hybrid.stationary ? "0.0 m/s"
     : hybrid.active ? fmt(Math.hypot(...state.velocity.slice(0, 2)), 1) + " m/s" : "—";
   for (const k of ["roll", "pitch", "yaw"])
     el(k).textContent = pose ? fmt(pose[k], 1) + "°" : "—";
@@ -3400,6 +3440,12 @@ function paintUsbAircraft(state, historical = null) {
   el("usb-measured-status").textContent = trackSummary.count
     ? "已累积 " + trackSummary.count + " 个定位点 · " + fmt(trackSummary.span_s, 1) + " s"
     : "等待 GPS／北斗定位点";
+  el("usb-measured-flight-status").hidden = !el("usb-measured-flight").checked;
+  el("usb-measured-flight-status").textContent = !el("usb-measured-flight").checked
+    ? "未启用 · 飞行器按仿真航线"
+    : measured && hybrid.livePosition
+      ? "实测飞行进行中 · 真实位置驱动 · 姿态来源 " + el("usb-attitude-source").selectedOptions[0].textContent
+      : "已启用实测飞行 · 等待 GPS／北斗定位";
   // Missing sensor data affects the aircraft presentation, never the selected camera.
   placeLabels(!orbital
     ? scene.frame(m, { ...state, ...displayPose, sigma: [null, null, null], navPosition: null },
@@ -3698,6 +3744,12 @@ function paint(now) {
       s.navUncertainty = m.navigationUncertaintyAt(time);
     const last = history.at(-1),
       currentMount = camera.mode === "mount";
+    // Measured motion: draw the aircraft and report the error against the real
+    // GNSS position of the latest applied joint epoch instead of the simulation.
+    if (el("usb-measured-flight").checked && !passiveMode && last?.truth?.position) {
+      s = { ...s, position: last.truth.position,
+        navPosition: last.solution?.position_enu_m ?? s.navPosition };
+    }
     if (!passiveMode) showConstellation(last);
     let support = last?.mount;
     const activePacket =

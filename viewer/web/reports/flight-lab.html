@@ -10,7 +10,7 @@
       route.searchParams.set("view", "joint");
       location.replace(route);
     </script>
-    <link rel="stylesheet" href="flight-lab.css?v=1.0.4" />
+    <link rel="stylesheet" href="flight-lab.css?v=1.0.5" />
   </head>
   <body>
     <header>
@@ -939,8 +939,10 @@
             </label>
             <button id="usb-align" type="button" disabled>将当前姿态设为基准</button>
             <label title="叠加由真实 GPS／北斗定位累积的实测航迹，并保留仿真航迹"><input id="usb-measured-track" type="checkbox" /> 叠加实测航迹</label>
+            <label title="用真实 GPS／北斗定位驱动飞行器位置；定位解算与误差分析照常运行"><input id="usb-measured-flight" type="checkbox" /> 实测飞行（真实位置驱动）</label>
           </div>
           <p id="usb-measured-status" class="note" role="status" hidden>等待 GPS／北斗定位点</p>
+          <p id="usb-measured-flight-status" class="note" role="status" hidden>未启用 · 飞行器按仿真航线</p>
           <p id="usb-attitude-source-note" class="note">姿态来源：姿态模块（串口 · 8772）</p>
           <p id="usb-attitude-status">正在连接实测姿态驱动</p>
           <section id="usb-attitude-history" class="usb-attitude-history" aria-labelledby="usb-attitude-history-title" hidden>
@@ -1506,6 +1508,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=1.0.4&amp;layout=modes&amp;ku-position=7"></script>
+    <script type="module" src="flight-lab.mjs?v=1.0.5&amp;layout=modes&amp;ku-position=7"></script>
   </body>
 </html>
