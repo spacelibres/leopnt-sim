@@ -54,8 +54,8 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
-import { usbNavigation } from "./usb-nav-view.mjs?v=0.9.7";
-import { remoteControl } from "./remote-control.mjs?v=1.0.1";
+import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.2";
+import { remoteControl } from "./remote-control.mjs?v=1.0.2";
 import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=0.9.7";
 import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 

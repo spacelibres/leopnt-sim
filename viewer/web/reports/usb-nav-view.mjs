@@ -12,7 +12,7 @@ import { localTimeFields } from "./ocm-clock.mjs?v=0.9.7";
 const sources = {
   usb: {
     base: "http://127.0.0.1:8772", attitude: "/attitude", capture: "/capture",
-    gnss: "http://127.0.0.1:8772", label: "姿态模块（串口 COM3 · 8772）",
+    gnss: "http://127.0.0.1:8772", label: "姿态模块（串口 · 8772）",
   },
   fly: {
     base: "http://127.0.0.1:8773", attitude: "/fly/attitude", capture: "/fly/capture",

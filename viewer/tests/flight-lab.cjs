@@ -5040,6 +5040,6 @@ test("the flight deck switches the measured-attitude source at runtime", async (
     await page.locator("#usb-attitude-source").selectOption("usb");
     await poll(() => calls.usb >= 1);
     assert.ok(calls.usb >= 1, "the USB source should poll the 8772 /attitude endpoint");
-    assert.match(await page.locator("#usb-attitude-source-note").textContent(), /姿态模块（串口 COM3 · 8772）/);
+    assert.match(await page.locator("#usb-attitude-source-note").textContent(), /姿态模块（串口 · 8772）/);
   } finally {await browser.close();}
 });

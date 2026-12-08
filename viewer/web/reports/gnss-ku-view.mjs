@@ -448,7 +448,7 @@ export function bindGnssKuTrial(panel, positionPanel, readFix, recordAttitude, o
       55000 + (moving ? duration * 1000 : 0));
     try {
       const recording = moving ? await recordAttitude(duration, run.abort.signal, seconds => {
-        status.textContent = "正在录制 COM3 姿态 · " + seconds.toFixed(1) + " / " + duration + " 秒";
+        status.textContent = "正在录制实测姿态 · " + seconds.toFixed(1) + " / " + duration + " 秒";
       }) : null;
       if (active !== run) return;
       status.textContent = "正在读取 COM4 和广播星历…";
