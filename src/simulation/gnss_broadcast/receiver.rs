@@ -22,6 +22,9 @@ pub(super) const ADC_RATE: u32 = 4_096_000;
 const N: usize = (ADC_RATE / 1000) as usize;
 pub(super) const COARSE_SEARCH_M: f64 = 12_000.0;
 const RESIDUAL_LIMIT_SIGMA: f64 = 5.0;
+/// 相关峰比值低于此值的星视为「弱信号」。稳定优先：先只用强星求解，
+/// 强星不足以构成解时再回退把弱星一并纳入（弱星可用，但不优先用）。
+const STRONG_PEAK_RATIO: f64 = 3.0;
 const SAMPLE_SIGMA_M: f64 = C / (ADC_RATE as f64 * 3.464_101_615_137_754_4);
 
 type CodeSpectrum = (Vec<Complex64>, usize);
@@ -614,7 +617,38 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
         result.reason = "没有可确认的 ADC 码相位峰";
         return result;
     }
-    let mut selected: Vec<_> = (0..result.pseudoranges.len()).collect();
+    // 稳定优先：先只用强信号星（高峰值比）求解；强星不足以构成解时，
+    // 再回退到全部星，保证「没有好星可用时，质量差的星仍能参与定位」。
+    let strong: Vec<usize> = result
+        .pseudoranges
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.psr_peak_ratio >= STRONG_PEAK_RATIO)
+        .map(|(i, _)| i)
+        .collect();
+    let all: Vec<usize> = (0..result.pseudoranges.len()).collect();
+    let tiers: Vec<Vec<usize>> = if strong.len() >= 4 {
+        vec![strong, all]
+    } else {
+        vec![all]
+    };
+    for selected in tiers {
+        if solve_selected(&mut result, selected, coarse) {
+            return result;
+        }
+    }
+    result
+}
+
+/// 用给定一组测距做四态最小二乘并逐次剔除超限残差。
+/// 返回 `true` 表示得到可用解（status 已置为 available）。
+fn solve_selected(result: &mut Solution, mut selected: Vec<usize>, coarse: Vector) -> bool {
+    // 每次尝试前清空上一轮的 used/拒绝标记，避免跨层残留。
+    for observation in &mut result.pseudoranges {
+        observation.used = false;
+        observation.rejection_reason = None;
+        observation.postfit_residual_m = None;
+    }
     loop {
         let input: Vec<_> = selected
             .iter()
@@ -631,7 +665,7 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
         result.uncertainty.condition_number =
             fit.geometry.as_ref().and_then(|g| g.condition_number);
         let RangeOutcome::Converged(fit) = fit.outcome else {
-            return result;
+            return false;
         };
         if let Some((i, _)) = fit
             .normalized_residuals
@@ -643,7 +677,7 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
             if selected.len() <= 4 {
                 result.status = "unavailable";
                 result.reason = "码相位位置解的测距残差超限";
-                return result;
+                return false;
             }
             // Record the existing drop decision for the dropped observation
             // before it leaves the selected set.
@@ -657,7 +691,7 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
         {
             result.status = "unavailable";
             result.reason = "码相位位置解超出公里级辅助范围";
-            return result;
+            return false;
         }
         result.status = "available";
         result.reason = "ADC 码相位测距的四状态联合解";
@@ -687,7 +721,7 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
             observation.used = true;
             observation.postfit_residual_m = Some(residual * observation.corrected.sigma_m);
         }
-        return result;
+        return true;
     }
 }
 

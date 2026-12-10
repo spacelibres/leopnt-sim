@@ -389,6 +389,7 @@ const hybrid = gnssBroadcastView(() => usbNav.liveFix(), utc => usbNav.fixAt(utc
         height_error_m: details.height_error_m ?? null,
         major_sigma_m: details.major_sigma_m ?? null,
         residual_rms_m: details.residual_rms_m ?? null,
+        satellite_diagnostics: details.satellite_diagnostics ?? null,
         aircraft: usbNav.aircraft(),
         seek: () => {
           const snapshot = hybrid.historyAt(details.step);
