@@ -1,5 +1,6 @@
 import { calculateSimulationCore } from "./navigation-core.mjs";
 import { tangentFrame } from "./navigation.mjs";
+import { factorSPD } from "./matrix.mjs";
 import { gnssRunLog } from "./gnss-run-log.mjs?v=0.2.5";
 import { formatLocalMilliseconds, localTimeFields } from "./ocm-clock.mjs?v=0.9.7";
 
@@ -90,8 +91,12 @@ function download(band, utc, elapsed) {
   setTimeout(() => URL.revokeObjectURL(url), 500);
 }
 
-export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) {
+export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry, extras = {}) {
   const el = id => document.getElementById("usb-hybrid-" + id);
+  // Same live sources the flight-deck run log uses, so one merged trial log
+  // carries the aircraft telemetry and the module reference per epoch.
+  const aircraftAt = extras.aircraft ?? (() => null);
+  const moduleAt = extras.module ?? (() => null);
   let run, lastLog;
   const preview = el("iq");
   const ctx = preview.getContext("2d");
@@ -269,6 +274,18 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     const jointResiduals = new Map((result.joint_current_ids ?? []).map((id, index) =>
       [id, joint?.latest_residuals_m?.[index] ?? null]));
     const qualityFactors = new Map(result.quality_factors ?? []);
+    const solutionSats = position?.pseudoranges ?? [];
+    const usedResiduals = solutionSats.filter(sat => sat.used && Number.isFinite(sat.postfit_residual_m))
+      .map(sat => sat.postfit_residual_m);
+    const residualRms = usedResiduals.length
+      ? Math.sqrt(usedResiduals.reduce((sum, value) => sum + value * value, 0) / usedResiduals.length) : null;
+    const satById = new Map(solutionSats.map(sat => [sat.id, sat]));
+    const linkById = new Map(signal.links.map(link => [link.id, link]));
+    const trackById = new Map((run.plan?.tracks ?? []).map(track => [
+      (track.eph.system === "BDS" ? "C" : "G") + String(track.eph.prn).padStart(2, "0"), track]));
+    const epochGps = run.plan?.gps_seconds != null ? run.plan.gps_seconds + run.step / 5 : null;
+    const dop = geometryDop(estimateEcef, signal.links, used);
+    const clockBias = published.clock_bias_m ?? published.latest_clock_bias_m ?? null;
     return {
       outcome: estimate && error ? "fix" : "no_fix",
       reason: estimate && error ? null : gatedFallback ? "single_fallback_uncertainty" : published.reason,
@@ -280,9 +297,25 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       spatial_error_m: error?.spatial_m ?? null,
       horizontal_error_m: error?.horizontal_m ?? null,
       height_error_m: error?.height_difference_m ?? null,
-      condition_number: published.uncertainty?.condition_number ?? null,
+      // Error-budget chain (see log schema task): solver output, ENU error
+      // decomposition against the module truth, geometry, covariance and clock.
+      estimate_ecef_m: estimateEcef,
+      velocity_ecef_m_s: joint?.velocity_ecef_m_s ?? null,
+      solution_type: estimate ? (joint ? "joint" : "single") : null,
+      residual_rms_m: residualRms,
+      clock_bias_m: clockBias,
+      clock_drift_m_s: null,
+      error_e_m: error?.east_m ?? null,
+      error_n_m: error?.north_m ?? null,
+      error_u_m: error?.up_m ?? null,
+      error_h_m: error?.horizontal_m ?? null,
+      dop,
+      sigma_major_m: published.uncertainty?.axes?.[0] ?? null,
+      sigma_vertical_m: published.uncertainty?.vertical_sigma_m ?? null,
+      sigma_horizontal_m: published.uncertainty?.axes?.[0] ?? null,
       vertical_sigma_m: published.uncertainty?.vertical_sigma_m ?? null,
       major_sigma_m: published.uncertainty?.axes?.[0] ?? null,
+      condition_number: published.uncertainty?.condition_number ?? null,
       single_fallback_withheld: gatedFallback,
       downweighted_observations: joint?.downweighted_observations ?? null,
       isolated_satellite: result.isolated_satellite ?? null,
@@ -293,10 +326,32 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       screening,
       rejected_step: result.joint_fit?.rejected_step ?? null,
       epoch_weights: joint?.epoch_weights ?? null,
-      satellite_diagnostics: (result.channel_diagnostics ?? []).map(satellite => ({
-        ...satellite, joint_residual_m: jointResiduals.get(satellite.id) ?? null,
-        quality_factors: qualityFactors.get(satellite.id) ?? null,
-      })),
+      satellite_diagnostics: (result.channel_diagnostics ?? []).map(satellite => {
+        const link = linkById.get(satellite.id);
+        const track = trackById.get(satellite.id);
+        const solution = satById.get(satellite.id);
+        // Per-satellite error-budget row: geometry, decode/link quality,
+        // residual with the solver's used/rejected decision, ephemeris age.
+        return {
+          ...satellite,
+          joint_residual_m: jointResiduals.get(satellite.id) ?? null,
+          quality_factors: qualityFactors.get(satellite.id) ?? null,
+          sv: satellite.id,
+          az_deg: link?.azimuth_deg ?? null,
+          el_deg: satellite.elevation_deg ?? link?.elevation_deg ?? null,
+          cno: track?.observed_cn0_db_hz ?? null,
+          used: solution?.used ?? null,
+          residual_m: solution?.postfit_residual_m ?? null,
+          rejected_reason: solution?.rejection_reason ?? null,
+          peak_ratio: satellite.peak_ratio ?? null,
+          doppler_obs_hz: null,
+          doppler_exp_hz: link?.doppler_hz ?? null,
+          doppler_res_hz: null,
+          range_err_m: satellite.simulation_range_error_m ?? null,
+          toe_age_s: track && epochGps != null ? Math.abs(epochGps - track.eph.toe) : null,
+          fit_half_s: track?.eph.fit_half_s ?? null,
+        };
+      }),
     };
   }
 
@@ -584,11 +639,75 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     }
   };
 
+  // Standard ENU dilution of precision from the same used-satellite line of
+  // sight vectors the fit built at the published position.  Returns all-null
+  // when fewer than four ranges participate (never a fabricated DOP).
+  function geometryDop(estimate, links, used) {
+    const missing = { hdop: null, vdop: null, pdop: null, gdop: null };
+    if (!estimate || !run?.anchor) return missing;
+    const rows = [];
+    for (const link of links) {
+      if (!used.has(link.id) || !Array.isArray(link.emission_in_receive_frame_ecef_m)) continue;
+      const enu = run.anchor.vectorToENU(link.emission_in_receive_frame_ecef_m.map((v, i) => v - estimate[i]));
+      const range = Math.hypot(...enu);
+      if (!(range > 0)) continue;
+      rows.push([-enu[0] / range, -enu[1] / range, -enu[2] / range, 1]);
+    }
+    if (rows.length < 4) return missing;
+    const gram = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+    for (const row of rows)
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) gram[i][j] += row[i] * row[j];
+    let solve;
+    try {
+      solve = factorSPD(gram);
+    } catch {
+      return missing;
+    }
+    const diagonal = [0, 1, 2, 3].map(i => {
+      const unit = [0, 0, 0, 0];
+      unit[i] = 1;
+      return solve(unit)[i];
+    });
+    const sqrt = value => Math.sqrt(Math.max(0, value));
+    return {
+      hdop: sqrt(diagonal[0] + diagonal[1]),
+      vdop: sqrt(diagonal[2]),
+      pdop: sqrt(diagonal[0] + diagonal[1] + diagonal[2]),
+      gdop: sqrt(diagonal[0] + diagonal[1] + diagonal[2] + diagonal[3]),
+    };
+  }
+
+  // Compact snapshot of the module NMEA fix already parsed by the device view.
+  function moduleSnapshot(fix) {
+    return {
+      lat: fix.latitude_deg ?? null,
+      lon: fix.longitude_deg ?? null,
+      hgt_m: fix.ellipsoid_m ?? null,
+      hdop: fix.hdop ?? null,
+      vdop: fix.vdop ?? null,
+      n_sats: fix.used_count ?? null,
+      fix_type: fix.dimension ?? null,
+      utc: fix.utc ?? null,
+    };
+  }
+
   function logEpoch(step, details) {
+    const epochUtc = new Date(run.utcMs + step * 200).toISOString();
+    const module = moduleAt();
+    const moduleUtc = module?.utc ? Date.parse(module.utc) : null;
     run.log.add("epoch", {
-      step, epoch_utc: new Date(run.utcMs + step * 200).toISOString(),
+      step, epoch_utc: epochUtc,
       processing_ms: null, dispatch_to_result_ms: null, publication_delay_ms: null,
       imu_age_ms: null, observed_count: null, ...details,
+      // Merge the flight-deck run-log telemetry so one trial log = one row per
+      // epoch with every error-budget input.  Null when the source is stale.
+      aircraft: aircraftAt() ?? null,
+      module: module ? moduleSnapshot(module) : null,
+      time_offset: {
+        module_vs_epoch_ms: Number.isFinite(moduleUtc) ? Date.parse(epochUtc) - moduleUtc : null,
+        imu_vs_epoch_ms: details.imu_age_ms ?? null,
+      },
     });
   }
 
@@ -616,9 +735,10 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
 
   async function startTrial(duration, initial, stationary, windowSeconds, moving, files, log, thermalNoise, integrationMs, measured = false) {
     // Measured mode drives the receiver and the error reference from the real
-    // GNSS position instead of the simulated flight plan, so the aircraft is
-    // never the stationary case and the initial body offset is unused.
-    const effectiveStationary = measured === true ? false : stationary;
+    // GNSS position instead of the simulated flight plan.  The stationary
+    // choice still applies on a real fix, so 「静止定点」 stays a static point
+    // rather than being forced into flight.
+    const effectiveStationary = stationary;
     const snapshot = await readFix();
     const rinex = files.length ? await Promise.all(files.map(fileText)) : await broadcastFilesFor(snapshot.fix.utc, log);
     const { fix, satellites, ecef, selection } = await readFix();
@@ -657,10 +777,11 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
     log.add("ready", {
       start_epoch_utc: plan.utc, planned: run.windows, input_satellites: satellites.length, rinex_files: rinex.length,
       module_fix_selection: selection ?? null,
+      module_fix: moduleSnapshot(fix),
       module_fix_age_us: fix.age_us ?? null, module_timing: fix.timing ?? null,
       replay_origin_ecef_m: plan.origin_ecef_m.map(value => Math.sign(value) * Math.round(Math.abs(value) / 10000) * 10000),
       replay_ephemerides: plan.tracks.map(({ eph }) => ({
-        system: eph.system, prn: eph.prn, toe_s: eph.toe, toc_s: eph.toc,
+        system: eph.system, prn: eph.prn, toe_s: eph.toe, toc_s: eph.toc, fit_half_s: eph.fit_half_s ?? null,
       })),
       matched_satellites: plan.tracks.map(track => (track.eph.system === "GPS" ? "G" : "C") + String(track.eph.prn).padStart(2, "0")),
       unmatched_satellites: plan.missing,
@@ -707,7 +828,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       counters();
       if (run.reachedEnd) finish("completed");
     };
-    el("source").textContent = (effectiveStationary ? "仿真固定起点 " : "实测起点 ") + fix.longitude_deg.toFixed(7) + "°, "
+    el("source").textContent = (measured ? "实测固定起点 " : effectiveStationary ? "仿真固定起点 " : "实测起点 ") + fix.longitude_deg.toFixed(7) + "°, "
       + fix.latitude_deg.toFixed(7) + "° · WGS84 椭球高 " + fix.ellipsoid_m.toFixed(2) + " m"
       + (ggaHeightReference ? " · 起点 GGA 海拔高 " + fix.msl_m.toFixed(2) + " m" : "")
       + " · " + (formatLocalMilliseconds(plan.utc) ?? "—") + " · " + (files.length ? "本地 RINEX" : "BKG RINEX");
@@ -769,7 +890,7 @@ export function gnssBroadcastView(readFix, moduleFixAt, invalidate, onLogEntry) 
       el("log").textContent = "正在创建运行日志";
       el("log-export").disabled = false;
       log.add("start", {
-        schema_version: 3, viewer_version: "0.9.7",
+        schema_version: 4, viewer_version: "0.9.7",
         mode: stationary ? "stationary" : "flight", duration_s: duration,
         cadence_hz: 5, window_s: windowSeconds, ...moving,
         ephemeris_source: files.length ? "local_rinex" : "bkg",

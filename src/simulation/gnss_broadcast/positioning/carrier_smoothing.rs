@@ -7,34 +7,34 @@ use super::{
 use serde::Serialize;
 use std::collections::{BTreeMap, VecDeque};
 
-type Stamp = i128;
+pub(crate) type Stamp = i128;
 const PICOSECONDS_PER_SECOND: Stamp = 1_000_000_000_000;
 
 #[derive(Clone, Copy)]
-struct Sample {
+pub(crate) struct Sample {
     time: Stamp,
     code_minus_phase_m: f64,
 }
 
 #[derive(Clone, Copy)]
-struct IonosphereAlignment {
+pub(crate) struct IonosphereAlignment {
     product_gps_s: f64,
     slant_delay_m: f64,
 }
 
-fn age_s(time: Stamp, sample_time: Stamp) -> f64 {
+pub(crate) fn age_s(time: Stamp, sample_time: Stamp) -> f64 {
     (time - sample_time) as f64 / PICOSECONDS_PER_SECOND as f64
 }
 
 #[derive(Default)]
-struct Arc {
+pub(crate) struct Arc {
     samples: VecDeque<Sample>,
     code_minus_phase_sum_m: f64,
     ionosphere_product_gps_s: Option<f64>,
 }
 
 impl Arc {
-    fn push(
+    pub(crate) fn push(
         &mut self,
         time: Stamp,
         code_m: f64,
@@ -76,10 +76,10 @@ impl Arc {
 }
 
 #[derive(Serialize)]
-pub(super) struct SmoothedRange {
+pub(crate) struct SmoothedRange {
     sample_count: usize,
     history_age_s: f64,
-    pseudorange_m: f64,
+    pub(crate) pseudorange_m: f64,
     gps_ionosphere_aligned: bool,
 }
 

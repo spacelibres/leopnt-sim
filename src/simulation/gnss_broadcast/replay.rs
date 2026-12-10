@@ -204,7 +204,7 @@ pub(in crate::simulation) fn compare(jsonl: &str) -> Result<Value, String> {
             Some("start") if start.is_none() => {
                 let setup: Start =
                     serde_json::from_value(entry["details"].take()).map_err(|e| e.to_string())?;
-                if setup.schema_version != 3 || setup.cadence_hz != HZ {
+                if !matches!(setup.schema_version, 3 | 4) || setup.cadence_hz != HZ {
                     return Err("日志缺少可重放的逐星观测，请用新版 5 Hz 试验重新记录".into());
                 }
                 start = Some(setup);

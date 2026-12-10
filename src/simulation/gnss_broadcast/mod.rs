@@ -23,6 +23,7 @@ use crate::navigation::{
 };
 use rinex::{Ephemeris, System};
 use serde::{Deserialize, Serialize};
+use std::{cell::RefCell, collections::BTreeMap};
 
 const SAMPLE_RATE: u32 = 4_092_000;
 const SAMPLES: usize = 4092;
@@ -472,6 +473,43 @@ struct TrialError {
     spatial_m: f64,
 }
 
+const DECODE_SMOOTH_WINDOW_S: f64 = 15.0;
+
+thread_local! {
+    static DECODE_HATCH: RefCell<BTreeMap<String, positioning::carrier_smoothing::Arc>> =
+        RefCell::default();
+}
+
+/// 对解码出的码伪距做短窗载波平滑，就地修正 `observation.pseudorange_m`。
+///
+/// 输入 `carrier_phase_m` 已在 `receiver.rs` 解绕成完整相位距离（含整周模糊度），
+/// 这里复用 `positioning::carrier_smoothing::Arc` 的 code_minus_phase 滑窗均值。
+/// 相位不连续（首见/失锁/无载波）时回退原始码伪距。
+fn smooth_decode_ranges(gps_s: f64, samples: &mut [receiver::RangeSample]) {
+    let stamp = (gps_s * 1e12) as i128;
+    DECODE_HATCH.with(|cell| {
+        let mut arcs = cell.borrow_mut();
+        for sample in samples {
+            if !sample.carrier_phase_m.is_finite() {
+                arcs.remove(&sample.id);
+                continue;
+            }
+            let code_m = sample.raw_pseudorange_m;
+            let arc = arcs.entry(sample.id.clone()).or_default();
+            let smoothed = arc.push(
+                stamp,
+                code_m,
+                sample.carrier_phase_m,
+                DECODE_SMOOTH_WINDOW_S,
+                None,
+            );
+            let clock_offset_m = sample.observation.pseudorange_m - code_m;
+            let smoothed_raw_m = smoothed.map_or(code_m, |smoothed| smoothed.pseudorange_m);
+            sample.observation.pseudorange_m = smoothed_raw_m + clock_offset_m;
+        }
+    });
+}
+
 pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     if input.observed_ids.is_none() {
         return Err("缺少本周期模块观测星表");
@@ -482,19 +520,23 @@ pub(super) fn trial_epoch(input: Burst) -> Result<TrialEpoch, &'static str> {
     }
     let signal = synthesize(&input, Some((receiver::ADC_RATE, usize::from(milliseconds))))?;
     let coarse_position = coarse_grid(input.plan.origin_ecef_m);
-    let (samples, tracking) = receiver::acquire_ranges(
+    let prior_position = receiver::prior_position(coarse_position);
+    let gps_s = input.plan.gps_seconds + input.elapsed_s;
+    let (mut samples, tracking) = receiver::acquire_ranges(
         input
             .plan
             .tracks
             .iter()
             .filter(|t| input.tracks_satellite(t)),
         &signal.bands,
-        input.plan.gps_seconds + input.elapsed_s,
+        gps_s,
         input.plan.subsecond_s + input.elapsed_s,
-        coarse_position,
+        prior_position,
         input.tracking_aid.as_ref().and_then(|aid| aid.at(input.elapsed_s)),
     );
-    let position = receiver::solve_ranges(&samples, coarse_position);
+    smooth_decode_ranges(gps_s, &mut samples);
+    let position = receiver::solve_ranges(&samples, prior_position);
+    receiver::remember_position(position.position_ecef_m);
     let error = position.position_ecef_m.map(|estimate| {
         let delta = local_enu(input.receiver_ecef_m, estimate);
         TrialError {

@@ -9,6 +9,7 @@ const SWEEPS: usize = 3;
 pub(super) struct Acquired<T> {
     pub metadata: T,
     pub delay_s: f64,
+    doppler_hz: f64,
     replica: Replica,
     initial_delay_s: f64,
     gain: Complex64,
@@ -46,10 +47,26 @@ impl<T> Acquired<T> {
         Some(Self {
             metadata,
             delay_s,
+            doppler_hz,
             replica,
             initial_delay_s: delay_s,
             gain: Complex64::ZERO,
         })
+    }
+
+    /// 拟合出的复增益 `gain` 的辐角，即剥多普勒后的残余载波相位（弧度，±π）。
+    pub(super) fn carrier_phase_rad(&self) -> f64 {
+        self.gain.arg()
+    }
+
+    /// 该通道是否有可用的载波相位（refine 在频段内星数不足两条时会跳过拟合）。
+    pub(super) fn has_carrier_phase(&self) -> bool {
+        self.gain.norm_sqr() > 0.0
+    }
+
+    /// 捕获时用于剥载波的多普勒（Hz），用于还原跨历元载波相位的整周模糊度。
+    pub(super) fn doppler_hz(&self) -> f64 {
+        self.doppler_hz
     }
 }
 

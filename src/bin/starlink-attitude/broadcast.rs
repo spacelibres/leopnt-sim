@@ -44,7 +44,10 @@ impl Store {
         let url = |source| {
             format!("https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{y}/{ordinal}/BRDC00WRD_{source}_{day}0000_01D_MN.rnx.gz")
         };
-        let data = match fetch(&url('R')).or_else(|_| fetch(&url('S'))) {
+        // Prefer the stream product: it accumulates from the start of the day, while the
+        // archive product only keeps a recent window and would leave the day's earlier epochs
+        // without an in-window ephemeris.
+        let data = match fetch(&url('S')).or_else(|_| fetch(&url('R'))) {
             Ok(data) => Arc::new(data),
             // The navigation engine still checks the epoch and health of each record.
             Err(error) => return previous.map(|(_, data)| data).ok_or(error),
@@ -69,7 +72,7 @@ fn download(url: &str) -> io::Result<Vec<u8>> {
     let output = {
         use std::os::windows::process::CommandExt;
         let script = format!(
-            "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $r=Invoke-WebRequest -UseBasicParsing -Uri '{url}' -TimeoutSec 8; $r.RawContentStream.Position=0; $r.RawContentStream.CopyTo([Console]::OpenStandardOutput())"
+            "$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $r=Invoke-WebRequest -UseBasicParsing -Uri '{url}' -TimeoutSec 30; $r.RawContentStream.Position=0; $r.RawContentStream.CopyTo([Console]::OpenStandardOutput())"
         );
         Command::new("powershell.exe")
             .creation_flags(0x08000000)
@@ -84,7 +87,7 @@ fn download(url: &str) -> io::Result<Vec<u8>> {
             "--show-error",
             "--location",
             "--max-time",
-            "8",
+            "30",
             url,
         ])
         .output()?;
@@ -107,21 +110,21 @@ mod tests {
     use std::cell::RefCell;
 
     #[test]
-    fn tries_the_bkg_stream_product_after_archive_failure() {
+    fn tries_the_bkg_archive_product_after_stream_failure() {
         let store = Store::default();
         let calls = RefCell::new(Vec::new());
         let archive = store
             .get_with("2026337", |url| {
                 calls.borrow_mut().push(url.to_owned());
-                if url.contains("BRDC00WRD_R_") {
+                if url.contains("BRDC00WRD_S_") {
                     return Err(io::ErrorKind::NotFound.into());
                 }
                 Ok(vec![42])
             })
             .unwrap();
         let calls = calls.into_inner();
-        assert!(calls[0].ends_with("BRDC00WRD_R_20263370000_01D_MN.rnx.gz"));
-        assert!(calls[1].ends_with("BRDC00WRD_S_20263370000_01D_MN.rnx.gz"));
+        assert!(calls[0].ends_with("BRDC00WRD_S_20263370000_01D_MN.rnx.gz"));
+        assert!(calls[1].ends_with("BRDC00WRD_R_20263370000_01D_MN.rnx.gz"));
         assert_eq!(
             store
                 .get_with("2026337", |_| panic!("fresh archive should be cached"))

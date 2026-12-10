@@ -25,7 +25,7 @@ if (window.jointView) {
     document.title = source.title;
     document.body.classList.add("flight-deck", "deck-mounting");
     document.body.replaceChildren(...source.body.childNodes);
-    await import("./flight-lab.mjs?v=1.0.6");
+    await import("./flight-lab.mjs?v=1.0.7");
   } catch (error) {
     document.body.classList.remove("flight-deck", "deck-mounting");
     const status = document.createElement("section");

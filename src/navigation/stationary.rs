@@ -1,7 +1,7 @@
 //! Pseudorange window fits with one receiver clock bias per ADC epoch.
 use super::{
-    distance, norm, position_ellipsoid, valid_ranges, vertical_sigma_m, Jacobi, RangeObservation,
-    Vector3,
+    distance, empirical_range_sigma_m, norm, position_ellipsoid, valid_ranges, vertical_sigma_m,
+    Jacobi, RangeObservation, Vector3,
 };
 use crate::simulation::propagation::stationary_range;
 use serde::{Deserialize, Serialize};
@@ -329,6 +329,22 @@ fn fit_epochs<const N: usize>(
     result.identifiable_2d = true;
     result.missing_inputs.clear();
     result.provenance = "derived";
+    // Empirical sigma calibration: the fixed per-range prior (≈21 m) overstates
+    // the observed scatter, so rescale the reported covariance to the post-fit
+    // residual RMS. The position point is unchanged because every accepted
+    // range shares the same prior sigma.
+    let prior_sigma_m = representative_sigma_m(&epochs);
+    if let Some(empirical) = empirical_range_sigma_m(&residuals, N) {
+        if prior_sigma_m > 0.0 {
+            let scale = empirical / prior_sigma_m;
+            for axis in &mut result.uncertainty.axes {
+                *axis *= scale;
+            }
+            if let Some(vertical) = &mut result.uncertainty.vertical_sigma_m {
+                *vertical *= scale;
+            }
+        }
+    }
     // A clock for a missing latest slot must not be labelled current.
     if let Some(latest) = windows.last().filter(|w| w.ranges.len() > 1) {
         result.latest_clock_bias_m = Some(clock);
@@ -337,6 +353,24 @@ fn fit_epochs<const N: usize>(
             Some(residuals.split_off(residuals.len() - latest.ranges.len()));
     }
     result
+}
+
+/// Root-mean-square of the per-range prior sigma across the fitted epochs.
+/// Used as the denominator when rescaling the prior-scaled covariance to the
+/// empirical post-fit residual sigma.
+fn representative_sigma_m(epochs: &[Epoch]) -> f64 {
+    let mut count = 0.0;
+    let mut sum_sq = 0.0;
+    for epoch in epochs {
+        for observation in epoch.ranges {
+            sum_sq += observation.sigma_m * observation.sigma_m;
+            count += 1.0;
+        }
+    }
+    if count == 0.0 {
+        return 0.0;
+    }
+    (sum_sq / count).sqrt()
 }
 
 #[derive(Deserialize)]

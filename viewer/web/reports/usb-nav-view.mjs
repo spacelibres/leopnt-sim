@@ -293,6 +293,13 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       if (!aircraftData || performance.now() - aircraftReceivedAt > 1500) return null;
       return aircraftData;
     },
+    // Latest module NMEA-derived fix snapshot, or null when stale/unavailable.
+    // Exposes the parsed GGA/GSA fields already displayed in the device window
+    // so the 5 Hz trial log can attach the reference quality per epoch.
+    moduleFix() {
+      if (!gnss || gnss.status !== "available" || performance.now() - gnssReceivedAt > 1800) return null;
+      return gnss.fix ?? null;
+    },
     get usingGnss() { return el("live").value === "gnss"; },
     get starlinkRequested() { return skyVisible() && filter.value === "STARLINK"; },
     // Count and elapsed span of the accumulated measured track, cheap enough

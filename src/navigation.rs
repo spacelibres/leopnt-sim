@@ -54,6 +54,21 @@ pub(crate) fn vertical_sigma_m(point: Vector3, covariance: Matrix3) -> f64 {
     dot(&up, &projected).max(0.0).sqrt()
 }
 
+/// Empirical per-range sigma from the post-fit residuals (variance-component
+/// calibration). The fixed ADC quantisation prior (≈21 m) overstates the
+/// observed scatter by roughly two orders of magnitude; this recovers the
+/// scatter actually measured by the accepted ranges so the reported
+/// covariance axes reflect the data rather than the prior.
+pub(crate) fn empirical_range_sigma_m(residuals_m: &[f64], fitted: usize) -> Option<f64> {
+    let dof = residuals_m.len().saturating_sub(fitted);
+    if dof == 0 {
+        return None;
+    }
+    let rss: f64 = residuals_m.iter().map(|r| r * r).sum();
+    let sigma = (rss / dof as f64).sqrt();
+    (sigma.is_finite() && sigma > 0.0).then_some(sigma)
+}
+
 struct Jacobi<const N: usize> {
     columns: Vec<[f64; N]>,
     vectors: [[f64; N]; N],

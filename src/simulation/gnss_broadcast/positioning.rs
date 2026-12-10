@@ -1,5 +1,5 @@
 //! Single-epoch code positioning with receiver-clock parameters per constellation.
-mod carrier_smoothing;
+pub(crate) mod carrier_smoothing;
 mod code_quality;
 mod ionosphere;
 mod tdcp;

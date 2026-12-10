@@ -471,7 +471,12 @@ fn flight_position(
         .zip(estimate)
         .map(|((reference, ground), (target, navigation))| {
             let delta = local_enu(reference, target);
+            // Expose the east/north/up components already computed here so the
+            // log can decompose the error budget without re-deriving the frame.
             json!({
+                "east_m": delta.east_m,
+                "north_m": delta.north_m,
+                "up_m": delta.up_m,
                 "horizontal_m": delta.horizontal_m,
                 "height_difference_m": navigation.height_m - ground.height_m,
                 "spatial_m": delta.range_m,

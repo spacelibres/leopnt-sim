@@ -1,0 +1,17 @@
+@echo off
+chcp 65001 >nul
+setlocal
+
+rem ============================================================
+rem  Stop the hidden bridges started by 启动定位桥.bat
+rem  8772 attitude+GNSS / 8775 aircraft-serial / 8773 fly
+rem ============================================================
+
+taskkill /F /IM starlink-attitude.exe >nul 2>nul
+taskkill /F /IM starlink-fly.exe      >nul 2>nul
+
+echo.
+echo 已停止定位桥（8772 / 8775 / 8773）。
+echo.
+pause
+endlocal

@@ -11,7 +11,9 @@ use super::{
 use crate::{
     complex::Complex64,
     fft::Fft,
-    navigation::{refine_ranges, vertical_sigma_m, RangeObservation, RangeOutcome},
+    navigation::{
+        empirical_range_sigma_m, refine_ranges, vertical_sigma_m, RangeObservation, RangeOutcome,
+    },
 };
 use serde::{Deserialize, Serialize};
 use std::{cell::RefCell, collections::BTreeMap, sync::OnceLock};
@@ -54,6 +56,11 @@ pub(super) struct RangeSample {
     pub(super) id: String,
     pub(super) raw_pseudorange_m: f64,
     pub(super) psr_peak_ratio: f64,
+    /// 解绕后的完整载波相位距离 Φ（米，随距离增大而增大，含整周模糊度）。
+    /// 由 `gain.arg()` 的小数相位 + 多普勒先验还原整数周得到；首见/失锁时用码
+    /// 伪距定锚。仅用于短窗载波平滑，不序列化。
+    #[serde(skip)]
+    pub(super) carrier_phase_m: f64,
     #[serde(flatten)]
     pub(super) observation: RangeObservation,
 }
@@ -66,6 +73,10 @@ struct Observation {
     postfit_residual_m: Option<f64>,
     used: bool,
     provenance: &'static str,
+    /// Why this range was excluded from the published solution, if it was.
+    /// Only records the decision already made here; it adds no new threshold.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rejection_reason: Option<&'static str>,
     #[serde(skip)]
     corrected: RangeObservation,
 }
@@ -426,6 +437,94 @@ fn acquire(
     measure(coarse, [0.0; 3], None)
 }
 
+/// 载波相位解绕的跨历元状态：把 `gain.arg()` 的小数相位拼成完整相位距离。
+#[derive(Clone, Copy)]
+struct CarrierPhaseState {
+    /// 上一历元解绕后的完整相位距离 Φ（米，随距离增大而增大）。
+    phase_m: f64,
+    /// 上一历元的小数相位（米，±λ/2，随距离增大而减小）。
+    prev_frac_m: f64,
+    /// 上一历元的信号参考时间（秒），用于计算历元间隔。
+    reference_s: f64,
+}
+
+thread_local! {
+    static CARRIER_PHASE: RefCell<BTreeMap<String, CarrierPhaseState>> = RefCell::default();
+}
+
+// 上一窗解算出的接收机位置（米），作为下一窗的多普勒/码延迟先验。
+// 静止场景前端不传 tracking_aid，若仍用 10 km 粗网格算多普勒，LEO 相对运动
+// 会把位置误差放大成约百 Hz 的多普勒误差，导致整周载波相位还原频繁跳周。
+// 这里在接收机内部维护跨窗先验，与真实载波跟踪环路的“上一历元状态外推”一致。
+thread_local! {
+    static PREVIOUS_FIX: RefCell<Option<Vector>> = RefCell::default();
+}
+
+/// 下一窗多普勒先验用上一窗定位结果，首窗回退到粗网格。
+pub(super) fn prior_position(coarse: Vector) -> Vector {
+    PREVIOUS_FIX.with(|cell| cell.borrow().unwrap_or(coarse))
+}
+
+/// 记下本窗解算位置，供下一窗作为多普勒先验。
+pub(super) fn remember_position(position: Option<Vector>) {
+    PREVIOUS_FIX.with(|cell| *cell.borrow_mut() = position);
+}
+
+/// 解绕载波相位：返回完整相位距离 Φ（米）。用多普勒先验还原跨历元的整数周，
+/// 首见或弧段中断时回退到码伪距定锚。
+fn unwrap_carrier_phase(
+    id: &str,
+    reference_s: f64,
+    code_m: f64,
+    frac_m: f64,
+    doppler_hz: f64,
+    wavelength_m: f64,
+) -> f64 {
+    CARRIER_PHASE.with(|cell| {
+        let mut arcs = cell.borrow_mut();
+        let Some(state) = arcs.get_mut(id) else {
+            arcs.insert(
+                id.to_owned(),
+                CarrierPhaseState {
+                    phase_m: code_m,
+                    prev_frac_m: frac_m,
+                    reference_s,
+                },
+            );
+            return code_m;
+        };
+        let dt = reference_s - state.reference_s;
+        if dt <= 0.0 || dt > 2.0 {
+            // 时间倒退或长时间中断：重建弧段。
+            *state = CarrierPhaseState {
+                phase_m: code_m,
+                prev_frac_m: frac_m,
+                reference_s,
+            };
+            return code_m;
+        }
+        // 小数相位增量（随距离增大而增大）。
+        let dfrac = -wrap(frac_m - state.prev_frac_m, wavelength_m);
+        // 多普勒预测的完整相位增量。
+        let dpred = -doppler_hz * wavelength_m * dt;
+        // 还原整数周。
+        let cycles = ((dpred - dfrac) / wavelength_m).round();
+        let dphase = dfrac + cycles * wavelength_m;
+        let phase_m = state.phase_m + dphase;
+        *state = CarrierPhaseState {
+            phase_m,
+            prev_frac_m: frac_m,
+            reference_s,
+        };
+        phase_m
+    })
+}
+
+/// 把相位差包到 [-λ/2, λ/2)。
+fn wrap(delta: f64, wavelength_m: f64) -> f64 {
+    (delta + wavelength_m / 2.0).rem_euclid(wavelength_m) - wavelength_m / 2.0
+}
+
 pub(super) fn acquire_ranges<'a>(
     tracks: impl IntoIterator<Item = &'a Track>,
     bands: &[Band],
@@ -454,10 +553,25 @@ pub(super) fn acquire_ranges<'a>(
             let corrected_time = channel.delay_s + clock_correction_s;
             let emitted = orbit(e, gps_s - corrected_time);
             let raw_pseudorange_m = C * channel.delay_s;
+            let carrier_phase_m = if channel.has_carrier_phase() {
+                let wavelength_m = C / carrier(e.system) as f64;
+                let frac_m = channel.carrier_phase_rad() * wavelength_m / std::f64::consts::TAU;
+                unwrap_carrier_phase(
+                    &e.id(),
+                    reference_s,
+                    raw_pseudorange_m,
+                    frac_m,
+                    channel.doppler_hz(),
+                    wavelength_m,
+                )
+            } else {
+                f64::NAN
+            };
             samples.push(RangeSample {
                 id: e.id(),
                 raw_pseudorange_m,
                 psr_peak_ratio: peak_ratio,
+                carrier_phase_m,
                 observation: RangeObservation {
                     satellite_m: emitted.position,
                     pseudorange_m: raw_pseudorange_m + C * (emitted.clock_s - e.tgd),
@@ -488,6 +602,7 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
                 postfit_residual_m: None,
                 used: false,
                 provenance: "measured",
+                rejection_reason: None,
                 corrected: sample.observation,
             })
             .collect(),
@@ -530,6 +645,9 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
                 result.reason = "码相位位置解的测距残差超限";
                 return result;
             }
+            // Record the existing drop decision for the dropped observation
+            // before it leaves the selected set.
+            result.pseudoranges[selected[i]].rejection_reason = Some("residual_over_limit");
             selected.remove(i);
             continue;
         }
@@ -545,13 +663,25 @@ pub(super) fn solve_ranges(samples: &[RangeSample], coarse: Vector) -> Solution 
         result.reason = "ADC 码相位测距的四状态联合解";
         result.position_ecef_m = Some(fit.point_m);
         result.identifiable_2d = true;
-        result.uncertainty.axes = fit.axes.to_vec();
-        result.uncertainty.vertical_sigma_m =
-            Some(vertical_sigma_m(fit.point_m, fit.covariance_m2));
         result.missing_inputs.clear();
         result.provenance = "derived";
         result.clock_bias_m = Some(fit.clock_bias_m);
         result.clock_provenance = "fitted_nuisance";
+        // Empirical sigma calibration: the fixed ADC quantisation prior
+        // overstates the observed scatter, so rescale the covariance axes to
+        // the post-fit residual RMS. The position point is unchanged because
+        // every accepted range shares the same prior sigma.
+        let residuals_m: Vec<f64> = selected
+            .iter()
+            .zip(&fit.normalized_residuals)
+            .map(|(&index, residual)| residual * result.pseudoranges[index].corrected.sigma_m)
+            .collect();
+        let sigma_scale = empirical_range_sigma_m(&residuals_m, 4)
+            .map(|empirical| empirical / SAMPLE_SIGMA_M)
+            .unwrap_or(1.0);
+        result.uncertainty.axes = fit.axes.iter().map(|axis| axis * sigma_scale).collect();
+        result.uncertainty.vertical_sigma_m =
+            Some(vertical_sigma_m(fit.point_m, fit.covariance_m2) * sigma_scale);
         for (index, residual) in selected.into_iter().zip(fit.normalized_residuals) {
             let observation = &mut result.pseudoranges[index];
             observation.used = true;
@@ -658,5 +788,35 @@ mod tests {
                 "{system:?} errors {before} m and {after} m"
             );
         }
+    }
+
+    #[test]
+    fn unwraps_carrier_phase_across_integer_cycles_with_doppler() {
+        CARRIER_PHASE.with(|cell| cell.borrow_mut().clear());
+        let wavelength_m = C / carrier(System::Gps) as f64;
+        // 首见：用码伪距定锚。
+        let p0 = unwrap_carrier_phase("G01", 0.0, 20_000_000.0, 0.02, 5000.0, wavelength_m);
+        assert!((p0 - 20_000_000.0).abs() < 1e-9);
+
+        // 0.2s 后距离变化 -doppler·λ·dt 米（约 1000 个整周）。多普勒视为精确先验，
+        // 小数相位只给出跨整周后的余量，整数周靠多普勒还原。
+        let doppler = 5000.0;
+        let dt = 0.2;
+        let d_phase = -doppler * wavelength_m * dt;
+        let frac0 = 0.02;
+        let frac1 = wrap(frac0 - d_phase, wavelength_m);
+        let p1 = unwrap_carrier_phase(
+            "G01",
+            dt,
+            20_000_000.0 + d_phase,
+            frac1,
+            doppler,
+            wavelength_m,
+        );
+        assert!((p1 - (20_000_000.0 + d_phase)).abs() < 1e-6);
+
+        // 长时间中断：重新定锚。
+        let p2 = unwrap_carrier_phase("G01", 3.0, 20_000_500.0, 0.03, doppler, wavelength_m);
+        assert!((p2 - 20_000_500.0).abs() < 1e-9);
     }
 }
