@@ -4,8 +4,8 @@ cd /d "%~dp0"
 
 set "PORT=8769"
 set "DIR=viewer\web"
-rem Default full-simulation mode (no hardware). Append hardware=1 to the URL for real input.
-set "URL=http://127.0.0.1:%PORT%/?view=joint"
+rem Default full-simulation (Ku passive positioning). Use view=joint for joint navigation. Append hardware=1 for real input.
+set "URL=http://127.0.0.1:%PORT%/?view=flight"
 set "PY=C:\Users\win11\AppData\Local\Programs\Python\Python313\python.exe"
 if not exist "%PY%" set "PY=python"
 

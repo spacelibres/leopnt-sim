@@ -31,3 +31,6 @@ Starlink_Downlink_IQ.csv
 
 # Python caches from the flight data tools
 __pycache__/
+
+# Local GitHub token (never commit)
+.github-token

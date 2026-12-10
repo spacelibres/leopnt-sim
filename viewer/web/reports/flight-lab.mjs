@@ -467,8 +467,12 @@ function setInputMode(mode, initial = false) {
   el("usb-hybrid").open = live;
   el("usb-sky-system").value = live ? "GNSS" : "STARLINK";
   refreshDeviceInputs();
-  if (live) deck.open("device");
-  else deck.close("device");
+  if (live) {
+    deck.open("device");
+  } else {
+    deck.close("device");
+    if (initial) deck.open("signal");
+  }
   pending = true;
 }
 
