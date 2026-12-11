@@ -368,8 +368,10 @@ const hardware = entry.get("hardware");
 const usbSource = hardware === "fly" || hardware === "usb2" ? hardware : "usb";
 el("usb-attitude-source").value = usbSource;
 const usbNav = usbNavigation(() => { pending = true; }, () => deck.isOpen("satellite"), usbSource);
+// 遥控面板独立于「姿态来源」：键盘／摇杆／油门控制真实飞机走 8773 Web RC。
+// 不再复用 usbSource（那是 8772/8775 姿态串口通道），否则默认会误连不存在的 8774。
 const remote = remoteControl(el("remote-panel"), {
-  source: usbSource,
+  source: "fly",
   isOpen: () => deck.isOpen("remote"),
   refresh: () => { pending = true; },
 });
