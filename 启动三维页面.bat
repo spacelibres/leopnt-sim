@@ -16,11 +16,9 @@ if not errorlevel 1 (
   exit /b 0
 )
 
-echo Starting 3D viewer : %URL%
+echo Starting 3D viewer in background : %URL%
 echo root : %DIR%    port : %PORT%
-echo (close this window to stop the server)
+echo (run 停止三维页面.bat to stop the server)
+powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -WorkingDirectory '%~dp0' -FilePath '%PY%' -ArgumentList '-m','http.server','%PORT%','-d','%DIR%'"
 start "" "%URL%"
-"%PY%" -m http.server %PORT% -d "%DIR%"
-echo.
-echo server stopped.
-pause
+exit /b 0
