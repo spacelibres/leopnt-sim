@@ -215,6 +215,11 @@ export function remoteControl(container, { source, isOpen, refresh }) {
     kb.strafeLeft || kb.strafeRight || kb.target > 0.001 || kb.throttle > 0.001;
 
   function currentRc() {
+    // 未解锁时强制最低油门，确保解锁（arm）前油门为 0%：
+    // 否则 kb.throttle 残留的 10% 待机油门会抬升油门，使飞机拒绝解锁。
+    if (!state.armed) {
+      return stickPayload(-100, 0, 0, 0);
+    }
     if (kbActive()) {
       return stickPayload(
         kb.throttle * 200 - 100,
@@ -224,7 +229,7 @@ export function remoteControl(container, { source, isOpen, refresh }) {
       );
     }
     return stickPayload(
-      state.armed ? -leftStick.y * 100 : -100,
+      -leftStick.y * 100,
       rightStick.x * 100,
       -rightStick.y * 100,
       leftStick.x * 100,
@@ -424,6 +429,12 @@ export function remoteControl(container, { source, isOpen, refresh }) {
         armPending = false;
         kb.target = IDLE_THROTTLE;
         kb.throttle = IDLE_THROTTLE;
+      } else if (!result.armed) {
+        // 未解锁时复位油门并放行后续解锁尝试，
+        // 避免 armPending 卡死导致再点解锁无反应。
+        armPending = false;
+        kb.target = 0;
+        kb.throttle = 0;
       }
       showStatus();
       note(result.warn ?? "");

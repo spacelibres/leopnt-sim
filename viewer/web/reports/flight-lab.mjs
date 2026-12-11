@@ -55,7 +55,7 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
 import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.6";
-import { remoteControl } from "./remote-control.mjs?v=1.0.6";
+import { remoteControl } from "./remote-control.mjs?v=1.1.0";
 import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=1.0.7";
 import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
 
