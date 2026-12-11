@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 set "PORT=8769"
 set "DIR=viewer\web"
-rem Default full-simulation (Ku passive positioning). Use view=joint for joint navigation. Append hardware=1 for real input.
+rem Default: full simulation (Ku passive positioning). Use view=joint for joint navigation. Append hardware=1 for real input.
 set "URL=http://127.0.0.1:%PORT%/?view=flight"
 set "PY=C:\Users\win11\AppData\Local\Programs\Python\Python313\python.exe"
 if not exist "%PY%" set "PY=python"
@@ -18,10 +18,10 @@ if not errorlevel 1 (
 
 echo Starting 3D viewer in background : %URL%
 echo root : %DIR%    port : %PORT%
-echo (run 停止三维页面.bat to stop the server)
+echo (run the stop script to stop the server)
 powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -WorkingDirectory '%~dp0' -FilePath '%PY%' -ArgumentList '-m','http.server','%PORT%','-d','%DIR%'"
 
-rem 等待服务器端口就绪后再打开浏览器界面，避免页面先于服务加载而连接失败。
+rem Wait for the server port to be ready, then open the browser page.
 set "tries=0"
 :waitport
 timeout /t 1 /nobreak >nul
