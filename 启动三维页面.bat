@@ -20,5 +20,16 @@ echo Starting 3D viewer in background : %URL%
 echo root : %DIR%    port : %PORT%
 echo (run 停止三维页面.bat to stop the server)
 powershell -NoProfile -Command "Start-Process -WindowStyle Hidden -WorkingDirectory '%~dp0' -FilePath '%PY%' -ArgumentList '-m','http.server','%PORT%','-d','%DIR%'"
+
+rem 等待服务器端口就绪后再打开浏览器界面，避免页面先于服务加载而连接失败。
+set "tries=0"
+:waitport
+timeout /t 1 /nobreak >nul
+netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul
+if not errorlevel 1 goto openpage
+set /a tries+=1
+if %tries% lss 12 goto waitport
+
+:openpage
 start "" "%URL%"
 exit /b 0
