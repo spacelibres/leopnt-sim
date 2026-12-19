@@ -25,6 +25,12 @@
 //! /console`.  When the aircraft is offline every forwarding endpoint answers
 //! `200` with `"status":"unavailable"` and a reason instead of inventing data.
 
+#[path = "starlink-fly/imu_archive.rs"]
+mod imu_archive;
+#[path = "starlink-fly/imu_capture.rs"]
+mod imu_capture;
+
+use imu_capture::Transport;
 use serde::Deserialize;
 use std::collections::VecDeque;
 use std::fmt::Write as _;
@@ -49,6 +55,8 @@ const POLL_MS: u64 = 200;
 const ALLOWED_ORIGINS: [&str; 2] = ["http://127.0.0.1:8769", "http://localhost:8769"];
 /// Largest request body accepted from the flight page (stick, button, console).
 const MAX_BODY: usize = 8192;
+/// A firmware telemetry JSON frame is under 2 KiB in the XW Z1 implementation.
+const MAX_TELEMETRY_BYTES: u64 = 128 * 1024;
 
 /// One `xw-drone` telemetry object (`GET /telemetry`, `GET /telemetry/stream`).
 ///
@@ -103,6 +111,7 @@ struct History {
     /// republish every field (attitude, IMU, battery, control, RSSI …).
     raw: Option<serde_json::Value>,
     telemetry_tick: u64,
+    telemetry_transport: Option<Transport>,
     frames: u64,
     streaming: bool,
     last_error: Option<String>,
@@ -116,13 +125,19 @@ fn http_agent() -> ureq::Agent {
 }
 
 /// Store one decoded telemetry frame at the host receive time.
-fn record(history: &Mutex<History>, clock: Instant, raw: serde_json::Value, telemetry: Telemetry) {
-    let tick = clock.elapsed().as_micros() as u64;
+fn record(
+    history: &Mutex<History>,
+    tick: u64,
+    transport: Transport,
+    raw: serde_json::Value,
+    telemetry: Telemetry,
+) {
     let mut state = history.lock().unwrap();
     state.frames += 1;
     state.raw = Some(raw);
     state.telemetry = Some(telemetry);
     state.telemetry_tick = tick;
+    state.telemetry_transport = Some(transport);
     state.last_error = None;
     let Some(quaternion) = telemetry.quaternion() else {
         return;
@@ -152,66 +167,100 @@ fn open_stream(agent: &ureq::Agent, target: &str) -> Result<ureq::Response, Stri
         .map_err(|error| error.to_string())
 }
 
-fn poll_once(agent: &ureq::Agent, target: &str) -> Result<String, String> {
+fn poll_once(agent: &ureq::Agent, target: &str) -> Result<Vec<u8>, String> {
+    let mut data = Vec::new();
     agent
         .get(&format!("{target}/telemetry"))
         .call()
         .map_err(|error| error.to_string())?
-        .into_string()
-        .map_err(|error| error.to_string())
+        .into_reader()
+        .take(MAX_TELEMETRY_BYTES + 1)
+        .read_to_end(&mut data)
+        .map_err(|error| error.to_string())?;
+    if data.len() as u64 > MAX_TELEMETRY_BYTES {
+        return Err("oversize aircraft telemetry snapshot".into());
+    }
+    Ok(data)
 }
 
 /// Preferred source: the aircraft's chunked NDJSON stream.  Every line is one
 /// `Telemetry` object; a read timeout means the aircraft stopped pushing.
-fn consume_stream(history: &Mutex<History>, clock: Instant, response: ureq::Response) -> String {
+fn consume_stream(
+    history: &Mutex<History>,
+    clock: Instant,
+    response: ureq::Response,
+    connection: u64,
+    capture: &mut Option<imu_capture::Capture>,
+) -> String {
     let mut reader = BufReader::new(response.into_reader());
-    let mut line = String::new();
+    let mut line = Vec::new();
+    let transport = Transport::Stream(connection);
     loop {
         line.clear();
-        match reader.read_line(&mut line) {
+        match reader.by_ref().take(MAX_TELEMETRY_BYTES + 1).read_until(b'\n', &mut line) {
             Ok(0) => return "telemetry stream ended".into(),
-            Ok(_) => {
-                if let Ok(value) = serde_json::from_str::<serde_json::Value>(&line) {
+            Ok(size) => {
+                let tick = imu_capture::elapsed_us(clock);
+                let complete = line.ends_with(b"\n") && size as u64 <= MAX_TELEMETRY_BYTES;
+                imu_capture::observe(capture, tick, Some((transport, &line, complete)));
+                if size as u64 > MAX_TELEMETRY_BYTES {
+                    return "oversize aircraft telemetry frame".into();
+                }
+                if let Ok(value) = serde_json::from_slice::<serde_json::Value>(&line) {
                     if let Ok(telemetry) = serde_json::from_value::<Telemetry>(value.clone()) {
-                        record(history, clock, value, telemetry);
+                        record(history, tick, transport, value, telemetry);
                     }
                 }
             }
-            Err(error) => return error.to_string(),
+            Err(error) => {
+                if !line.is_empty() {
+                    imu_capture::observe(capture, imu_capture::elapsed_us(clock), Some((transport, &line, false)));
+                }
+                return error.to_string();
+            }
         }
     }
 }
 
-fn acquire(target: String, history: &Mutex<History>, clock: Instant) -> ! {
+fn acquire(
+    target: String,
+    history: &Mutex<History>,
+    clock: Instant,
+    mut capture: Option<imu_capture::Capture>,
+) -> ! {
     let agent = http_agent();
+    let mut connection = 0;
     loop {
+        imu_capture::observe(&mut capture, imu_capture::elapsed_us(clock), None);
         match open_stream(&agent, &target) {
             Ok(response) => {
+                connection += 1;
                 history.lock().unwrap().streaming = true;
-                let error = consume_stream(history, clock, response);
+                let error = consume_stream(history, clock, response, connection, &mut capture);
+                if capture.is_some() {
+                    let now_us = imu_capture::elapsed_us(clock);
+                    eprintln!("aircraft telemetry stream {connection} ended at host {now_us} us: {error}");
+                }
                 note_error(history, false, error);
                 std::thread::sleep(Duration::from_millis(RECONNECT_MS));
             }
             Err(error) => {
                 match poll_once(&agent, &target) {
-                    Ok(body) => match serde_json::from_str::<serde_json::Value>(&body) {
-                        Ok(value) => match serde_json::from_value::<Telemetry>(value.clone()) {
-                            Ok(telemetry) => {
-                                record(history, clock, value, telemetry);
-                                history.lock().unwrap().last_error = None;
-                            }
+                    Ok(body) => {
+                        let tick = imu_capture::elapsed_us(clock);
+                        imu_capture::observe(&mut capture, tick, Some((Transport::Snapshot, &body, true)));
+                        let parsed = serde_json::from_slice::<serde_json::Value>(&body).and_then(|raw| {
+                            serde_json::from_value::<Telemetry>(raw.clone()).map(|data| (raw, data))
+                        });
+                        match parsed {
+                            Ok((raw, data)) => record(history, tick, Transport::Snapshot, raw, data),
                             Err(parse) => note_error(
                                 history,
                                 false,
                                 format!("{error}; unparseable /telemetry: {parse}"),
                             ),
-                        },
-                        Err(parse) => note_error(
-                            history,
-                            false,
-                            format!("{error}; unparseable /telemetry: {parse}"),
-                        ),
-                    },
+                        }
+                    }
                     Err(poll) => note_error(history, false, format!("{error}; {poll}")),
                 }
                 std::thread::sleep(Duration::from_millis(POLL_MS));
@@ -235,14 +284,14 @@ fn attitude_body(state: &History, now: u64, session: u128, target: &str) -> Stri
     {
         Some(&sample) => {
             let mut out = format!(
-                "{{\"session\":\"{session}\",\"now_us\":{now},\"provenance\":\"measured\",\"source\":\"wifi\",\"target\":\"{target}\",\"sample\":"
+                "{{\"session\":\"{session}\",\"now_us\":{now},\"provenance\":\"measured\",\"source\":\"wifi\",\"target\":\"{target}\",\"timing_scope\":\"host_http_body_read_completion\",\"sensor_acquisition_time\":null,\"sample\":"
             );
             encode_sample(&mut out, sample);
             out.push_str(",\"status\":\"available\",\"missing_inputs\":[\"gnss\",\"barometer\",\"optical_flow\"]}");
             out
         }
         None => format!(
-            "{{\"session\":\"{session}\",\"now_us\":{now},\"provenance\":\"unavailable\",\"source\":\"wifi\",\"target\":\"{target}\",\"sample\":null,\"status\":\"unavailable\",\"reason\":\"no_fresh_aircraft_attitude\",\"missing_inputs\":[\"gnss\",\"barometer\",\"optical_flow\"]}}"
+            "{{\"session\":\"{session}\",\"now_us\":{now},\"provenance\":\"unavailable\",\"source\":\"wifi\",\"target\":\"{target}\",\"timing_scope\":\"host_http_body_read_completion\",\"sensor_acquisition_time\":null,\"sample\":null,\"status\":\"unavailable\",\"reason\":\"no_fresh_aircraft_attitude\",\"missing_inputs\":[\"gnss\",\"barometer\",\"optical_flow\"]}}"
         ),
     }
 }
@@ -292,7 +341,7 @@ fn status_body(state: &History, now: u64, session: u128, target: &str) -> String
 /// sent it, so a recorder can keep every exposed field (attitude, body
 /// quaternion, IMU gyro, battery voltage, control state, RSSI and counters)
 /// without the bridge having to enumerate them.
-fn telemetry_body(state: &History, now: u64, target: &str) -> String {
+fn telemetry_body(state: &History, now: u64, session: u128, target: &str) -> String {
     let age_ms = if state.frames == 0 {
         None
     } else {
@@ -300,10 +349,11 @@ fn telemetry_body(state: &History, now: u64, target: &str) -> String {
     };
     match (&state.raw, age_ms) {
         (Some(raw), Some(age_ms)) => format!(
-            "{{\"now_us\":{now},\"source\":\"wifi\",\"target\":\"{target}\",\"status\":\"available\",\"age_ms\":{age_ms},\"telemetry\":{raw}}}"
+            "{{\"session\":\"{session}\",\"now_us\":{now},\"source\":\"wifi\",\"target\":\"{target}\",\"status\":\"available\",\"age_ms\":{age_ms},\"bridge_telemetry_received_us\":{},\"telemetry_transport\":{},\"telemetry\":{raw}}}",
+            state.telemetry_tick, serde_json::json!(state.telemetry_transport.map(Transport::label)),
         ),
         _ => format!(
-            "{{\"now_us\":{now},\"source\":\"wifi\",\"target\":\"{target}\",\"status\":\"unavailable\",\"age_ms\":null,\"telemetry\":null}}"
+            "{{\"session\":\"{session}\",\"now_us\":{now},\"source\":\"wifi\",\"target\":\"{target}\",\"status\":\"unavailable\",\"age_ms\":null,\"bridge_telemetry_received_us\":null,\"telemetry_transport\":null,\"telemetry\":null}}"
         ),
     }
 }
@@ -317,7 +367,7 @@ fn telemetry_body(state: &History, now: u64, target: &str) -> String {
 fn capture_body(path: &str, state: &History, session: u128) -> String {
     let unavailable = || {
         format!(
-            "{{\"session\":\"{session}\",\"status\":\"unavailable\",\"samples\":null,\"reason\":\"capture_outside_history\"}}"
+            "{{\"session\":\"{session}\",\"timing_scope\":\"host_http_body_read_completion\",\"sensor_acquisition_time\":null,\"status\":\"unavailable\",\"samples\":null,\"reason\":\"capture_outside_history\"}}"
         )
     };
     let Some((from, through)) = path
@@ -338,7 +388,7 @@ fn capture_body(path: &str, state: &History, session: u128) -> String {
     let Some(end) = state.samples.iter().position(|sample| sample.tick >= through) else {
         return unavailable();
     };
-    let mut out = format!("{{\"status\":\"available\",\"samples\":[");
+    let mut out = String::from("{\"status\":\"available\",\"timing_scope\":\"host_http_body_read_completion\",\"sensor_acquisition_time\":null,\"samples\":[");
     for (i, sample) in state
         .samples
         .iter()
@@ -626,7 +676,7 @@ fn serve(
         match path {
             "/fly/attitude" => attitude_body(&state, now, session, target),
             "/fly/status" => status_body(&state, now, session, target),
-            "/fly/telemetry" => telemetry_body(&state, now, target),
+            "/fly/telemetry" => telemetry_body(&state, now, session, target),
             _ if path.starts_with("/fly/capture?from_us=") => capture_body(path, &state, session),
             _ => {
                 return write!(
@@ -647,26 +697,50 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut target = DEFAULT_TARGET.to_string();
     let mut port = DEFAULT_PORT;
     let mut args = std::env::args().skip(1);
+    let mut recording = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--inspect-imu" | "--inspect-imu-capture" => {
+                let path = args.next().ok_or("IMU inspection needs an input file path")?;
+                if args.next().is_some() {
+                    return Err(format!("usage: starlink-fly {arg} INPUT").into());
+                }
+                let path = std::path::Path::new(&path);
+                let report = if arg == "--inspect-imu-capture" {
+                    imu_archive::inspect_capture(path)?
+                } else {
+                    imu_archive::inspect(path)?
+                };
+                println!("{}", serde_json::to_string_pretty(&report)?);
+                return Ok(());
+            }
             "--host" | "--target" => target = args.next().ok_or("--host needs a URL")?,
             "--port" => port = args.next().ok_or("--port needs a number")?.parse()?,
+            "--record-imu" => {
+                let seconds = args.next().ok_or("--record-imu needs a duration in seconds")?.parse()?;
+                let path = args.next().ok_or("--record-imu needs an output path")?;
+                recording = Some((seconds, path));
+            }
             _ => {
                 return Err(format!(
-                    "usage: starlink-fly [--host {DEFAULT_TARGET}] [--port {DEFAULT_PORT}]"
+                    "usage: starlink-fly [--host {DEFAULT_TARGET}] [--port {DEFAULT_PORT}] [--record-imu SECONDS CAPTURE.bin]\n       starlink-fly --inspect-imu LOG.jsonl\n       starlink-fly --inspect-imu-capture CAPTURE.bin"
                 )
                 .into())
             }
         }
     }
     let listener = TcpListener::bind(("127.0.0.1", port))?;
+    let listen = listener.local_addr()?;
     let clock = Instant::now();
     let session = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+    let capture = recording.map(|(seconds, path)| {
+        imu_capture::Capture::new(std::path::Path::new(&path), seconds, clock, session, &target)
+    }).transpose()?;
     let history = Arc::new(Mutex::new(History::default()));
     let shared = Arc::clone(&history);
     let target_thread = target.clone();
-    std::thread::spawn(move || acquire(target_thread, &shared, clock));
-    println!("aircraft WiFi bridge listening on http://127.0.0.1:{port}  (aircraft {target})");
+    std::thread::spawn(move || acquire(target_thread, &shared, clock, capture));
+    println!("aircraft WiFi bridge listening on http://{listen}  (aircraft {target})");
     let active = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     for stream in listener.incoming().flatten() {
         use std::sync::atomic::Ordering::Relaxed;
@@ -743,6 +817,8 @@ mod tests {
         let fresh = attitude_body(&state, 1_050, 7, DEFAULT_TARGET);
         assert!(fresh.contains("\"sample\":[1000,1,0,0,0]"));
         assert!(fresh.contains("\"status\":\"available\""));
+        assert!(fresh.contains("\"timing_scope\":\"host_http_body_read_completion\""));
+        assert!(fresh.contains("\"sensor_acquisition_time\":null"));
         let stale = attitude_body(&state, 1_000 + MAX_AGE_US + 1, 7, DEFAULT_TARGET);
         assert!(stale.contains("\"sample\":null"));
         assert!(stale.contains("\"status\":\"unavailable\""));
@@ -761,8 +837,12 @@ mod tests {
 
     #[test]
     fn telemetry_passthrough_keeps_unparsed_fields() {
-        let state = with_sample([1.0, 0.0, 0.0, 0.0]);
-        let body = telemetry_body(&state, 1_050, DEFAULT_TARGET);
+        let mut state = with_sample([1.0, 0.0, 0.0, 0.0]);
+        state.telemetry_transport = Some(Transport::Stream(1));
+        let body = telemetry_body(&state, 1_050, 7, DEFAULT_TARGET);
+        assert!(body.contains("\"session\":\"7\""));
+        assert!(body.contains("\"bridge_telemetry_received_us\":1000"));
+        assert!(body.contains("\"telemetry_transport\":\"firmware_http_stream\""));
         assert!(body.contains("\"status\":\"available\""));
         assert!(body.contains("\"age_ms\":0"));
         // Fields the typed struct keeps, plus the IMU gyro the raw frame carries.
@@ -771,8 +851,9 @@ mod tests {
         assert!(body.contains("\"gy\":0.0"));
         assert!(body.contains("\"gz\":0.0"));
         assert!(body.contains("\"rssi\":-58"));
-        let empty = telemetry_body(&History::default(), 1_050, DEFAULT_TARGET);
+        let empty = telemetry_body(&History::default(), 1_050, 7, DEFAULT_TARGET);
         assert!(empty.contains("\"telemetry\":null"));
+        assert!(empty.contains("\"bridge_telemetry_received_us\":null"));
     }
 
     #[test]
@@ -858,6 +939,7 @@ mod tests {
             "\"samples\":[[1050,1,0,0,0],[1100,1,0,0,0],[1150,1,0,0,0]]"
         ));
         assert!(body.contains("\"session\":\"9\""));
+        assert!(body.contains("\"timing_scope\":\"host_http_body_read_completion\""));
     }
 
     #[test]

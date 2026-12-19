@@ -1,0 +1,412 @@
+{
+  "scope": "same authorized IGS fixed-station observations and broadcast products before and after applying transmitted unhealthy notices",
+  "data_provenance": "decoded RINEX fields and derived replay scores",
+  "receiver_navigation_receipt": null,
+  "hardware_flight_performance": null,
+  "arms": [
+    {
+      "station": "BRUX00BEL",
+      "observation_day_gpst": "2024-03-15",
+      "engine_sha256": {
+        "before": "24d04953fd8d4fa0c8b0251530267dbae6bc9dfcfdca00bcd2c1d9ffcb311d37",
+        "after": "8f5263697ecee6b5c099e4815896a4bbb93ffe921961badbeeb4af2583ef1f96"
+      },
+      "settings": {
+        "minimum_elevation_deg": 5,
+        "code_residual_limit_m": 20,
+        "gps_ionosphere": true,
+        "bds_ionosphere": true
+      },
+      "settings_provenance": "diagnostic 5-degree primary mask on March observations where earlier orbits overlapped health notices",
+      "navigation_receipts_available": null,
+      "navigation_policy": "archived transmitted epochs, no observed receiver-side receipt times",
+      "baseline": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2878,
+          "mean_signed_up_m": 14.582766799778557,
+          "p50_m": [
+            1.5955195221216198,
+            14.501586359496969,
+            14.65674050192022
+          ],
+          "p95_m": [
+            3.3480817971633803,
+            19.3654684344532,
+            19.431777978283947
+          ],
+          "p99_m": [
+            4.1877485988624485,
+            22.201502299414454,
+            22.357018566268668
+          ],
+          "rmse_m": [
+            1.9762063302384043,
+            14.850012665382726,
+            14.9809301320613
+          ]
+        }
+      },
+      "candidate": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2878,
+          "mean_signed_up_m": 14.581558806161711,
+          "p50_m": [
+            1.5955195221216198,
+            14.489695478372731,
+            14.640244586169262
+          ],
+          "p95_m": [
+            3.358027538009669,
+            19.3654684344532,
+            19.431777978283947
+          ],
+          "p99_m": [
+            4.1877485988624485,
+            22.201502299414454,
+            22.357018566268668
+          ],
+          "rmse_m": [
+            1.9775556468089495,
+            14.84885320487903,
+            14.979958872983353
+          ]
+        }
+      },
+      "lost_fixes": 0,
+      "gained_fixes": 0,
+      "max_position_change_m": 1.2358832902970613,
+      "baseline_common": {
+        "count": 2878,
+        "p95_m": 19.431777978283947,
+        "rmse_m": 14.9809301320613
+      },
+      "candidate_common": {
+        "count": 2878,
+        "p95_m": 19.431777978283947,
+        "rmse_m": 14.979958872983353
+      },
+      "baseline_affected_common": {
+        "count": 6,
+        "p95_m": 15.199684168331476,
+        "rmse_m": 14.8512261939933
+      },
+      "candidate_affected_common": {
+        "count": 6,
+        "p95_m": 14.565163213827848,
+        "rmse_m": 14.373612017148034
+      },
+      "screened_ranges": 1932,
+      "screened_previously_used": 6,
+      "epochs_with_screened_previously_used": 6,
+      "screened_by_satellite": {
+        "C35": 1019,
+        "G01": 907,
+        "C14": 6
+      },
+      "screened_with_previous_orbit": 6
+    },
+    {
+      "station": "DLF100NLD",
+      "observation_day_gpst": "2024-03-15",
+      "engine_sha256": {
+        "before": "24d04953fd8d4fa0c8b0251530267dbae6bc9dfcfdca00bcd2c1d9ffcb311d37",
+        "after": "8f5263697ecee6b5c099e4815896a4bbb93ffe921961badbeeb4af2583ef1f96"
+      },
+      "settings": {
+        "minimum_elevation_deg": 5,
+        "code_residual_limit_m": 20,
+        "gps_ionosphere": true,
+        "bds_ionosphere": true
+      },
+      "settings_provenance": "diagnostic 5-degree primary mask on March observations where earlier orbits overlapped health notices",
+      "navigation_receipts_available": null,
+      "navigation_policy": "archived transmitted epochs, no observed receiver-side receipt times",
+      "baseline": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2878,
+          "mean_signed_up_m": 14.810003789698138,
+          "p50_m": [
+            1.704034525611446,
+            14.751087192295456,
+            14.888503628173556
+          ],
+          "p95_m": [
+            3.347843777985089,
+            19.539082836920976,
+            19.640856373027272
+          ],
+          "p99_m": [
+            3.8971834347785292,
+            21.55624315198803,
+            21.811966636350874
+          ],
+          "rmse_m": [
+            2.0126788913171905,
+            15.065644215081324,
+            15.199490515637928
+          ]
+        }
+      },
+      "candidate": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2878,
+          "mean_signed_up_m": 14.80878265018617,
+          "p50_m": [
+            1.704034525611446,
+            14.74546328148096,
+            14.878222418863624
+          ],
+          "p95_m": [
+            3.347843777985089,
+            19.539082836920976,
+            19.640856373027272
+          ],
+          "p99_m": [
+            3.957350079579748,
+            21.55624315198803,
+            21.811966636350874
+          ],
+          "rmse_m": [
+            2.014332065614967,
+            15.064436009233516,
+            15.198511964888413
+          ]
+        }
+      },
+      "lost_fixes": 0,
+      "gained_fixes": 0,
+      "max_position_change_m": 0.8823267253085813,
+      "baseline_common": {
+        "count": 2878,
+        "p95_m": 19.640856373027272,
+        "rmse_m": 15.199490515637928
+      },
+      "candidate_common": {
+        "count": 2878,
+        "p95_m": 19.640856373027272,
+        "rmse_m": 15.198511964888413
+      },
+      "baseline_affected_common": {
+        "count": 6,
+        "p95_m": 16.80341387305803,
+        "rmse_m": 15.740446080712125
+      },
+      "candidate_affected_common": {
+        "count": 6,
+        "p95_m": 16.379447356014563,
+        "rmse_m": 15.28049357754946
+      },
+      "screened_ranges": 935,
+      "screened_previously_used": 6,
+      "epochs_with_screened_previously_used": 6,
+      "screened_by_satellite": {
+        "C35": 929,
+        "C14": 6
+      },
+      "screened_with_previous_orbit": 6
+    },
+    {
+      "station": "JFNG00CHN",
+      "observation_day_gpst": "2024-03-15",
+      "engine_sha256": {
+        "before": "24d04953fd8d4fa0c8b0251530267dbae6bc9dfcfdca00bcd2c1d9ffcb311d37",
+        "after": "8f5263697ecee6b5c099e4815896a4bbb93ffe921961badbeeb4af2583ef1f96"
+      },
+      "settings": {
+        "minimum_elevation_deg": 5,
+        "code_residual_limit_m": 20,
+        "gps_ionosphere": true,
+        "bds_ionosphere": true
+      },
+      "settings_provenance": "diagnostic 5-degree primary mask on March observations where earlier orbits overlapped health notices",
+      "navigation_receipts_available": null,
+      "navigation_policy": "archived transmitted epochs, no observed receiver-side receipt times",
+      "baseline": {
+        "availability": {
+          "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": null,
+          "longest_failed_run_epochs": 0,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 1,
+          "position_fixes": 2880,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 15.77857867336184,
+          "p50_m": [
+            3.193163883314952,
+            14.328890281294864,
+            14.683019172691143
+          ],
+          "p95_m": [
+            9.647475987938165,
+            28.00032621409121,
+            29.235598658555226
+          ],
+          "p99_m": [
+            10.76994173722386,
+            31.90878439149811,
+            33.30480515451443
+          ],
+          "rmse_m": [
+            4.972771890618561,
+            17.114926574487296,
+            17.822715054845553
+          ]
+        }
+      },
+      "candidate": {
+        "availability": {
+          "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": null,
+          "longest_failed_run_epochs": 0,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 1,
+          "position_fixes": 2880,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 15.777332276628947,
+          "p50_m": [
+            3.193163883314952,
+            14.328890281294864,
+            14.683019172691143
+          ],
+          "p95_m": [
+            9.647475987938165,
+            28.00032621409121,
+            29.235598658555226
+          ],
+          "p99_m": [
+            10.76994173722386,
+            31.90878439149811,
+            33.30480515451443
+          ],
+          "rmse_m": [
+            4.972186603869949,
+            17.1143693001364,
+            17.822016613311636
+          ]
+        }
+      },
+      "lost_fixes": 0,
+      "gained_fixes": 0,
+      "max_position_change_m": 3.909436357445972,
+      "baseline_common": {
+        "count": 2880,
+        "p95_m": 29.235598658555226,
+        "rmse_m": 17.822715054845553
+      },
+      "candidate_common": {
+        "count": 2880,
+        "p95_m": 29.235598658555226,
+        "rmse_m": 17.822016613311636
+      },
+      "baseline_affected_common": {
+        "count": 1,
+        "p95_m": 11.79127427644269,
+        "rmse_m": 11.79127427644269
+      },
+      "candidate_affected_common": {
+        "count": 1,
+        "p95_m": 8.205751443315322,
+        "rmse_m": 8.205751443315322
+      },
+      "screened_ranges": 3725,
+      "screened_previously_used": 1,
+      "epochs_with_screened_previously_used": 1,
+      "screened_by_satellite": {
+        "C62": 2880,
+        "C35": 844,
+        "C24": 1
+      },
+      "screened_with_previous_orbit": 1
+    }
+  ]
+}

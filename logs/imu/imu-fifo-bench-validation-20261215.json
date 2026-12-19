@@ -1,0 +1,593 @@
+{
+  "schema": "leopnt.imu-fifo-bench-validation/v1",
+  "scope": "offline_esp32_build_and_synthetic_fifo_wire_validation",
+  "firmware_build": {
+    "target": "xtensa-esp32-espidf",
+    "chip": "esp32",
+    "application_image_bytes": 243680,
+    "image_flash_header": {
+      "mode": "dio",
+      "size_bytes": 4194304,
+      "frequency_hz": 80000000
+    },
+    "artifact": {
+      "path": "target/imu-uart-fixture/xw-imu-fifo-bench-esp32.bin",
+      "sha256": "eeed7225d7ab11f31357f08a36f5af17afc2b75b73880bffe0b9a171a79d9740"
+    },
+    "firmware_source": {
+      "path": "../../fly/firmware/xw-drone/src/bin/xw-imu-fifo-bench.rs",
+      "sha256": "403c5ca7c300c149bbb7cc4d8813bd999a66475ddad3327325e6d29ab4b1d9f2"
+    },
+    "encoder_source": {
+      "path": "../../fly/firmware/xw-drone/src/bin/imu_bench/fifo_wire.rs",
+      "sha256": "b71086bf0db9c9b8fcd0b1899280ada8441ae52779644e2879f9b78f8876f050"
+    }
+  },
+  "synthetic": {
+    "raw": {
+      "path": "logs/imu/imu-fifo-bench-synthetic-20261215.bin",
+      "sha256": "59d3a55db30c29801777fb723d12837ef8efc13ef4060bab442560924749f1af"
+    },
+    "receipt_log": {
+      "path": "logs/imu/imu-fifo-bench-synthetic-20261215.bin.receipts.jsonl",
+      "sha256": "38948eb79f23378b8f24e608fece028d9a7f7e72387213f44b9042bb7593d91d"
+    },
+    "simulated_device_service_gap_us": 250000,
+    "samples_in_delayed_block": 25,
+    "emitted_samples_verified": 29,
+    "audit": {
+      "axis_and_temperature_unit": "raw_register_counts",
+      "bad_checksums": 0,
+      "baud_bits_per_s": 115200,
+      "byte_coverage_verified": true,
+      "device_timing_origin": "local_esp_timer_initialization",
+      "device_timing_scope": "esp_timer_before_fifo_status_to_after_fifo_drain_status",
+      "dynamic_replay_ready": false,
+      "fifo": {
+        "axis_unit": "raw_register_counts",
+        "bad_checksums": 1,
+        "blocks": [
+          {
+            "continuity_segment": 0,
+            "device_fifo_read_after_us": 140,
+            "device_fifo_read_before_us": 100,
+            "device_settings": {
+              "accelerometer_config": 8,
+              "fifo_config": 67,
+              "gyroscope_config": 24,
+              "sample_divider": 9,
+              "who_am_i": 112
+            },
+            "full_or_invalid_count": false,
+            "host_read_completion_ns": "360000000",
+            "observed_fifo_bytes": 12,
+            "overflow_flag": false,
+            "samples": [
+              {
+                "accelerometer_counts": [
+                  0,
+                  -1,
+                  2
+                ],
+                "gyroscope_counts": [
+                  -3,
+                  4,
+                  -5
+                ],
+                "source_byte_offset": 34
+              }
+            ],
+            "sequence": 0,
+            "source_byte_offset": 0
+          },
+          {
+            "continuity_segment": 0,
+            "device_fifo_read_after_us": 250140,
+            "device_fifo_read_before_us": 250100,
+            "device_settings": {
+              "accelerometer_config": 8,
+              "fifo_config": 67,
+              "gyroscope_config": 24,
+              "sample_divider": 9,
+              "who_am_i": 112
+            },
+            "full_or_invalid_count": false,
+            "host_read_completion_ns": "600000000",
+            "observed_fifo_bytes": 300,
+            "overflow_flag": false,
+            "samples": [
+              {
+                "accelerometer_counts": [
+                  100,
+                  -101,
+                  102
+                ],
+                "gyroscope_counts": [
+                  -103,
+                  104,
+                  -105
+                ],
+                "source_byte_offset": 82
+              },
+              {
+                "accelerometer_counts": [
+                  101,
+                  -102,
+                  103
+                ],
+                "gyroscope_counts": [
+                  -104,
+                  105,
+                  -106
+                ],
+                "source_byte_offset": 94
+              },
+              {
+                "accelerometer_counts": [
+                  102,
+                  -103,
+                  104
+                ],
+                "gyroscope_counts": [
+                  -105,
+                  106,
+                  -107
+                ],
+                "source_byte_offset": 106
+              },
+              {
+                "accelerometer_counts": [
+                  103,
+                  -104,
+                  105
+                ],
+                "gyroscope_counts": [
+                  -106,
+                  107,
+                  -108
+                ],
+                "source_byte_offset": 118
+              },
+              {
+                "accelerometer_counts": [
+                  104,
+                  -105,
+                  106
+                ],
+                "gyroscope_counts": [
+                  -107,
+                  108,
+                  -109
+                ],
+                "source_byte_offset": 130
+              },
+              {
+                "accelerometer_counts": [
+                  105,
+                  -106,
+                  107
+                ],
+                "gyroscope_counts": [
+                  -108,
+                  109,
+                  -110
+                ],
+                "source_byte_offset": 142
+              },
+              {
+                "accelerometer_counts": [
+                  106,
+                  -107,
+                  108
+                ],
+                "gyroscope_counts": [
+                  -109,
+                  110,
+                  -111
+                ],
+                "source_byte_offset": 154
+              },
+              {
+                "accelerometer_counts": [
+                  107,
+                  -108,
+                  109
+                ],
+                "gyroscope_counts": [
+                  -110,
+                  111,
+                  -112
+                ],
+                "source_byte_offset": 166
+              },
+              {
+                "accelerometer_counts": [
+                  108,
+                  -109,
+                  110
+                ],
+                "gyroscope_counts": [
+                  -111,
+                  112,
+                  -113
+                ],
+                "source_byte_offset": 178
+              },
+              {
+                "accelerometer_counts": [
+                  109,
+                  -110,
+                  111
+                ],
+                "gyroscope_counts": [
+                  -112,
+                  113,
+                  -114
+                ],
+                "source_byte_offset": 190
+              },
+              {
+                "accelerometer_counts": [
+                  110,
+                  -111,
+                  112
+                ],
+                "gyroscope_counts": [
+                  -113,
+                  114,
+                  -115
+                ],
+                "source_byte_offset": 202
+              },
+              {
+                "accelerometer_counts": [
+                  111,
+                  -112,
+                  113
+                ],
+                "gyroscope_counts": [
+                  -114,
+                  115,
+                  -116
+                ],
+                "source_byte_offset": 214
+              },
+              {
+                "accelerometer_counts": [
+                  112,
+                  -113,
+                  114
+                ],
+                "gyroscope_counts": [
+                  -115,
+                  116,
+                  -117
+                ],
+                "source_byte_offset": 226
+              },
+              {
+                "accelerometer_counts": [
+                  113,
+                  -114,
+                  115
+                ],
+                "gyroscope_counts": [
+                  -116,
+                  117,
+                  -118
+                ],
+                "source_byte_offset": 238
+              },
+              {
+                "accelerometer_counts": [
+                  114,
+                  -115,
+                  116
+                ],
+                "gyroscope_counts": [
+                  -117,
+                  118,
+                  -119
+                ],
+                "source_byte_offset": 250
+              },
+              {
+                "accelerometer_counts": [
+                  115,
+                  -116,
+                  117
+                ],
+                "gyroscope_counts": [
+                  -118,
+                  119,
+                  -120
+                ],
+                "source_byte_offset": 262
+              },
+              {
+                "accelerometer_counts": [
+                  116,
+                  -117,
+                  118
+                ],
+                "gyroscope_counts": [
+                  -119,
+                  120,
+                  -121
+                ],
+                "source_byte_offset": 274
+              },
+              {
+                "accelerometer_counts": [
+                  117,
+                  -118,
+                  119
+                ],
+                "gyroscope_counts": [
+                  -120,
+                  121,
+                  -122
+                ],
+                "source_byte_offset": 286
+              },
+              {
+                "accelerometer_counts": [
+                  118,
+                  -119,
+                  120
+                ],
+                "gyroscope_counts": [
+                  -121,
+                  122,
+                  -123
+                ],
+                "source_byte_offset": 298
+              },
+              {
+                "accelerometer_counts": [
+                  119,
+                  -120,
+                  121
+                ],
+                "gyroscope_counts": [
+                  -122,
+                  123,
+                  -124
+                ],
+                "source_byte_offset": 310
+              },
+              {
+                "accelerometer_counts": [
+                  120,
+                  -121,
+                  122
+                ],
+                "gyroscope_counts": [
+                  -123,
+                  124,
+                  -125
+                ],
+                "source_byte_offset": 322
+              },
+              {
+                "accelerometer_counts": [
+                  121,
+                  -122,
+                  123
+                ],
+                "gyroscope_counts": [
+                  -124,
+                  125,
+                  -126
+                ],
+                "source_byte_offset": 334
+              },
+              {
+                "accelerometer_counts": [
+                  122,
+                  -123,
+                  124
+                ],
+                "gyroscope_counts": [
+                  -125,
+                  126,
+                  -127
+                ],
+                "source_byte_offset": 346
+              },
+              {
+                "accelerometer_counts": [
+                  123,
+                  -124,
+                  125
+                ],
+                "gyroscope_counts": [
+                  -126,
+                  127,
+                  -128
+                ],
+                "source_byte_offset": 358
+              },
+              {
+                "accelerometer_counts": [
+                  124,
+                  -125,
+                  126
+                ],
+                "gyroscope_counts": [
+                  -127,
+                  128,
+                  -129
+                ],
+                "source_byte_offset": 370
+              }
+            ],
+            "sequence": 1,
+            "source_byte_offset": 48
+          },
+          {
+            "continuity_segment": null,
+            "device_fifo_read_after_us": 780140,
+            "device_fifo_read_before_us": 780100,
+            "device_settings": {
+              "accelerometer_config": 8,
+              "fifo_config": 67,
+              "gyroscope_config": 24,
+              "sample_divider": 9,
+              "who_am_i": 112
+            },
+            "full_or_invalid_count": true,
+            "host_read_completion_ns": "600000000",
+            "observed_fifo_bytes": 512,
+            "overflow_flag": true,
+            "samples": [],
+            "sequence": 2,
+            "source_byte_offset": 384
+          },
+          {
+            "continuity_segment": 1,
+            "device_fifo_read_after_us": 790140,
+            "device_fifo_read_before_us": 790100,
+            "device_settings": {
+              "accelerometer_config": 8,
+              "fifo_config": 67,
+              "gyroscope_config": 24,
+              "sample_divider": 9,
+              "who_am_i": 112
+            },
+            "full_or_invalid_count": false,
+            "host_read_completion_ns": "720000000",
+            "observed_fifo_bytes": 24,
+            "overflow_flag": false,
+            "samples": [
+              {
+                "accelerometer_counts": [
+                  300,
+                  -301,
+                  302
+                ],
+                "gyroscope_counts": [
+                  -303,
+                  304,
+                  -305
+                ],
+                "source_byte_offset": 454
+              },
+              {
+                "accelerometer_counts": [
+                  301,
+                  -302,
+                  303
+                ],
+                "gyroscope_counts": [
+                  -304,
+                  305,
+                  -306
+                ],
+                "source_byte_offset": 466
+              }
+            ],
+            "sequence": 3,
+            "source_byte_offset": 420
+          },
+          {
+            "continuity_segment": 2,
+            "device_fifo_read_after_us": 820140,
+            "device_fifo_read_before_us": 820100,
+            "device_settings": {
+              "accelerometer_config": 8,
+              "fifo_config": 67,
+              "gyroscope_config": 24,
+              "sample_divider": 9,
+              "who_am_i": 112
+            },
+            "full_or_invalid_count": false,
+            "host_read_completion_ns": "720000000",
+            "observed_fifo_bytes": 12,
+            "overflow_flag": false,
+            "samples": [
+              {
+                "accelerometer_counts": [
+                  500,
+                  -501,
+                  502
+                ],
+                "gyroscope_counts": [
+                  -503,
+                  504,
+                  -505
+                ],
+                "source_byte_offset": 562
+              }
+            ],
+            "sequence": 5,
+            "source_byte_offset": 528
+          }
+        ],
+        "continuous_received_segments": 3,
+        "device_timing_scope": "esp_timer_before_fifo_status_to_after_fifo_drain_status",
+        "dynamic_replay_ready": false,
+        "full_or_invalid_count_blocks": 1,
+        "gnss_imu_time_alignment": null,
+        "invalid_blocks": 0,
+        "lost_hardware_samples": null,
+        "lost_hardware_samples_reason": "the_fifo_reports_overflow_without_a_hardware_sample_counter",
+        "nominal_configured_fifo_rate_hz": 100,
+        "overflow_blocks": 1,
+        "raw_axis_frame": "sensor_axes_before_firmware_corrections",
+        "reason": null,
+        "schema": "leopnt.aircraft-imu-bench-fifo-uart/v1",
+        "sensor_acquisition_time": null,
+        "sensor_acquisition_time_reason": "the_hardware_fifo_does_not_embed_sample_timestamps",
+        "status": "available",
+        "timing_provenance": {
+          "configured_rate_counts_and_continuity_segments": "derived",
+          "device_fifo_read_timestamps_and_raw_words": "decoded",
+          "host_read_completion_ns": "measured"
+        },
+        "trailing_partial_block": true,
+        "unsupported_versions": 0,
+        "valid_data_blocks": 4,
+        "valid_fifo_samples": 29
+      },
+      "gnss_imu_time_alignment": null,
+      "host_recording_elapsed_ns": "1000000000",
+      "host_start_unix_ns": null,
+      "independent_imu_calibration": null,
+      "invalid_records": 0,
+      "maximum_device_read_width_us": null,
+      "maximum_observed_read_start_gap_us": null,
+      "missing_poll_slots_within_segments": 0,
+      "monotonic_segments": 0,
+      "observed_sequence_gaps": 0,
+      "port": "synthetic_fifo_wire",
+      "provenance": "decoded_and_derived",
+      "raw_axis_frame": "sensor_axes_before_firmware_corrections",
+      "read_batches": 6,
+      "reason": null,
+      "recording_status": "completed",
+      "samples": [],
+      "schema": "leopnt.aircraft-imu-bench-uart/v1",
+      "scope": "xw_imu_fifo_bench",
+      "sensor_acquisition_time": null,
+      "source_bytes": 621,
+      "source_sha256": "59d3a55db30c29801777fb723d12837ef8efc13ef4060bab442560924749f1af",
+      "status": "available",
+      "timing_scope": "host_read_completion",
+      "trailing_partial_frame": false,
+      "unsupported_versions": 0,
+      "valid_frames": 0
+    },
+    "replay_import": "rejected"
+  },
+  "direct_register_bench_compatibility": {
+    "prior_reports_reproduced": 2,
+    "archived_real_com5": {
+      "path": "logs/imu/imu-uart-before-bench-20261215T080955466Z-COM5.bin",
+      "sha256": "6cc6bfefe20ac0b9dc2fe57f317298114cb2517d48d12f6674ac807fa807f1cb"
+    }
+  },
+  "physical_fifo_acquisition": null,
+  "physical_fifo_acquisition_reason": "the_bench_application_was_built_offline_and_has_not_been_loaded_on_the_device",
+  "receiver_acquisition_clock_alignment": null
+}

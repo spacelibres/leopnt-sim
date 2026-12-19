@@ -85,7 +85,8 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
     el("attitude-source-note").textContent = "姿态来源：" + link.label;
   };
   let attitude, reference, gnss, gnssEcef, origin, starlink, skyState, skyObserver, hybridSky;
-  let priorSample, attitudeReceivedAt, gnssReceivedAt;
+  let priorSample, attitudeReceivedAt, gnssReceivedAt, modulePosition;
+  let streamSession, streamCursor, breakMeasuredTrack = false;
   const recentFixes = [];
   // Raw measured GNSS fixes, resolved lazily against the same local frame
   // `livePose` latches, so the measured track head coincides with the live
@@ -162,7 +163,7 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
         history.push(tick, usbPose(reference, q, q, 0, null, levelNorth, null, null));
       } else history.unavailable();
       el("attitude-status").textContent = attitude.sample
-        ? "姿态已接收 · 相对对准 · 样本龄 " + number((attitude.now_us - attitude.sample[0]) / 1000, 0, " ms")
+        ? "姿态已接收 · 相对对准 · 收件龄 " + number((attitude.now_us - attitude.sample[0]) / 1000, 0, " ms")
         : "姿态不可用 · 等待有效机体四元数";
     } catch {
       if (signal.aborted) return;
@@ -175,11 +176,8 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       if (!signal.aborted) {
         el("align").disabled = !attitude?.sample;
         refresh();
-        // The measured flight reads the live attitude through `livePose`'s 150 ms
-        // freshness gate even when the deck runs outside live mode (the joint
-        // Ku／Code5 trial drives a real-input aircraft while `#usb-live` is off),
-        // so poll fast whenever the measured-flight toggle is on.
-        const fast = el("live").value !== "off" || el("measured-flight").checked;
+        // Live pose updates must fit inside the attitude freshness window.
+        const fast = el("live").value !== "off";
         setTimeout(() => readAttitude(signal), fast ? 65 : 250);
       }
     }
@@ -193,7 +191,9 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       const result = await request(link.telemetry, signal);
       if (signal.aborted) return;
       aircraftData = result?.telemetry
-        ? { received_at: new Date().toISOString(), age_ms: result.age_ms ?? null, ...result.telemetry }
+        ? { ...result.telemetry, received_at: new Date().toISOString(), age_ms: result.age_ms ?? null,
+          bridge_session: result.session ?? null, bridge_telemetry_received_us: result.bridge_telemetry_received_us ?? null,
+          telemetry_transport: result.telemetry_transport ?? null }
         : null;
       aircraftReceivedAt = performance.now();
     } catch {
@@ -208,49 +208,149 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
   // new segment.  The list stays bounded so the longest walk remains cheap.
   function appendMeasuredFix(utc, ecef) {
     const last = measuredFixes.at(-1);
-    if (last && utc - last.utc <= trackGapMs &&
+    if (last && utc <= last.utc) return;
+    if (last && !breakMeasuredTrack && utc - last.utc <= trackGapMs &&
         Math.hypot(ecef[0] - last.ecef[0], ecef[1] - last.ecef[1], ecef[2] - last.ecef[2]) < trackMoveM)
       return;
-    measuredFixes.push({ utc, ecef, break: !last || utc - last.utc > trackGapMs });
+    measuredFixes.push({ utc, ecef, break: breakMeasuredTrack || !last || utc - last.utc > trackGapMs });
+    breakMeasuredTrack = false;
     if (measuredFixes.length > trackLimit)
       measuredFixes.splice(0, measuredFixes.length - trackLimit);
   }
 
-  async function readGnss(signal) {    if (signal.aborted) return;
+  function positionEcef(fix) {
+    if (fix?.status !== "available" || !Number.isFinite(fix.ellipsoid_m)) return null;
+    if (fix.source === "casic_nav_sol") {
+      const ecef = fix.position_ecef_m;
+      return Array.isArray(ecef) && ecef.length === 3 && ecef.every(Number.isFinite) ? ecef : null;
+    }
+    return calculateSimulationCore("gnss_ecef", fix);
+  }
+
+  function positionReceipt(fix) {
+    return fix?.timing?.nav_sol ?? fix?.timing?.gga;
+  }
+
+  function rememberDatedFix(fix, ecef) {
+    const utc = Date.parse(fix?.utc);
+    if (!ecef || !Number.isFinite(utc)) return;
+    const at = recentFixes.findIndex(row => row.utc >= utc);
+    if (at >= 0 && recentFixes[at].utc === utc) return;
+    recentFixes.splice(at < 0 ? recentFixes.length : at, 0, { utc, ecef });
+    if (recentFixes.length > 16) recentFixes.shift();
+    appendMeasuredFix(utc, ecef);
+  }
+
+  function showModuleFix(fix, ecef, session, stamp, connected) {
+    if (session && session === modulePosition?.session && stamp < modulePosition.stamp) return;
+    const available = fix?.status === "available";
+    const sigma = fix?.receiver_position_quality?.gst?.reported_sigma_enu_m;
+    const gst = Array.isArray(sigma) && sigma.length === 3 && sigma.every(Number.isFinite)
+      ? "GST 东／北／垂直 σ " + sigma.map(value => number(value, 1)).join("／") + " m" : null;
+    modulePosition = { fix: available ? fix : null, session, stamp, receivedAt: performance.now() };
+    gnssEcef = ecef;
+    showGnss(available
+      ? ["GPS／北斗模块定位", fix.dimension ? fix.dimension + "D" : null,
+        fix.used_count != null ? fix.used_count + " 颗" : null,
+        fix.source === "casic_nav_sol" ? "NAV-SOL" : fix.used_count != null ? "GGA" : null,
+        gst,
+        fix.hdop != null ? "HDOP " + number(fix.hdop, 1) : null].filter(Boolean).join(" · ")
+      : connected ? "模块已连接 · 当前无定位解" : "GPS／北斗未连接", available);
+    updateFixFields(available ? fix : null);
+  }
+
+  function openFixStream(signal) {
+    if (signal.aborted) return;
+    const streamUrl = () => link.gnss + "/gnss-fixes" + (streamCursor ? "?after=" + streamCursor : "");
+    const onEvent = {
+      ready(row) { streamSession = row.session; },
+      gap() {
+        recentFixes.length = 0;
+        breakMeasuredTrack = true;
+      },
+      fix(row) {
+        if (row.session !== streamSession) return;
+        const ecef = positionEcef(row.fix);
+        rememberDatedFix(row.fix, ecef);
+        const age = row.bridge_sent_us - positionReceipt(row.fix)?.bridge_received_us;
+        if ((row.latest_fix_at_ready ?? row.latest_gga_at_ready) && age >= 0 && age <= 3_000_000) {
+          showModuleFix(row.fix, ecef, row.session, row.bridge_ready_us, true);
+        }
+        if (el("live").value !== "off") refresh();
+      },
+    };
+    const types = Object.keys(onEvent);
+    const receive = ({ type, data, lastEventId }) => {
+      if (signal.aborted) return;
+      onEvent[type](JSON.parse(data));
+      if (/^\d+:\d+$/.test(lastEventId)) streamCursor = lastEventId;
+    };
+    let closeTransport;
+    const close = () => closeTransport?.();
+    const disconnected = closed => {
+      if (signal.aborted) return;
+      streamSession = null;
+      if (!closed) return;
+      close();
+      signal.removeEventListener("abort", close);
+      // A definitive HTTP error needs a new EventSource, with the last ID
+      // this page processed. Fetch-only bridges continue to supply snapshots.
+      setTimeout(() => openFixStream(signal), 2500);
+    };
+    function openOnPage() {
+      const stream = new EventSource(streamUrl());
+      closeTransport = () => stream.close();
+      for (const type of types) stream.addEventListener(type, receive);
+      stream.onerror = () => disconnected(stream.readyState === EventSource.CLOSED);
+    }
+
+    signal.addEventListener("abort", close, { once: true });
+    try {
+      const worker = new Worker(new URL("./gnss-fix-stream-worker.mjs", import.meta.url), { type: "module" });
+      closeTransport = () => worker.terminate();
+      worker.onmessage = ({ data }) => {
+        if (data.type === "disconnect") disconnected(data.closed);
+        else receive(data);
+      };
+      worker.onerror = event => {
+        event.preventDefault();
+        close();
+        if (signal.aborted) return;
+        streamSession = null;
+        openOnPage();
+      };
+      worker.postMessage({ url: streamUrl(), types });
+    } catch {
+      close();
+      openOnPage();
+    }
+  }
+
+  async function readGnss(signal) {
+    if (signal.aborted) return;
     try {
       const result = await requestGnss(signal);
       if (signal.aborted) return;
       gnss = result;
       gnssReceivedAt = performance.now();
+      const fix = result.fix;
+      const ecef = positionEcef(fix);
+      showModuleFix(fix, ecef, result.session, result.bridge_snapshot_us, result.status === "available");
+      if (!streamSession && ecef) {
+        const dated = fix.utc ? fix : result.confirmed_fix;
+        rememberDatedFix(dated, dated === fix ? ecef : positionEcef(dated));
+      }
     } catch {
       if (signal.aborted) return;
       gnss = null;
-    }
-    const fix = gnss?.fix;
-    const available = fix?.status === "available";
-    gnssEcef = null;
-    if (fix?.status === "available" && Number.isFinite(fix.ellipsoid_m)) {
-      gnssEcef = calculateSimulationCore("gnss_ecef", fix);
-      const dated = fix.utc ? fix : gnss.confirmed_fix;
-      const utc = Date.parse(dated?.utc);
-      if (Number.isFinite(utc) && Number.isFinite(dated.ellipsoid_m) && utc !== recentFixes.at(-1)?.utc) {
-        const ecef = dated === fix ? gnssEcef : calculateSimulationCore("gnss_ecef", dated);
-        if (ecef) {
-          recentFixes.push({ utc, ecef });
-          if (recentFixes.length > 8) recentFixes.shift();
-          appendMeasuredFix(utc, ecef);
-        }
+      if (!modulePosition || performance.now() - modulePosition.receivedAt > 1800 || !streamSession) {
+        showModuleFix(null, null, null, null, false);
       }
     }
-    showGnss(available
-      ? ["GPS／北斗模块定位", fix.dimension ? fix.dimension + "D" : null,
-        fix.used_count != null ? fix.used_count + " 颗 · GGA" : null,
-        fix.hdop != null ? "HDOP " + number(fix.hdop, 1) : null].filter(Boolean).join(" · ")
-      : gnss?.status === "available" ? "模块已连接 · 当前无定位解" : "GPS／北斗未连接", available);
-    updateFixFields(available ? fix : null);
     if (!["STARLINK", "HYBRID"].includes(filter.value)) selectSky();
     if (el("live").value !== "off") refresh();
-    setTimeout(() => readGnss(signal), 500);
+    const fast = ["gnss", "hybrid"].includes(el("live").value);
+    setTimeout(() => readGnss(signal), fast && !streamSession ? 100 : 500);
   }
 
   function showGnss(status, available = false) {
@@ -264,7 +364,7 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
   function updateFixFields(fix) {
     const fixTime = localTimeFields(fix?.utc);
     const useReceiptTime = Boolean(fix && !fixTime);
-    const serialReceived = fix?.timing?.gga?.host_received_unix_ms;
+    const serialReceived = positionReceipt(fix)?.host_received_unix_ms;
     const hasSerialReceipt = Number.isFinite(serialReceived);
     const shownTime = useReceiptTime
       ? localTimeFields(new Date(hasSerialReceipt ? serialReceived : Date.now()).toISOString()) : fixTime;
@@ -293,12 +393,12 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       if (!aircraftData || performance.now() - aircraftReceivedAt > 1500) return null;
       return aircraftData;
     },
-    // Latest module NMEA-derived fix snapshot, or null when stale/unavailable.
-    // Exposes the parsed GGA/GSA fields already displayed in the device window
+    // Latest module fix snapshot, or null when stale or unavailable.
+    // Exposes the same receiver fields displayed in the device window
     // so the 5 Hz trial log can attach the reference quality per epoch.
     moduleFix() {
-      if (!gnss || gnss.status !== "available" || performance.now() - gnssReceivedAt > 1800) return null;
-      return gnss.fix ?? null;
+      if (!modulePosition || performance.now() - modulePosition.receivedAt > 1800) return null;
+      return modulePosition.fix;
     },
     get usingGnss() { return el("live").value === "gnss"; },
     get starlinkRequested() { return skyVisible() && filter.value === "STARLINK"; },
@@ -367,10 +467,13 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       if (navigation && !gnssSession) {
         gnssSession = new AbortController();
         showGnss("正在连接 GPS／北斗");
+        openFixStream(gnssSession.signal);
         void readGnss(gnssSession.signal);
       } else if (!navigation) {
         gnssSession?.abort();
         gnssSession = null;
+        modulePosition = streamSession = streamCursor = null;
+        breakMeasuredTrack = false;
         gnss = gnssEcef = origin = null;
         recentFixes.length = 0;
         measuredFixes.length = 0;
@@ -389,6 +492,9 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
       el("live").value = "off";
       origin = null;
       measuredFixes.length = 0;
+      el("measured-status").textContent = "等待 GPS／北斗定位点";
+      el("measured-status").hidden = true;
+      el("measured-flight-status").hidden = true;
     },
     async liveFix() {
       const signal = gnssSession?.signal;
@@ -399,12 +505,13 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
         const fix = latest?.utc ? latest : result.confirmed_fix;
         if (latest?.status === "available" && fix?.status === "available" && fix.utc && Number.isFinite(fix.ellipsoid_m)
           && result.satellites?.some(row => row.system === "GPS" || row.system === "BDS")) {
-          return { fix, satellites: result.satellites, ecef: calculateSimulationCore("gnss_ecef", fix),
-            selection: fix === latest ? "latest_gga" : "confirmed_gga" };
+          const ecef = positionEcef(fix);
+          if (ecef) return { fix, satellites: result.satellites, ecef,
+            selection: fix.source === "casic_nav_sol" ? "latest_nav_sol" : fix === latest ? "latest_gga" : "confirmed_gga" };
         }
         await pause(250);
       }
-      throw Error("缺少同一历元的 COM4 三维定位、ZDA UTC 或 GPS／北斗观测");
+      throw Error("缺少同一历元的三维定位、已核对的 UTC 日期或 GPS／北斗观测");
     },
     currentSatellites() {
       if (gnss?.status !== "available" || performance.now() - gnssReceivedAt > 1800) return null;
@@ -498,7 +605,9 @@ export function usbNavigation(refresh, skyVisible, source = "usb") {
         const gap = samples[i][0] - samples[i - 1][0];
         if (!(gap > 0 && gap <= 150_000)) throw Error("实测姿态间隔超过 150 ms，试验未启动");
       }
-      return { start_us: start, reference: aligned, samples, duration };
+      return { start_us: start, reference: aligned, samples, duration,
+        timing_scope: result.timing_scope ?? first.timing_scope ?? "host_bridge_read_completion",
+        sensor_acquisition_time: null };
     },
   };
 }

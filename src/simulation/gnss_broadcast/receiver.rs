@@ -475,6 +475,10 @@ pub(super) fn remember_position(position: Option<Vector>) {
 
 /// 解绕载波相位：返回完整相位距离 Φ（米）。用多普勒先验还原跨历元的整数周，
 /// 首见或弧段中断时回退到码伪距定锚。
+pub(super) fn carrier_arc_continuous(dt: f64) -> bool {
+    dt > 0.0 && dt <= 2.0
+}
+
 fn unwrap_carrier_phase(
     id: &str,
     reference_s: f64,
@@ -497,7 +501,7 @@ fn unwrap_carrier_phase(
             return code_m;
         };
         let dt = reference_s - state.reference_s;
-        if dt <= 0.0 || dt > 2.0 {
+        if !carrier_arc_continuous(dt) {
             // 时间倒退或长时间中断：重建弧段。
             *state = CarrierPhaseState {
                 phase_m: code_m,
@@ -583,6 +587,11 @@ pub(super) fn acquire_ranges<'a>(
             });
         }
     }
+    CARRIER_PHASE.with(|state| {
+        state.borrow_mut().retain(|id, _| {
+            samples.iter().any(|sample| &sample.id == id && sample.carrier_phase_m.is_finite())
+        });
+    });
     (samples, tracking.map(|_| report))
 }
 

@@ -1,0 +1,175 @@
+{
+  "station": "BRUX00BEL",
+  "observation_day_gpst": "2024-05-11",
+  "provenance": "derived",
+  "runtime_wasm_sha256": "6a09d4cb8a8b8c5bff41b1f1872a966cce70520ca75341e4a6fbca72526dc22b",
+  "files": [
+    {
+      "path": "logs/gnss-field/storm-2024132/brux-2024132-elevation-fallback.json",
+      "sha256": "641f52a6cb262af3f61f22eab2367b3b798deaa442a9c11911495b9975e32c79"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/BRUX00BEL.rnx",
+      "sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    }
+  ],
+  "settings": {
+    "minimum_elevation_deg": 15,
+    "code_residual_limit_m": 20,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "fallback_elevation_deg": 5,
+    "navigation_received_at": null
+  },
+  "original": {
+    "coverage": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 90,
+      "longest_failed_run_epochs": 2,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9989583333333333,
+      "position_fixes": 2877,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2877,
+      "mean_signed_up_m": 3.7083983698891734,
+      "p50_m": [
+        1.0451011756822892,
+        3.2376695366899115,
+        3.5248526375819993
+      ],
+      "p95_m": [
+        2.2201205008831897,
+        8.70503826776671,
+        8.76642482622967
+      ],
+      "p99_m": [
+        2.608269782101978,
+        9.44934797057889,
+        9.557267678434963
+      ],
+      "rmse_m": [
+        1.2681884815593076,
+        4.7214963967280905,
+        4.888847537925075
+      ]
+    }
+  },
+  "with_fallback": {
+    "coverage": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 60,
+      "longest_failed_run_epochs": 1,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9996527777777777,
+      "position_fixes": 2879,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2879,
+      "mean_signed_up_m": 3.7174909115527397,
+      "p50_m": [
+        1.0451011756822892,
+        3.241681115066831,
+        3.525081042812746
+      ],
+      "p95_m": [
+        2.2201205008831897,
+        8.711877732566808,
+        8.77747519101263
+      ],
+      "p99_m": [
+        2.608269782101978,
+        9.464233166486487,
+        9.56258693373533
+      ],
+      "rmse_m": [
+        1.2680402286016463,
+        4.740574665013057,
+        4.907236918665716
+      ]
+    }
+  },
+  "recovered": [
+    {
+      "time": "2024-05-11T01:59:30.0000000",
+      "spatial_error_m": 16.924809825460194,
+      "redundant_observations": 18,
+      "code_quality": {
+        "baseline_reference_error_3d_m": 117514.15064698942,
+        "baseline_residual_degrees_of_freedom": 19,
+        "baseline_residual_sigma_m": 152570.68825420472,
+        "excluded_satellite": "C05",
+        "isolation_failure": null,
+        "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+        "residual_test": {
+          "anomaly_detected": true,
+          "limit": 20,
+          "scale": "meters",
+          "sigma": 152570.68825420472
+        },
+        "status": "excluded"
+      },
+      "fallback": {
+        "minimum_elevation_deg": 5,
+        "reason": "仰角回退后通过伪距残差检验",
+        "recovered": true
+      }
+    },
+    {
+      "time": "2024-05-11T02:00:00.0000000",
+      "spatial_error_m": 16.732807270678876,
+      "redundant_observations": 18,
+      "code_quality": {
+        "baseline_reference_error_3d_m": 117691.06033236023,
+        "baseline_residual_degrees_of_freedom": 19,
+        "baseline_residual_sigma_m": 152577.1785218886,
+        "excluded_satellite": "C05",
+        "isolation_failure": null,
+        "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+        "residual_test": {
+          "anomaly_detected": true,
+          "limit": 20,
+          "scale": "meters",
+          "sigma": 152577.1785218886
+        },
+        "status": "excluded"
+      },
+      "fallback": {
+        "minimum_elevation_deg": 5,
+        "reason": "仰角回退后通过伪距残差检验",
+        "recovered": true
+      }
+    }
+  ],
+  "max_spatial_change_in_preexisting_fixes_m": 8.558109889641803e-9
+}

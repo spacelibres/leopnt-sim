@@ -1,0 +1,491 @@
+{
+  "scope": "three_archived_fixed_stations_1hz",
+  "runtime_wasm_sha256": "a6ac3f7791b9fcc82bee3da4a866b5a7f8d36d7f7f8ea738b50034ea24da584e",
+  "previous_wasm_sha256": "5c77c751f6a4a27da5d44cc2ede14ef580d04b4449f63f34978903fce0ea8304",
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "minimum_elevation_deg": 15,
+    "fallback_elevation_deg": 5,
+    "code_residual_limit_m": 20,
+    "tdcp_residual_limit_m": 0.15
+  },
+  "disabled_path_matches_previous_module": true,
+  "results": [
+    {
+      "station": "brux",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+        "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+      },
+      "baseline": {
+        "available_intervals": 897,
+        "doppler_difference_limit_m": null,
+        "reference_intervals": 897,
+        "reference_velocity_p50_m_s": 0.0020908704223978583,
+        "reference_velocity_p95_m_s": 0.0047781359751380564,
+        "reference_velocity_rmse_m_s": 0.0031667070732923847,
+        "residual_limit_m": 0.15
+      },
+      "candidate": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "fault_exclusion_outcomes": {
+          "consistent": 897,
+          "excluded": 2
+        },
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.0020960250921792335,
+        "reference_velocity_p95_m_s": 0.0047781359751380564,
+        "reference_velocity_rmse_m_s": 0.003167876016745925,
+        "residual_limit_m": 0.15
+      },
+      "recovered": [
+        {
+          "time": "2024-05-11T00:01:36.0000000",
+          "exclusion": {
+            "baseline_degrees_of_freedom": 13,
+            "baseline_residual_sigma_m": 0.41710823862734087,
+            "excluded_prediction_error_m": -2.0875093501956616,
+            "excluded_satellite": "C36",
+            "status": "excluded"
+          },
+          "accepted_residual_sigma_m": 0.0026215326287960922,
+          "retained_pairs": [
+            9,
+            8
+          ],
+          "static_velocity_error_m_s": 0.004596378317924361
+        },
+        {
+          "time": "2024-05-11T00:09:23.0000000",
+          "exclusion": {
+            "baseline_degrees_of_freedom": 13,
+            "baseline_residual_sigma_m": 0.33778960239973516,
+            "excluded_prediction_error_m": -1.512871200056736,
+            "excluded_satellite": "C22",
+            "status": "excluded"
+          },
+          "accepted_residual_sigma_m": 0.0016806830534703257,
+          "retained_pairs": [
+            9,
+            8
+          ],
+          "static_velocity_error_m_s": 0.0023635273334078376
+        }
+      ]
+    },
+    {
+      "station": "brux",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+        "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320015_15M_01S_MO.crx",
+        "sha256": "650ce21af6df2756e4aa9c601e10c7f14e3668033a20ff931fba93402bdd7458"
+      },
+      "baseline": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.002621341182137466,
+        "reference_velocity_p95_m_s": 0.005504198601434211,
+        "reference_velocity_rmse_m_s": 0.003253309718896679,
+        "residual_limit_m": 0.15
+      },
+      "candidate": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "fault_exclusion_outcomes": {
+          "consistent": 899
+        },
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.002621341182137466,
+        "reference_velocity_p95_m_s": 0.005504198601434211,
+        "reference_velocity_rmse_m_s": 0.003253309718896679,
+        "residual_limit_m": 0.15
+      },
+      "recovered": []
+    },
+    {
+      "station": "delft",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320000_15M_01S_MO.crx",
+        "sha256": "a9b63289eba6644c9f1db40fcbb751abb76eb2d57fc021499888ef78930116be"
+      },
+      "baseline": {
+        "available_intervals": 897,
+        "doppler_difference_limit_m": null,
+        "reference_intervals": 897,
+        "reference_velocity_p50_m_s": 0.0025236467895166574,
+        "reference_velocity_p95_m_s": 0.006058726190860873,
+        "reference_velocity_rmse_m_s": 0.0036980748527823707,
+        "residual_limit_m": 0.15
+      },
+      "candidate": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "fault_exclusion_outcomes": {
+          "consistent": 897,
+          "excluded": 2
+        },
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.0025236467895166574,
+        "reference_velocity_p95_m_s": 0.006058726190860873,
+        "reference_velocity_rmse_m_s": 0.003697718233946779,
+        "residual_limit_m": 0.15
+      },
+      "recovered": [
+        {
+          "time": "2024-05-11T00:02:16.0000000",
+          "exclusion": {
+            "baseline_degrees_of_freedom": 11,
+            "baseline_residual_sigma_m": 0.458159290283789,
+            "excluded_prediction_error_m": -2.1194992468782736,
+            "excluded_satellite": "C36",
+            "status": "excluded"
+          },
+          "accepted_residual_sigma_m": 0.002388277165646781,
+          "retained_pairs": [
+            9,
+            6
+          ],
+          "static_velocity_error_m_s": 0.00473619615428851
+        },
+        {
+          "time": "2024-05-11T00:09:29.0000000",
+          "exclusion": {
+            "baseline_degrees_of_freedom": 11,
+            "baseline_residual_sigma_m": 0.34390791696498785,
+            "excluded_prediction_error_m": -1.4281374976898626,
+            "excluded_satellite": "C22",
+            "status": "excluded"
+          },
+          "accepted_residual_sigma_m": 0.001658400963386901,
+          "retained_pairs": [
+            9,
+            6
+          ],
+          "static_velocity_error_m_s": 0.0015965173014424845
+        }
+      ]
+    },
+    {
+      "station": "delft",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320015_15M_01S_MO.crx",
+        "sha256": "a58a0f01cd4f59397046b0e22f73526b776a10c49b50dc374beb121aac02e29f"
+      },
+      "baseline": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.003184525233446607,
+        "reference_velocity_p95_m_s": 0.007376247520459871,
+        "reference_velocity_rmse_m_s": 0.004027238385873852,
+        "residual_limit_m": 0.15
+      },
+      "candidate": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "fault_exclusion_outcomes": {
+          "consistent": 899
+        },
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.003184525233446607,
+        "reference_velocity_p95_m_s": 0.007376247520459871,
+        "reference_velocity_rmse_m_s": 0.004027238385873852,
+        "residual_limit_m": 0.15
+      },
+      "recovered": []
+    },
+    {
+      "station": "jfng",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320000_15M_01S_MO.crx",
+        "sha256": "5d5a60e59aa6ed66d969014aefbf3640b6c8ea4821d922c26ed803130f86cd62"
+      },
+      "baseline": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.002522099451384758,
+        "reference_velocity_p95_m_s": 0.005559123200033744,
+        "reference_velocity_rmse_m_s": 0.003121381295296599,
+        "residual_limit_m": 0.15
+      },
+      "candidate": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "fault_exclusion_outcomes": {
+          "consistent": 899
+        },
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.002522099451384758,
+        "reference_velocity_p95_m_s": 0.005559123200033744,
+        "reference_velocity_rmse_m_s": 0.003121381295296599,
+        "residual_limit_m": 0.15
+      },
+      "recovered": []
+    },
+    {
+      "station": "jfng",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320015_15M_01S_MO.crx",
+        "sha256": "c7b93932bb840a0870a6494016f5359843d27403039ed947ff01bc86b664172a"
+      },
+      "baseline": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.0027076754273580913,
+        "reference_velocity_p95_m_s": 0.005415186168797463,
+        "reference_velocity_rmse_m_s": 0.003577621772055768,
+        "residual_limit_m": 0.15
+      },
+      "candidate": {
+        "available_intervals": 899,
+        "doppler_difference_limit_m": null,
+        "fault_exclusion_outcomes": {
+          "consistent": 899
+        },
+        "reference_intervals": 899,
+        "reference_velocity_p50_m_s": 0.0027076754273580913,
+        "reference_velocity_p95_m_s": 0.005415186168797463,
+        "reference_velocity_rmse_m_s": 0.003577621772055768,
+        "residual_limit_m": 0.15
+      },
+      "recovered": []
+    }
+  ],
+  "injected_phase_control": {
+    "diagnostic": true,
+    "satellite": "G05",
+    "phase_added_cycles": 8,
+    "injection_time": "2024-05-11T00:22:30.0000000",
+    "observation_sha256": "4fd3d4a0383e43b946b391e07114aa15076b18dda53b6e76010afd725833533b",
+    "baseline": {
+      "available_intervals": 897,
+      "doppler_difference_limit_m": null,
+      "reference_intervals": 897,
+      "reference_velocity_p50_m_s": 0.0026224477517702628,
+      "reference_velocity_p95_m_s": 0.005504198601434211,
+      "reference_velocity_rmse_m_s": 0.003255652228841399,
+      "residual_limit_m": 0.15
+    },
+    "candidate": {
+      "available_intervals": 899,
+      "doppler_difference_limit_m": null,
+      "fault_exclusion_outcomes": {
+        "consistent": 897,
+        "excluded": 2
+      },
+      "reference_intervals": 899,
+      "reference_velocity_p50_m_s": 0.002621341182137466,
+      "reference_velocity_p95_m_s": 0.005504198601434211,
+      "reference_velocity_rmse_m_s": 0.0032530742346091974,
+      "residual_limit_m": 0.15
+    },
+    "recovered": [
+      {
+        "time": "2024-05-11T00:22:30.0000000",
+        "exclusion": {
+          "baseline_degrees_of_freedom": 13,
+          "baseline_residual_sigma_m": 0.3812076210395998,
+          "excluded_prediction_error_m": 1.5207209890483817,
+          "excluded_satellite": "G05",
+          "status": "excluded"
+        },
+        "accepted_residual_sigma_m": 0.0025268338667964576,
+        "retained_pairs": [
+          8,
+          9
+        ],
+        "static_velocity_error_m_s": 0.0011595507518901635
+      },
+      {
+        "time": "2024-05-11T00:22:31.0000000",
+        "exclusion": {
+          "baseline_degrees_of_freedom": 13,
+          "baseline_residual_sigma_m": 0.38225983418756504,
+          "excluded_prediction_error_m": -1.5249239591861163,
+          "excluded_satellite": "G05",
+          "status": "excluded"
+        },
+        "accepted_residual_sigma_m": 0.002728691355934351,
+        "retained_pairs": [
+          8,
+          9
+        ],
+        "static_velocity_error_m_s": 0.002183861495108331
+      }
+    ]
+  },
+  "combined_overlap_control": {
+    "baseline": {
+      "available_intervals": 897,
+      "doppler_difference_limit_m": null,
+      "ephemeris_overlap": {
+        "checked_pairs": 18,
+        "limit_m": 5,
+        "outcomes": {
+          "accepted": 18
+        },
+        "used_pairs": 18
+      },
+      "reference_intervals": 897,
+      "reference_velocity_p50_m_s": 0.0020960250921792335,
+      "reference_velocity_p95_m_s": 0.004756399212954583,
+      "reference_velocity_rmse_m_s": 0.0031636583066018287,
+      "residual_limit_m": 0.15
+    },
+    "candidate": {
+      "available_intervals": 899,
+      "doppler_difference_limit_m": null,
+      "ephemeris_overlap": {
+        "checked_pairs": 18,
+        "limit_m": 5,
+        "outcomes": {
+          "accepted": 18
+        },
+        "used_pairs": 18
+      },
+      "fault_exclusion_outcomes": {
+        "consistent": 897,
+        "excluded": 2
+      },
+      "reference_intervals": 899,
+      "reference_velocity_p50_m_s": 0.0020969096694440467,
+      "reference_velocity_p95_m_s": 0.004756399212954583,
+      "reference_velocity_rmse_m_s": 0.0031648351594564684,
+      "residual_limit_m": 0.15
+    },
+    "recovered": [
+      {
+        "time": "2024-05-11T00:01:36.0000000",
+        "exclusion": {
+          "baseline_degrees_of_freedom": 13,
+          "baseline_residual_sigma_m": 0.41710823862734087,
+          "excluded_prediction_error_m": -2.0875093501956616,
+          "excluded_satellite": "C36",
+          "status": "excluded"
+        },
+        "accepted_residual_sigma_m": 0.0026215326287960922,
+        "retained_pairs": [
+          9,
+          8
+        ],
+        "static_velocity_error_m_s": 0.004596378317924361
+      },
+      {
+        "time": "2024-05-11T00:09:23.0000000",
+        "exclusion": {
+          "baseline_degrees_of_freedom": 13,
+          "baseline_residual_sigma_m": 0.33778960239973516,
+          "excluded_prediction_error_m": -1.512871200056736,
+          "excluded_satellite": "C22",
+          "status": "excluded"
+        },
+        "accepted_residual_sigma_m": 0.0016806830534703257,
+        "retained_pairs": [
+          9,
+          8
+        ],
+        "static_velocity_error_m_s": 0.0023635273334078376
+      }
+    ]
+  }
+}

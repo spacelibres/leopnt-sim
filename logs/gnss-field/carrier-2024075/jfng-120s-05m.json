@@ -1,0 +1,100 @@
+{
+  "station": "jfng",
+  "date_gpst": "2024-03-15",
+  "runtime_wasm_sha256": "878e9e3120637634c3241364a131777107c171f8b39065c2d7d7c8f5de65c0b5",
+  "profile": "120s-05m",
+  "provenance": "derived",
+  "files": [
+    {
+      "path": "target/gnss-field-jfng-2024075/observation.rnx",
+      "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+      "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    }
+  ],
+  "minimum_elevation_deg": 15,
+  "raw_dual_comparison": {
+    "common_reference_epochs": 2880,
+    "ionosphere_free_available_epochs": 2880,
+    "ionosphere_free_reference_p95_m": [
+      1.8645753445155842,
+      10.437521237051335,
+      10.509431108764586
+    ],
+    "mono_available_epochs": 2880,
+    "mono_reference_p95_m": [
+      8.357995800695114,
+      42.35667188699936,
+      42.951845268467096
+    ],
+    "paired_code_epochs": 2880,
+    "provenance": "derived",
+    "reason": "已用相同卫星及星历和同历元独立参考评分",
+    "reference_p95_order": [
+      "horizontal",
+      "vertical",
+      "spatial"
+    ],
+    "same_geometry_epochs": 2880,
+    "status": "available",
+    "total_epochs": 2880
+  },
+  "carrier_smoothing": {
+    "available_epochs": 2870,
+    "common_reference_epochs": 2870,
+    "provenance": "derived",
+    "raw_3d_rmse_m": 4008.4881603543804,
+    "raw_p95_m": [
+      1.8669276112981024,
+      10.443994513923705,
+      10.531863894138304
+    ],
+    "reason": "已评分同星及星历、同参考历元的原始和平滑双频位置",
+    "same_geometry_epochs": 2870,
+    "smoothed_3d_rmse_m": 4008.4909932196606,
+    "smoothed_p95_m": [
+      1.8180921673748323,
+      10.370910868378889,
+      10.41094364594746
+    ],
+    "status": "available",
+    "total_epochs": 2880,
+    "window_s": 120
+  },
+  "multipath": {
+    "continuous_changes": 27918,
+    "doppler_screening": {
+      "limit_m": 0.5,
+      "missing_doppler": 0,
+      "over_limit": 31204,
+      "passed": 27918
+    },
+    "paired_code_samples": 62636,
+    "provenance": "derived",
+    "reason": "已统计连续历元的码与载波组合变化",
+    "status": "available"
+  },
+  "code_pairs": {
+    "C2I/C6I": {
+      "decoded": 62636,
+      "raw_position_used": 51779,
+      "smoothed_history_present": 24023
+    }
+  },
+  "possible_history_sample_counts": {
+    "2": 10186,
+    "3": 5425,
+    "4": 3120,
+    "5": 5292
+  }
+}

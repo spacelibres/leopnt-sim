@@ -1,7 +1,7 @@
 //! Pseudorange window fits with one receiver clock bias per ADC epoch.
 use super::{
     distance, empirical_range_sigma_m, norm, position_ellipsoid, valid_ranges, vertical_sigma_m,
-    Jacobi, RangeObservation, Vector3,
+    Jacobi, Matrix3, RangeObservation, Vector3,
 };
 use crate::simulation::propagation::stationary_range;
 use serde::{Deserialize, Serialize};
@@ -199,12 +199,15 @@ pub(crate) fn fit(
 }
 
 /// Result of fitting one position and an independent clock per range group.
-/// The axes have the units of position divided by the input range sigma.
+/// Unit axes describe geometry alone. Weighted axes use the supplied range sigmas.
 pub(crate) struct CodeEpochFit {
     pub(crate) position: Option<Vector3>,
     pub(crate) spatial_rank: usize,
     pub(crate) condition: Option<f64>,
     pub(crate) unit_axes: Vec<f64>,
+    pub(crate) weighted_axes_m: Vec<f64>,
+    pub(crate) unit_covariance: Option<Matrix3>,
+    pub(crate) weighted_covariance_m2: Option<Matrix3>,
     pub(crate) reason: &'static str,
 }
 
@@ -214,11 +217,44 @@ pub(crate) fn fit_code_epoch(groups: &[Vec<RangeObservation>], seed: Vector3) ->
         .map(|ranges| Epoch { offset_s: 0.0, ranges, weight: 1.0 })
         .collect();
     let fit = fit_epochs(&epochs, seed, seed, f64::INFINITY, false, 1);
+    let position = fit.position_ecef_m;
+    let mut unit_axes = Vec::new();
+    let mut weighted_axes_m = Vec::new();
+    let mut unit_covariance = None;
+    let mut weighted_covariance_m2 = None;
+    if let Some(position) = position {
+        let active: Vec<_> = epochs.into_iter().filter(|group| group.ranges.len() > 1).collect();
+        let weights: Vec<_> = active.iter().flat_map(|group| group.ranges.iter()
+            .map(|range| range.sigma_m.recip().powi(2))).collect();
+        let uncertainty = |weights: &[f64]| {
+            let Some(system) = linearize(&active, weights, position) else {
+                return (Vec::new(), None);
+            };
+            let svd = Jacobi::new(system.rows);
+            let axes = svd.descending().into_iter().rev().filter(|&i| svd.resolved[i])
+                .map(|i| svd.values[i].recip()).collect();
+            let covariance = (svd.rank == 3).then(|| {
+                std::array::from_fn(|i| std::array::from_fn(|j| {
+                    (0..3).map(|k| svd.vectors[i][k] * svd.vectors[j][k] / svd.values[k].powi(2)).sum()
+                }))
+            }).and_then(super::inertial::position_covariance);
+            (axes, covariance)
+        };
+        (unit_axes, unit_covariance) = uncertainty(&vec![1.0; weights.len()]);
+        (weighted_axes_m, weighted_covariance_m2) = if weights.iter().all(|&weight| weight == 1.0) {
+            (unit_axes.clone(), unit_covariance)
+        } else {
+            uncertainty(&weights)
+        };
+    }
     CodeEpochFit {
-        position: fit.position_ecef_m,
+        position,
         spatial_rank: fit.rank,
         condition: fit.uncertainty.condition_number,
-        unit_axes: fit.uncertainty.axes,
+        unit_axes,
+        weighted_axes_m,
+        unit_covariance,
+        weighted_covariance_m2,
         reason: fit.reason,
     }
 }

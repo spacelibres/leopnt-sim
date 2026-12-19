@@ -1,0 +1,545 @@
+{
+  "scope": "fixed-site archived OBS with opt-in primary Doppler C/N0 weights and retained metre-per-second fault screening",
+  "runtime_wasm_sha256": "a301fdae182f6cb440b1b52d468c667b349dcf6dd94a61cf033487e8f3fcff75",
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "minimum_elevation_deg": 15,
+    "code_residual_limit_m": 20,
+    "same_toe_orbit_limit_m": 1000,
+    "pre_toe_orbit_limit_m": 1000
+  },
+  "same_primary_positions_and_satellites": true,
+  "results": [
+    {
+      "station": "brux",
+      "window": "2024-05-11 0000",
+      "cadence_s": 1,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+        "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+        "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 0,
+      "retained": 900,
+      "reappliedExclusions": 0,
+      "selection": {
+        "missing_declared_cn0": 900
+      },
+      "before": {
+        "epochs": 900,
+        "p95_m_s": 0.02654611864312969,
+        "rmse_m_s": 0.014486692558775884
+      },
+      "after": {
+        "epochs": 900,
+        "p95_m_s": 0.02654611864312969,
+        "rmse_m_s": 0.014486692558775884
+      }
+    },
+    {
+      "station": "brux",
+      "window": "2024-05-11 0015",
+      "cadence_s": 1,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+        "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320015_15M_01S_MO.crx",
+        "sha256": "650ce21af6df2756e4aa9c601e10c7f14e3668033a20ff931fba93402bdd7458"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+        "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 0,
+      "retained": 900,
+      "reappliedExclusions": 0,
+      "selection": {
+        "missing_declared_cn0": 900
+      },
+      "before": {
+        "epochs": 900,
+        "p95_m_s": 0.027998850688651423,
+        "rmse_m_s": 0.01591991732695903
+      },
+      "after": {
+        "epochs": 900,
+        "p95_m_s": 0.027998850688651423,
+        "rmse_m_s": 0.01591991732695903
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "2024-05-11 0000",
+      "cadence_s": 1,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320000_15M_01S_MO.crx",
+        "sha256": "5d5a60e59aa6ed66d969014aefbf3640b6c8ea4821d922c26ed803130f86cd62"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+        "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 900,
+      "retained": 0,
+      "reappliedExclusions": 7,
+      "selection": {
+        "applied": 900
+      },
+      "before": {
+        "epochs": 900,
+        "p95_m_s": 0.09616929972864884,
+        "rmse_m_s": 0.053456385709136835
+      },
+      "after": {
+        "epochs": 900,
+        "p95_m_s": 0.07690506031196795,
+        "rmse_m_s": 0.042290100831079924
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "2024-05-11 0015",
+      "cadence_s": 1,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320015_15M_01S_MO.crx",
+        "sha256": "c7b93932bb840a0870a6494016f5359843d27403039ed947ff01bc86b664172a"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+        "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 900,
+      "retained": 0,
+      "reappliedExclusions": 12,
+      "selection": {
+        "applied": 900
+      },
+      "before": {
+        "epochs": 900,
+        "p95_m_s": 0.09977721094786471,
+        "rmse_m_s": 0.05540023383300197
+      },
+      "after": {
+        "epochs": 900,
+        "p95_m_s": 0.08162537533242473,
+        "rmse_m_s": 0.04450120834066907
+      }
+    },
+    {
+      "station": "delft",
+      "window": "2024-05-11 0000",
+      "cadence_s": 1,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320000_15M_01S_MO.crx",
+        "sha256": "a9b63289eba6644c9f1db40fcbb751abb76eb2d57fc021499888ef78930116be"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+        "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 0,
+      "retained": 0,
+      "reappliedExclusions": 0,
+      "selection": {
+        "baseline_velocity_unavailable": 900
+      },
+      "before": {
+        "epochs": 0,
+        "p95_m_s": null,
+        "rmse_m_s": null
+      },
+      "after": {
+        "epochs": 0,
+        "p95_m_s": null,
+        "rmse_m_s": null
+      }
+    },
+    {
+      "station": "delft",
+      "window": "2024-05-11 0015",
+      "cadence_s": 1,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320015_15M_01S_MO.crx",
+        "sha256": "a58a0f01cd4f59397046b0e22f73526b776a10c49b50dc374beb121aac02e29f"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+        "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 0,
+      "retained": 0,
+      "reappliedExclusions": 0,
+      "selection": {
+        "baseline_velocity_unavailable": 900
+      },
+      "before": {
+        "epochs": 0,
+        "p95_m_s": null,
+        "rmse_m_s": null
+      },
+      "after": {
+        "epochs": 0,
+        "p95_m_s": null,
+        "rmse_m_s": null
+      }
+    },
+    {
+      "station": "brux",
+      "window": "2024-03-15",
+      "cadence_s": 30,
+      "observation": {
+        "path": "target/gnss-field-brux-2024075/observation.rnx",
+        "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+      },
+      "original": {
+        "path": "logs/gnss-field/brux-2024075/input/BRUX00BEL_R_20240750000_01D_30S_MO.crx.gz",
+        "sha256": "1295c89eab89ccddeb3f63f272b48b5cc1e7dca8323697b04d7787814d2724fb"
+      },
+      "reference": {
+        "path": "logs/gnss-field/brux-2024075/reference-and-weather.json",
+        "sha256": "0286aba57e4904f02bf6b9c5c69476d8a668c7c3d26c3bb57df2a3d0aa7b7562"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+          "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+          "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 2880,
+      "retained": 0,
+      "reappliedExclusions": 0,
+      "selection": {
+        "applied": 2880
+      },
+      "before": {
+        "epochs": 2880,
+        "p95_m_s": 0.026734751406187956,
+        "rmse_m_s": 0.015418432866595059
+      },
+      "after": {
+        "epochs": 2880,
+        "p95_m_s": 0.02310984235036965,
+        "rmse_m_s": 0.013274973683586388
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "2024-03-15",
+      "cadence_s": 30,
+      "observation": {
+        "path": "target/gnss-field-jfng-2024075/observation.rnx",
+        "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+      },
+      "original": {
+        "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN_R_20240750000_01D_30S_MO.crx.gz",
+        "sha256": "23d2f8d2207608686008cade7a77e5e8c20f29d816e52f3c669949f92dc58175"
+      },
+      "reference": {
+        "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+        "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+          "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+          "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 2880,
+      "retained": 0,
+      "reappliedExclusions": 12,
+      "selection": {
+        "applied": 2880
+      },
+      "before": {
+        "epochs": 2880,
+        "p95_m_s": 0.10569500047266334,
+        "rmse_m_s": 0.05662953787342916
+      },
+      "after": {
+        "epochs": 2880,
+        "p95_m_s": 0.07735840676626446,
+        "rmse_m_s": 0.0423290348057446
+      }
+    },
+    {
+      "station": "brux",
+      "window": "2024-05-11",
+      "cadence_s": 30,
+      "observation": {
+        "path": "target/gnss-field-storm-2024132/BRUX00BEL.rnx",
+        "sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459"
+      },
+      "original": {
+        "path": "logs/gnss-field/storm-2024132/input/BRUX00BEL_R_20241320000_01D_30S_MO.crx.gz",
+        "sha256": "1814d644e97218197c0a83fa0f47fd8dd486dfa9c5aee47026536aae04267342"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+        "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 2880,
+      "retained": 0,
+      "reappliedExclusions": 0,
+      "selection": {
+        "applied": 2880
+      },
+      "before": {
+        "epochs": 2880,
+        "p95_m_s": 0.027859188721819337,
+        "rmse_m_s": 0.015994902775300208
+      },
+      "after": {
+        "epochs": 2880,
+        "p95_m_s": 0.023804303883292743,
+        "rmse_m_s": 0.01357638386620139
+      }
+    },
+    {
+      "station": "delft",
+      "window": "2024-05-11",
+      "cadence_s": 30,
+      "observation": {
+        "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+        "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+      },
+      "original": {
+        "path": "logs/gnss-field/storm-2024132/input/DLF100NLD_R_20241320000_01D_30S_MO.crx.gz",
+        "sha256": "f3a918bbbbeb28015d05577042541091123992550b919cd8d4c4f2076c7e6ee4"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+        "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 0,
+      "retained": 0,
+      "reappliedExclusions": 0,
+      "selection": {
+        "baseline_velocity_unavailable": 2880
+      },
+      "before": {
+        "epochs": 0,
+        "p95_m_s": null,
+        "rmse_m_s": null
+      },
+      "after": {
+        "epochs": 0,
+        "p95_m_s": null,
+        "rmse_m_s": null
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "2024-05-11",
+      "cadence_s": 30,
+      "observation": {
+        "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+        "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+      },
+      "original": {
+        "path": "logs/gnss-field/storm-2024132/input/JFNG00CHN_R_20241320000_01D_30S_MO.crx.gz",
+        "sha256": "d35ee2d7dc173efc0d29ddfd87c10226a36c310d330ed79faf6ef481e37f760d"
+      },
+      "reference": {
+        "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+        "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+      },
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "limit_m_s": 0.15,
+      "applied": 2880,
+      "retained": 0,
+      "reappliedExclusions": 19,
+      "selection": {
+        "applied": 2880
+      },
+      "before": {
+        "epochs": 2880,
+        "p95_m_s": 0.09735760278488532,
+        "rmse_m_s": 0.05292650039401839
+      },
+      "after": {
+        "epochs": 2880,
+        "p95_m_s": 0.07498743083174862,
+        "rmse_m_s": 0.04068929572164359
+      }
+    }
+  ],
+  "strict": {
+    "station": "jfng",
+    "window": "2024-03-15",
+    "cadence_s": 30,
+    "observation": {
+      "path": "target/gnss-field-jfng-2024075/observation.rnx",
+      "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    },
+    "original": {
+      "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN_R_20240750000_01D_30S_MO.crx.gz",
+      "sha256": "23d2f8d2207608686008cade7a77e5e8c20f29d816e52f3c669949f92dc58175"
+    },
+    "reference": {
+      "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+      "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+    },
+    "navigation": [
+      {
+        "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+        "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+      },
+      {
+        "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+        "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+      }
+    ],
+    "limit_m_s": 0.05,
+    "applied": 2684,
+    "retained": 70,
+    "reappliedExclusions": 73,
+    "selection": {
+      "applied": 2684,
+      "baseline_velocity_unavailable": 126,
+      "weighted_residual_exceeds_limit": 70
+    },
+    "before": {
+      "epochs": 2754,
+      "p95_m_s": 0.10260168887390848,
+      "rmse_m_s": 0.05483456091474561
+    },
+    "after": {
+      "epochs": 2754,
+      "p95_m_s": 0.07807937479334702,
+      "rmse_m_s": 0.04262543014033042
+    }
+  }
+}

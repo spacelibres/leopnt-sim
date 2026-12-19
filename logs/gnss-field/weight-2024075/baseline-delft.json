@@ -1,0 +1,63 @@
+{
+  "plan_sha256": "3125d460fb931076a8f6d53105751a6589b122e7ed1f4230cd677cbf92ebbdbd",
+  "runtime_wasm_sha256": "878e9e3120637634c3241364a131777107c171f8b39065c2d7d7c8f5de65c0b5",
+  "broadcast_inputs": [
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+    }
+  ],
+  "evaluation": {
+    "station": "delft",
+    "parent_obs_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365",
+    "subset_obs_sha256": "c3586799bebdc96a2828f4fde608c319fbd58672fcf052221c77027daaed6b13",
+    "reference_file_sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448",
+    "recorded_epochs": 1440,
+    "gps_seconds_inclusive": [
+      1394539200,
+      1394582370
+    ]
+  },
+  "trace_path": "target/gnss-field-delft-2024075/weight-baseline-rows.json",
+  "trace_sha256": "8b0fdabd008e6ea87910ca4fe1647faf084639e6b3796dd445e4d8005b875e4b",
+  "all_errors": {
+    "axis_order": [
+      "horizontal",
+      "absolute_up",
+      "spatial"
+    ],
+    "epochs": 1438,
+    "mean_signed_up_m": 40.01032971058015,
+    "p50_m": [
+      4.244221729590027,
+      39.958824969154804,
+      40.2337966428151
+    ],
+    "p95_m": [
+      10.136584272075199,
+      52.18779670939112,
+      52.655638299695035
+    ],
+    "p99_m": [
+      12.946941073662876,
+      57.93287334777702,
+      59.02137240328005
+    ],
+    "rmse_m": [
+      5.496835608812115,
+      40.72024100798546,
+      41.08957567873781
+    ]
+  },
+  "fixes": 1438,
+  "gps_ionosphere": {
+    "applied_epochs": 1424,
+    "baseline_rmse_3d_m": 44.41214723297819,
+    "corrected_rmse_3d_m": 40.92968235063325,
+    "paired_reference_epochs": 1424
+  }
+}

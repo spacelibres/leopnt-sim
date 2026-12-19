@@ -1,0 +1,98 @@
+{
+  "schema": "leopnt.imu-fifo-handoff-validation/v1",
+  "scope": "offline_esp32_application_and_synthetic_fifo_calibration_to_replay",
+  "physical_fifo_capture": null,
+  "physical_calibration": null,
+  "physical_gnss_imu_alignment": null,
+  "application_image": {
+    "path": "target/imu-fifo-handoff/xw-imu-fifo-v2-esp32.bin",
+    "sha256": "7e91cb8f5e7fb9b7a762eb29bbde235dce0ca534a4b532f13908783539e4c0db",
+    "bytes": 243792
+  },
+  "diagnostic": {
+    "fit": {
+      "path": "target/imu-fifo-handoff/fit.bin",
+      "sha256": "4f1929c999dc29ad535762f593155f89ec2b60732754579dabf5559820211b4f"
+    },
+    "holdout": {
+      "path": "target/imu-fifo-handoff/holdout.bin",
+      "sha256": "a3e6508d4afdd71a341c258ed958616b991616a0ef48a917b29b1b21f285f3f6"
+    },
+    "replay": {
+      "path": "target/imu-fifo-handoff/replay.bin",
+      "sha256": "71bf7c05c719e8cb0a1c7977471abd4104f67e4ad3abf35bf64c270af490a172"
+    },
+    "fit_capture_receipts": {
+      "path": "target/imu-fifo-handoff/fit.bin.receipts.jsonl",
+      "sha256": "2077b991b070bb61a970689a21787568201bb3523444636c04b1f08b196ba9f4"
+    },
+    "holdout_capture_receipts": {
+      "path": "target/imu-fifo-handoff/holdout.bin.receipts.jsonl",
+      "sha256": "13a97a24a2b7d170a09557ba173f35f3f179193c1626a0221f3e8d71c4b9eaaa"
+    },
+    "replay_capture_receipts": {
+      "path": "target/imu-fifo-handoff/replay.bin.receipts.jsonl",
+      "sha256": "5957171aa4356c1d9243a53a10ba3c702b69a83908da7820c38d6025072a2e6e"
+    },
+    "calibration_plan": {
+      "path": "target/imu-fifo-handoff/calibration-plan.json",
+      "sha256": "435d74e48d729fd7fd634b30cae1973f16660c5be550bc4c2f42ae45c92d880e"
+    },
+    "timing_manifest": {
+      "path": "target/imu-fifo-handoff/timing.json",
+      "sha256": "0cbd84edabe1e76b47e171e16a8a407da5f0eb56f3684279bb0a6064fe8bc626"
+    },
+    "calibration": {
+      "path": "target/imu-fifo-handoff/calibration.json",
+      "sha256": "9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4"
+    },
+    "prepared_manifest": {
+      "path": "target/imu-fifo-handoff/manifest.json",
+      "sha256": "ba7d3b07d7dfaf586980cf6ed9e22477bf4683b2085f0f92a7cf5ab1937502c9"
+    },
+    "replay_output": {
+      "path": "target/imu-fifo-handoff/replay-result.json",
+      "sha256": "521ce90b3e213ad0cfa7ff7b81eb0d457f9e576e14395bf5ded57e95d85e02b8"
+    },
+    "fit_windows": 6,
+    "holdout_windows": 4,
+    "fifo_configuration": {
+      "accelerometer_filter": 3,
+      "fifo_config": 67,
+      "fifo_sources": 248,
+      "sample_divider": 9,
+      "wire_version": 2
+    },
+    "observed_fit_temperature_counts": [
+      1200,
+      1260
+    ],
+    "observed_holdout_temperature_counts": [
+      1220,
+      1240
+    ],
+    "bound_samples": 4,
+    "complete_timed_samples": 3,
+    "supported_intervals": 2,
+    "available_replay_endpoints": 2,
+    "scheduled_replay_endpoints": 3,
+    "scored_replay_endpoints": 0,
+    "excluded_measurements": [
+      {
+        "angular_rate_missing": true,
+        "reason": "temperature_outside_calibration_observations",
+        "source_byte_offset": 116,
+        "specific_force_missing": true
+      }
+    ],
+    "rejected": {
+      "fifo_read_time_as_acquisition": "imu_replay_requires_sensor_acquisition_and_navigation_availability_evidence",
+      "unbound_sample": "imu_replay_timestamp_frames_not_contiguous",
+      "spans_overflow": "imu_replay_timestamp_frames_not_contiguous",
+      "direct_register_calibration": "imu_replay_capture_device_settings_differ_from_calibration",
+      "missing_sample_timing": "imu_replay_timing_evidence_invalid"
+    },
+    "prior_fifo_v1_audit_reproduced": true,
+    "prior_direct_register_replay_reproduced": true
+  }
+}

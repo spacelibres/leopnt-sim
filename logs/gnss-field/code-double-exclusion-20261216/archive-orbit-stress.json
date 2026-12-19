@@ -1,0 +1,257 @@
+{
+  "scope": "authorized public IGS static position observations with a fixed reference and archived broadcast navigation",
+  "runtime_wasm_sha256": "47098027c9f3a51e19d8f679b53cdf6da4d23f8bc106254fc1b76247bc452b69",
+  "previous_wasm_sha256": "47ef9d9416cf55153a098f2cb5506976534ff9c3cfc70b629c2eeb7ba1a6b816",
+  "orbit_filter_mode": "orbit-stress",
+  "geometry_cutoffs": {
+    "minimum_elevation_deg": 15
+  },
+  "fault_labels": "unavailable for the archived observations",
+  "timing_acceptance": null,
+  "dynamic_accuracy": null,
+  "provenance": {
+    "observation_epochs": "decoded",
+    "counts_and_reference_errors": "derived",
+    "receiver_clock": "fitted_nuisance"
+  },
+  "runs": [
+    {
+      "site": "jfng",
+      "date_gpst": "2024-03-15",
+      "threshold_m": 20,
+      "available_position_epochs": {
+        "single": 2880,
+        "single_or_double": 2880
+      },
+      "input_files": [
+        {
+          "path": "logs/gnss-field/storm-2024132/jfng-2024075.json",
+          "sha256": "ab5fbeb94b9f59cc87b48e3a7b72f2260dac6d4f9ca1cbb5d2299d7b161e37c3"
+        },
+        {
+          "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN_R_20240750000_01D_30S_MO.crx.gz",
+          "sha256": "23d2f8d2207608686008cade7a77e5e8c20f29d816e52f3c669949f92dc58175"
+        },
+        {
+          "path": "target/gnss-field-jfng-2024075/observation.rnx",
+          "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+          "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+          "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+        },
+        {
+          "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+          "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+        },
+        {
+          "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+          "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+        }
+      ],
+      "earlier_wasm_default_results_match": true,
+      "paired_error": {
+        "single": {
+          "scored_epochs": 2880,
+          "p95_3d_m": 18.913814863918276,
+          "rmse_3d_m": 10.643385307139713,
+          "maximum_3d_m": 25.70426704475992
+        },
+        "single_or_double": {
+          "scored_epochs": 2880,
+          "p95_3d_m": 18.913814863918276,
+          "rmse_3d_m": 10.643385307139713,
+          "maximum_3d_m": 25.70426704475992
+        }
+      },
+      "all_error": {
+        "single": {
+          "scored_epochs": 2880,
+          "p95_3d_m": 18.913814863918276,
+          "rmse_3d_m": 10.643385307139713,
+          "maximum_3d_m": 25.70426704475992
+        },
+        "single_or_double": {
+          "scored_epochs": 2880,
+          "p95_3d_m": 18.913814863918276,
+          "rmse_3d_m": 10.643385307139713,
+          "maximum_3d_m": 25.70426704475992
+        }
+      },
+      "recovered_epochs": [],
+      "new_gaps": [],
+      "summaries": {
+        "single": {
+          "available_position_epochs": 2880,
+          "baseline_p95_3d_m": 18.92777563517669,
+          "baseline_rmse_3d_m": 3302.4234440257214,
+          "consistent_epochs": 2878,
+          "detected_anomaly_epochs": 2,
+          "excluded_epochs": 2,
+          "filtered_p95_3d_m": 18.913814863918276,
+          "filtered_rmse_3d_m": 10.643385307139713,
+          "isolation_failures": {
+            "ambiguous_candidates": 0,
+            "insufficient_redundancy": 0,
+            "no_passing_candidate": 0
+          },
+          "no_baseline_position_epochs": 0,
+          "paired_reference_epochs": 2880,
+          "provenance": "derived",
+          "residual_limit_m": 20,
+          "standardized_residual_limit": null,
+          "tested_epochs": 2880,
+          "unchecked_epochs": 0,
+          "withheld_epochs": 0
+        },
+        "single_or_double": {
+          "available_position_epochs": 2880,
+          "baseline_p95_3d_m": 18.92777563517669,
+          "baseline_rmse_3d_m": 3302.4234440257214,
+          "consistent_epochs": 2878,
+          "detected_anomaly_epochs": 2,
+          "double_excluded_epochs": 0,
+          "excluded_epochs": 2,
+          "filtered_p95_3d_m": 18.913814863918276,
+          "filtered_rmse_3d_m": 10.643385307139713,
+          "isolation_failures": {
+            "ambiguous_candidates": 0,
+            "insufficient_redundancy": 0,
+            "no_passing_candidate": 0
+          },
+          "no_baseline_position_epochs": 0,
+          "paired_reference_epochs": 2880,
+          "provenance": "derived",
+          "residual_limit_m": 20,
+          "standardized_residual_limit": null,
+          "tested_epochs": 2880,
+          "unchecked_epochs": 0,
+          "withheld_epochs": 0
+        }
+      }
+    },
+    {
+      "site": "jfng",
+      "date_gpst": "2024-05-11",
+      "threshold_m": 20,
+      "available_position_epochs": {
+        "single": 2877,
+        "single_or_double": 2877
+      },
+      "input_files": [
+        {
+          "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+          "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/JFNG00CHN_R_20241320000_01D_30S_MO.crx.gz",
+          "sha256": "d35ee2d7dc173efc0d29ddfd87c10226a36c310d330ed79faf6ef481e37f760d"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+          "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        },
+        {
+          "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+          "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+        },
+        {
+          "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+          "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+        }
+      ],
+      "earlier_wasm_default_results_match": true,
+      "paired_error": {
+        "single": {
+          "scored_epochs": 2877,
+          "p95_3d_m": 12.713996110637066,
+          "rmse_3d_m": 7.292543449540632,
+          "maximum_3d_m": 24.866412137341413
+        },
+        "single_or_double": {
+          "scored_epochs": 2877,
+          "p95_3d_m": 12.713996110637066,
+          "rmse_3d_m": 7.292543449540632,
+          "maximum_3d_m": 24.866412137341413
+        }
+      },
+      "all_error": {
+        "single": {
+          "scored_epochs": 2877,
+          "p95_3d_m": 12.713996110637066,
+          "rmse_3d_m": 7.292543449540632,
+          "maximum_3d_m": 24.866412137341413
+        },
+        "single_or_double": {
+          "scored_epochs": 2877,
+          "p95_3d_m": 12.713996110637066,
+          "rmse_3d_m": 7.292543449540632,
+          "maximum_3d_m": 24.866412137341413
+        }
+      },
+      "recovered_epochs": [],
+      "new_gaps": [],
+      "summaries": {
+        "single": {
+          "available_position_epochs": 2877,
+          "baseline_p95_3d_m": 12.726221835899214,
+          "baseline_rmse_3d_m": 224.29948374897427,
+          "consistent_epochs": 2873,
+          "detected_anomaly_epochs": 4,
+          "excluded_epochs": 4,
+          "filtered_p95_3d_m": 12.713996110637066,
+          "filtered_rmse_3d_m": 7.292543449540632,
+          "isolation_failures": {
+            "ambiguous_candidates": 0,
+            "insufficient_redundancy": 0,
+            "no_passing_candidate": 0
+          },
+          "no_baseline_position_epochs": 3,
+          "paired_reference_epochs": 2877,
+          "provenance": "derived",
+          "residual_limit_m": 20,
+          "standardized_residual_limit": null,
+          "tested_epochs": 2877,
+          "unchecked_epochs": 0,
+          "withheld_epochs": 0
+        },
+        "single_or_double": {
+          "available_position_epochs": 2877,
+          "baseline_p95_3d_m": 12.726221835899214,
+          "baseline_rmse_3d_m": 224.29948374897427,
+          "consistent_epochs": 2873,
+          "detected_anomaly_epochs": 4,
+          "double_excluded_epochs": 0,
+          "excluded_epochs": 4,
+          "filtered_p95_3d_m": 12.713996110637066,
+          "filtered_rmse_3d_m": 7.292543449540632,
+          "isolation_failures": {
+            "ambiguous_candidates": 0,
+            "insufficient_redundancy": 0,
+            "no_passing_candidate": 0
+          },
+          "no_baseline_position_epochs": 3,
+          "paired_reference_epochs": 2877,
+          "provenance": "derived",
+          "residual_limit_m": 20,
+          "standardized_residual_limit": null,
+          "tested_epochs": 2877,
+          "unchecked_epochs": 0,
+          "withheld_epochs": 0
+        }
+      }
+    }
+  ]
+}

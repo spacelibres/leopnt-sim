@@ -55,6 +55,7 @@ pub(super) struct AntennaTime {
     fraction_ns: f64,
 }
 
+#[derive(Clone, Copy)]
 pub(in crate::iq) struct Time {
     gps_ns: u64,
     fraction_ns: f64,

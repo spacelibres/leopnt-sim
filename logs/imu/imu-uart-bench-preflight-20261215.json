@@ -1,0 +1,38 @@
+{
+  "schema": "leopnt.imu-uart-bench-preflight/v1",
+  "synthetic": {
+    "source": "native_firmware_encoder_synthetic_register_values",
+    "source_sha256": "483ba7f4bbd3c4dfcd830af6a8ddb809615402595cbf94cd74ca5971e11cbf25",
+    "valid_frames": 2,
+    "bad_checksums": 1,
+    "missing_poll_slots": 2,
+    "trailing_partial_frame": true
+  },
+  "com5_current_firmware": {
+    "source_path": "logs/imu/imu-uart-before-bench-20261215T080955466Z-COM5.bin",
+    "source_sha256": "6cc6bfefe20ac0b9dc2fe57f317298114cb2517d48d12f6674ac807fa807f1cb",
+    "source_bytes": 11181,
+    "byte_coverage_verified": true,
+    "valid_quaternion_frames": 524,
+    "valid_bench_six_axis_frames": 0,
+    "reason": "no_valid_xw_imu_bench_uart_records"
+  },
+  "new_firmware_on_hardware": null,
+  "gnss_imu_time_alignment": null,
+  "bench_app_build": {
+    "target": "xtensa-esp32-espidf",
+    "feature": "imu-bench",
+    "bytes": 244208,
+    "sha256": "da9536cb139a53b200ee17f2a7f9c065f2c83dbfd48d451ef96f89f50beeb744",
+    "build_scope": "application_image_created_offline"
+  },
+  "schematic": {
+    "revision": "XW Z1 V2.0",
+    "source_sha256": "7b4deff0fb44c41ce50ca1f2abc0156db113c857b03acc25730c855d6bafc721",
+    "component": "MPU1",
+    "data_ready_int_pin": 8,
+    "fsync_pin": 10,
+    "pins_marked_unconnected": true,
+    "physical_wiring_verification": null
+  }
+}

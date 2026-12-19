@@ -1,0 +1,157 @@
+{
+  "station": "brux",
+  "date_gpst": "2024-03-15",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "profile": "300s-2m",
+  "provenance": "derived",
+  "files": [
+    {
+      "path": "target/gnss-field-brux-2024075/observation.rnx",
+      "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/reference-and-weather.json",
+      "sha256": "0286aba57e4904f02bf6b9c5c69476d8a668c7c3d26c3bb57df2a3d0aa7b7562"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    }
+  ],
+  "minimum_elevation_deg": 15,
+  "metric_code_sigma_limit_m": null,
+  "raw_dual_comparison": {
+    "common_reference_epochs": 2878,
+    "ionosphere_free_available_epochs": 2878,
+    "ionosphere_free_reference_p95_m": [
+      2.7899831653492053,
+      11.561850548158557,
+      11.730028414109082
+    ],
+    "mono_available_epochs": 2878,
+    "mono_reference_p95_m": [
+      3.3488125990577915,
+      18.617171126802855,
+      18.77694820337559
+    ],
+    "paired_code_epochs": 2880,
+    "provenance": "derived",
+    "reason": "已用相同卫星及星历和同历元独立参考评分",
+    "reference_p95_order": [
+      "horizontal",
+      "vertical",
+      "spatial"
+    ],
+    "same_geometry_epochs": 2878,
+    "status": "available",
+    "total_epochs": 2880
+  },
+  "carrier_smoothing": {
+    "available_epochs": 2876,
+    "common_reference_epochs": 2876,
+    "provenance": "derived",
+    "raw_3d_rmse_m": 8.755376594812125,
+    "raw_p95_m": [
+      2.7899831653492053,
+      11.552101397981923,
+      11.72337010708748
+    ],
+    "reason": "已评分同星及星历、同参考历元的原始和平滑双频位置",
+    "same_geometry_epochs": 2876,
+    "smoothed_3d_rmse_m": 8.701913781801094,
+    "smoothed_p95_m": [
+      2.55994423384658,
+      11.179406916346062,
+      11.352618718888856
+    ],
+    "status": "available",
+    "total_epochs": 2880,
+    "window_s": 300
+  },
+  "regular_fixes": 2878,
+  "regular_position_errors": {
+    "axis_order": [
+      "horizontal",
+      "absolute_up",
+      "spatial"
+    ],
+    "epochs": 2878,
+    "mean_signed_up_m": 13.392480030814768,
+    "p50_m": [
+      1.0825118417001165,
+      12.805420176994534,
+      12.859265107551385
+    ],
+    "p95_m": [
+      3.358904634685334,
+      18.69478309896833,
+      18.851051463565497
+    ],
+    "p99_m": [
+      4.028304605945966,
+      20.090478310153937,
+      20.320660666504452
+    ],
+    "rmse_m": [
+      1.6377356276985797,
+      13.747080959918005,
+      13.844291708309724
+    ]
+  },
+  "maximum_3d_error_m": {
+    "regular": 22.439143846429737,
+    "dual": 15.432146032580441,
+    "smoothed": 14.193281093641108
+  },
+  "integrity": {
+    "regular": {},
+    "dual": {},
+    "smoothed": {}
+  },
+  "outlier_or_rejected_fixes": {
+    "regular": [],
+    "dual": [],
+    "smoothed": []
+  },
+  "multipath": {
+    "continuous_changes": 44825,
+    "doppler_screening": {
+      "limit_m": 2,
+      "missing_doppler": 0,
+      "over_limit": 90,
+      "passed": 44825
+    },
+    "paired_code_samples": 78209,
+    "provenance": "derived",
+    "reason": "已统计连续历元的码与载波组合变化",
+    "status": "available"
+  },
+  "code_pairs": {
+    "C2I/C6I": {
+      "decoded": 45568,
+      "raw_position_used": 25438,
+      "smoothed_history_present": 25371
+    },
+    "C1W/C2W": {
+      "decoded": 32641,
+      "raw_position_used": 22156,
+      "smoothed_history_present": 0
+    }
+  },
+  "possible_history_sample_counts": {
+    "2": 66,
+    "3": 66,
+    "4": 66,
+    "5": 66,
+    "6": 66,
+    "7": 66,
+    "8": 65,
+    "9": 65,
+    "10": 65,
+    "11": 24780
+  }
+}

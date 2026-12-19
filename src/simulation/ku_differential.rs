@@ -364,6 +364,7 @@ impl Mode {
             satellite_ecef_m: pair.satellite,
             range_m: range,
             sigma_m: sigma * 1e-9 * C,
+            rover_atmosphere: None,
         }
     }
 }
@@ -703,7 +704,10 @@ pub(super) fn paced_case(
                         group.iter().enumerate().map(|(i, p)| paced::Observation {
                             replay_delay_ms: None,
                             rate_acquisition_ms: None,
+                            rate_auxiliary_ready_after_rover_ms: None,
+                            observation_ids: None,
                             sigma_m: None,
+                            rover_atmosphere: None,
                             link_bias_sigma_m: None,
                             rover_ms: (p.time_s - START_S) * 1000.0,
                             reference_ms: (p.reference_time_s - START_S) * 1000.0,
@@ -1093,9 +1097,12 @@ fn long_paced_case(
                         + step,
                     sigma_m: (measurement.options.zenith_sigma_m > 0.0 && modeled_bias.is_none())
                         .then(|| measurement.sigma_m(pair.satellite)),
+                    rover_atmosphere: None,
                     link_bias_sigma_m: modeled_bias,
                     replay_delay_ms: None,
                     rate_acquisition_ms: None,
+                    rate_auxiliary_ready_after_rover_ms: None,
+                    observation_ids: None,
                     rate: pair.simulated_rate.map(|mut r| {
                         let link = (id as f64 * 2.39).sin();
                         r.value_m_s += rate_rng.normal(r.sigma_m_s)

@@ -20,11 +20,14 @@ pub mod error;
 pub mod fft;
 pub mod frame;
 pub mod geodesy;
+pub mod gnss_serial;
 pub mod gps;
 pub mod grid;
 pub mod h3grid;
 pub mod h3lod;
 pub mod header;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod host_receipts;
 pub mod iq;
 pub mod maplibre;
 pub mod naif;

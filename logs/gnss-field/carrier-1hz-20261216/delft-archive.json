@@ -1,0 +1,1436 @@
+{
+  "provenance": "derived",
+  "runtime_wasm_sha256": "694cf07dde5832d1d2f277e13958287c87b0261253ea170e6b495d36194b1cd6",
+  "site": "DLF100NLD",
+  "observation_day_gpst": "2024-05-11",
+  "interval_mode": "archive",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/velocity-2024132/delft-1hz-inputs.json",
+      "sha256": "f1b562db6eb76fb5afa3a99b9efd5dbefbc44736602cb1d783ca31380207fd77"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/DLF100NLD_R_20241320000_01D_30S_MO.crx.gz",
+      "sha256": "f3a918bbbbeb28015d05577042541091123992550b919cd8d4c4f2076c7e6ee4"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+      "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+      "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+      "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+    },
+    {
+      "path": "logs/gnss-field/code-weight-training-screen-20261215/training-delft-elevation-and-secondary-cn0.json",
+      "sha256": "85db4022264eabc8aec85516073fef94610c2197976f6e79e6fdad8973a56b33"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024132-weather.json",
+      "sha256": "68a837229341e8f663ca7072d40d1a52dc9a54cea24685f9dc610556ff922a95"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+    },
+    {
+      "path": "logs/gnss-field/delft-2024075/input/NOAA-Rotterdam-2024.gz",
+      "sha256": "4f12e0a3dbc5a7e9819e010271b7ee0724328e2bcc74fc867a9e030be82d635f"
+    },
+    {
+      "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+      "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+    },
+    {
+      "path": "viewer/web/reports/egm2008/index.json",
+      "sha256": "544c2b151ff1966b554782efe52c19e39730ed874034b49c2517925371188f14"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+      "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+    }
+  ],
+  "settings": {
+    "minimum_elevation_deg": 15,
+    "same_toe_orbit_limit_m": 1000,
+    "pre_toe_orbit_limit_m": 1000,
+    "code_residual_limit_m": 20,
+    "compare_dual_frequency": true,
+    "apply_dual_code_weights": true,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "dual_phase_doppler_limit_m": 2
+  },
+  "reference": {
+    "frame": "IGS20",
+    "point": "antenna reference point",
+    "coordinate_solution": 2,
+    "prediction_epoch_gpst": "2024-05-11T12:00:00",
+    "arp_ecef_m": [
+      3924697.570360924,
+      301125.34620008216,
+      5001905.378740492
+    ],
+    "latitude_deg": 51.98602175032004,
+    "longitude_deg": 4.387465424364923,
+    "ellipsoid_height_m": 75.81794587615877
+  },
+  "windows": [
+    {
+      "name": "0000",
+      "source": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320000_15M_01S_MO.crx",
+        "sha256": "a9b63289eba6644c9f1db40fcbb751abb76eb2d57fc021499888ef78930116be"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "profiles": [
+        {
+          "window_s": 5,
+          "start_gps_s": 1399420800,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 5
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.8527008661156038,
+                "p50_m": [
+                  0.7228141480084778,
+                  0.965425224065917,
+                  1.3400898098463083
+                ],
+                "p95_m": [
+                  1.3299676168539551,
+                  2.8286767905032755,
+                  2.9766439817714567
+                ],
+                "p99_m": [
+                  1.5536248566284994,
+                  3.2961119273030555,
+                  3.4064972571825036
+                ],
+                "rmse_m": [
+                  0.808761339182246,
+                  1.4823883157894076,
+                  1.6886592381368166
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -1.1243043973569071,
+                "p50_m": [
+                  0.7500601831717287,
+                  1.101004011937157,
+                  1.4483023070342993
+                ],
+                "p95_m": [
+                  1.363585113183274,
+                  3.111725741025314,
+                  3.2847409517206843
+                ],
+                "p99_m": [
+                  1.5926806278465138,
+                  3.5239708577567934,
+                  3.699093913897552
+                ],
+                "rmse_m": [
+                  0.8487953080486256,
+                  1.659802830076927,
+                  1.8642421810743204
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.3299676168539551,
+              2.8286767905032755,
+              2.9766439817714567
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.363585113183274,
+              3.111725741025314,
+              3.2847409517206843
+            ],
+            "evaluation_observation_sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 3.2847409517206843,
+              "spatial_rmse_m": 1.8642421810743208,
+              "max_spatial_error_m": 4.786500657490956
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.9766439817714567,
+              "spatial_rmse_m": 1.6886592381368175,
+              "max_spatial_error_m": 4.295887814651491
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 30,
+          "start_gps_s": 1399420800,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 30
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.8527008661156038,
+                "p50_m": [
+                  0.7228141480084778,
+                  0.965425224065917,
+                  1.3400898098463083
+                ],
+                "p95_m": [
+                  1.3299676168539551,
+                  2.8286767905032755,
+                  2.9766439817714567
+                ],
+                "p99_m": [
+                  1.5536248566284994,
+                  3.2961119273030555,
+                  3.4064972571825036
+                ],
+                "rmse_m": [
+                  0.808761339182246,
+                  1.4823883157894076,
+                  1.6886592381368166
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -1.1243043973569071,
+                "p50_m": [
+                  0.7500601831717287,
+                  1.101004011937157,
+                  1.4483023070342993
+                ],
+                "p95_m": [
+                  1.363585113183274,
+                  3.111725741025314,
+                  3.2847409517206843
+                ],
+                "p99_m": [
+                  1.5926806278465138,
+                  3.5239708577567934,
+                  3.699093913897552
+                ],
+                "rmse_m": [
+                  0.8487953080486256,
+                  1.659802830076927,
+                  1.8642421810743204
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.3299676168539551,
+              2.8286767905032755,
+              2.9766439817714567
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.363585113183274,
+              3.111725741025314,
+              3.2847409517206843
+            ],
+            "evaluation_observation_sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 3.2847409517206843,
+              "spatial_rmse_m": 1.8642421810743208,
+              "max_spatial_error_m": 4.786500657490956
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.9766439817714567,
+              "spatial_rmse_m": 1.6886592381368175,
+              "max_spatial_error_m": 4.295887814651491
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 120,
+          "start_gps_s": 1399420800,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 120
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.8527008661156038,
+                "p50_m": [
+                  0.7228141480084778,
+                  0.965425224065917,
+                  1.3400898098463083
+                ],
+                "p95_m": [
+                  1.3299676168539551,
+                  2.8286767905032755,
+                  2.9766439817714567
+                ],
+                "p99_m": [
+                  1.5536248566284994,
+                  3.2961119273030555,
+                  3.4064972571825036
+                ],
+                "rmse_m": [
+                  0.808761339182246,
+                  1.4823883157894076,
+                  1.6886592381368166
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -1.1243043973569071,
+                "p50_m": [
+                  0.7500601831717287,
+                  1.101004011937157,
+                  1.4483023070342993
+                ],
+                "p95_m": [
+                  1.363585113183274,
+                  3.111725741025314,
+                  3.2847409517206843
+                ],
+                "p99_m": [
+                  1.5926806278465138,
+                  3.5239708577567934,
+                  3.699093913897552
+                ],
+                "rmse_m": [
+                  0.8487953080486256,
+                  1.659802830076927,
+                  1.8642421810743204
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.3299676168539551,
+              2.8286767905032755,
+              2.9766439817714567
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.363585113183274,
+              3.111725741025314,
+              3.2847409517206843
+            ],
+            "evaluation_observation_sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 3.2847409517206843,
+              "spatial_rmse_m": 1.8642421810743208,
+              "max_spatial_error_m": 4.786500657490956
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.9766439817714567,
+              "spatial_rmse_m": 1.6886592381368175,
+              "max_spatial_error_m": 4.295887814651491
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 300,
+          "start_gps_s": 1399420800,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 300
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.8527008661156038,
+                "p50_m": [
+                  0.7228141480084778,
+                  0.965425224065917,
+                  1.3400898098463083
+                ],
+                "p95_m": [
+                  1.3299676168539551,
+                  2.8286767905032755,
+                  2.9766439817714567
+                ],
+                "p99_m": [
+                  1.5536248566284994,
+                  3.2961119273030555,
+                  3.4064972571825036
+                ],
+                "rmse_m": [
+                  0.808761339182246,
+                  1.4823883157894076,
+                  1.6886592381368166
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -1.1243043973569071,
+                "p50_m": [
+                  0.7500601831717287,
+                  1.101004011937157,
+                  1.4483023070342993
+                ],
+                "p95_m": [
+                  1.363585113183274,
+                  3.111725741025314,
+                  3.2847409517206843
+                ],
+                "p99_m": [
+                  1.5926806278465138,
+                  3.5239708577567934,
+                  3.699093913897552
+                ],
+                "rmse_m": [
+                  0.8487953080486256,
+                  1.659802830076927,
+                  1.8642421810743204
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.3299676168539551,
+              2.8286767905032755,
+              2.9766439817714567
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.363585113183274,
+              3.111725741025314,
+              3.2847409517206843
+            ],
+            "evaluation_observation_sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 3.2847409517206843,
+              "spatial_rmse_m": 1.8642421810743208,
+              "max_spatial_error_m": 4.786500657490956
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.9766439817714567,
+              "spatial_rmse_m": 1.6886592381368175,
+              "max_spatial_error_m": 4.295887814651491
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 120,
+          "startup_limit_m": 2,
+          "start_gps_s": 1399420800,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "startup_check": {
+              "awaiting_third_sample": 0,
+              "excluded_initial_samples": 0,
+              "expired_initial_samples": 0,
+              "limit_m": 2
+            },
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 120
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.8527008661156038,
+                "p50_m": [
+                  0.7228141480084778,
+                  0.965425224065917,
+                  1.3400898098463083
+                ],
+                "p95_m": [
+                  1.3299676168539551,
+                  2.8286767905032755,
+                  2.9766439817714567
+                ],
+                "p99_m": [
+                  1.5536248566284994,
+                  3.2961119273030555,
+                  3.4064972571825036
+                ],
+                "rmse_m": [
+                  0.808761339182246,
+                  1.4823883157894076,
+                  1.6886592381368166
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -1.1243043973569071,
+                "p50_m": [
+                  0.7500601831717287,
+                  1.101004011937157,
+                  1.4483023070342993
+                ],
+                "p95_m": [
+                  1.363585113183274,
+                  3.111725741025314,
+                  3.2847409517206843
+                ],
+                "p99_m": [
+                  1.5926806278465138,
+                  3.5239708577567934,
+                  3.699093913897552
+                ],
+                "rmse_m": [
+                  0.8487953080486256,
+                  1.659802830076927,
+                  1.8642421810743204
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.3299676168539551,
+              2.8286767905032755,
+              2.9766439817714567
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.363585113183274,
+              3.111725741025314,
+              3.2847409517206843
+            ],
+            "evaluation_observation_sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 3.2847409517206843,
+              "spatial_rmse_m": 1.8642421810743208,
+              "max_spatial_error_m": 4.786500657490956
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.9766439817714567,
+              "spatial_rmse_m": 1.6886592381368175,
+              "max_spatial_error_m": 4.295887814651491
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "0015",
+      "source": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320015_15M_01S_MO.crx",
+        "sha256": "a58a0f01cd4f59397046b0e22f73526b776a10c49b50dc374beb121aac02e29f"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "profiles": [
+        {
+          "window_s": 5,
+          "start_gps_s": 1399421700,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 5
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.34388532591677434,
+                "p50_m": [
+                  0.8213645864590621,
+                  0.724094746776253,
+                  1.2610202475926227
+                ],
+                "p95_m": [
+                  1.4131370963856151,
+                  2.1625308456675807,
+                  2.286384795444216
+                ],
+                "p99_m": [
+                  1.6680914941135303,
+                  2.7525962935764037,
+                  2.9045143841838326
+                ],
+                "rmse_m": [
+                  0.8988006802131079,
+                  1.1145290099866434,
+                  1.4317882444179209
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.40229068562721687,
+                "p50_m": [
+                  0.8692964050417739,
+                  0.7627708633070577,
+                  1.3125168251444361
+                ],
+                "p95_m": [
+                  1.432633073578955,
+                  2.2859201313924458,
+                  2.4119946447953704
+                ],
+                "p99_m": [
+                  1.67343473162243,
+                  2.896759978295303,
+                  3.0095976243026246
+                ],
+                "rmse_m": [
+                  0.9275747028774923,
+                  1.1662265837393415,
+                  1.4901272677320567
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.4131370963856151,
+              2.1625308456675807,
+              2.286384795444216
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.432633073578955,
+              2.2859201313924458,
+              2.4119946447953704
+            ],
+            "evaluation_observation_sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.4119946447953704,
+              "spatial_rmse_m": 1.4901272677320556,
+              "max_spatial_error_m": 3.74654135985709
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.286384795444216,
+              "spatial_rmse_m": 1.4317882444179209,
+              "max_spatial_error_m": 3.515323643835013
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 30,
+          "start_gps_s": 1399421700,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 30
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.34388532591677434,
+                "p50_m": [
+                  0.8213645864590621,
+                  0.724094746776253,
+                  1.2610202475926227
+                ],
+                "p95_m": [
+                  1.4131370963856151,
+                  2.1625308456675807,
+                  2.286384795444216
+                ],
+                "p99_m": [
+                  1.6680914941135303,
+                  2.7525962935764037,
+                  2.9045143841838326
+                ],
+                "rmse_m": [
+                  0.8988006802131079,
+                  1.1145290099866434,
+                  1.4317882444179209
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.40229068562721687,
+                "p50_m": [
+                  0.8692964050417739,
+                  0.7627708633070577,
+                  1.3125168251444361
+                ],
+                "p95_m": [
+                  1.432633073578955,
+                  2.2859201313924458,
+                  2.4119946447953704
+                ],
+                "p99_m": [
+                  1.67343473162243,
+                  2.896759978295303,
+                  3.0095976243026246
+                ],
+                "rmse_m": [
+                  0.9275747028774923,
+                  1.1662265837393415,
+                  1.4901272677320567
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.4131370963856151,
+              2.1625308456675807,
+              2.286384795444216
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.432633073578955,
+              2.2859201313924458,
+              2.4119946447953704
+            ],
+            "evaluation_observation_sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.4119946447953704,
+              "spatial_rmse_m": 1.4901272677320556,
+              "max_spatial_error_m": 3.74654135985709
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.286384795444216,
+              "spatial_rmse_m": 1.4317882444179209,
+              "max_spatial_error_m": 3.515323643835013
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 120,
+          "start_gps_s": 1399421700,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 120
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.34388532591677434,
+                "p50_m": [
+                  0.8213645864590621,
+                  0.724094746776253,
+                  1.2610202475926227
+                ],
+                "p95_m": [
+                  1.4131370963856151,
+                  2.1625308456675807,
+                  2.286384795444216
+                ],
+                "p99_m": [
+                  1.6680914941135303,
+                  2.7525962935764037,
+                  2.9045143841838326
+                ],
+                "rmse_m": [
+                  0.8988006802131079,
+                  1.1145290099866434,
+                  1.4317882444179209
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.40229068562721687,
+                "p50_m": [
+                  0.8692964050417739,
+                  0.7627708633070577,
+                  1.3125168251444361
+                ],
+                "p95_m": [
+                  1.432633073578955,
+                  2.2859201313924458,
+                  2.4119946447953704
+                ],
+                "p99_m": [
+                  1.67343473162243,
+                  2.896759978295303,
+                  3.0095976243026246
+                ],
+                "rmse_m": [
+                  0.9275747028774923,
+                  1.1662265837393415,
+                  1.4901272677320567
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.4131370963856151,
+              2.1625308456675807,
+              2.286384795444216
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.432633073578955,
+              2.2859201313924458,
+              2.4119946447953704
+            ],
+            "evaluation_observation_sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.4119946447953704,
+              "spatial_rmse_m": 1.4901272677320556,
+              "max_spatial_error_m": 3.74654135985709
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.286384795444216,
+              "spatial_rmse_m": 1.4317882444179209,
+              "max_spatial_error_m": 3.515323643835013
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 300,
+          "start_gps_s": 1399421700,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 300
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.34388532591677434,
+                "p50_m": [
+                  0.8213645864590621,
+                  0.724094746776253,
+                  1.2610202475926227
+                ],
+                "p95_m": [
+                  1.4131370963856151,
+                  2.1625308456675807,
+                  2.286384795444216
+                ],
+                "p99_m": [
+                  1.6680914941135303,
+                  2.7525962935764037,
+                  2.9045143841838326
+                ],
+                "rmse_m": [
+                  0.8988006802131079,
+                  1.1145290099866434,
+                  1.4317882444179209
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.40229068562721687,
+                "p50_m": [
+                  0.8692964050417739,
+                  0.7627708633070577,
+                  1.3125168251444361
+                ],
+                "p95_m": [
+                  1.432633073578955,
+                  2.2859201313924458,
+                  2.4119946447953704
+                ],
+                "p99_m": [
+                  1.67343473162243,
+                  2.896759978295303,
+                  3.0095976243026246
+                ],
+                "rmse_m": [
+                  0.9275747028774923,
+                  1.1662265837393415,
+                  1.4901272677320567
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.4131370963856151,
+              2.1625308456675807,
+              2.286384795444216
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.432633073578955,
+              2.2859201313924458,
+              2.4119946447953704
+            ],
+            "evaluation_observation_sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.4119946447953704,
+              "spatial_rmse_m": 1.4901272677320556,
+              "max_spatial_error_m": 3.74654135985709
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.286384795444216,
+              "spatial_rmse_m": 1.4317882444179209,
+              "max_spatial_error_m": 3.515323643835013
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        },
+        {
+          "window_s": 120,
+          "startup_limit_m": 2,
+          "start_gps_s": 1399421700,
+          "verified_archive_cadence": null,
+          "actual_use": {
+            "doppler_pairs": 0,
+            "with_smoothing_history": 0,
+            "max_samples": null,
+            "max_age_s": null
+          },
+          "paired_position": {
+            "available_epochs": 0,
+            "common_reference_epochs": 0,
+            "provenance": "derived",
+            "raw_3d_rmse_m": null,
+            "raw_p95_m": null,
+            "reason": "缺少经双频载波平滑的有效位置",
+            "same_geometry_epochs": 0,
+            "smoothed_3d_rmse_m": null,
+            "smoothed_p95_m": null,
+            "startup_check": {
+              "awaiting_third_sample": 0,
+              "excluded_initial_samples": 0,
+              "expired_initial_samples": 0,
+              "limit_m": 2
+            },
+            "status": "unavailable",
+            "total_epochs": 900,
+            "window_s": 120
+          },
+          "weighted_position": {
+            "all_reference_errors": {
+              "calibrated": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.34388532591677434,
+                "p50_m": [
+                  0.8213645864590621,
+                  0.724094746776253,
+                  1.2610202475926227
+                ],
+                "p95_m": [
+                  1.4131370963856151,
+                  2.1625308456675807,
+                  2.286384795444216
+                ],
+                "p99_m": [
+                  1.6680914941135303,
+                  2.7525962935764037,
+                  2.9045143841838326
+                ],
+                "rmse_m": [
+                  0.8988006802131079,
+                  1.1145290099866434,
+                  1.4317882444179209
+                ]
+              },
+              "equal_weight": {
+                "axis_order": [
+                  "horizontal",
+                  "absolute_up",
+                  "spatial"
+                ],
+                "epochs": 900,
+                "mean_signed_up_m": -0.40229068562721687,
+                "p50_m": [
+                  0.8692964050417739,
+                  0.7627708633070577,
+                  1.3125168251444361
+                ],
+                "p95_m": [
+                  1.432633073578955,
+                  2.2859201313924458,
+                  2.4119946447953704
+                ],
+                "p99_m": [
+                  1.67343473162243,
+                  2.896759978295303,
+                  3.0095976243026246
+                ],
+                "rmse_m": [
+                  0.9275747028774923,
+                  1.1662265837393415,
+                  1.4901272677320567
+                ]
+              }
+            },
+            "calibrated_fixes": 900,
+            "calibrated_p95_m": [
+              1.4131370963856151,
+              2.1625308456675807,
+              2.286384795444216
+            ],
+            "calibrated_weight_epochs": 900,
+            "common_epochs": 900,
+            "equal_weight_fixes": 900,
+            "equal_weight_p95_m": [
+              1.432633073578955,
+              2.2859201313924458,
+              2.4119946447953704
+            ],
+            "evaluation_observation_sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658",
+            "provenance": "derived",
+            "reason": "已对比有独立参考且实际应用权重的共同历元",
+            "status": "available",
+            "total_epochs": 900,
+            "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          "weighted_fixes": 900,
+          "weather_primary_wet_epoch_count": 900,
+          "all_epoch_position": {
+            "raw_equal_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.4119946447953704,
+              "spatial_rmse_m": 1.4901272677320556,
+              "max_spatial_error_m": 3.74654135985709
+            },
+            "raw_calibrated_weight": {
+              "count": 900,
+              "spatial_p95_m": 2.286384795444216,
+              "spatial_rmse_m": 1.4317882444179209,
+              "max_spatial_error_m": 3.515323643835013
+            },
+            "carrier_smoothed": {
+              "count": 0,
+              "spatial_p95_m": null,
+              "spatial_rmse_m": null,
+              "max_spatial_error_m": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "dynamic_accuracy": null,
+  "dynamic_accuracy_reason": "Archived observations are from fixed antennas; no dynamic truth or acquisition timing was supplied."
+}

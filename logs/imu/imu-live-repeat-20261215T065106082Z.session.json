@@ -1,0 +1,26 @@
+{
+  "schema": "leopnt.imu-live-bench/v1",
+  "scope": "read_only_live_bench_transport_repeat",
+  "start_utc": "2026-12-15T06:51:06.378Z",
+  "end_utc": "2026-12-15T06:52:06.785Z",
+  "source": "http://192.168.4.1:12354",
+  "read_only_get": true,
+  "requested_duration_s": 60,
+  "attitude_api_time": {
+    "timing_scope": "host_http_body_read_completion",
+    "sensor_acquisition_time": null
+  },
+  "footer": {
+    "elapsed_bridge_us": 60323601,
+    "event": "end",
+    "incomplete_reads": 0,
+    "reason": null,
+    "snapshot_reads": 0,
+    "source_bytes": 47943,
+    "source_sha256": "dc05735b487c6243d37c45244bae05f5d71cc6f7dc49a45a970b9492d2726911",
+    "status": "completed",
+    "stream_reads": 76
+  },
+  "diagnostics": "aircraft telemetry stream 1 ended at host 5399286 us: 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。 (os error 10060)\naircraft telemetry stream 2 ended at host 11555479 us: 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。 (os error 10060)\naircraft telemetry stream 3 ended at host 18619747 us: 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。 (os error 10060)\naircraft telemetry stream 4 ended at host 23611188 us: 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。 (os error 10060)\naircraft telemetry stream 5 ended at host 28674211 us: 由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。 (os error 10060)\naircraft IMU capture completed at logs/imu/imu-live-repeat-20261215T065106082Z.bin.receipts.jsonl\n",
+  "error": null
+}

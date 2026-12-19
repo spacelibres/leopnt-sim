@@ -1,0 +1,48 @@
+{
+  "capture_session": "705057ea-1caf-4eff-8ef3-40bba82f6334",
+  "clock_source": "windows_query_performance_counter",
+  "cross_thread_ordering_ambiguity_ticks": 1,
+  "inputs": [
+    {
+      "capture": "C:\\Users\\win11\\Desktop\\leopnt\\leopnt-sim-dynamic-starlink-flight-navigation\\logs\\imu\\field-inputs-20261215T214237383Z\\COM3.bin",
+      "capture_bytes": 37523,
+      "capture_sha256": "5d2a7c4a837281881692e9352f2021e5fd75b8ad6ff7d22c79fc23c35a803fd3",
+      "clock_scope": "windows_query_performance_counter",
+      "end_tick": "995517605869",
+      "port": "COM3",
+      "receipt_scope": "host_read_completion",
+      "receipts_sha256": "a134d3532a462c72fe7fbf3b815242c0596646bfb3de18545c9c5cef71a0fff3",
+      "source": null,
+      "start_tick": "995067304253",
+      "ticks_per_second": "10000000"
+    },
+    {
+      "capture": "C:\\Users\\win11\\Desktop\\leopnt\\leopnt-sim-dynamic-starlink-flight-navigation\\logs\\imu\\field-inputs-20261215T214237383Z\\COM5.bin",
+      "capture_bytes": 40374,
+      "capture_sha256": "81d3eb616fff296c83fbdb56f6c9f03fc57ea3740701df1cd18342766119d57f",
+      "clock_scope": "windows_query_performance_counter",
+      "end_tick": "995517309996",
+      "port": "COM5",
+      "receipt_scope": "host_read_completion",
+      "receipts_sha256": "5e8eecaa36352e0097bb2bc7d631fd2b821f76f603cc83f9dde2a69b3571ff63",
+      "source": null,
+      "start_tick": "995067210815",
+      "ticks_per_second": "10000000"
+    }
+  ],
+  "provenance": "derived",
+  "schema": "leopnt.same_host_receipt_comparison/v1",
+  "sensor_clock_alignment": null,
+  "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+  "shared_receipt_interval": {
+    "duration_ms": 45000.5741,
+    "end_tick": "995517309995",
+    "read_batches_strictly_inside": [
+      2404,
+      3843
+    ],
+    "start_tick": "995067304254"
+  },
+  "ticks_per_second": "10000000",
+  "unavailable_reason": null
+}

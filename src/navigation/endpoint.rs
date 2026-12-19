@@ -2,7 +2,11 @@
 //! Position, motion, and receiver clock bias/drift are estimated together.
 
 use super::{norm, position_ellipsoid, Jacobi, Vector3};
-use crate::simulation::propagation::{range_rate_jacobian, stationary_range};
+use crate::{
+    doppler::SPEED_OF_LIGHT_M_S,
+    geodesy::{ecef_to_geodetic, local_enu},
+    simulation::{atmosphere::NeutralAtmosphere, propagation::{range_rate_jacobian, rotate_to_receive, stationary_range}},
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -12,6 +16,31 @@ pub(crate) struct Range {
     pub(crate) satellite_ecef_m: Vector3,
     pub(crate) range_m: f64,
     pub(crate) sigma_m: f64,
+    pub(crate) rover_atmosphere: Option<NeutralAtmosphere>,
+}
+
+pub(crate) fn neutral_path(
+    atmosphere: NeutralAtmosphere,
+    satellite: Vector3,
+    point: Vector3,
+    geometric_range: f64,
+) -> Option<f64> {
+    let received = rotate_to_receive(satellite, geometric_range / SPEED_OF_LIGHT_M_S);
+    atmosphere.slant(ecef_to_geodetic(point), local_enu(point, received).elevation_deg)
+        .map(|delay| delay.applied_m())
+}
+
+fn path(sample: &Range, point: Vector3) -> Option<(f64, Vector3)> {
+    let (range, mut projection) = stationary_range(sample.satellite_ecef_m, point, true)?;
+    let Some(atmosphere) = sample.rover_atmosphere else { return Some((range, projection)); };
+    let delay = neutral_path(atmosphere, sample.satellite_ecef_m, point, range)?;
+    for (axis, coefficient) in projection.iter_mut().enumerate() {
+        let mut nearby = point;
+        nearby[axis] += 1.0;
+        let shifted = neutral_path(atmosphere, sample.satellite_ecef_m, nearby, range + *coefficient)?;
+        *coefficient += shifted - delay;
+    }
+    Some((range + delay, projection))
 }
 
 #[derive(Clone, Copy)]
@@ -67,6 +96,7 @@ pub(crate) struct Endpoint {
     pub(crate) kinematic_covariance: Option<[[f64; 6]; 6]>,
     pub(crate) clock_at_end_m: Option<f64>,
     pub(crate) rate_bias_m_s: Option<f64>,
+    pub(crate) residual_degrees_of_freedom: Option<usize>,
     pub(crate) residual_sigma: Option<f64>,
     pub(crate) status: &'static str,
 }
@@ -179,6 +209,7 @@ fn converge<const N: usize>(
         kinematic_covariance: None,
         clock_at_end_m: None,
         rate_bias_m_s: None,
+        residual_degrees_of_freedom: None,
         residual_sigma: None,
     };
     let span = ranges
@@ -245,7 +276,7 @@ fn converge<const N: usize>(
             let t = sample.time_from_endpoint_s / span;
             let quadratic = 0.5 * t * t;
             let point = point_at(t);
-            let Some((range, projection)) = stationary_range(sample.satellite_ecef_m, point, true)
+            let Some((range, projection)) = path(sample, point)
             else {
                 answer.status = "invalid_geometry";
                 return answer;
@@ -341,6 +372,7 @@ fn converge<const N: usize>(
         }
         if length < 1e-4 {
             let degrees_of_freedom = residuals.len().saturating_sub(N);
+            answer.residual_degrees_of_freedom = Some(degrees_of_freedom);
             if degrees_of_freedom == 0 {
                 answer.status = "no_redundancy";
                 return answer;
@@ -388,6 +420,7 @@ mod tests {
             satellite_ecef_m: [0.0; 3],
             range_m: 0.0,
             sigma_m: 1.0,
+            rover_atmosphere: None,
         };
         let ranges = [range; 3];
         let groups = shared_bias_weights(&ranges, &[Some((7, 2.0)), Some((7, 2.0)), None]).unwrap();
@@ -403,6 +436,25 @@ mod tests {
         assert!((residuals[0] - 1.0).abs() < 1e-12);
         assert!((residuals[1] - 1.0).abs() < 1e-12);
         assert_eq!(residuals[2], 3.0);
+    }
+
+    #[test]
+    fn carries_rover_neutral_delay_in_the_endpoint_range_prediction() {
+        let point = [6_378_137.0, 0.0, 0.0];
+        let mut sample = Range {
+            time_from_endpoint_s: -0.1,
+            satellite_ecef_m: [6_978_137.0, 0.0, 0.0],
+            range_m: 600_000.0,
+            sigma_m: 1.0,
+            rover_atmosphere: None,
+        };
+        let vacuum = path(&sample, point).unwrap().0;
+        sample.rover_atmosphere = Some(NeutralAtmosphere { pressure_hpa: 1000.0, wet_zenith_m: Some(0.12) });
+        let actual = path(&sample, point).unwrap().0 - vacuum;
+        let expected = 2.2768 / (1.0 - 0.00266) + 0.12;
+        assert!((actual - expected).abs() < 1e-8);
+        sample.satellite_ecef_m = [6_378_137.0, 600_000.0, 0.0];
+        assert!(path(&sample, point).is_none());
     }
 
     fn options(acceleration: bool) -> Options {
@@ -441,6 +493,7 @@ mod tests {
                     satellite_ecef_m: satellite,
                     range_m: range + 21.0 + 0.3 * t,
                     sigma_m: 1.0,
+                    rover_atmosphere: None,
                 });
             }
         }
@@ -517,6 +570,7 @@ mod tests {
             satellite_ecef_m: [6_978_000.0, 0.0, 0.0],
             range_m: 600_000.0,
             sigma_m: 2.0,
+            rover_atmosphere: None,
         }; 18];
         let estimate = fit(&ranges, [6_378_000.0, 0.0, 0.0], options(false));
         assert!(estimate.rank < 8);

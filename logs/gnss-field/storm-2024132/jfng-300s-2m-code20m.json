@@ -1,0 +1,1936 @@
+{
+  "station": "jfng",
+  "date_gpst": "2024-05-11",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "profile": "300s-2m",
+  "provenance": "derived",
+  "files": [
+    {
+      "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+      "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    }
+  ],
+  "minimum_elevation_deg": 15,
+  "metric_code_sigma_limit_m": 20,
+  "raw_dual_comparison": {
+    "common_reference_epochs": 2877,
+    "ionosphere_free_available_epochs": 2877,
+    "ionosphere_free_reference_p95_m": [
+      1.6916358163715455,
+      11.057310164107509,
+      11.08734718120697
+    ],
+    "mono_available_epochs": 2877,
+    "mono_reference_p95_m": [
+      6.939874664557363,
+      31.101338184064545,
+      31.5293447812341
+    ],
+    "paired_code_epochs": 2880,
+    "provenance": "derived",
+    "reason": "已用相同卫星及星历和同历元独立参考评分",
+    "reference_p95_order": [
+      "horizontal",
+      "vertical",
+      "spatial"
+    ],
+    "same_geometry_epochs": 2877,
+    "status": "available",
+    "total_epochs": 2880
+  },
+  "carrier_smoothing": {
+    "available_epochs": 2874,
+    "common_reference_epochs": 2874,
+    "provenance": "derived",
+    "raw_3d_rmse_m": 8.378668448154206,
+    "raw_p95_m": [
+      1.6916358163715455,
+      11.057310164107509,
+      11.08734718120697
+    ],
+    "reason": "已评分同星及星历、同参考历元的原始和平滑双频位置",
+    "same_geometry_epochs": 2874,
+    "smoothed_3d_rmse_m": 8.341678104953845,
+    "smoothed_p95_m": [
+      1.5838392599434294,
+      10.975046460370024,
+      10.989127334879617
+    ],
+    "status": "available",
+    "total_epochs": 2880,
+    "window_s": 300
+  },
+  "regular_fixes": 2877,
+  "regular_position_errors": {
+    "axis_order": [
+      "horizontal",
+      "absolute_up",
+      "spatial"
+    ],
+    "epochs": 2877,
+    "mean_signed_up_m": 17.520556267170868,
+    "p50_m": [
+      4.329960216837841,
+      16.693104553028988,
+      17.03854772636651
+    ],
+    "p95_m": [
+      8.05299741268999,
+      27.459698310702137,
+      28.310382595992056
+    ],
+    "p99_m": [
+      9.89466467128708,
+      32.18847631862726,
+      32.48459731614917
+    ],
+    "rmse_m": [
+      4.58458772851341,
+      18.5277124294619,
+      19.086502364479284
+    ]
+  },
+  "maximum_3d_error_m": {
+    "regular": 36.09082544217601,
+    "dual": 24.22095330544641,
+    "smoothed": 25.084503632126022
+  },
+  "integrity": {
+    "regular": {
+      "consistent": 2873,
+      "no_position": 3,
+      "excluded": 4
+    },
+    "dual": {
+      "consistent": 2873,
+      "no_position": 3,
+      "excluded": 4
+    },
+    "smoothed": {
+      "consistent": 2870,
+      "excluded": 4
+    }
+  },
+  "outlier_or_rejected_fixes": {
+    "regular": [
+      {
+        "epoch_index": 359,
+        "time_gps": [
+          1399431570,
+          0
+        ],
+        "position_error_3d_m": 25.37499277127012,
+        "pdop": 1.3370620255590606,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 25.21969401811617,
+          "baseline_residual_degrees_of_freedom": 23,
+          "baseline_residual_sigma_m": 26.231983479502812,
+          "excluded_satellite": "C04",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 26.231983479502812
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C02": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C03": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C05": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C06": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C07": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C13": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C16": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C27": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C28": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C30": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C37": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C38": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C40": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C46": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C59": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C60": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G02": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G03": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G06": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G07": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G14": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G17": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G19": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G21": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G22": [
+              [
+                359,
+                359
+              ]
+            ],
+            "G30": [
+              [
+                359,
+                359
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 360,
+        "time_gps": [
+          1399431600,
+          0
+        ],
+        "position_error_3d_m": 25.093559580650247,
+        "pdop": 1.3340461220101487,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 25.030205985277377,
+          "baseline_residual_degrees_of_freedom": 23,
+          "baseline_residual_sigma_m": 26.095188539549937,
+          "excluded_satellite": "C04",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 26.095188539549937
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C02": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C03": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C05": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C06": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C07": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C13": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C16": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C27": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C28": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C30": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C37": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C38": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C40": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C46": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C59": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C60": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G02": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G03": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G06": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G07": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G14": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G17": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G19": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G21": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G22": [
+              [
+                360,
+                360
+              ]
+            ],
+            "G30": [
+              [
+                360,
+                360
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 840,
+        "time_gps": [
+          1399446000,
+          0
+        ],
+        "position_error_3d_m": 17.03509613372355,
+        "pdop": 1.524140791926272,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 3277.699043795598,
+          "baseline_residual_degrees_of_freedom": 19,
+          "baseline_residual_sigma_m": 1225.2235475512737,
+          "excluded_satellite": "C05",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 1225.2235475512737
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C02": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C03": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C04": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C07": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C13": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C20": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C27": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C29": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C30": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C32": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C38": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C40": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C59": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C60": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G05": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G06": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G09": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G11": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G12": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G17": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G19": [
+              [
+                840,
+                840
+              ]
+            ],
+            "G20": [
+              [
+                840,
+                840
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 2760,
+        "time_gps": [
+          1399503600,
+          0
+        ],
+        "position_error_3d_m": 16.461921129423402,
+        "pdop": 1.2009492484266935,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 11555.303662466205,
+          "baseline_residual_degrees_of_freedom": 22,
+          "baseline_residual_sigma_m": 7138.272934647774,
+          "excluded_satellite": "C05",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 7138.272934647774
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C02": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C03": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C04": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C06": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C11": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C12": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C16": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C23": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C24": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C25": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C34": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C39": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C40": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C43": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C44": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C59": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C60": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G02": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G04": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G07": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G08": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G09": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G16": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G21": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "G27": [
+              [
+                2760,
+                2760
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      }
+    ],
+    "dual": [
+      {
+        "epoch_index": 359,
+        "time_gps": [
+          1399431570,
+          0
+        ],
+        "position_error_3d_m": 11.217469207520297,
+        "pdop": 1.9962433726573607,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 85.13695932934785,
+          "baseline_residual_degrees_of_freedom": 14,
+          "baseline_residual_sigma_m": 29.43291683033931,
+          "excluded_satellite": "C04",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 29.43291683033931
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C02": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C03": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C05": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C06": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C07": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C13": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C16": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C27": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C28": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C30": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C37": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C38": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C40": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C46": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C59": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C60": [
+              [
+                359,
+                359
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 360,
+        "time_gps": [
+          1399431600,
+          0
+        ],
+        "position_error_3d_m": 10.08504423502136,
+        "pdop": 1.9951794293985567,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 85.61547089760926,
+          "baseline_residual_degrees_of_freedom": 14,
+          "baseline_residual_sigma_m": 29.306972730772237,
+          "excluded_satellite": "C04",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 29.306972730772237
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C02": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C03": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C05": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C06": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C07": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C13": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C16": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C27": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C28": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C30": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C37": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C38": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C40": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C46": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C59": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C60": [
+              [
+                360,
+                360
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 840,
+        "time_gps": [
+          1399446000,
+          0
+        ],
+        "position_error_3d_m": 6.240901571487503,
+        "pdop": 1.877686247089417,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 4322.111742367192,
+          "baseline_residual_degrees_of_freedom": 12,
+          "baseline_residual_sigma_m": 1394.4181132398442,
+          "excluded_satellite": "C05",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 1394.4181132398442
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C02": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C03": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C04": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C07": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C13": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C20": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C27": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C29": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C30": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C32": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C38": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C40": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C59": [
+              [
+                840,
+                840
+              ]
+            ],
+            "C60": [
+              [
+                840,
+                840
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 2760,
+        "time_gps": [
+          1399503600,
+          0
+        ],
+        "position_error_3d_m": 9.245484167935599,
+        "pdop": 1.4694921296313317,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 14860.61505652732,
+          "baseline_residual_degrees_of_freedom": 15,
+          "baseline_residual_sigma_m": 8259.774984428563,
+          "excluded_satellite": "C05",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 8259.774984428563
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C02": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C03": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C04": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C06": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C11": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C12": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C16": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C23": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C24": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C25": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C34": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C39": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C40": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C43": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C44": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C59": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C60": [
+              [
+                2760,
+                2760
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      }
+    ],
+    "smoothed": [
+      {
+        "epoch_index": 359,
+        "time_gps": [
+          1399431570,
+          0
+        ],
+        "position_error_3d_m": 10.391275531156596,
+        "pdop": 1.996243452323623,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 85.78370502092696,
+          "baseline_residual_degrees_of_freedom": 14,
+          "baseline_residual_sigma_m": 29.379416713748792,
+          "excluded_satellite": "C04",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 29.379416713748792
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C02": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C03": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C05": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C06": [
+              [
+                359,
+                359
+              ]
+            ],
+            "C07": [
+              [
+                350,
+                359
+              ]
+            ],
+            "C13": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C16": [
+              [
+                350,
+                359
+              ]
+            ],
+            "C27": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C28": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C30": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C37": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C38": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C40": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C46": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C59": [
+              [
+                349,
+                359
+              ]
+            ],
+            "C60": [
+              [
+                350,
+                359
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 360,
+        "time_gps": [
+          1399431600,
+          0
+        ],
+        "position_error_3d_m": 10.147410266434195,
+        "pdop": 1.9951794234248,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 85.5961279165802,
+          "baseline_residual_degrees_of_freedom": 14,
+          "baseline_residual_sigma_m": 29.322019057781944,
+          "excluded_satellite": "C04",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 29.322019057781944
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C02": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C03": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C05": [
+              [
+                360,
+                360
+              ]
+            ],
+            "C06": [
+              [
+                359,
+                360
+              ]
+            ],
+            "C07": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C13": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C16": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C27": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C28": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C30": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C37": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C38": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C40": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C46": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C59": [
+              [
+                350,
+                360
+              ]
+            ],
+            "C60": [
+              [
+                350,
+                360
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 840,
+        "time_gps": [
+          1399446000,
+          0
+        ],
+        "position_error_3d_m": 6.616905535359981,
+        "pdop": 1.8776862171076956,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 4321.887193352692,
+          "baseline_residual_degrees_of_freedom": 12,
+          "baseline_residual_sigma_m": 1394.4717520972138,
+          "excluded_satellite": "C05",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 1394.4717520972138
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C02": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C03": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C04": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C07": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C13": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C20": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C27": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C29": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C30": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C32": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C38": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C40": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C59": [
+              [
+                830,
+                840
+              ]
+            ],
+            "C60": [
+              [
+                830,
+                840
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      },
+      {
+        "epoch_index": 2760,
+        "time_gps": [
+          1399503600,
+          0
+        ],
+        "position_error_3d_m": 8.2177971627806,
+        "pdop": 1.469492189535717,
+        "code_quality": {
+          "baseline_reference_error_3d_m": 14861.389858713848,
+          "baseline_residual_degrees_of_freedom": 15,
+          "baseline_residual_sigma_m": 8259.690986285274,
+          "excluded_satellite": "C05",
+          "isolation_failure": null,
+          "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 8259.690986285274
+          },
+          "status": "excluded"
+        },
+        "source_observations": {
+          "epochs_by_satellite": {
+            "C01": [
+              [
+                2758,
+                2760
+              ]
+            ],
+            "C02": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C03": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C04": [
+              [
+                2760,
+                2760
+              ]
+            ],
+            "C06": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C11": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C12": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C16": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C23": [
+              [
+                2752,
+                2760
+              ]
+            ],
+            "C24": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C25": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C34": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C39": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C40": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C43": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C44": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C59": [
+              [
+                2750,
+                2760
+              ]
+            ],
+            "C60": [
+              [
+                2750,
+                2760
+              ]
+            ]
+          },
+          "observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        }
+      }
+    ]
+  },
+  "multipath": {
+    "continuous_changes": 60256,
+    "doppler_screening": {
+      "limit_m": 2,
+      "missing_doppler": 0,
+      "over_limit": 2696,
+      "passed": 60256
+    },
+    "paired_code_samples": 66532,
+    "provenance": "derived",
+    "reason": "已统计连续历元的码与载波组合变化",
+    "status": "available"
+  },
+  "code_pairs": {
+    "C2I/C6I": {
+      "decoded": 66532,
+      "raw_position_used": 52591,
+      "smoothed_history_present": 48542
+    }
+  },
+  "possible_history_sample_counts": {
+    "2": 1280,
+    "3": 1042,
+    "4": 940,
+    "5": 873,
+    "6": 817,
+    "7": 762,
+    "8": 713,
+    "9": 679,
+    "10": 651,
+    "11": 40785
+  }
+}

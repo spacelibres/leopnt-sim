@@ -1,0 +1,1845 @@
+{
+  "consumer_clock": {
+    "capture_session": "87443855-ce4b-4e28-8f6c-e0ffbcb9135a",
+    "source": "windows_query_performance_counter",
+    "start_tick": "852831224816",
+    "ticks_per_second": "10000000"
+  },
+  "consumer_end_tick": "853132961337",
+  "consumer_new_nav_sol_epochs": 150,
+  "consumer_order_unconfirmed": 0,
+  "consumer_trace_sha256": "7a0a163017eaca4c00dc0fde1102b9fd7a0016c9d2a1679dd2ec132c6ec793c0",
+  "decoded_dated_nav_sol_frames": 325,
+  "duplicate_matched_source_frames": 0,
+  "fused_hardware_publication": null,
+  "matched_fixes": 150,
+  "matches": [
+    {
+      "event_id": "1797356736150343900:8",
+      "native_consumer_host_tick": "852833054788",
+      "received_payload_sha256": "8671a44c99c93e610b974aab49fe183ce990608121c3d9a5a658ccda087c691f",
+      "receiver_epoch_utc": "2026-12-15T17:45:33.999999984Z",
+      "serial_read_host_tick": "852833052990",
+      "serial_read_to_native_consumer_ms": [
+        0.1797,
+        0.1799
+      ],
+      "source_byte_end": 992
+    },
+    {
+      "event_id": "1797356736150343900:9",
+      "native_consumer_host_tick": "852835060328",
+      "received_payload_sha256": "f512760631fe7a7ae33caf611f1ea987fda261d74ee0a2d89e42b248300831f6",
+      "receiver_epoch_utc": "2026-12-15T17:45:34.199999942Z",
+      "serial_read_host_tick": "852835058562",
+      "serial_read_to_native_consumer_ms": [
+        0.1765,
+        0.1767
+      ],
+      "source_byte_end": 1116
+    },
+    {
+      "event_id": "1797356736150343900:10",
+      "native_consumer_host_tick": "852837084903",
+      "received_payload_sha256": "3dc5277fa31c558949f722b29310f68d4559e6e8991c080b7c56c8c7311a69c7",
+      "receiver_epoch_utc": "2026-12-15T17:45:34.399999899Z",
+      "serial_read_host_tick": "852837082582",
+      "serial_read_to_native_consumer_ms": [
+        0.232,
+        0.2322
+      ],
+      "source_byte_end": 1240
+    },
+    {
+      "event_id": "1797356736150343900:11",
+      "native_consumer_host_tick": "852839070410",
+      "received_payload_sha256": "4a031b2ff5b56e78adb311e6a4bb1b895ec30c302f1670838235dbfdfae87719",
+      "receiver_epoch_utc": "2026-12-15T17:45:34.599999856Z",
+      "serial_read_host_tick": "852839068715",
+      "serial_read_to_native_consumer_ms": [
+        0.1694,
+        0.1696
+      ],
+      "source_byte_end": 1364
+    },
+    {
+      "event_id": "1797356736150343900:12",
+      "native_consumer_host_tick": "852841070673",
+      "received_payload_sha256": "4475027853bb9a7db2ad22b9232ad7110ea5dca9e4b0075994d8e4673e748503",
+      "receiver_epoch_utc": "2026-12-15T17:45:34.799999813Z",
+      "serial_read_host_tick": "852841068785",
+      "serial_read_to_native_consumer_ms": [
+        0.1887,
+        0.1889
+      ],
+      "source_byte_end": 1488
+    },
+    {
+      "event_id": "1797356736150343900:13",
+      "native_consumer_host_tick": "852843064832",
+      "received_payload_sha256": "c1f49fc23af1d506b3e72e8b4520a31c5a0d3b2fc7ba30a3b4a2a8f2429542d6",
+      "receiver_epoch_utc": "2026-12-15T17:45:35.000000000Z",
+      "serial_read_host_tick": "852843063149",
+      "serial_read_to_native_consumer_ms": [
+        0.1682,
+        0.1684
+      ],
+      "source_byte_end": 1612
+    },
+    {
+      "event_id": "1797356736150343900:14",
+      "native_consumer_host_tick": "852845055780",
+      "received_payload_sha256": "e3ae05b67c26823e9c18bcba649fb246bbedaf51fc43cf38cc337bd8c899075e",
+      "receiver_epoch_utc": "2026-12-15T17:45:35.199999957Z",
+      "serial_read_host_tick": "852845053504",
+      "serial_read_to_native_consumer_ms": [
+        0.2275,
+        0.2277
+      ],
+      "source_byte_end": 1736
+    },
+    {
+      "event_id": "1797356736150343900:15",
+      "native_consumer_host_tick": "852847054928",
+      "received_payload_sha256": "4268e164c2f0a0280db2c9ef7ef850498dce8d998e7584a2bd96f4489e0ce39b",
+      "receiver_epoch_utc": "2026-12-15T17:45:35.399999915Z",
+      "serial_read_host_tick": "852847053299",
+      "serial_read_to_native_consumer_ms": [
+        0.1628,
+        0.163
+      ],
+      "source_byte_end": 1860
+    },
+    {
+      "event_id": "1797356736150343900:16",
+      "native_consumer_host_tick": "852849064896",
+      "received_payload_sha256": "0a9a39ebbeb9761c361a70baa0bb4f90ce45cb62a2c926476ef2c2fd861a0470",
+      "receiver_epoch_utc": "2026-12-15T17:45:35.599999872Z",
+      "serial_read_host_tick": "852849063353",
+      "serial_read_to_native_consumer_ms": [
+        0.1542,
+        0.1544
+      ],
+      "source_byte_end": 1984
+    },
+    {
+      "event_id": "1797356736150343900:17",
+      "native_consumer_host_tick": "852851077662",
+      "received_payload_sha256": "a23d4b22129b2a6d13389fede113fc4e32e0f5b4b1e1ec84bc798c92c453a805",
+      "receiver_epoch_utc": "2026-12-15T17:45:35.799999829Z",
+      "serial_read_host_tick": "852851075763",
+      "serial_read_to_native_consumer_ms": [
+        0.1898,
+        0.19
+      ],
+      "source_byte_end": 2108
+    },
+    {
+      "event_id": "1797356736150343900:18",
+      "native_consumer_host_tick": "852853071373",
+      "received_payload_sha256": "4707fa36f14adfdf5db6d9299c9093237a383c3eed69c68ad259fb5ac1dfcf78",
+      "receiver_epoch_utc": "2026-12-15T17:45:36.000000016Z",
+      "serial_read_host_tick": "852853069276",
+      "serial_read_to_native_consumer_ms": [
+        0.2096,
+        0.2098
+      ],
+      "source_byte_end": 2232
+    },
+    {
+      "event_id": "1797356736150343900:19",
+      "native_consumer_host_tick": "852855085772",
+      "received_payload_sha256": "55ba726ce4e16d9c250bba8a618b881b2742f052098ccd3b0638d481612760c0",
+      "receiver_epoch_utc": "2026-12-15T17:45:36.199999973Z",
+      "serial_read_host_tick": "852855083590",
+      "serial_read_to_native_consumer_ms": [
+        0.2181,
+        0.2183
+      ],
+      "source_byte_end": 2356
+    },
+    {
+      "event_id": "1797356736150343900:20",
+      "native_consumer_host_tick": "852857075690",
+      "received_payload_sha256": "3160643a923612fec605cd18cd168a1cc4c34f9e04150cb885819f9321f4ba6f",
+      "receiver_epoch_utc": "2026-12-15T17:45:36.399999931Z",
+      "serial_read_host_tick": "852857073474",
+      "serial_read_to_native_consumer_ms": [
+        0.2215,
+        0.2217
+      ],
+      "source_byte_end": 2480
+    },
+    {
+      "event_id": "1797356736150343900:21",
+      "native_consumer_host_tick": "852859040280",
+      "received_payload_sha256": "50ee7416eb8ec99e61a017957d46511f02b3ab74e44f162d0d4ae1e0a79b6cfa",
+      "receiver_epoch_utc": "2026-12-15T17:45:36.599999888Z",
+      "serial_read_host_tick": "852859038813",
+      "serial_read_to_native_consumer_ms": [
+        0.1466,
+        0.1468
+      ],
+      "source_byte_end": 2604
+    },
+    {
+      "event_id": "1797356736150343900:22",
+      "native_consumer_host_tick": "852861021210",
+      "received_payload_sha256": "5700fa358be1ec799f5bdaf3769550298801da53f16862f4b80c99866d7cc86e",
+      "receiver_epoch_utc": "2026-12-15T17:45:36.799999846Z",
+      "serial_read_host_tick": "852861019286",
+      "serial_read_to_native_consumer_ms": [
+        0.1923,
+        0.1925
+      ],
+      "source_byte_end": 2728
+    },
+    {
+      "event_id": "1797356736150343900:23",
+      "native_consumer_host_tick": "852863021378",
+      "received_payload_sha256": "c66ad196a9f97a8dfad02e9c593cad1e65adf749049e1fac77501374d5bb497e",
+      "receiver_epoch_utc": "2026-12-15T17:45:36.999999994Z",
+      "serial_read_host_tick": "852863019366",
+      "serial_read_to_native_consumer_ms": [
+        0.2011,
+        0.2013
+      ],
+      "source_byte_end": 2852
+    },
+    {
+      "event_id": "1797356736150343900:24",
+      "native_consumer_host_tick": "852865027087",
+      "received_payload_sha256": "71c8f6376490dd37bec7c6bba706862adbe8a45aba8012d335a3b41c4963c64c",
+      "receiver_epoch_utc": "2026-12-15T17:45:37.199999952Z",
+      "serial_read_host_tick": "852865025169",
+      "serial_read_to_native_consumer_ms": [
+        0.1917,
+        0.1919
+      ],
+      "source_byte_end": 2976
+    },
+    {
+      "event_id": "1797356736150343900:25",
+      "native_consumer_host_tick": "852867066297",
+      "received_payload_sha256": "04e70afaf3c1bd4925dfc89db0631d9386860c1ca487bc0feb443b7f626477fd",
+      "receiver_epoch_utc": "2026-12-15T17:45:37.399999909Z",
+      "serial_read_host_tick": "852867063517",
+      "serial_read_to_native_consumer_ms": [
+        0.2779,
+        0.2781
+      ],
+      "source_byte_end": 3100
+    },
+    {
+      "event_id": "1797356736150343900:26",
+      "native_consumer_host_tick": "852869025580",
+      "received_payload_sha256": "4f0e58ab1eb5f8898b758c0befba79a500bfd300597356b7be1ad58668c88a45",
+      "receiver_epoch_utc": "2026-12-15T17:45:37.599999866Z",
+      "serial_read_host_tick": "852869023832",
+      "serial_read_to_native_consumer_ms": [
+        0.1747,
+        0.1749
+      ],
+      "source_byte_end": 3224
+    },
+    {
+      "event_id": "1797356736150343900:27",
+      "native_consumer_host_tick": "852870997448",
+      "received_payload_sha256": "c5f3e5ff799b72bf68d568ba6e07f113a60b675b99829794798aa88efb67a167",
+      "receiver_epoch_utc": "2026-12-15T17:45:37.799999824Z",
+      "serial_read_host_tick": "852870995345",
+      "serial_read_to_native_consumer_ms": [
+        0.2102,
+        0.2104
+      ],
+      "source_byte_end": 3348
+    },
+    {
+      "event_id": "1797356736150343900:28",
+      "native_consumer_host_tick": "852872981903",
+      "received_payload_sha256": "70e7fecc0de90741dfc28c256d58998632dd04008bfb3e2859d0931dce8ed23c",
+      "receiver_epoch_utc": "2026-12-15T17:45:38.000000010Z",
+      "serial_read_host_tick": "852872979722",
+      "serial_read_to_native_consumer_ms": [
+        0.218,
+        0.2182
+      ],
+      "source_byte_end": 3472
+    },
+    {
+      "event_id": "1797356736150343900:29",
+      "native_consumer_host_tick": "852874981498",
+      "received_payload_sha256": "4cb5c81a203e9d82a69e548ddf426d554a2f581a02a5fbfaadcf80cd02785601",
+      "receiver_epoch_utc": "2026-12-15T17:45:38.199999968Z",
+      "serial_read_host_tick": "852874979776",
+      "serial_read_to_native_consumer_ms": [
+        0.1721,
+        0.1723
+      ],
+      "source_byte_end": 3596
+    },
+    {
+      "event_id": "1797356736150343900:30",
+      "native_consumer_host_tick": "852876991832",
+      "received_payload_sha256": "4a75b1750d5189bdfcbf94305d0ea9400293f1f49597c8f3fcb0268f8e6f2fcf",
+      "receiver_epoch_utc": "2026-12-15T17:45:38.399999925Z",
+      "serial_read_host_tick": "852876989800",
+      "serial_read_to_native_consumer_ms": [
+        0.2031,
+        0.2033
+      ],
+      "source_byte_end": 3720
+    },
+    {
+      "event_id": "1797356736150343900:31",
+      "native_consumer_host_tick": "852878972251",
+      "received_payload_sha256": "69071027ba79354068526eb423881670c8f64b5e025b381df306d60f7f664291",
+      "receiver_epoch_utc": "2026-12-15T17:45:38.599999883Z",
+      "serial_read_host_tick": "852878969913",
+      "serial_read_to_native_consumer_ms": [
+        0.2337,
+        0.2339
+      ],
+      "source_byte_end": 3844
+    },
+    {
+      "event_id": "1797356736150343900:32",
+      "native_consumer_host_tick": "852880972187",
+      "received_payload_sha256": "727d304b442993647848d70b6d2a2f4a974eb82e0f80644923aaedffd7152bd5",
+      "receiver_epoch_utc": "2026-12-15T17:45:38.799999840Z",
+      "serial_read_host_tick": "852880970047",
+      "serial_read_to_native_consumer_ms": [
+        0.2139,
+        0.2141
+      ],
+      "source_byte_end": 3968
+    },
+    {
+      "event_id": "1797356736150343900:33",
+      "native_consumer_host_tick": "852883005895",
+      "received_payload_sha256": "a98f78d7aaeb8257494cb532859356319c378c6d751acf7b5eb919d09b351752",
+      "receiver_epoch_utc": "2026-12-15T17:45:38.999999989Z",
+      "serial_read_host_tick": "852883004198",
+      "serial_read_to_native_consumer_ms": [
+        0.1696,
+        0.1698
+      ],
+      "source_byte_end": 4092
+    },
+    {
+      "event_id": "1797356736150343900:34",
+      "native_consumer_host_tick": "852884993032",
+      "received_payload_sha256": "ffe76efe864aaf9c854d6d42519ee6c7a696c3c7ea359a80c05c04714b2636f6",
+      "receiver_epoch_utc": "2026-12-15T17:45:39.199999946Z",
+      "serial_read_host_tick": "852884990015",
+      "serial_read_to_native_consumer_ms": [
+        0.3016,
+        0.3018
+      ],
+      "source_byte_end": 4216
+    },
+    {
+      "event_id": "1797356736150343900:35",
+      "native_consumer_host_tick": "852886992013",
+      "received_payload_sha256": "edfce9d13828aac62b2d135cd08b0f2f0c9f971b7e71b017c9b704b02220e020",
+      "receiver_epoch_utc": "2026-12-15T17:45:39.399999904Z",
+      "serial_read_host_tick": "852886990067",
+      "serial_read_to_native_consumer_ms": [
+        0.1945,
+        0.1947
+      ],
+      "source_byte_end": 4340
+    },
+    {
+      "event_id": "1797356736150343900:36",
+      "native_consumer_host_tick": "852888992201",
+      "received_payload_sha256": "66d9ffae1d22b963eaae100e12e585514327a911ff24e4dd2de4a511dbfc31d4",
+      "receiver_epoch_utc": "2026-12-15T17:45:39.599999861Z",
+      "serial_read_host_tick": "852888990212",
+      "serial_read_to_native_consumer_ms": [
+        0.1988,
+        0.199
+      ],
+      "source_byte_end": 4464
+    },
+    {
+      "event_id": "1797356736150343900:37",
+      "native_consumer_host_tick": "852891052304",
+      "received_payload_sha256": "d9603afb19ed7f56d5d35bbebd45ea9e25232aac553c6a322df456b940f1b2c4",
+      "receiver_epoch_utc": "2026-12-15T17:45:39.799999819Z",
+      "serial_read_host_tick": "852891050339",
+      "serial_read_to_native_consumer_ms": [
+        0.1964,
+        0.1966
+      ],
+      "source_byte_end": 4588
+    },
+    {
+      "event_id": "1797356736150343900:38",
+      "native_consumer_host_tick": "852893066515",
+      "received_payload_sha256": "720acc003179227b3f553bb74877e2d662fadc71077f1ad3637f287773e2d64f",
+      "receiver_epoch_utc": "2026-12-15T17:45:40.000000006Z",
+      "serial_read_host_tick": "852893064703",
+      "serial_read_to_native_consumer_ms": [
+        0.1811,
+        0.1813
+      ],
+      "source_byte_end": 4712
+    },
+    {
+      "event_id": "1797356736150343900:39",
+      "native_consumer_host_tick": "852895062255",
+      "received_payload_sha256": "487403f190c64e4bdbf9b00b9a792f408c8f0cc76efbf15591d8d2f39c9ac8d3",
+      "receiver_epoch_utc": "2026-12-15T17:45:40.199999963Z",
+      "serial_read_host_tick": "852895060303",
+      "serial_read_to_native_consumer_ms": [
+        0.1951,
+        0.1953
+      ],
+      "source_byte_end": 4836
+    },
+    {
+      "event_id": "1797356736150343900:40",
+      "native_consumer_host_tick": "852897057512",
+      "received_payload_sha256": "c3549810b582b902923eab6b9741b77028ea70c991d18e84368260ff4486bd4c",
+      "receiver_epoch_utc": "2026-12-15T17:45:40.399999921Z",
+      "serial_read_host_tick": "852897055041",
+      "serial_read_to_native_consumer_ms": [
+        0.247,
+        0.2472
+      ],
+      "source_byte_end": 4960
+    },
+    {
+      "event_id": "1797356736150343900:41",
+      "native_consumer_host_tick": "852899047230",
+      "received_payload_sha256": "f81538e318cf3a32fc7ac7ca3c49865baaba71eba08b08ce01d3102f38c936b0",
+      "receiver_epoch_utc": "2026-12-15T17:45:40.599999878Z",
+      "serial_read_host_tick": "852899045973",
+      "serial_read_to_native_consumer_ms": [
+        0.1256,
+        0.1258
+      ],
+      "source_byte_end": 5084
+    },
+    {
+      "event_id": "1797356736150343900:42",
+      "native_consumer_host_tick": "852901056702",
+      "received_payload_sha256": "5e9df1256907b12463de682c876140bcf83bc8e5312b5fdf65c14afcad1b3f32",
+      "receiver_epoch_utc": "2026-12-15T17:45:40.799999836Z",
+      "serial_read_host_tick": "852901054790",
+      "serial_read_to_native_consumer_ms": [
+        0.1911,
+        0.1913
+      ],
+      "source_byte_end": 5208
+    },
+    {
+      "event_id": "1797356736150343900:43",
+      "native_consumer_host_tick": "852903048294",
+      "received_payload_sha256": "c5098db5b46e815bd518d7fabae2932169841019e853ca78f5f29d40d97cc9d2",
+      "receiver_epoch_utc": "2026-12-15T17:45:40.999999984Z",
+      "serial_read_host_tick": "852903046450",
+      "serial_read_to_native_consumer_ms": [
+        0.1843,
+        0.1845
+      ],
+      "source_byte_end": 5332
+    },
+    {
+      "event_id": "1797356736150343900:44",
+      "native_consumer_host_tick": "852905057188",
+      "received_payload_sha256": "6a1452b17261de2697eef321c1188452598fd4295405b9f081f05aba8326501a",
+      "receiver_epoch_utc": "2026-12-15T17:45:41.199999942Z",
+      "serial_read_host_tick": "852905055015",
+      "serial_read_to_native_consumer_ms": [
+        0.2172,
+        0.2174
+      ],
+      "source_byte_end": 5456
+    },
+    {
+      "event_id": "1797356736150343900:45",
+      "native_consumer_host_tick": "852907056638",
+      "received_payload_sha256": "ec7cd509f3e0e04a2fcf9c9ba288d8b2e17c7cae7a14ce8f367dfacf8ac84c40",
+      "receiver_epoch_utc": "2026-12-15T17:45:41.399999899Z",
+      "serial_read_host_tick": "852907055038",
+      "serial_read_to_native_consumer_ms": [
+        0.1599,
+        0.1601
+      ],
+      "source_byte_end": 5580
+    },
+    {
+      "event_id": "1797356736150343900:46",
+      "native_consumer_host_tick": "852909058080",
+      "received_payload_sha256": "29fba721a2c78b66e6631b8bb20abd3b01d7ef30264d2b634494a42e4b4cefa6",
+      "receiver_epoch_utc": "2026-12-15T17:45:41.599999857Z",
+      "serial_read_host_tick": "852909055997",
+      "serial_read_to_native_consumer_ms": [
+        0.2082,
+        0.2084
+      ],
+      "source_byte_end": 5704
+    },
+    {
+      "event_id": "1797356736150343900:47",
+      "native_consumer_host_tick": "852911062416",
+      "received_payload_sha256": "fb9a090a418a29d4c4a6694be0f06b130f2c8c0cc2db2c05c9f9e5fad7ec5ff7",
+      "receiver_epoch_utc": "2026-12-15T17:45:41.799999814Z",
+      "serial_read_host_tick": "852911060831",
+      "serial_read_to_native_consumer_ms": [
+        0.1584,
+        0.1586
+      ],
+      "source_byte_end": 5828
+    },
+    {
+      "event_id": "1797356736150343900:48",
+      "native_consumer_host_tick": "852913063313",
+      "received_payload_sha256": "f06c1bf30b5ffe8c95b06c522b86b795758314075c21e591a9f9ff36e3afdcf4",
+      "receiver_epoch_utc": "2026-12-15T17:45:42.000000001Z",
+      "serial_read_host_tick": "852913060940",
+      "serial_read_to_native_consumer_ms": [
+        0.2372,
+        0.2374
+      ],
+      "source_byte_end": 5952
+    },
+    {
+      "event_id": "1797356736150343900:49",
+      "native_consumer_host_tick": "852915047141",
+      "received_payload_sha256": "9247546f80b9b97fff8b3cfc44658f21608944fe0ae31231d79b5896da1c2e48",
+      "receiver_epoch_utc": "2026-12-15T17:45:42.199999959Z",
+      "serial_read_host_tick": "852915045337",
+      "serial_read_to_native_consumer_ms": [
+        0.1803,
+        0.1805
+      ],
+      "source_byte_end": 6076
+    },
+    {
+      "event_id": "1797356736150343900:50",
+      "native_consumer_host_tick": "852917051864",
+      "received_payload_sha256": "0203c885feaf0ac43edccb177fd380e18dbcc21dcfd1b40859961766e255712f",
+      "receiver_epoch_utc": "2026-12-15T17:45:42.399999916Z",
+      "serial_read_host_tick": "852917050527",
+      "serial_read_to_native_consumer_ms": [
+        0.1336,
+        0.1338
+      ],
+      "source_byte_end": 6200
+    },
+    {
+      "event_id": "1797356736150343900:51",
+      "native_consumer_host_tick": "852919043048",
+      "received_payload_sha256": "0adb413b14c532dd69bf57d6c04941fcc57aa3f6f8225abca0116031c5c1712c",
+      "receiver_epoch_utc": "2026-12-15T17:45:42.599999874Z",
+      "serial_read_host_tick": "852919041164",
+      "serial_read_to_native_consumer_ms": [
+        0.1883,
+        0.1885
+      ],
+      "source_byte_end": 6324
+    },
+    {
+      "event_id": "1797356736150343900:52",
+      "native_consumer_host_tick": "852921048736",
+      "received_payload_sha256": "1318d11cb68007f30a2e55552124f21ab9bf407f49667c58e562df93689495bd",
+      "receiver_epoch_utc": "2026-12-15T17:45:42.799999831Z",
+      "serial_read_host_tick": "852921046864",
+      "serial_read_to_native_consumer_ms": [
+        0.1871,
+        0.1873
+      ],
+      "source_byte_end": 6448
+    },
+    {
+      "event_id": "1797356736150343900:53",
+      "native_consumer_host_tick": "852923043528",
+      "received_payload_sha256": "49343391deb0d54a2974ac8ca4941ab69540a1c25b494ed6e76fc68f2c3e2ff4",
+      "receiver_epoch_utc": "2026-12-15T17:45:43.000000018Z",
+      "serial_read_host_tick": "852923041322",
+      "serial_read_to_native_consumer_ms": [
+        0.2205,
+        0.2207
+      ],
+      "source_byte_end": 6572
+    },
+    {
+      "event_id": "1797356736150343900:54",
+      "native_consumer_host_tick": "852925048162",
+      "received_payload_sha256": "5aa99247f161347021558fcb3fe3c32a9d127b87e86ecb51b01ad608fbe8049e",
+      "receiver_epoch_utc": "2026-12-15T17:45:43.199999975Z",
+      "serial_read_host_tick": "852925045751",
+      "serial_read_to_native_consumer_ms": [
+        0.241,
+        0.2412
+      ],
+      "source_byte_end": 6696
+    },
+    {
+      "event_id": "1797356736150343900:55",
+      "native_consumer_host_tick": "852927038853",
+      "received_payload_sha256": "928adc661ece0a8107290cac6ad9323d53245acbbc0454bf3df9b9cdddfc6de9",
+      "receiver_epoch_utc": "2026-12-15T17:45:43.399999933Z",
+      "serial_read_host_tick": "852927037022",
+      "serial_read_to_native_consumer_ms": [
+        0.183,
+        0.1832
+      ],
+      "source_byte_end": 6820
+    },
+    {
+      "event_id": "1797356736150343900:56",
+      "native_consumer_host_tick": "852928993084",
+      "received_payload_sha256": "86dc93e879374d9e684cc0ea3cf4e212f7a84b5793d78d15b90d445d15b90f0c",
+      "receiver_epoch_utc": "2026-12-15T17:45:43.599999890Z",
+      "serial_read_host_tick": "852928991347",
+      "serial_read_to_native_consumer_ms": [
+        0.1736,
+        0.1738
+      ],
+      "source_byte_end": 6944
+    },
+    {
+      "event_id": "1797356736150343900:57",
+      "native_consumer_host_tick": "852931003364",
+      "received_payload_sha256": "57917118313338ca14d37317f5eedefe98c404bed3b66195b01e69175e90d222",
+      "receiver_epoch_utc": "2026-12-15T17:45:43.799999847Z",
+      "serial_read_host_tick": "852931001561",
+      "serial_read_to_native_consumer_ms": [
+        0.1802,
+        0.1804
+      ],
+      "source_byte_end": 7068
+    },
+    {
+      "event_id": "1797356736150343900:58",
+      "native_consumer_host_tick": "852932993811",
+      "received_payload_sha256": "e417a7a900645aaf55978d48846feb04145354965a652e6048d1b50b55aac05c",
+      "receiver_epoch_utc": "2026-12-15T17:45:43.999999995Z",
+      "serial_read_host_tick": "852932991566",
+      "serial_read_to_native_consumer_ms": [
+        0.2244,
+        0.2246
+      ],
+      "source_byte_end": 7192
+    },
+    {
+      "event_id": "1797356736150343900:59",
+      "native_consumer_host_tick": "852934997020",
+      "received_payload_sha256": "889633831f474044d5839cfa00c4d56b1d66444f11970b897e73d4197bca34ba",
+      "receiver_epoch_utc": "2026-12-15T17:45:44.199999953Z",
+      "serial_read_host_tick": "852934995325",
+      "serial_read_to_native_consumer_ms": [
+        0.1694,
+        0.1696
+      ],
+      "source_byte_end": 7316
+    },
+    {
+      "event_id": "1797356736150343900:60",
+      "native_consumer_host_tick": "852937008126",
+      "received_payload_sha256": "f2340147767ea0041eb4cd3031f66f3f166707140040792206b04207fece36f3",
+      "receiver_epoch_utc": "2026-12-15T17:45:44.399999910Z",
+      "serial_read_host_tick": "852937006044",
+      "serial_read_to_native_consumer_ms": [
+        0.2081,
+        0.2083
+      ],
+      "source_byte_end": 7440
+    },
+    {
+      "event_id": "1797356736150343900:61",
+      "native_consumer_host_tick": "852939003722",
+      "received_payload_sha256": "5b9d78c944fa381ead3b75a063ea3898ed76ecabad3684205538ea8cd7511118",
+      "receiver_epoch_utc": "2026-12-15T17:45:44.599999867Z",
+      "serial_read_host_tick": "852939001735",
+      "serial_read_to_native_consumer_ms": [
+        0.1986,
+        0.1988
+      ],
+      "source_byte_end": 7564
+    },
+    {
+      "event_id": "1797356736150343900:62",
+      "native_consumer_host_tick": "852940993025",
+      "received_payload_sha256": "92b12da729767dc27b1b2819afe8489da714b48d65011e3adb7f60687909a9d6",
+      "receiver_epoch_utc": "2026-12-15T17:45:44.799999825Z",
+      "serial_read_host_tick": "852940991590",
+      "serial_read_to_native_consumer_ms": [
+        0.1434,
+        0.1436
+      ],
+      "source_byte_end": 7688
+    },
+    {
+      "event_id": "1797356736150343900:63",
+      "native_consumer_host_tick": "852943004116",
+      "received_payload_sha256": "a2e0a20ab2263616a6c0894936bbea93cdfa6843fb1f36867d50e6152e738686",
+      "receiver_epoch_utc": "2026-12-15T17:45:45.000000011Z",
+      "serial_read_host_tick": "852943001892",
+      "serial_read_to_native_consumer_ms": [
+        0.2223,
+        0.2225
+      ],
+      "source_byte_end": 7812
+    },
+    {
+      "event_id": "1797356736150343900:64",
+      "native_consumer_host_tick": "852945013884",
+      "received_payload_sha256": "ca341deb430700476cd745dcfbcf95a01723021b64daef37510fdbfbb1a869d9",
+      "receiver_epoch_utc": "2026-12-15T17:45:45.199999969Z",
+      "serial_read_host_tick": "852945011913",
+      "serial_read_to_native_consumer_ms": [
+        0.197,
+        0.1972
+      ],
+      "source_byte_end": 7936
+    },
+    {
+      "event_id": "1797356736150343900:65",
+      "native_consumer_host_tick": "852947017536",
+      "received_payload_sha256": "f3a12ceb346ccdb363817853c929ea13f492daf3efeaca660641441e375769aa",
+      "receiver_epoch_utc": "2026-12-15T17:45:45.399999926Z",
+      "serial_read_host_tick": "852947016090",
+      "serial_read_to_native_consumer_ms": [
+        0.1445,
+        0.1447
+      ],
+      "source_byte_end": 8060
+    },
+    {
+      "event_id": "1797356736150343900:66",
+      "native_consumer_host_tick": "852949003058",
+      "received_payload_sha256": "c58a9885ab5b9e32e305999dda3319ed753a583850fa122ce7fd32897f68092d",
+      "receiver_epoch_utc": "2026-12-15T17:45:45.599999884Z",
+      "serial_read_host_tick": "852949001812",
+      "serial_read_to_native_consumer_ms": [
+        0.1245,
+        0.1247
+      ],
+      "source_byte_end": 8184
+    },
+    {
+      "event_id": "1797356736150343900:67",
+      "native_consumer_host_tick": "852950994154",
+      "received_payload_sha256": "aa30a4b18ccb13fc8beda1ff8131713b663ae687e2f94191883742acf2ab2eaf",
+      "receiver_epoch_utc": "2026-12-15T17:45:45.799999841Z",
+      "serial_read_host_tick": "852950992018",
+      "serial_read_to_native_consumer_ms": [
+        0.2135,
+        0.2137
+      ],
+      "source_byte_end": 8308
+    },
+    {
+      "event_id": "1797356736150343900:68",
+      "native_consumer_host_tick": "852953003528",
+      "received_payload_sha256": "bbe713d369078007b7da6363429d8021f0e158f3e7d9d514be5b3322383d2cd7",
+      "receiver_epoch_utc": "2026-12-15T17:45:45.999999990Z",
+      "serial_read_host_tick": "852953001528",
+      "serial_read_to_native_consumer_ms": [
+        0.1999,
+        0.2001
+      ],
+      "source_byte_end": 8432
+    },
+    {
+      "event_id": "1797356736150343900:69",
+      "native_consumer_host_tick": "852954988095",
+      "received_payload_sha256": "db7057130e5582d10890c93b82f4ecaa1c86fa514c72cce7b397fe1f1672b3e8",
+      "receiver_epoch_utc": "2026-12-15T17:45:46.199999947Z",
+      "serial_read_host_tick": "852954986497",
+      "serial_read_to_native_consumer_ms": [
+        0.1597,
+        0.1599
+      ],
+      "source_byte_end": 8556
+    },
+    {
+      "event_id": "1797356736150343900:70",
+      "native_consumer_host_tick": "852956994415",
+      "received_payload_sha256": "b2e6df3643f86c5bab6f8dabd4a5bd815bd69032d342c72aa968c1d6ecc44fb6",
+      "receiver_epoch_utc": "2026-12-15T17:45:46.399999905Z",
+      "serial_read_host_tick": "852956992262",
+      "serial_read_to_native_consumer_ms": [
+        0.2152,
+        0.2154
+      ],
+      "source_byte_end": 8680
+    },
+    {
+      "event_id": "1797356736150343900:71",
+      "native_consumer_host_tick": "852959008660",
+      "received_payload_sha256": "f5be92e51f64fdace157ba426ed0d5e9506ed4950a183cb550f9cefe67fc4135",
+      "receiver_epoch_utc": "2026-12-15T17:45:46.599999863Z",
+      "serial_read_host_tick": "852959006569",
+      "serial_read_to_native_consumer_ms": [
+        0.209,
+        0.2092
+      ],
+      "source_byte_end": 8804
+    },
+    {
+      "event_id": "1797356736150343900:72",
+      "native_consumer_host_tick": "852960984089",
+      "received_payload_sha256": "b5145a2c5f55ad3925b22ba3b9c1d35c1453a573af295121bf6960cf945d68c7",
+      "receiver_epoch_utc": "2026-12-15T17:45:46.799999820Z",
+      "serial_read_host_tick": "852960982331",
+      "serial_read_to_native_consumer_ms": [
+        0.1757,
+        0.1759
+      ],
+      "source_byte_end": 8928
+    },
+    {
+      "event_id": "1797356736150343900:73",
+      "native_consumer_host_tick": "852962994513",
+      "received_payload_sha256": "cc37ca1d3f96b28836e28fa16d6ec4b8672bbceefa01661e794826d0098fabfe",
+      "receiver_epoch_utc": "2026-12-15T17:45:47.000000007Z",
+      "serial_read_host_tick": "852962992444",
+      "serial_read_to_native_consumer_ms": [
+        0.2068,
+        0.207
+      ],
+      "source_byte_end": 9052
+    },
+    {
+      "event_id": "1797356736150343900:74",
+      "native_consumer_host_tick": "852964998255",
+      "received_payload_sha256": "7bf4f5253b7b7a333e93e3d193773f89cb987487058724c73113cd87cbd97bd2",
+      "receiver_epoch_utc": "2026-12-15T17:45:47.199999964Z",
+      "serial_read_host_tick": "852964996685",
+      "serial_read_to_native_consumer_ms": [
+        0.1569,
+        0.1571
+      ],
+      "source_byte_end": 9176
+    },
+    {
+      "event_id": "1797356736150343900:75",
+      "native_consumer_host_tick": "852967074514",
+      "received_payload_sha256": "6126d7da8a3c5e5eaf26ca5f27e7f4ea986b2862e7a545e7a4fd4d49994708cb",
+      "receiver_epoch_utc": "2026-12-15T17:45:47.399999921Z",
+      "serial_read_host_tick": "852967072570",
+      "serial_read_to_native_consumer_ms": [
+        0.1943,
+        0.1945
+      ],
+      "source_byte_end": 9300
+    },
+    {
+      "event_id": "1797356736150343900:76",
+      "native_consumer_host_tick": "852969131068",
+      "received_payload_sha256": "bdae6dc52fe687c71204b01901d43101d681194ad5c2f4c3f4b8d87ee029d991",
+      "receiver_epoch_utc": "2026-12-15T17:45:47.599999879Z",
+      "serial_read_host_tick": "852969128415",
+      "serial_read_to_native_consumer_ms": [
+        0.2652,
+        0.2654
+      ],
+      "source_byte_end": 9424
+    },
+    {
+      "event_id": "1797356736150343900:77",
+      "native_consumer_host_tick": "852971159523",
+      "received_payload_sha256": "d034c1836c3945f6b33006719af27e4433dd6b1d34409aa5260692727cd06ce4",
+      "receiver_epoch_utc": "2026-12-15T17:45:47.799999836Z",
+      "serial_read_host_tick": "852971157837",
+      "serial_read_to_native_consumer_ms": [
+        0.1685,
+        0.1687
+      ],
+      "source_byte_end": 9548
+    },
+    {
+      "event_id": "1797356736150343900:78",
+      "native_consumer_host_tick": "852973104527",
+      "received_payload_sha256": "f823817dd951de7800f781d4dccdf24d731e3b67ebe35d7cafc3bc45241818f9",
+      "receiver_epoch_utc": "2026-12-15T17:45:47.999999985Z",
+      "serial_read_host_tick": "852973102508",
+      "serial_read_to_native_consumer_ms": [
+        0.2018,
+        0.202
+      ],
+      "source_byte_end": 9672
+    },
+    {
+      "event_id": "1797356736150343900:79",
+      "native_consumer_host_tick": "852975114574",
+      "received_payload_sha256": "133f7359f02e2dd904f48ba4a4692bfee6ca41ceccd45e1f3aa082dfe3fb2c59",
+      "receiver_epoch_utc": "2026-12-15T17:45:48.199999942Z",
+      "serial_read_host_tick": "852975112657",
+      "serial_read_to_native_consumer_ms": [
+        0.1916,
+        0.1918
+      ],
+      "source_byte_end": 9796
+    },
+    {
+      "event_id": "1797356736150343900:80",
+      "native_consumer_host_tick": "852977024877",
+      "received_payload_sha256": "cb9a54b40bcbf8789b0e5fb00fdc68537e1e817ed2362e571b63b36a627e5139",
+      "receiver_epoch_utc": "2026-12-15T17:45:48.399999900Z",
+      "serial_read_host_tick": "852977022887",
+      "serial_read_to_native_consumer_ms": [
+        0.1989,
+        0.1991
+      ],
+      "source_byte_end": 9920
+    },
+    {
+      "event_id": "1797356736150343900:81",
+      "native_consumer_host_tick": "852979004614",
+      "received_payload_sha256": "a357db9de0a4dfa973e999622bd6b7abe198000b57d5e45026545fb97aaf5077",
+      "receiver_epoch_utc": "2026-12-15T17:45:48.599999857Z",
+      "serial_read_host_tick": "852979002801",
+      "serial_read_to_native_consumer_ms": [
+        0.1812,
+        0.1814
+      ],
+      "source_byte_end": 10044
+    },
+    {
+      "event_id": "1797356736150343900:82",
+      "native_consumer_host_tick": "852980995781",
+      "received_payload_sha256": "39f16d23bfea7348719bd579940926eec8f6cc7a96549feca6b94afb7f25fd54",
+      "receiver_epoch_utc": "2026-12-15T17:45:48.799999814Z",
+      "serial_read_host_tick": "852980993418",
+      "serial_read_to_native_consumer_ms": [
+        0.2362,
+        0.2364
+      ],
+      "source_byte_end": 10168
+    },
+    {
+      "event_id": "1797356736150343900:83",
+      "native_consumer_host_tick": "852982994403",
+      "received_payload_sha256": "e989f00ea3bd3f65d75b0f0dfcf0eeaab9cd57baf9b77eed6fc375e61742a023",
+      "receiver_epoch_utc": "2026-12-15T17:45:49.000000001Z",
+      "serial_read_host_tick": "852982992441",
+      "serial_read_to_native_consumer_ms": [
+        0.1961,
+        0.1963
+      ],
+      "source_byte_end": 10292
+    },
+    {
+      "event_id": "1797356736150343900:84",
+      "native_consumer_host_tick": "852984989578",
+      "received_payload_sha256": "1d2ad3902743a8db78daf6abd8934a0967f415a6086813076a0254b608ccf925",
+      "receiver_epoch_utc": "2026-12-15T17:45:49.199999958Z",
+      "serial_read_host_tick": "852984987328",
+      "serial_read_to_native_consumer_ms": [
+        0.2249,
+        0.2251
+      ],
+      "source_byte_end": 10416
+    },
+    {
+      "event_id": "1797356736150343900:85",
+      "native_consumer_host_tick": "852987000229",
+      "received_payload_sha256": "dcdc719d99fbbd70213b95eb1ab3571ca6061484d19a285bccf1c169be352d1a",
+      "receiver_epoch_utc": "2026-12-15T17:45:49.399999916Z",
+      "serial_read_host_tick": "852986998668",
+      "serial_read_to_native_consumer_ms": [
+        0.156,
+        0.1562
+      ],
+      "source_byte_end": 10540
+    },
+    {
+      "event_id": "1797356736150343900:86",
+      "native_consumer_host_tick": "852988988972",
+      "received_payload_sha256": "45e84662d4f524b0814846e2b5a8e3088cd08962d1a26406bfe17e5f2caaabbe",
+      "receiver_epoch_utc": "2026-12-15T17:45:49.599999873Z",
+      "serial_read_host_tick": "852988987415",
+      "serial_read_to_native_consumer_ms": [
+        0.1556,
+        0.1558
+      ],
+      "source_byte_end": 10664
+    },
+    {
+      "event_id": "1797356736150343900:87",
+      "native_consumer_host_tick": "852990994712",
+      "received_payload_sha256": "2f6af405ec5137712a27b46d220f6fbff1f7a19595cc563cc1a341ce3c7e3d4f",
+      "receiver_epoch_utc": "2026-12-15T17:45:49.799999831Z",
+      "serial_read_host_tick": "852990992993",
+      "serial_read_to_native_consumer_ms": [
+        0.1718,
+        0.172
+      ],
+      "source_byte_end": 10788
+    },
+    {
+      "event_id": "1797356736150343900:88",
+      "native_consumer_host_tick": "852992995138",
+      "received_payload_sha256": "9ffc0b408afd877f19576d3beef5c40a76a87b929fead46ed8b444cda6769906",
+      "receiver_epoch_utc": "2026-12-15T17:45:50.000000017Z",
+      "serial_read_host_tick": "852992993281",
+      "serial_read_to_native_consumer_ms": [
+        0.1856,
+        0.1858
+      ],
+      "source_byte_end": 10912
+    },
+    {
+      "event_id": "1797356736150343900:89",
+      "native_consumer_host_tick": "852994994914",
+      "received_payload_sha256": "1c1995233ec7bd2aac16ecadb1deb3a5067c8774e3522ad7b6c2788257a09971",
+      "receiver_epoch_utc": "2026-12-15T17:45:50.199999975Z",
+      "serial_read_host_tick": "852994992832",
+      "serial_read_to_native_consumer_ms": [
+        0.2081,
+        0.2083
+      ],
+      "source_byte_end": 11036
+    },
+    {
+      "event_id": "1797356736150343900:90",
+      "native_consumer_host_tick": "852996995076",
+      "received_payload_sha256": "a7fda4f55f982f0e69e71bfb1228645204f3aed87a2c54d228aa8049abe5b98d",
+      "receiver_epoch_utc": "2026-12-15T17:45:50.399999932Z",
+      "serial_read_host_tick": "852996993423",
+      "serial_read_to_native_consumer_ms": [
+        0.1652,
+        0.1654
+      ],
+      "source_byte_end": 11160
+    },
+    {
+      "event_id": "1797356736150343900:91",
+      "native_consumer_host_tick": "852999004555",
+      "received_payload_sha256": "02b1a1683e5a3e6932e3418ad9a49b61bf4849dcc2b36e96a33bd600bfa27537",
+      "receiver_epoch_utc": "2026-12-15T17:45:50.599999889Z",
+      "serial_read_host_tick": "852999002877",
+      "serial_read_to_native_consumer_ms": [
+        0.1677,
+        0.1679
+      ],
+      "source_byte_end": 11284
+    },
+    {
+      "event_id": "1797356736150343900:92",
+      "native_consumer_host_tick": "853000989908",
+      "received_payload_sha256": "f97ee54ba38007d348d660b7e8aade27bb65e3c72ea06632a15dfbfdb4320474",
+      "receiver_epoch_utc": "2026-12-15T17:45:50.799999847Z",
+      "serial_read_host_tick": "853000987798",
+      "serial_read_to_native_consumer_ms": [
+        0.2109,
+        0.2111
+      ],
+      "source_byte_end": 11408
+    },
+    {
+      "event_id": "1797356736150343900:93",
+      "native_consumer_host_tick": "853002999566",
+      "received_payload_sha256": "f7b6d3e1173436649cae629d5da42dc73354451b70b23a75fa81e010f577004c",
+      "receiver_epoch_utc": "2026-12-15T17:45:50.999999995Z",
+      "serial_read_host_tick": "853002997882",
+      "serial_read_to_native_consumer_ms": [
+        0.1683,
+        0.1685
+      ],
+      "source_byte_end": 11532
+    },
+    {
+      "event_id": "1797356736150343900:94",
+      "native_consumer_host_tick": "853004995334",
+      "received_payload_sha256": "a6c10e705e341d5249d97811841f7b5913204b762e9326c5e75dc8754cf99e03",
+      "receiver_epoch_utc": "2026-12-15T17:45:51.199999952Z",
+      "serial_read_host_tick": "853004993565",
+      "serial_read_to_native_consumer_ms": [
+        0.1768,
+        0.177
+      ],
+      "source_byte_end": 11656
+    },
+    {
+      "event_id": "1797356736150343900:95",
+      "native_consumer_host_tick": "853006986054",
+      "received_payload_sha256": "e2491b39762968841132ab5a18a4e9e71fe2d5478f314aeaa76f3da77cd77243",
+      "receiver_epoch_utc": "2026-12-15T17:45:51.399999910Z",
+      "serial_read_host_tick": "853006983729",
+      "serial_read_to_native_consumer_ms": [
+        0.2324,
+        0.2326
+      ],
+      "source_byte_end": 11780
+    },
+    {
+      "event_id": "1797356736150343900:96",
+      "native_consumer_host_tick": "853008995604",
+      "received_payload_sha256": "77b9149e3997cc2f3c7dfc79f416d99d07ff971b87d9ae3323e8f264b8b8da6a",
+      "receiver_epoch_utc": "2026-12-15T17:45:51.599999867Z",
+      "serial_read_host_tick": "853008993698",
+      "serial_read_to_native_consumer_ms": [
+        0.1905,
+        0.1907
+      ],
+      "source_byte_end": 11904
+    },
+    {
+      "event_id": "1797356736150343900:97",
+      "native_consumer_host_tick": "853010984605",
+      "received_payload_sha256": "77f14605c90a4cea5a19da55901c4c490a724bec6e7848ece7c1be4a034906de",
+      "receiver_epoch_utc": "2026-12-15T17:45:51.799999824Z",
+      "serial_read_host_tick": "853010983270",
+      "serial_read_to_native_consumer_ms": [
+        0.1334,
+        0.1336
+      ],
+      "source_byte_end": 12028
+    },
+    {
+      "event_id": "1797356736150343900:98",
+      "native_consumer_host_tick": "853013001731",
+      "received_payload_sha256": "e6d01e733239bc40b93d00e9c46859a3068c7e87793f1972bde22bc740928ab1",
+      "receiver_epoch_utc": "2026-12-15T17:45:52.000000011Z",
+      "serial_read_host_tick": "853012999569",
+      "serial_read_to_native_consumer_ms": [
+        0.2161,
+        0.2163
+      ],
+      "source_byte_end": 12152
+    },
+    {
+      "event_id": "1797356736150343900:99",
+      "native_consumer_host_tick": "853014989864",
+      "received_payload_sha256": "4f26f6354d5c464b118b9ea5f3a368396f63b49c2b98360190cb9b9e97896b17",
+      "receiver_epoch_utc": "2026-12-15T17:45:52.199999968Z",
+      "serial_read_host_tick": "853014988073",
+      "serial_read_to_native_consumer_ms": [
+        0.179,
+        0.1792
+      ],
+      "source_byte_end": 12276
+    },
+    {
+      "event_id": "1797356736150343900:100",
+      "native_consumer_host_tick": "853017001686",
+      "received_payload_sha256": "31d9c60cc3213bdab1a332f28aad0a5a59186caf19ca67b3b9e74ecc70a52eed",
+      "receiver_epoch_utc": "2026-12-15T17:45:52.399999926Z",
+      "serial_read_host_tick": "853016999604",
+      "serial_read_to_native_consumer_ms": [
+        0.2081,
+        0.2083
+      ],
+      "source_byte_end": 12400
+    },
+    {
+      "event_id": "1797356736150343900:101",
+      "native_consumer_host_tick": "853019005845",
+      "received_payload_sha256": "a642846bc1818e952c2c72f395692247ccefe5998d22113b4181e07118a4844c",
+      "receiver_epoch_utc": "2026-12-15T17:45:52.599999883Z",
+      "serial_read_host_tick": "853019003608",
+      "serial_read_to_native_consumer_ms": [
+        0.2236,
+        0.2238
+      ],
+      "source_byte_end": 12524
+    },
+    {
+      "event_id": "1797356736150343900:102",
+      "native_consumer_host_tick": "853021029825",
+      "received_payload_sha256": "81251064edf2ee4fe1ce449512cba7ebbdc9d2fd2cba5a4d3513fee2d45b8519",
+      "receiver_epoch_utc": "2026-12-15T17:45:52.799999840Z",
+      "serial_read_host_tick": "853021027996",
+      "serial_read_to_native_consumer_ms": [
+        0.1828,
+        0.183
+      ],
+      "source_byte_end": 12648
+    },
+    {
+      "event_id": "1797356736150343900:103",
+      "native_consumer_host_tick": "853023000068",
+      "received_payload_sha256": "d1f0e03ac27b61326778e95d908f74b041b945028b0cb7d29e51b4be4f87889f",
+      "receiver_epoch_utc": "2026-12-15T17:45:52.999999989Z",
+      "serial_read_host_tick": "853022998033",
+      "serial_read_to_native_consumer_ms": [
+        0.2034,
+        0.2036
+      ],
+      "source_byte_end": 12772
+    },
+    {
+      "event_id": "1797356736150343900:104",
+      "native_consumer_host_tick": "853025020646",
+      "received_payload_sha256": "dc445cf1bc125c2b74d0ae5f4cfb0f9ed5dabb4ad189a699c6a92f1432004f45",
+      "receiver_epoch_utc": "2026-12-15T17:45:53.199999946Z",
+      "serial_read_host_tick": "853025018611",
+      "serial_read_to_native_consumer_ms": [
+        0.2034,
+        0.2036
+      ],
+      "source_byte_end": 12896
+    },
+    {
+      "event_id": "1797356736150343900:105",
+      "native_consumer_host_tick": "853027006150",
+      "received_payload_sha256": "9755c56715421175e8dcba21c89c9c2055a1f2503b916e9f622f6adec39c8bb3",
+      "receiver_epoch_utc": "2026-12-15T17:45:53.399999903Z",
+      "serial_read_host_tick": "853027004309",
+      "serial_read_to_native_consumer_ms": [
+        0.184,
+        0.1842
+      ],
+      "source_byte_end": 13020
+    },
+    {
+      "event_id": "1797356736150343900:106",
+      "native_consumer_host_tick": "853029026329",
+      "received_payload_sha256": "6539ef13d5747bfe7516e65cfab0d93cfd5e3cca9b0923c9c7a7e903fb3fa145",
+      "receiver_epoch_utc": "2026-12-15T17:45:53.599999861Z",
+      "serial_read_host_tick": "853029024257",
+      "serial_read_to_native_consumer_ms": [
+        0.2071,
+        0.2073
+      ],
+      "source_byte_end": 13144
+    },
+    {
+      "event_id": "1797356736150343900:107",
+      "native_consumer_host_tick": "853031026948",
+      "received_payload_sha256": "5ea25ebdbfa2a43c8306d6cbfc98d8a1beca7f308e55f5ac7e9f157a8bc6f2c8",
+      "receiver_epoch_utc": "2026-12-15T17:45:53.799999818Z",
+      "serial_read_host_tick": "853031024427",
+      "serial_read_to_native_consumer_ms": [
+        0.252,
+        0.2522
+      ],
+      "source_byte_end": 13268
+    },
+    {
+      "event_id": "1797356736150343900:108",
+      "native_consumer_host_tick": "853033012577",
+      "received_payload_sha256": "a4782332df7ca67e7388ea71a1f8c07463afade96b003493aef42d0a1714e960",
+      "receiver_epoch_utc": "2026-12-15T17:45:54.000000005Z",
+      "serial_read_host_tick": "853033010120",
+      "serial_read_to_native_consumer_ms": [
+        0.2456,
+        0.2458
+      ],
+      "source_byte_end": 13392
+    },
+    {
+      "event_id": "1797356736150343900:109",
+      "native_consumer_host_tick": "853035026059",
+      "received_payload_sha256": "3f03bdfe13cf8a536e2e0b27e412c7d1a7ddfd64c9c1f8a2a3c0b9f0c00b43ad",
+      "receiver_epoch_utc": "2026-12-15T17:45:54.199999962Z",
+      "serial_read_host_tick": "853035024371",
+      "serial_read_to_native_consumer_ms": [
+        0.1687,
+        0.1689
+      ],
+      "source_byte_end": 13516
+    },
+    {
+      "event_id": "1797356736150343900:110",
+      "native_consumer_host_tick": "853037020863",
+      "received_payload_sha256": "725ba721ff8d6f530c1a6455fc6ef1f124f1d3e5f1bedda9ade354df03ad8f50",
+      "receiver_epoch_utc": "2026-12-15T17:45:54.399999919Z",
+      "serial_read_host_tick": "853037018828",
+      "serial_read_to_native_consumer_ms": [
+        0.2034,
+        0.2036
+      ],
+      "source_byte_end": 13640
+    },
+    {
+      "event_id": "1797356736150343900:111",
+      "native_consumer_host_tick": "853039032364",
+      "received_payload_sha256": "e36235b1bedfcd269cd939916fa303379569f28dc2c954c7a47cea3ec8e4bd11",
+      "receiver_epoch_utc": "2026-12-15T17:45:54.599999877Z",
+      "serial_read_host_tick": "853039030214",
+      "serial_read_to_native_consumer_ms": [
+        0.2149,
+        0.2151
+      ],
+      "source_byte_end": 13764
+    },
+    {
+      "event_id": "1797356736150343900:112",
+      "native_consumer_host_tick": "853041026458",
+      "received_payload_sha256": "782440ba237dcd4356e1a6c46be3d3509a3fe0d10a7a4c4d61bdea28eeb9de9e",
+      "receiver_epoch_utc": "2026-12-15T17:45:54.799999834Z",
+      "serial_read_host_tick": "853041024616",
+      "serial_read_to_native_consumer_ms": [
+        0.1841,
+        0.1843
+      ],
+      "source_byte_end": 13888
+    },
+    {
+      "event_id": "1797356736150343900:113",
+      "native_consumer_host_tick": "853043020264",
+      "received_payload_sha256": "84236388c028248b9f4b3e6c59b99b20cc681db4434affdeef522614c0c216d3",
+      "receiver_epoch_utc": "2026-12-15T17:45:54.999999982Z",
+      "serial_read_host_tick": "853043018457",
+      "serial_read_to_native_consumer_ms": [
+        0.1806,
+        0.1808
+      ],
+      "source_byte_end": 14012
+    },
+    {
+      "event_id": "1797356736150343900:114",
+      "native_consumer_host_tick": "853044990889",
+      "received_payload_sha256": "50d6a73f4e9c9f98bac8e75885320db7090049b42932f0d09edc18a0184e9483",
+      "receiver_epoch_utc": "2026-12-15T17:45:55.199999940Z",
+      "serial_read_host_tick": "853044989100",
+      "serial_read_to_native_consumer_ms": [
+        0.1788,
+        0.179
+      ],
+      "source_byte_end": 14136
+    },
+    {
+      "event_id": "1797356736150343900:115",
+      "native_consumer_host_tick": "853046975710",
+      "received_payload_sha256": "866c55b36a333d5ae03597e6e0ba34b1feb781bb37e9747e5d8d5b14ed31099a",
+      "receiver_epoch_utc": "2026-12-15T17:45:55.399999897Z",
+      "serial_read_host_tick": "853046974272",
+      "serial_read_to_native_consumer_ms": [
+        0.1437,
+        0.1439
+      ],
+      "source_byte_end": 14260
+    },
+    {
+      "event_id": "1797356736150343900:116",
+      "native_consumer_host_tick": "853049036599",
+      "received_payload_sha256": "68f4a1206bcc239854c5b443b39f3357aa4acbdec1945018fc5273343d42c810",
+      "receiver_epoch_utc": "2026-12-15T17:45:55.599999854Z",
+      "serial_read_host_tick": "853049034475",
+      "serial_read_to_native_consumer_ms": [
+        0.2123,
+        0.2125
+      ],
+      "source_byte_end": 14384
+    },
+    {
+      "event_id": "1797356736150343900:117",
+      "native_consumer_host_tick": "853051031416",
+      "received_payload_sha256": "975f16e890c06fba7f0b6007ff2d659607e8fbf33c0f0de48040f61d79665200",
+      "receiver_epoch_utc": "2026-12-15T17:45:55.799999812Z",
+      "serial_read_host_tick": "853051029285",
+      "serial_read_to_native_consumer_ms": [
+        0.213,
+        0.2132
+      ],
+      "source_byte_end": 14508
+    },
+    {
+      "event_id": "1797356736150343900:118",
+      "native_consumer_host_tick": "853053036577",
+      "received_payload_sha256": "751d067a52ac606e764d068486b9a39a45cc3e66d6bb0ee5ef8137bee1e28ba4",
+      "receiver_epoch_utc": "2026-12-15T17:45:55.999999998Z",
+      "serial_read_host_tick": "853053034601",
+      "serial_read_to_native_consumer_ms": [
+        0.1975,
+        0.1977
+      ],
+      "source_byte_end": 14632
+    },
+    {
+      "event_id": "1797356736150343900:119",
+      "native_consumer_host_tick": "853055040904",
+      "received_payload_sha256": "5ba9fcdc3d492079eaa07619bf111711976252d7624c826af2ecf45134e0cb88",
+      "receiver_epoch_utc": "2026-12-15T17:45:56.199999956Z",
+      "serial_read_host_tick": "853055039244",
+      "serial_read_to_native_consumer_ms": [
+        0.1659,
+        0.1661
+      ],
+      "source_byte_end": 14756
+    },
+    {
+      "event_id": "1797356736150343900:120",
+      "native_consumer_host_tick": "853057046656",
+      "received_payload_sha256": "8256c8d398c8ce9742aa82bb95972c5cea59f9aae34c232c3c149e974c60baa1",
+      "receiver_epoch_utc": "2026-12-15T17:45:56.399999913Z",
+      "serial_read_host_tick": "853057044940",
+      "serial_read_to_native_consumer_ms": [
+        0.1715,
+        0.1717
+      ],
+      "source_byte_end": 14880
+    },
+    {
+      "event_id": "1797356736150343900:121",
+      "native_consumer_host_tick": "853059042649",
+      "received_payload_sha256": "e320064965132d25e6057f9797fab63610da785d1a4b07cea45333cd598d500d",
+      "receiver_epoch_utc": "2026-12-15T17:45:56.599999870Z",
+      "serial_read_host_tick": "853059040812",
+      "serial_read_to_native_consumer_ms": [
+        0.1836,
+        0.1838
+      ],
+      "source_byte_end": 15004
+    },
+    {
+      "event_id": "1797356736150343900:122",
+      "native_consumer_host_tick": "853061037001",
+      "received_payload_sha256": "34b4375e8d8c4ddc78a0a99fd07c44de4132f983808afae6b78b5f550d0b3a9e",
+      "receiver_epoch_utc": "2026-12-15T17:45:56.799999828Z",
+      "serial_read_host_tick": "853061035216",
+      "serial_read_to_native_consumer_ms": [
+        0.1784,
+        0.1786
+      ],
+      "source_byte_end": 15128
+    },
+    {
+      "event_id": "1797356736150343900:123",
+      "native_consumer_host_tick": "853063031775",
+      "received_payload_sha256": "ce27831cf9834c5b55a7cdb46c2f9c861e17d178432dd7ce0c9db8c95935eba1",
+      "receiver_epoch_utc": "2026-12-15T17:45:57.000000014Z",
+      "serial_read_host_tick": "853063029638",
+      "serial_read_to_native_consumer_ms": [
+        0.2136,
+        0.2138
+      ],
+      "source_byte_end": 15252
+    },
+    {
+      "event_id": "1797356736150343900:124",
+      "native_consumer_host_tick": "853065040864",
+      "received_payload_sha256": "ad950151dd574c6eedba8a8391858f1679109190d16453de9401c333fb8e6a68",
+      "receiver_epoch_utc": "2026-12-15T17:45:57.199999971Z",
+      "serial_read_host_tick": "853065039087",
+      "serial_read_to_native_consumer_ms": [
+        0.1776,
+        0.1778
+      ],
+      "source_byte_end": 15376
+    },
+    {
+      "event_id": "1797356736150343900:125",
+      "native_consumer_host_tick": "853067036713",
+      "received_payload_sha256": "4777972a8745f8a1b190d3959997e684968b14fe50b8d2d811a4ccde71f498da",
+      "receiver_epoch_utc": "2026-12-15T17:45:57.399999929Z",
+      "serial_read_host_tick": "853067034912",
+      "serial_read_to_native_consumer_ms": [
+        0.18,
+        0.1802
+      ],
+      "source_byte_end": 15500
+    },
+    {
+      "event_id": "1797356736150343900:126",
+      "native_consumer_host_tick": "853069037105",
+      "received_payload_sha256": "56ca86bdf1beecf1768fe4073d7cb0c39103c906204bf864ee28634ba02dd015",
+      "receiver_epoch_utc": "2026-12-15T17:45:57.599999886Z",
+      "serial_read_host_tick": "853069035423",
+      "serial_read_to_native_consumer_ms": [
+        0.1681,
+        0.1683
+      ],
+      "source_byte_end": 15624
+    },
+    {
+      "event_id": "1797356736150343900:127",
+      "native_consumer_host_tick": "853071041550",
+      "received_payload_sha256": "e162c2d533a9cc3b90889edf2ded1efc9e5bc3c1b5fe323a41f574a94fd19cef",
+      "receiver_epoch_utc": "2026-12-15T17:45:57.799999844Z",
+      "serial_read_host_tick": "853071039706",
+      "serial_read_to_native_consumer_ms": [
+        0.1843,
+        0.1845
+      ],
+      "source_byte_end": 15748
+    },
+    {
+      "event_id": "1797356736150343900:128",
+      "native_consumer_host_tick": "853073042108",
+      "received_payload_sha256": "b0720de5eacc468fd63e46de8d5ac81535c459cd3dbd2c934c207d3f74d75921",
+      "receiver_epoch_utc": "2026-12-15T17:45:57.999999992Z",
+      "serial_read_host_tick": "853073039928",
+      "serial_read_to_native_consumer_ms": [
+        0.2179,
+        0.2181
+      ],
+      "source_byte_end": 15872
+    },
+    {
+      "event_id": "1797356736150343900:129",
+      "native_consumer_host_tick": "853075031667",
+      "received_payload_sha256": "e07496987dca15eea063ee981a2c1d07a4cc880b45a93e76cac73c46f4d9d141",
+      "receiver_epoch_utc": "2026-12-15T17:45:58.199999949Z",
+      "serial_read_host_tick": "853075030033",
+      "serial_read_to_native_consumer_ms": [
+        0.1633,
+        0.1635
+      ],
+      "source_byte_end": 15996
+    },
+    {
+      "event_id": "1797356736150343900:130",
+      "native_consumer_host_tick": "853077047699",
+      "received_payload_sha256": "a20fe65bc294f2fe64bdb88cf5d095a4e3713422bc086c51cf18aee7318995e8",
+      "receiver_epoch_utc": "2026-12-15T17:45:58.399999907Z",
+      "serial_read_host_tick": "853077045686",
+      "serial_read_to_native_consumer_ms": [
+        0.2012,
+        0.2014
+      ],
+      "source_byte_end": 16120
+    },
+    {
+      "event_id": "1797356736150343900:131",
+      "native_consumer_host_tick": "853078987783",
+      "received_payload_sha256": "a8b70bbf4276602a4f62fadf29721dd5b13e12bfee06df0bc8fe5b469dac5bf7",
+      "receiver_epoch_utc": "2026-12-15T17:45:58.599999864Z",
+      "serial_read_host_tick": "853078985840",
+      "serial_read_to_native_consumer_ms": [
+        0.1942,
+        0.1944
+      ],
+      "source_byte_end": 16244
+    },
+    {
+      "event_id": "1797356736150343900:132",
+      "native_consumer_host_tick": "853080984318",
+      "received_payload_sha256": "d9ef79cab1a97e020e7a9af87b8aeeebbda84ac76d19a44fc00e9bca200a7774",
+      "receiver_epoch_utc": "2026-12-15T17:45:58.799999822Z",
+      "serial_read_host_tick": "853080981804",
+      "serial_read_to_native_consumer_ms": [
+        0.2513,
+        0.2515
+      ],
+      "source_byte_end": 16368
+    },
+    {
+      "event_id": "1797356736150343900:133",
+      "native_consumer_host_tick": "853082922556",
+      "received_payload_sha256": "24f006b0d8883c4d0eee8378165c8d3e9cdf1c1bc4706dd422a00d84e20c2a3f",
+      "receiver_epoch_utc": "2026-12-15T17:45:59.000000008Z",
+      "serial_read_host_tick": "853082920218",
+      "serial_read_to_native_consumer_ms": [
+        0.2337,
+        0.2339
+      ],
+      "source_byte_end": 16492
+    },
+    {
+      "event_id": "1797356736150343900:134",
+      "native_consumer_host_tick": "853084962014",
+      "received_payload_sha256": "c8cb50a1bf61c3f7844c034650e52a87e5b8be87b1508cefe9dd9ded8f84caf5",
+      "receiver_epoch_utc": "2026-12-15T17:45:59.199999966Z",
+      "serial_read_host_tick": "853084960212",
+      "serial_read_to_native_consumer_ms": [
+        0.1801,
+        0.1803
+      ],
+      "source_byte_end": 16616
+    },
+    {
+      "event_id": "1797356736150343900:135",
+      "native_consumer_host_tick": "853086932959",
+      "received_payload_sha256": "814325f2f9f861d6b1f07333bd98aa8f8a5a53a8c66908ea53f74c3b78b73033",
+      "receiver_epoch_utc": "2026-12-15T17:45:59.399999923Z",
+      "serial_read_host_tick": "853086930380",
+      "serial_read_to_native_consumer_ms": [
+        0.2578,
+        0.258
+      ],
+      "source_byte_end": 16740
+    },
+    {
+      "event_id": "1797356736150343900:136",
+      "native_consumer_host_tick": "853088973517",
+      "received_payload_sha256": "a1657c64ed8751da7dd13c6a58568d3b78c8c2b9e0401d3610b0b16c0bf53a94",
+      "receiver_epoch_utc": "2026-12-15T17:45:59.599999880Z",
+      "serial_read_host_tick": "853088971681",
+      "serial_read_to_native_consumer_ms": [
+        0.1835,
+        0.1837
+      ],
+      "source_byte_end": 16864
+    },
+    {
+      "event_id": "1797356736150343900:137",
+      "native_consumer_host_tick": "853090968270",
+      "received_payload_sha256": "8cec645215c542459854fff6eed60928ef70ca7d43ecb4a8b1bef07290ed4e30",
+      "receiver_epoch_utc": "2026-12-15T17:45:59.799999838Z",
+      "serial_read_host_tick": "853090966144",
+      "serial_read_to_native_consumer_ms": [
+        0.2125,
+        0.2127
+      ],
+      "source_byte_end": 16988
+    },
+    {
+      "event_id": "1797356736150343900:138",
+      "native_consumer_host_tick": "853093001800",
+      "received_payload_sha256": "633bcc6868714318f4b3b598d9a2a2b0974ba1ab26ae7e566092471ff5a4efce",
+      "receiver_epoch_utc": "2026-12-15T17:45:59.999999986Z",
+      "serial_read_host_tick": "853093000368",
+      "serial_read_to_native_consumer_ms": [
+        0.1431,
+        0.1433
+      ],
+      "source_byte_end": 17112
+    },
+    {
+      "event_id": "1797356736150343900:139",
+      "native_consumer_host_tick": "853094983407",
+      "received_payload_sha256": "462cca9768f2cc4bbd9fabe5403f36a744b8dd0c15956b8e5cbf7497f88810bf",
+      "receiver_epoch_utc": "2026-12-15T17:46:00.199999943Z",
+      "serial_read_host_tick": "853094981775",
+      "serial_read_to_native_consumer_ms": [
+        0.1631,
+        0.1633
+      ],
+      "source_byte_end": 17236
+    },
+    {
+      "event_id": "1797356736150343900:140",
+      "native_consumer_host_tick": "853096938275",
+      "received_payload_sha256": "acf0e9045b512a8b932807f06e5eaca7457029df3a00e89ebddbab441c56b232",
+      "receiver_epoch_utc": "2026-12-15T17:46:00.399999901Z",
+      "serial_read_host_tick": "853096936273",
+      "serial_read_to_native_consumer_ms": [
+        0.2001,
+        0.2003
+      ],
+      "source_byte_end": 17360
+    },
+    {
+      "event_id": "1797356736150343900:141",
+      "native_consumer_host_tick": "853098963680",
+      "received_payload_sha256": "14f05d8a36b128c8bae507a5287afcf595355692756d0be93a16ba3c38ee6fe5",
+      "receiver_epoch_utc": "2026-12-15T17:46:00.599999858Z",
+      "serial_read_host_tick": "853098961922",
+      "serial_read_to_native_consumer_ms": [
+        0.1757,
+        0.1759
+      ],
+      "source_byte_end": 17484
+    },
+    {
+      "event_id": "1797356736150343900:142",
+      "native_consumer_host_tick": "853100958090",
+      "received_payload_sha256": "0482d1fe78113aa6773bc1c083bc8ddb763acee9594c6722d74b7ccc7721655b",
+      "receiver_epoch_utc": "2026-12-15T17:46:00.799999815Z",
+      "serial_read_host_tick": "853100956346",
+      "serial_read_to_native_consumer_ms": [
+        0.1743,
+        0.1745
+      ],
+      "source_byte_end": 17608
+    },
+    {
+      "event_id": "1797356736150343900:143",
+      "native_consumer_host_tick": "853102952454",
+      "received_payload_sha256": "efa5a92884ae99caa9e8148494d042ac2c676e3b684ce31990200fd510097e8e",
+      "receiver_epoch_utc": "2026-12-15T17:46:01.000000002Z",
+      "serial_read_host_tick": "853102950736",
+      "serial_read_to_native_consumer_ms": [
+        0.1717,
+        0.1719
+      ],
+      "source_byte_end": 17732
+    },
+    {
+      "event_id": "1797356736150343900:144",
+      "native_consumer_host_tick": "853104954482",
+      "received_payload_sha256": "cd578c56d38bbee3dd85875f62b00c3de74fe7f89a89363de23fd70510968e85",
+      "receiver_epoch_utc": "2026-12-15T17:46:01.199999959Z",
+      "serial_read_host_tick": "853104952237",
+      "serial_read_to_native_consumer_ms": [
+        0.2244,
+        0.2246
+      ],
+      "source_byte_end": 17856
+    },
+    {
+      "event_id": "1797356736150343900:145",
+      "native_consumer_host_tick": "853106948354",
+      "received_payload_sha256": "67c3d8dcafdc113e513492793978834ab299ee3a55087b30dc0c762cd57c6b54",
+      "receiver_epoch_utc": "2026-12-15T17:46:01.399999916Z",
+      "serial_read_host_tick": "853106946501",
+      "serial_read_to_native_consumer_ms": [
+        0.1852,
+        0.1854
+      ],
+      "source_byte_end": 17980
+    },
+    {
+      "event_id": "1797356736150343900:146",
+      "native_consumer_host_tick": "853108948338",
+      "received_payload_sha256": "b5f5c7ea2b33a276130fd7b7abff9a1ed9d3fdc7e15b5eec0e9b95c966127d4a",
+      "receiver_epoch_utc": "2026-12-15T17:46:01.599999873Z",
+      "serial_read_host_tick": "853108946527",
+      "serial_read_to_native_consumer_ms": [
+        0.181,
+        0.1812
+      ],
+      "source_byte_end": 18104
+    },
+    {
+      "event_id": "1797356736150343900:147",
+      "native_consumer_host_tick": "853110969127",
+      "received_payload_sha256": "6b64cb8bab69b0577fbd732f52877d9a74c74766de259ddc60284dc32e0e7033",
+      "receiver_epoch_utc": "2026-12-15T17:46:01.799999831Z",
+      "serial_read_host_tick": "853110966791",
+      "serial_read_to_native_consumer_ms": [
+        0.2335,
+        0.2337
+      ],
+      "source_byte_end": 18228
+    },
+    {
+      "event_id": "1797356736150343900:148",
+      "native_consumer_host_tick": "853112968853",
+      "received_payload_sha256": "72a089082b59f7f0ea646aceb0692ba742a0c474738266c1bcd0d794d2448944",
+      "receiver_epoch_utc": "2026-12-15T17:46:02.000000017Z",
+      "serial_read_host_tick": "853112966810",
+      "serial_read_to_native_consumer_ms": [
+        0.2042,
+        0.2044
+      ],
+      "source_byte_end": 18352
+    },
+    {
+      "event_id": "1797356736150343900:149",
+      "native_consumer_host_tick": "853114999877",
+      "received_payload_sha256": "81d22af9820dd3da0b2a8dc794993f873d9e84ad6e840ab0475adc8d71cc10c0",
+      "receiver_epoch_utc": "2026-12-15T17:46:02.199999974Z",
+      "serial_read_host_tick": "853114997083",
+      "serial_read_to_native_consumer_ms": [
+        0.2793,
+        0.2795
+      ],
+      "source_byte_end": 18476
+    },
+    {
+      "event_id": "1797356736150343900:150",
+      "native_consumer_host_tick": "853117014513",
+      "received_payload_sha256": "9be49b19ccfe7b8ad7e697f3cfea201776579cb1512ff586b85e22dbe3778d5c",
+      "receiver_epoch_utc": "2026-12-15T17:46:02.399999931Z",
+      "serial_read_host_tick": "853117012517",
+      "serial_read_to_native_consumer_ms": [
+        0.1995,
+        0.1997
+      ],
+      "source_byte_end": 18600
+    },
+    {
+      "event_id": "1797356736150343900:151",
+      "native_consumer_host_tick": "853119003056",
+      "received_payload_sha256": "5ce4d26f80bf5be5286b8378360c1d8c92150735e8fafe074e9cfc16e14192a0",
+      "receiver_epoch_utc": "2026-12-15T17:46:02.599999889Z",
+      "serial_read_host_tick": "853119001180",
+      "serial_read_to_native_consumer_ms": [
+        0.1875,
+        0.1877
+      ],
+      "source_byte_end": 18724
+    },
+    {
+      "event_id": "1797356736150343900:152",
+      "native_consumer_host_tick": "853120994536",
+      "received_payload_sha256": "e43363433b0927bfc1b8d3f1939df1588a7a1ba9981ab1b2e09e8cd9607268f6",
+      "receiver_epoch_utc": "2026-12-15T17:46:02.799999846Z",
+      "serial_read_host_tick": "853120992745",
+      "serial_read_to_native_consumer_ms": [
+        0.179,
+        0.1792
+      ],
+      "source_byte_end": 18848
+    },
+    {
+      "event_id": "1797356736150343900:153",
+      "native_consumer_host_tick": "853122998617",
+      "received_payload_sha256": "fa5c1f4235d9c76721ae27e0d74393bf4cd7edfd81c0be5b4ef948e04ae76ba0",
+      "receiver_epoch_utc": "2026-12-15T17:46:02.999999994Z",
+      "serial_read_host_tick": "853122997017",
+      "serial_read_to_native_consumer_ms": [
+        0.1599,
+        0.1601
+      ],
+      "source_byte_end": 18972
+    },
+    {
+      "event_id": "1797356736150343900:154",
+      "native_consumer_host_tick": "853124958378",
+      "received_payload_sha256": "eae035e16fbf336c969250c23e88ad4ad0a05e02c4b04cefa11e69baa2bb93f1",
+      "receiver_epoch_utc": "2026-12-15T17:46:03.199999951Z",
+      "serial_read_host_tick": "853124956583",
+      "serial_read_to_native_consumer_ms": [
+        0.1794,
+        0.1796
+      ],
+      "source_byte_end": 19096
+    },
+    {
+      "event_id": "1797356736150343900:155",
+      "native_consumer_host_tick": "853126952676",
+      "received_payload_sha256": "2b114a1c27072c9b4fe481448a380193f44d3c3a5c2023d8c0d233564b83b2a5",
+      "receiver_epoch_utc": "2026-12-15T17:46:03.399999908Z",
+      "serial_read_host_tick": "853126950949",
+      "serial_read_to_native_consumer_ms": [
+        0.1726,
+        0.1728
+      ],
+      "source_byte_end": 19220
+    },
+    {
+      "event_id": "1797356736150343900:156",
+      "native_consumer_host_tick": "853128949157",
+      "received_payload_sha256": "8d2ce54c19305f8c0be749e8ee0269e7a9dc6a66433ef869889f16e60ae84c5b",
+      "receiver_epoch_utc": "2026-12-15T17:46:03.599999866Z",
+      "serial_read_host_tick": "853128947246",
+      "serial_read_to_native_consumer_ms": [
+        0.191,
+        0.1912
+      ],
+      "source_byte_end": 19344
+    },
+    {
+      "event_id": "1797356736150343900:157",
+      "native_consumer_host_tick": "853130963325",
+      "received_payload_sha256": "d560da652cf0b1b9344f96d58b986085dc5d54e6f50c4043297c1bcf27cb2898",
+      "receiver_epoch_utc": "2026-12-15T17:46:03.799999823Z",
+      "serial_read_host_tick": "853130961471",
+      "serial_read_to_native_consumer_ms": [
+        0.1853,
+        0.1855
+      ],
+      "source_byte_end": 19468
+    }
+  ],
+  "no_capture_byte_binding": 0,
+  "p50_serial_read_to_native_consumer_ms": [
+    0.1905,
+    0.1907
+  ],
+  "p95_serial_read_to_native_consumer_ms": [
+    0.247,
+    0.2472
+  ],
+  "provenance": "derived",
+  "receiver_solution_completion": null,
+  "schema": "leopnt.nav_sol_publication_audit/v1",
+  "serial_capture": {
+    "capture": "logs\\imu\\host-receipts-bench-20261216\\live-nav-sol-publication\\20261215T174512524734Z\\live-COM3.bin",
+    "capture_bytes": 40301,
+    "capture_sha256": "36cab21775c21582e194f5b6529b0559bb914a25723d1520c626aa38b8e1e825",
+    "end_tick": "853468137055",
+    "port": "COM3",
+    "receipt_scope": "host_read_completion",
+    "receipts_sha256": "5bdd108d67981f6a34b47ed560e4822cdc5b9cc9c44640b8defa431319f95fbe",
+    "source": null,
+    "start_tick": "852817932430"
+  },
+  "status": "available",
+  "timing_scope": "recorded_serial_read_completion_to_native_sse_consumer_on_same_host",
+  "unavailable_reason": "Receiver solution completion and fused publication require their own recordings",
+  "wrong_raw_frame_or_payload": 0
+}

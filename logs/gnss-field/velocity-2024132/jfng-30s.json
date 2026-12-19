@@ -1,0 +1,189 @@
+{
+  "station": "JFNG00CHN",
+  "observation_day_gpst": "2024-05-11",
+  "provenance": "derived",
+  "runtime_wasm_sha256": "23ab50786ef0fe46c6f840c263e2cb8f36108c796dbdbd1fa0aae5641642dfcd",
+  "source_files": [
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+      "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+    }
+  ],
+  "reference": "Nominal motionless surveyed antenna point in ECEF. No independent dynamic velocity or reference covariance.",
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "minimum_elevation_deg": 15,
+    "fallback_elevation_deg": 5,
+    "code_residual_limit_m": 20,
+    "tdcp_residual_limit_m": 0.15,
+    "tdcp_doppler_comparison_limit_m": null,
+    "navigation_received_at": null
+  },
+  "windows": [
+    {
+      "window_name": "all",
+      "cadence_s": 30,
+      "recorded_epochs": 2880,
+      "first_gps": [
+        1399420800,
+        0
+      ],
+      "last_gps": [
+        1399507170,
+        0
+      ],
+      "clock_source_epochs": {
+        "unavailable": 2880
+      },
+      "epochs_with_recorded_doppler": 2880,
+      "epochs_with_recorded_phase": 2880,
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9993055555555556,
+        "position_fixes": 2878,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "broadcast_atmosphere_rate": {
+        "epochs_with_applied_rate": 0,
+        "applied_satellite_epochs": 0,
+        "absolute_rate_m_s": null,
+        "changed_geometry_epochs": 0,
+        "native_eligibility": {
+          "applied_satellite_epochs": 0,
+          "applied_velocity_epochs": 0,
+          "assessed_epochs": 2880,
+          "epoch_status_counts": {
+            "missing_code_position": 2,
+            "missing_receiver_clock": 2877,
+            "no_previous_epoch": 1
+          },
+          "static_reference": {
+            "paired_epochs": 0,
+            "speed_p95_after_m_s": null,
+            "speed_p95_before_m_s": null
+          }
+        },
+        "common_compared_epochs": 0,
+        "matched_before": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_after": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        }
+      },
+      "instantaneous_doppler": {
+        "before": {
+          "horizontal_m_s": {
+            "n": 2878,
+            "p50": 0.019938419556557015,
+            "p95": 0.043513476486563916,
+            "rmse": 0.029136611737577933,
+            "max": 0.30233443332060467
+          },
+          "vertical_absolute_m_s": {
+            "n": 2878,
+            "p50": 0.03079988455005976,
+            "p95": 0.10070058397147008,
+            "rmse": 0.06573657562861501,
+            "max": 0.864815985385753
+          },
+          "spatial_m_s": {
+            "n": 2878,
+            "p50": 0.040278997407551725,
+            "p95": 0.10418855669939422,
+            "rmse": 0.07190437760611643,
+            "max": 0.916140162939068
+          }
+        },
+        "after": {
+          "horizontal_m_s": {
+            "n": 2878,
+            "p50": 0.019938419556557015,
+            "p95": 0.043513476486563916,
+            "rmse": 0.029136611737577933,
+            "max": 0.30233443332060467
+          },
+          "vertical_absolute_m_s": {
+            "n": 2878,
+            "p50": 0.03079988455005976,
+            "p95": 0.10070058397147008,
+            "rmse": 0.06573657562861501,
+            "max": 0.864815985385753
+          },
+          "spatial_m_s": {
+            "n": 2878,
+            "p50": 0.040278997407551725,
+            "p95": 0.10418855669939422,
+            "rmse": 0.07190437760611643,
+            "max": 0.916140162939068
+          }
+        },
+        "status_reasons": {
+          "available/同历元多普勒速度解": 2878,
+          "unavailable/缺少同历元位置以建立多普勒几何": 2
+        }
+      },
+      "tdcp": {
+        "intervals_s": {
+          "n": 2879,
+          "p50": 30,
+          "p95": 30,
+          "rmse": 30,
+          "max": 30
+        },
+        "intervals_greater_than_one_second": 2879,
+        "sub_microsecond_overshoot_intervals": [],
+        "original": {
+          "available_intervals": 0,
+          "doppler_difference_limit_m": null,
+          "reference_intervals": 0,
+          "reference_velocity_p50_m_s": null,
+          "reference_velocity_p95_m_s": null,
+          "reference_velocity_rmse_m_s": null,
+          "residual_limit_m": 0.15
+        },
+        "doppler_guard": null,
+        "original_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "unavailable/两历元间隔超出载波相位差分门限": 2879
+        },
+        "doppler_guard_status_reasons": null,
+        "common_compared_intervals": 0,
+        "matched_without_guard": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_with_guard": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "weather_configurations": null
+      }
+    }
+  ]
+}

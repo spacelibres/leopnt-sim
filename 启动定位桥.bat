@@ -11,7 +11,7 @@ rem    8773  fly (drone WiFi 192.168.4.1:12354)
 rem    8774  rc (USB serial console, auto-probe COM1-32)
 rem    8775  aircraft serial(COM5)         -  aircraft's own USB serial link
 rem  Edit the COM numbers on the lines below if you re-cable the modules.
-rem  Every window is hidden; run 停止定位桥.bat  to stop the bridges.
+rem  Every window is hidden; run the stop script in this folder to stop them.
 rem ============================================================
 
 rem Re-launch this script hidden, so no console window stays open.

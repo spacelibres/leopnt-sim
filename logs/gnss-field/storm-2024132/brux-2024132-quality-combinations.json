@@ -1,0 +1,2445 @@
+{
+  "station": "BRUX00BEL",
+  "observation_day_gpst": "2024-05-11",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "provenance": "derived",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/BRUX00BEL.rnx",
+      "sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    }
+  ],
+  "comparison_scope": "cross-day held-out measurements",
+  "options_common_to_all_runs": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "troposphere": null,
+    "navigation_received_at": null,
+    "large_error_diagnostic_m": 100
+  },
+  "runs": {
+    "e0-r0-equal": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": null,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 60,
+        "longest_failed_run_epochs": 1,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9996527777777777,
+        "position_fixes": 2879,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2879,
+        "p95": 34.81206919686901,
+        "p99": 40.306063955203854,
+        "rmse": 3106.5097331168063,
+        "max": 117691.06033236039
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.23697096100359,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "error_m": 117514.15064698928
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "error_m": 117691.06033236039
+        },
+        {
+          "time": "2024-05-11T07:00:00.0000000",
+          "error_m": 1865.2457150592281
+        },
+        {
+          "time": "2024-05-11T23:00:00.0000000",
+          "error_m": 10850.817659523604
+        }
+      ]
+    },
+    "e0-r0-brux": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 60,
+        "longest_failed_run_epochs": 1,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9996527777777777,
+        "position_fixes": 2879,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2879,
+        "p95": 12.073528852691243,
+        "p99": 13.854925047311648,
+        "rmse": 4678.804693275079,
+        "max": 177673.98933866594
+      },
+      "actual_weight_epochs": 2875,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2875,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 4,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.2369709610035895,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "error_m": 177356.33983827184
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "error_m": 177673.98933866594
+        },
+        {
+          "time": "2024-05-11T07:00:00.0000000",
+          "error_m": 186.44474757630758
+        },
+        {
+          "time": "2024-05-11T23:00:00.0000000",
+          "error_m": 1136.4081535409234
+        }
+      ]
+    },
+    "e0-r0-delft": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 60,
+        "longest_failed_run_epochs": 1,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9996527777777777,
+        "position_fixes": 2879,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2879,
+        "p95": 11.154117931774211,
+        "p99": 13.140243059905702,
+        "rmse": 4019.9364296084673,
+        "max": 152558.68752639552
+      },
+      "actual_weight_epochs": 2875,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2875,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 4,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.236970961003589,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "error_m": 152477.66899279685
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "error_m": 152558.68752639552
+        },
+        {
+          "time": "2024-05-11T07:00:00.0000000",
+          "error_m": 116.28556641214779
+        },
+        {
+          "time": "2024-05-11T23:00:00.0000000",
+          "error_m": 760.9111849849027
+        }
+      ]
+    },
+    "e0-r20-equal": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": 20,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 60,
+        "longest_failed_run_epochs": 1,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9996527777777777,
+        "position_fixes": 2879,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2879,
+        "p95": 34.735224807503954,
+        "p99": 39.89936447651937,
+        "rmse": 23.052980393968213,
+        "max": 46.82639118993765
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {
+        "consistent": 2875,
+        "excluded": 4,
+        "no_position": 1
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 117514.15064698928,
+          "after_position_error_m": 16.924809823580592,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 152570.68825420472
+          }
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 117691.06033236058,
+          "after_position_error_m": 16.732807267540707,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 152577.17852188728
+          }
+        },
+        {
+          "time": "2024-05-11T07:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 1865.2457150592281,
+          "after_position_error_m": 15.907808562914916,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 1528.8357466807804
+          }
+        },
+        {
+          "time": "2024-05-11T23:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 10850.817659523604,
+          "after_position_error_m": 20.721873172542615,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 15486.593978350149
+          }
+        }
+      ],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.23697096100359,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e0-r20-brux": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 240,
+        "longest_failed_run_epochs": 7,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9916666666666667,
+        "position_fixes": 2856,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2856,
+        "p95": 11.826252302970556,
+        "p99": 13.67322972432203,
+        "rmse": 7.396730580278909,
+        "max": 39.83007568855916
+      },
+      "actual_weight_epochs": 2852,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2875,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 4,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2846,
+        "withheld": 23,
+        "excluded": 10,
+        "no_position": 1
+      },
+      "isolation_failure_reasons": {
+        "ambiguous_candidates": 23
+      },
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 177356.33983827184,
+          "after_position_error_m": 10.143566800838414,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 168515.97420880053
+          }
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 177673.98933866652,
+          "after_position_error_m": 8.924535638184508,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 168455.00454048108
+          }
+        },
+        {
+          "time": "2024-05-11T04:46:00.0000000",
+          "satellite": "C33",
+          "before_position_error_m": 12.910132181664771,
+          "after_position_error_m": 11.309576133660368,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 23.247465048466488
+          }
+        },
+        {
+          "time": "2024-05-11T04:54:00.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 10.955413202138995,
+          "after_position_error_m": 9.688254999231066,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.191081149238304
+          }
+        },
+        {
+          "time": "2024-05-11T04:54:30.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 8.008975385207547,
+          "after_position_error_m": 6.525515943523652,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.005026341888183
+          }
+        },
+        {
+          "time": "2024-05-11T04:55:30.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 8.46604546119638,
+          "after_position_error_m": 6.939298501814326,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.607716485792803
+          }
+        },
+        {
+          "time": "2024-05-11T05:18:00.0000000",
+          "satellite": "C27",
+          "before_position_error_m": 8.266141835738317,
+          "after_position_error_m": 7.043479391996046,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.478892682087327
+          }
+        },
+        {
+          "time": "2024-05-11T07:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 186.44474757486898,
+          "after_position_error_m": 5.360210603824736,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 1713.171254896004
+          }
+        },
+        {
+          "time": "2024-05-11T20:47:00.0000000",
+          "satellite": "C39",
+          "before_position_error_m": 10.921091534232945,
+          "after_position_error_m": 7.93437775674477,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.780018027540905
+          }
+        },
+        {
+          "time": "2024-05-11T23:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 1136.4081535388032,
+          "after_position_error_m": 9.82796652646853,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 16708.496668339565
+          }
+        }
+      ],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T00:08:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.2187763396208005,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.16288907928108
+          }
+        },
+        {
+          "time": "2024-05-11T00:08:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.2050065732918838,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.04155445901514
+          }
+        },
+        {
+          "time": "2024-05-11T00:09:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.2118968995451,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.358842079779727
+          }
+        },
+        {
+          "time": "2024-05-11T00:09:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.197315381299025,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.66951276817059
+          }
+        },
+        {
+          "time": "2024-05-11T00:10:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.2036763564322297,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.239940963418
+          }
+        },
+        {
+          "time": "2024-05-11T00:10:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.1990778373052047,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.914102254986187
+          }
+        },
+        {
+          "time": "2024-05-11T00:11:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.1941621170234984,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.052900060825333
+          }
+        },
+        {
+          "time": "2024-05-11T01:12:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 2.921587875786093,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.782776878664187
+          }
+        },
+        {
+          "time": "2024-05-11T01:12:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 2.9120925823558563,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.250303649857766
+          }
+        },
+        {
+          "time": "2024-05-11T01:13:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 2.902595793770884,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.160672242109882
+          }
+        },
+        {
+          "time": "2024-05-11T01:13:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 2.758957555915931,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.61503033109127
+          }
+        },
+        {
+          "time": "2024-05-11T04:52:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.9514575319953535,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.31710587789744
+          }
+        },
+        {
+          "time": "2024-05-11T04:52:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.9505021413098507,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.289699825963087
+          }
+        },
+        {
+          "time": "2024-05-11T04:53:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.9489313902233967,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.084510540654325
+          }
+        },
+        {
+          "time": "2024-05-11T04:53:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.946746129836284,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.755536305963247
+          }
+        },
+        {
+          "time": "2024-05-11T04:55:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 4.044784054542216,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.68332494707164
+          }
+        },
+        {
+          "time": "2024-05-11T05:00:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.869453703655406,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.845897305860735
+          }
+        },
+        {
+          "time": "2024-05-11T05:00:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.860223210393028,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.42471311288125
+          }
+        },
+        {
+          "time": "2024-05-11T05:17:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.2265290752850615,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.081563557568185
+          }
+        },
+        {
+          "time": "2024-05-11T05:17:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.23269463188665,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.811009498159095
+          }
+        },
+        {
+          "time": "2024-05-11T07:11:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.936930829183905,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.777486290094306
+          }
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.2369709610035895,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T16:42:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 2.967462027016238,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.190979808531054
+          }
+        },
+        {
+          "time": "2024-05-11T22:37:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 2.941266594929095,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.33885157769308
+          }
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e0-r20-delft": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 240,
+        "longest_failed_run_epochs": 7,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9895833333333334,
+        "position_fixes": 2850,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 1
+      },
+      "spatial_m": {
+        "n": 2850,
+        "p95": 10.995998035226643,
+        "p99": 12.986546626912617,
+        "rmse": 6.808498113142445,
+        "max": 39.83007568894716
+      },
+      "actual_weight_epochs": 2846,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2875,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 4,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2837,
+        "withheld": 29,
+        "excluded": 13,
+        "no_position": 1
+      },
+      "isolation_failure_reasons": {
+        "ambiguous_candidates": 29
+      },
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 152477.66899279685,
+          "after_position_error_m": 10.24806874088442,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 164552.49300281785
+          }
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 152558.68752639813,
+          "after_position_error_m": 9.02059473485179,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 164473.3394572854
+          }
+        },
+        {
+          "time": "2024-05-11T04:46:00.0000000",
+          "satellite": "C33",
+          "before_position_error_m": 10.717987021491775,
+          "after_position_error_m": 9.650649468797155,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 23.916758864403377
+          }
+        },
+        {
+          "time": "2024-05-11T04:53:00.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 8.651258981592246,
+          "after_position_error_m": 7.883517327288923,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.788906579849083
+          }
+        },
+        {
+          "time": "2024-05-11T04:53:30.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 8.937319280408975,
+          "after_position_error_m": 8.123548432362238,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.456247038561003
+          }
+        },
+        {
+          "time": "2024-05-11T04:54:00.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 8.448361177762589,
+          "after_position_error_m": 7.62828580584938,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.92449685192114
+          }
+        },
+        {
+          "time": "2024-05-11T04:54:30.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 6.483861077571184,
+          "after_position_error_m": 5.543715064529299,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.559280521685984
+          }
+        },
+        {
+          "time": "2024-05-11T04:55:00.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 7.090616059799059,
+          "after_position_error_m": 6.1826449930842635,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.23463829875271
+          }
+        },
+        {
+          "time": "2024-05-11T04:55:30.0000000",
+          "satellite": "C40",
+          "before_position_error_m": 6.884767283961054,
+          "after_position_error_m": 5.917116396704514,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.177863744227437
+          }
+        },
+        {
+          "time": "2024-05-11T05:18:00.0000000",
+          "satellite": "C27",
+          "before_position_error_m": 7.696791220351705,
+          "after_position_error_m": 6.902619548384957,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.81203883635298
+          }
+        },
+        {
+          "time": "2024-05-11T07:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 116.28556641214779,
+          "after_position_error_m": 4.826701113016654,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 1731.0943179843969
+          }
+        },
+        {
+          "time": "2024-05-11T20:47:00.0000000",
+          "satellite": "C39",
+          "before_position_error_m": 9.509460637970697,
+          "after_position_error_m": 7.609757922687844,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.141532785759143
+          }
+        },
+        {
+          "time": "2024-05-11T23:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 760.9111849876754,
+          "after_position_error_m": 8.83075646498683,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 16803.20691346375
+          }
+        }
+      ],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T00:08:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.393392875278146,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.72768624801691
+          }
+        },
+        {
+          "time": "2024-05-11T00:08:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.382264932380164,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.69312535940696
+          }
+        },
+        {
+          "time": "2024-05-11T00:09:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.385835641072796,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.930329776532346
+          }
+        },
+        {
+          "time": "2024-05-11T00:09:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.3739494154464804,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.337812637214924
+          }
+        },
+        {
+          "time": "2024-05-11T00:10:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.376888669498058,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.794111504434433
+          }
+        },
+        {
+          "time": "2024-05-11T00:10:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.3719106780927097,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.480404104202545
+          }
+        },
+        {
+          "time": "2024-05-11T00:11:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.366605662806751,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.63624834402661
+          }
+        },
+        {
+          "time": "2024-05-11T01:10:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.2572825679204844,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.095613231207643
+          }
+        },
+        {
+          "time": "2024-05-11T01:11:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.23613771737658,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.316605064745545
+          }
+        },
+        {
+          "time": "2024-05-11T01:11:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.224844875170479,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.343527733432477
+          }
+        },
+        {
+          "time": "2024-05-11T01:12:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.213565077125604,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.293240956391067
+          }
+        },
+        {
+          "time": "2024-05-11T01:12:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.202305717450029,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.773992922399835
+          }
+        },
+        {
+          "time": "2024-05-11T01:13:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.191073933224323,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.687385523972782
+          }
+        },
+        {
+          "time": "2024-05-11T01:13:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 2.9583294189881038,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 22.20352027552584
+          }
+        },
+        {
+          "time": "2024-05-11T04:46:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.894847797883448,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.23277058685396
+          }
+        },
+        {
+          "time": "2024-05-11T04:47:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.904218487887997,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.038642102216468
+          }
+        },
+        {
+          "time": "2024-05-11T04:51:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.9635334088700342,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.30922880808178
+          }
+        },
+        {
+          "time": "2024-05-11T04:52:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.9671190634340827,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.00205146545989
+          }
+        },
+        {
+          "time": "2024-05-11T04:52:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.9700677303548995,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.98542276210796
+          }
+        },
+        {
+          "time": "2024-05-11T05:00:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.931240377772707,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.21795737225613
+          }
+        },
+        {
+          "time": "2024-05-11T05:00:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.9242234446720294,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.79082206918857
+          }
+        },
+        {
+          "time": "2024-05-11T05:17:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.4333728721877605,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.418092596464696
+          }
+        },
+        {
+          "time": "2024-05-11T05:17:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.440195132764718,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.120245273161046
+          }
+        },
+        {
+          "time": "2024-05-11T07:11:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 4.127875609467504,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 21.20297225203488
+          }
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.236970961003589,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T16:42:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.0518870793964332,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.22707944410283
+          }
+        },
+        {
+          "time": "2024-05-11T16:42:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.0625851421188863,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.573074512686418
+          }
+        },
+        {
+          "time": "2024-05-11T18:30:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.290421021339053,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.054849203315786
+          }
+        },
+        {
+          "time": "2024-05-11T22:37:00.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.25131630042769,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.88905338988174
+          }
+        },
+        {
+          "time": "2024-05-11T23:59:30.0000000",
+          "reason": "伪距残差超限，存在多种可通过检验的剔除选择",
+          "quality_status": "withheld",
+          "rank": 3,
+          "condition_number": 3.412569838963833,
+          "residual_test": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 20.192821018106287
+          }
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e15-r0-equal": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": null,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9989583333333333,
+        "position_fixes": 2877,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2877,
+        "p95": 8.76642482622967,
+        "p99": 9.557267678434963,
+        "rmse": 4.888847537925074,
+        "max": 9.988456065856491
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.9155147880580294,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.928651990128849,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.2369709610035895,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e15-r0-brux": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9989583333333333,
+        "position_fixes": 2877,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2877,
+        "p95": 9.181261592401416,
+        "p99": 10.580493742318726,
+        "rmse": 4.982479934094187,
+        "max": 12.182295686035273
+      },
+      "actual_weight_epochs": 2877,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2877,
+        "缺少有效位置以检查权重覆盖": 3
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.9155147880580294,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.9286519901288495,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.23697096100359,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e15-r0-delft": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9989583333333333,
+        "position_fixes": 2877,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2877,
+        "p95": 9.345936716078194,
+        "p99": 10.780123738763066,
+        "rmse": 5.033170300600643,
+        "max": 12.734725894414266
+      },
+      "actual_weight_epochs": 2877,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2877,
+        "缺少有效位置以检查权重覆盖": 3
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.915514788058029,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.928651990128848,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": null,
+          "rank": 3,
+          "condition_number": 2.2369709610035895,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e15-r20-equal": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": 20,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9989583333333333,
+        "position_fixes": 2877,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2877,
+        "p95": 8.76642482622967,
+        "p99": 9.557267678434963,
+        "rmse": 4.888847537925074,
+        "max": 9.988456065856491
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {
+        "consistent": 2877,
+        "no_position": 3
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.9155147880580294,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.928651990128849,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.2369709610035895,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e15-r20-brux": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9989583333333333,
+        "position_fixes": 2877,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2877,
+        "p95": 9.181261592401416,
+        "p99": 10.580493742318726,
+        "rmse": 4.982479934094187,
+        "max": 12.182295686035273
+      },
+      "actual_weight_epochs": 2877,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2877,
+        "缺少有效位置以检查权重覆盖": 3
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2877,
+        "no_position": 3
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.9155147880580294,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.9286519901288495,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.23697096100359,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": []
+    },
+    "e15-r20-delft": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9989583333333333,
+        "position_fixes": 2877,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2877,
+        "p95": 9.345936716078194,
+        "p99": 10.780123738763066,
+        "rmse": 5.033170300600643,
+        "max": 12.734725894414266
+      },
+      "actual_weight_epochs": 2877,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2877,
+        "缺少有效位置以检查权重覆盖": 3
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2877,
+        "no_position": 3
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [
+        {
+          "time": "2024-05-11T01:59:30.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.915514788058029,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T02:00:00.0000000",
+          "reason": "最低仰角筛选后缺少可用的三维定位几何",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.928651990128848,
+          "residual_test": null
+        },
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "reason": "位置几何条件或近地范围未通过门限",
+          "quality_status": "no_position",
+          "rank": 3,
+          "condition_number": 2.2369709610035895,
+          "residual_test": null
+        }
+      ],
+      "large_error_epochs": []
+    }
+  },
+  "comparisons": [
+    {
+      "before": "e0-r0-equal",
+      "after": "e0-r20-equal",
+      "common_scored_epochs": 2879,
+      "changed_geometry_epochs": 4,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2879,
+          "p95": 34.81206919686901,
+          "p99": 40.306063955203854,
+          "rmse": 3106.5097331168063,
+          "max": 117691.06033236039
+        },
+        {
+          "n": 2879,
+          "p95": 34.735224807503954,
+          "p99": 39.89936447651937,
+          "rmse": 23.052980393968213,
+          "max": 46.82639118993765
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-brux",
+      "after": "e0-r20-brux",
+      "common_scored_epochs": 2856,
+      "changed_geometry_epochs": 10,
+      "before_only_epochs": [
+        "2024-05-11T00:08:00.0000000",
+        "2024-05-11T00:08:30.0000000",
+        "2024-05-11T00:09:00.0000000",
+        "2024-05-11T00:09:30.0000000",
+        "2024-05-11T00:10:00.0000000",
+        "2024-05-11T00:10:30.0000000",
+        "2024-05-11T00:11:00.0000000",
+        "2024-05-11T01:12:00.0000000",
+        "2024-05-11T01:12:30.0000000",
+        "2024-05-11T01:13:00.0000000",
+        "2024-05-11T01:13:30.0000000",
+        "2024-05-11T04:52:00.0000000",
+        "2024-05-11T04:52:30.0000000",
+        "2024-05-11T04:53:00.0000000",
+        "2024-05-11T04:53:30.0000000",
+        "2024-05-11T04:55:00.0000000",
+        "2024-05-11T05:00:00.0000000",
+        "2024-05-11T05:00:30.0000000",
+        "2024-05-11T05:17:00.0000000",
+        "2024-05-11T05:17:30.0000000",
+        "2024-05-11T07:11:30.0000000",
+        "2024-05-11T16:42:30.0000000",
+        "2024-05-11T22:37:00.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2856,
+          "p95": 11.941832861884741,
+          "p99": 13.78630351150331,
+          "rmse": 4697.606521760079,
+          "max": 177673.98933866594
+        },
+        {
+          "n": 2856,
+          "p95": 11.826252302970556,
+          "p99": 13.67322972432203,
+          "rmse": 7.396730580278909,
+          "max": 39.83007568855916
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-delft",
+      "after": "e0-r20-delft",
+      "common_scored_epochs": 2850,
+      "changed_geometry_epochs": 13,
+      "before_only_epochs": [
+        "2024-05-11T00:08:00.0000000",
+        "2024-05-11T00:08:30.0000000",
+        "2024-05-11T00:09:00.0000000",
+        "2024-05-11T00:09:30.0000000",
+        "2024-05-11T00:10:00.0000000",
+        "2024-05-11T00:10:30.0000000",
+        "2024-05-11T00:11:00.0000000",
+        "2024-05-11T01:10:30.0000000",
+        "2024-05-11T01:11:00.0000000",
+        "2024-05-11T01:11:30.0000000",
+        "2024-05-11T01:12:00.0000000",
+        "2024-05-11T01:12:30.0000000",
+        "2024-05-11T01:13:00.0000000",
+        "2024-05-11T01:13:30.0000000",
+        "2024-05-11T04:46:30.0000000",
+        "2024-05-11T04:47:00.0000000",
+        "2024-05-11T04:51:30.0000000",
+        "2024-05-11T04:52:00.0000000",
+        "2024-05-11T04:52:30.0000000",
+        "2024-05-11T05:00:00.0000000",
+        "2024-05-11T05:00:30.0000000",
+        "2024-05-11T05:17:00.0000000",
+        "2024-05-11T05:17:30.0000000",
+        "2024-05-11T07:11:30.0000000",
+        "2024-05-11T16:42:00.0000000",
+        "2024-05-11T16:42:30.0000000",
+        "2024-05-11T18:30:00.0000000",
+        "2024-05-11T22:37:00.0000000",
+        "2024-05-11T23:59:30.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2850,
+          "p95": 11.026310752634801,
+          "p99": 13.140243059905702,
+          "rmse": 4040.3368435526804,
+          "max": 152558.68752639552
+        },
+        {
+          "n": 2850,
+          "p95": 10.995998035226643,
+          "p99": 12.986546626912617,
+          "rmse": 6.808498113142445,
+          "max": 39.83007568894716
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-equal",
+      "after": "e0-r0-brux",
+      "common_scored_epochs": 2879,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2879,
+          "p95": 34.81206919686901,
+          "p99": 40.306063955203854,
+          "rmse": 3106.5097331168063,
+          "max": 117691.06033236039
+        },
+        {
+          "n": 2879,
+          "p95": 12.073528852691243,
+          "p99": 13.854925047311648,
+          "rmse": 4678.804693275079,
+          "max": 177673.98933866594
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-equal",
+      "after": "e0-r0-delft",
+      "common_scored_epochs": 2879,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2879,
+          "p95": 34.81206919686901,
+          "p99": 40.306063955203854,
+          "rmse": 3106.5097331168063,
+          "max": 117691.06033236039
+        },
+        {
+          "n": 2879,
+          "p95": 11.154117931774211,
+          "p99": 13.140243059905702,
+          "rmse": 4019.9364296084673,
+          "max": 152558.68752639552
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-equal",
+      "after": "e0-r20-brux",
+      "common_scored_epochs": 2856,
+      "changed_geometry_epochs": 6,
+      "before_only_epochs": [
+        "2024-05-11T00:08:00.0000000",
+        "2024-05-11T00:08:30.0000000",
+        "2024-05-11T00:09:00.0000000",
+        "2024-05-11T00:09:30.0000000",
+        "2024-05-11T00:10:00.0000000",
+        "2024-05-11T00:10:30.0000000",
+        "2024-05-11T00:11:00.0000000",
+        "2024-05-11T01:12:00.0000000",
+        "2024-05-11T01:12:30.0000000",
+        "2024-05-11T01:13:00.0000000",
+        "2024-05-11T01:13:30.0000000",
+        "2024-05-11T04:52:00.0000000",
+        "2024-05-11T04:52:30.0000000",
+        "2024-05-11T04:53:00.0000000",
+        "2024-05-11T04:53:30.0000000",
+        "2024-05-11T04:55:00.0000000",
+        "2024-05-11T05:00:00.0000000",
+        "2024-05-11T05:00:30.0000000",
+        "2024-05-11T05:17:00.0000000",
+        "2024-05-11T05:17:30.0000000",
+        "2024-05-11T07:11:30.0000000",
+        "2024-05-11T16:42:30.0000000",
+        "2024-05-11T22:37:00.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2856,
+          "p95": 33.928302019628745,
+          "p99": 38.64547666188951,
+          "rmse": 22.871688901967484,
+          "max": 46.82639118993765
+        },
+        {
+          "n": 2856,
+          "p95": 11.826252302970556,
+          "p99": 13.67322972432203,
+          "rmse": 7.396730580278909,
+          "max": 39.83007568855916
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-equal",
+      "after": "e0-r20-delft",
+      "common_scored_epochs": 2850,
+      "changed_geometry_epochs": 9,
+      "before_only_epochs": [
+        "2024-05-11T00:08:00.0000000",
+        "2024-05-11T00:08:30.0000000",
+        "2024-05-11T00:09:00.0000000",
+        "2024-05-11T00:09:30.0000000",
+        "2024-05-11T00:10:00.0000000",
+        "2024-05-11T00:10:30.0000000",
+        "2024-05-11T00:11:00.0000000",
+        "2024-05-11T01:10:30.0000000",
+        "2024-05-11T01:11:00.0000000",
+        "2024-05-11T01:11:30.0000000",
+        "2024-05-11T01:12:00.0000000",
+        "2024-05-11T01:12:30.0000000",
+        "2024-05-11T01:13:00.0000000",
+        "2024-05-11T01:13:30.0000000",
+        "2024-05-11T04:46:30.0000000",
+        "2024-05-11T04:47:00.0000000",
+        "2024-05-11T04:51:30.0000000",
+        "2024-05-11T04:52:00.0000000",
+        "2024-05-11T04:52:30.0000000",
+        "2024-05-11T05:00:00.0000000",
+        "2024-05-11T05:00:30.0000000",
+        "2024-05-11T05:17:00.0000000",
+        "2024-05-11T05:17:30.0000000",
+        "2024-05-11T07:11:30.0000000",
+        "2024-05-11T16:42:00.0000000",
+        "2024-05-11T16:42:30.0000000",
+        "2024-05-11T18:30:00.0000000",
+        "2024-05-11T22:37:00.0000000",
+        "2024-05-11T23:59:30.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2850,
+          "p95": 33.78633746131907,
+          "p99": 38.47273745786615,
+          "rmse": 22.832890929648077,
+          "max": 46.82639118993765
+        },
+        {
+          "n": 2850,
+          "p95": 10.995998035226643,
+          "p99": 12.986546626912617,
+          "rmse": 6.808498113142445,
+          "max": 39.83007568894716
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-equal",
+      "after": "e15-r20-equal",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        },
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-brux",
+      "after": "e15-r20-brux",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 9.181261592401416,
+          "p99": 10.580493742318726,
+          "rmse": 4.982479934094187,
+          "max": 12.182295686035273
+        },
+        {
+          "n": 2877,
+          "p95": 9.181261592401416,
+          "p99": 10.580493742318726,
+          "rmse": 4.982479934094187,
+          "max": 12.182295686035273
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-delft",
+      "after": "e15-r20-delft",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 9.345936716078194,
+          "p99": 10.780123738763066,
+          "rmse": 5.033170300600643,
+          "max": 12.734725894414266
+        },
+        {
+          "n": 2877,
+          "p95": 9.345936716078194,
+          "p99": 10.780123738763066,
+          "rmse": 5.033170300600643,
+          "max": 12.734725894414266
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-equal",
+      "after": "e15-r0-brux",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        },
+        {
+          "n": 2877,
+          "p95": 9.181261592401416,
+          "p99": 10.580493742318726,
+          "rmse": 4.982479934094187,
+          "max": 12.182295686035273
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-equal",
+      "after": "e15-r0-delft",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        },
+        {
+          "n": 2877,
+          "p95": 9.345936716078194,
+          "p99": 10.780123738763066,
+          "rmse": 5.033170300600643,
+          "max": 12.734725894414266
+        }
+      ]
+    },
+    {
+      "before": "e15-r20-equal",
+      "after": "e15-r20-brux",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        },
+        {
+          "n": 2877,
+          "p95": 9.181261592401416,
+          "p99": 10.580493742318726,
+          "rmse": 4.982479934094187,
+          "max": 12.182295686035273
+        }
+      ]
+    },
+    {
+      "before": "e15-r20-equal",
+      "after": "e15-r20-delft",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        },
+        {
+          "n": 2877,
+          "p95": 9.345936716078194,
+          "p99": 10.780123738763066,
+          "rmse": 5.033170300600643,
+          "max": 12.734725894414266
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-equal",
+      "after": "e15-r0-equal",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 2877,
+      "before_only_epochs": [
+        "2024-05-11T01:59:30.0000000",
+        "2024-05-11T02:00:00.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 34.749935893779075,
+          "p99": 39.954942426105205,
+          "rmse": 206.5558742352334,
+          "max": 10850.817659523604
+        },
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-brux",
+      "after": "e15-r0-brux",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 2877,
+      "before_only_epochs": [
+        "2024-05-11T01:59:30.0000000",
+        "2024-05-11T02:00:00.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 12.012905000931942,
+          "p99": 13.78883108918295,
+          "rmse": 22.72295245215074,
+          "max": 1136.4081535409234
+        },
+        {
+          "n": 2877,
+          "p95": 9.181261592401416,
+          "p99": 10.580493742318726,
+          "rmse": 4.982479934094187,
+          "max": 12.182295686035273
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-delft",
+      "after": "e15-r0-delft",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 2877,
+      "before_only_epochs": [
+        "2024-05-11T01:59:30.0000000",
+        "2024-05-11T02:00:00.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 11.145072682631113,
+          "p99": 13.03485941311247,
+          "rmse": 15.901333304859621,
+          "max": 760.9111849849027
+        },
+        {
+          "n": 2877,
+          "p95": 9.345936716078194,
+          "p99": 10.780123738763066,
+          "rmse": 5.033170300600643,
+          "max": 12.734725894414266
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-equal",
+      "after": "e15-r20-equal",
+      "common_scored_epochs": 2877,
+      "changed_geometry_epochs": 2877,
+      "before_only_epochs": [
+        "2024-05-11T01:59:30.0000000",
+        "2024-05-11T02:00:00.0000000"
+      ],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2877,
+          "p95": 34.735224807503954,
+          "p99": 39.89936447651937,
+          "rmse": 23.056722687847117,
+          "max": 46.82639118993765
+        },
+        {
+          "n": 2877,
+          "p95": 8.76642482622967,
+          "p99": 9.557267678434963,
+          "rmse": 4.888847537925074,
+          "max": 9.988456065856491
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-brux",
+      "after": "e15-r20-brux",
+      "common_scored_epochs": 2854,
+      "changed_geometry_epochs": 2854,
+      "before_only_epochs": [
+        "2024-05-11T01:59:30.0000000",
+        "2024-05-11T02:00:00.0000000"
+      ],
+      "after_only_epochs": [
+        "2024-05-11T00:08:00.0000000",
+        "2024-05-11T00:08:30.0000000",
+        "2024-05-11T00:09:00.0000000",
+        "2024-05-11T00:09:30.0000000",
+        "2024-05-11T00:10:00.0000000",
+        "2024-05-11T00:10:30.0000000",
+        "2024-05-11T00:11:00.0000000",
+        "2024-05-11T01:12:00.0000000",
+        "2024-05-11T01:12:30.0000000",
+        "2024-05-11T01:13:00.0000000",
+        "2024-05-11T01:13:30.0000000",
+        "2024-05-11T04:52:00.0000000",
+        "2024-05-11T04:52:30.0000000",
+        "2024-05-11T04:53:00.0000000",
+        "2024-05-11T04:53:30.0000000",
+        "2024-05-11T04:55:00.0000000",
+        "2024-05-11T05:00:00.0000000",
+        "2024-05-11T05:00:30.0000000",
+        "2024-05-11T05:17:00.0000000",
+        "2024-05-11T05:17:30.0000000",
+        "2024-05-11T07:11:30.0000000",
+        "2024-05-11T16:42:30.0000000",
+        "2024-05-11T22:37:00.0000000"
+      ],
+      "spatial_m": [
+        {
+          "n": 2854,
+          "p95": 11.826252302970556,
+          "p99": 13.67322972432203,
+          "rmse": 7.394998612814207,
+          "max": 39.83007568855916
+        },
+        {
+          "n": 2854,
+          "p95": 9.133397878826159,
+          "p99": 10.580493742318726,
+          "rmse": 4.964381134321876,
+          "max": 12.182295686035273
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-delft",
+      "after": "e15-r20-delft",
+      "common_scored_epochs": 2848,
+      "changed_geometry_epochs": 2848,
+      "before_only_epochs": [
+        "2024-05-11T01:59:30.0000000",
+        "2024-05-11T02:00:00.0000000"
+      ],
+      "after_only_epochs": [
+        "2024-05-11T00:08:00.0000000",
+        "2024-05-11T00:08:30.0000000",
+        "2024-05-11T00:09:00.0000000",
+        "2024-05-11T00:09:30.0000000",
+        "2024-05-11T00:10:00.0000000",
+        "2024-05-11T00:10:30.0000000",
+        "2024-05-11T00:11:00.0000000",
+        "2024-05-11T01:10:30.0000000",
+        "2024-05-11T01:11:00.0000000",
+        "2024-05-11T01:11:30.0000000",
+        "2024-05-11T01:12:00.0000000",
+        "2024-05-11T01:12:30.0000000",
+        "2024-05-11T01:13:00.0000000",
+        "2024-05-11T01:13:30.0000000",
+        "2024-05-11T04:46:30.0000000",
+        "2024-05-11T04:47:00.0000000",
+        "2024-05-11T04:51:30.0000000",
+        "2024-05-11T04:52:00.0000000",
+        "2024-05-11T04:52:30.0000000",
+        "2024-05-11T05:00:00.0000000",
+        "2024-05-11T05:00:30.0000000",
+        "2024-05-11T05:17:00.0000000",
+        "2024-05-11T05:17:30.0000000",
+        "2024-05-11T07:11:30.0000000",
+        "2024-05-11T16:42:00.0000000",
+        "2024-05-11T16:42:30.0000000",
+        "2024-05-11T18:30:00.0000000",
+        "2024-05-11T22:37:00.0000000",
+        "2024-05-11T23:59:30.0000000"
+      ],
+      "spatial_m": [
+        {
+          "n": 2848,
+          "p95": 10.995998035226643,
+          "p99": 12.986546626912617,
+          "rmse": 6.806082010447497,
+          "max": 39.83007568894716
+        },
+        {
+          "n": 2848,
+          "p95": 9.282736971024999,
+          "p99": 10.780123738763066,
+          "rmse": 5.011255960488501,
+          "max": 12.734725894414266
+        }
+      ]
+    }
+  ]
+}

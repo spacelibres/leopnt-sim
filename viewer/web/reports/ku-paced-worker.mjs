@@ -4,9 +4,15 @@ import { passiveQueue } from "./passive-queue.mjs";
 const periodMs = 200;
 
 function reportContext(plan, track, delivery, maxAgeMs) {
+  const captures = plan.delivery_audit?.sources ?? plan.native_bindings;
   return {
     viewer_version: "0.9.7", diagnostic_delivery: true, observation_source: plan.source,
     observation_source_digest: plan.source_digest,
+    recording_inputs: captures?.reference && captures?.rover ? {
+      reference: captures.reference, rover: captures.rover,
+      reference_log_sha256: plan.delivery_audit?.reference_log_sha256 ?? null,
+      rover_log_sha256: plan.delivery_audit?.rover_log_sha256 ?? null,
+    } : null,
     delivery_audit: plan.delivery_audit ?? null,
     timed_samples: plan.delivery_audit ? track.samples.length : null,
     observation_diagnostic: plan.diagnostic, origin_gps_ns: track.origin_gps_ns,
@@ -47,17 +53,27 @@ function replay(plan, selected, delivery, maxAgeMs) {
 
   function finish() {
     const published = rows.filter((r) => r.publication === "published");
+    let gap = 0, longestGap = 0;
+    for (const row of rows) {
+      gap = row.publication === "published" ? 0 : gap + 1;
+      longestGap = Math.max(longestGap, gap);
+    }
     const p95 = (values) => {
       values.sort((a, b) => a - b);
       return values.length ? values[Math.ceil(.95 * values.length) - 1] : null;
     };
     self.postMessage({ kind: "complete", report: {
       ...reportContext(plan, track, delivery, maxAgeMs), mode: "wall_replay",
-      periods: total, scheduler_skipped: skipped, published: published.length,
+      timing_scope: "browser_wall_clock_replay", hardware_publication: null,
+      periods: total, period_ms: periodMs, close_wait_ms: delivery.wait_ms,
+      scheduler_skipped: skipped, published: published.length, published_fraction: published.length / total,
+      longest_gap_without_publication_ms: longestGap * periodMs,
       late_periods: rows.filter((r) => r.status === "current_pairs_late").length,
       dropped_late_fits: rows.filter((r) => r.publication === "expired").length,
       p95_publish_age_ms: p95(published.map((r) => r.publish_age_ms)),
       p95_published_solver_wall_ms: p95(published.map((r) => r.solver_wall_ms)),
+      p95_release_lag_ms: p95(rows.filter(r => r.release_started_ms != null)
+        .map(r => r.release_started_ms - r.deadline_ms)),
       rows,
     }});
   }
@@ -114,10 +130,20 @@ function replay(plan, selected, delivery, maxAgeMs) {
 
 self.onmessage = async ({ data }) => {
   try {
+    if (data.satelliteReplay) {
+      const manifest_json = await data.satelliteReplay.text();
+      const report = calculateSimulationCore("satellite_position_replay", { manifest_json });
+      self.postMessage({ kind: "satellite_position_replay", report });
+      return;
+    }
     if (data.referenceComparison) {
-      const { replay, reference, limits } = data.referenceComparison;
-      const [replay_text, rtk_text] = await Promise.all([replay.text(), reference.text()]);
-      const report = calculateSimulationCore("ku_paced_reference", { input:{ replay_text, rtk_text, limits } });
+      const { replay, candidate, reference, limits } = data.referenceComparison;
+      const [replay_text, candidate_replay_text, rtk_text] = await Promise.all([
+        replay.text(), candidate?.text() ?? null, reference.text(),
+      ]);
+      const report = calculateSimulationCore("ku_paced_reference", {
+        input:{ replay_text, candidate_replay_text, rtk_text, limits },
+      });
       self.postMessage({ kind:"reference_comparison", report });
       return;
     }
@@ -143,9 +169,12 @@ self.onmessage = async ({ data }) => {
       });
       plan.archive_candidate_provenance = provenance;
     }
+    const selectedTracks = (data.trackGroup ?? [data.track]).map(index => plan.tracks[index]);
+    if (!selectedTracks.length || selectedTracks.some(track => !track))
+      throw Error("所选采集段不存在");
     const recordingRateReady = plan.source === "qualified_recording_pairs" &&
       plan.recorded_rate_source === "calibrated_pilot_frequency_assuming_common_emission" &&
-      plan.tracks[data.track]?.samples.some(sample => sample.rate && sample.rate_acquisition_ms);
+      selectedTracks.some(track => track.samples.some(sample => sample.rate && sample.rate_acquisition_ms));
     const useRangeRate = data.useRangeRate === true && plan.diagnostic === true &&
       (!data.plan || recordingRateReady);
     plan = { ...plan, model:{
@@ -155,7 +184,23 @@ self.onmessage = async ({ data }) => {
         data.preserveRangesOnRateFault === true,
       motion_limits: data.motionLimits ?? null,
     } };
-    if (data.mode === "deadline") {
+    if (data.trackGroup) {
+      if (data.mode !== "deadline" || plan.source !== "qualified_recording_pairs")
+        throw Error("整段评估需要同一对录波的离线截止计划");
+      const context = reportContext(plan, selectedTracks[0], data.delivery, data.maxAgeMs);
+      if (plan.delivery_audit) context.timed_samples = selectedTracks.reduce((n, track) => n + track.samples.length, 0);
+      const schedule = plan.assessment_schedule;
+      const sameCapture = schedule?.capture_segments?.length === 2 &&
+        selectedTracks[0].segments.every((segment, axis) => segment === schedule.capture_segments[axis]);
+      const before = performance.now();
+      const result = calculateSimulationCore("ku_paced_evaluate_segments", {input:{
+        tracks:selectedTracks, model:plan.model, delivery:data.delivery, max_age_ms:data.maxAgeMs,
+        schedule:sameCapture ? schedule : null,
+      }});
+      self.postMessage({kind:"complete", report:{
+        ...context, ...result, evaluation_wall_ms: performance.now() - before,
+      }});
+    } else if (data.mode === "deadline") {
       const track = plan.tracks[data.track];
       if (!track) throw Error("所选采集段不存在");
       const context = reportContext(plan, track, data.delivery, data.maxAgeMs);

@@ -1,0 +1,23 @@
+{
+  "scope": "Production Edge RINEX form and WebAssembly following exact source selection",
+  "provenance": "derived",
+  "source_observation": {
+    "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+    "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+  },
+  "first_source_epoch": 0,
+  "source_epochs": 900,
+  "replay_epochs": 60,
+  "choices": [
+    {
+      "selection": "automatic",
+      "pair": "C2I/C6I",
+      "satellite_epochs": 960
+    },
+    {
+      "selection": "b2i",
+      "pair": "C2I/C7I",
+      "satellite_epochs": 360
+    }
+  ]
+}

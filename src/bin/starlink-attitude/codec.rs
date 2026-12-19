@@ -3,13 +3,20 @@ const HEADER: [u8; 2] = [0x7e, 0x23];
 #[derive(Default)]
 pub struct Decoder {
     pending: Vec<u8>,
+    consumed: u64,
 }
 
 impl Decoder {
     pub fn push(&mut self, bytes: &[u8]) -> Vec<[f32; 4]> {
+        let mut quaternions = Vec::new();
+        self.feed(bytes, |_, quaternion| quaternions.push(quaternion));
+        quaternions
+    }
+
+    /// The callback receives the exclusive byte boundary of each verified frame.
+    pub(super) fn feed(&mut self, bytes: &[u8], mut emit: impl FnMut(u64, [f32; 4])) {
         self.pending.extend_from_slice(bytes);
         let mut cursor = 0;
-        let mut quaternions = Vec::new();
         while self.pending.len() - cursor >= 3 {
             let available = &self.pending[cursor..];
             if !available.starts_with(&HEADER) {
@@ -40,13 +47,13 @@ impl Decoder {
                 });
                 let norm_squared: f32 = q.iter().map(|v| v * v).sum();
                 if (0.98..=1.02).contains(&norm_squared) {
-                    quaternions.push(q);
+                    emit(self.consumed + (cursor + length) as u64, q);
                 }
             }
             cursor += length;
         }
         self.pending.drain(..cursor);
-        quaternions
+        self.consumed += cursor as u64;
     }
 }
 
@@ -81,5 +88,20 @@ mod tests {
             .iter()
             .fold(0, |sum: u8, &byte| sum.wrapping_add(byte));
         assert!(Decoder::default().push(&frame).is_empty());
+    }
+
+    #[test]
+    fn offsets_point_to_the_checksum_even_across_reads() {
+        let mut decoder = Decoder::default();
+        let mut broken = FRAME;
+        broken[20] ^= 2;
+        let mut ends = Vec::new();
+        let mut feed = |bytes| decoder.feed(bytes, |end, _| ends.push(end));
+        feed(&[0, 1, 2]);
+        feed(&broken);
+        feed(&FRAME[..7]);
+        feed(&FRAME[7..]);
+        feed(&FRAME);
+        assert_eq!(ends, [45, 66]);
     }
 }

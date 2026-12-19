@@ -43,6 +43,12 @@ pub(super) struct Difference {
     last_slot: u16,
 }
 
+impl Difference {
+    pub(super) fn slots(&self) -> [u16; 2] {
+        [self.first_slot, self.last_slot]
+    }
+}
+
 impl PilotCarrier {
     pub(super) fn from_frame(frame: &FrameReport) -> Option<Self> {
         let phase = frame.pilot_phase.as_ref()?;

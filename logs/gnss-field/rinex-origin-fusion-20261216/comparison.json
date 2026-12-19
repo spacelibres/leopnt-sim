@@ -1,0 +1,124 @@
+{
+  "diagnostic": true,
+  "runtime_wasm_sha256": "bf83750071de8e0066e569d723b5c09ae39abd3caa99de5182406234a014ae28",
+  "station": "BRUX00BEL",
+  "observation_day_gpst": "2024-05-11",
+  "files": [
+    {
+      "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRUX00BEL_R_20241320000_01D_30S_MO.crx.gz",
+      "sha256": "1814d644e97218197c0a83fa0f47fd8dd486dfa9c5aee47026536aae04267342"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/BRUX00BEL.rnx",
+      "sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/reference-and-weather.json",
+      "sha256": "0286aba57e4904f02bf6b9c5c69476d8a668c7c3d26c3bb57df2a3d0aa7b7562"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+      "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+    },
+    {
+      "path": "logs/gnss-field/code-weight-training-screen-20261215/training-brux-elevation-and-secondary-cn0.json",
+      "sha256": "4f8646f82e3e093b2a37e16ac204510d925ebcaca592fa973a0dffc7c408cb13"
+    }
+  ],
+  "settings": {
+    "minimum_elevation_deg": 15,
+    "same_toe_orbit_limit_m": 1000,
+    "pre_toe_orbit_limit_m": 1000,
+    "code_residual_limit_m": 20,
+    "compare_dual_frequency": true,
+    "apply_dual_code_weights": true,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "dual_phase_doppler_limit_m": 2,
+    "dual_carrier_smoothing_window_s": 300
+  },
+  "indicesA": [
+    0,
+    1
+  ],
+  "indicesB": [
+    1,
+    2,
+    3
+  ],
+  "clipA": {
+    "first_original_epoch": 0,
+    "last_original_epoch": 1,
+    "original_epochs": 2880,
+    "original_observation_sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459",
+    "provenance": "derived",
+    "solved_observation_sha256": "b43fbb140137d975a4a179f2e471c6c0990f347fa439e3aa496f4cfddeae338f",
+    "verified_epochs": 2
+  },
+  "clipB": {
+    "first_original_epoch": 1,
+    "last_original_epoch": 3,
+    "original_epochs": 2880,
+    "original_observation_sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459",
+    "provenance": "derived",
+    "solved_observation_sha256": "503bc713011c8f40c53a8c6b22a8ee8e025deb9711659f111ab0f7116194a27b",
+    "verified_epochs": 3
+  },
+  "actual_gps_epochs": [
+    [
+      1399420830,
+      0
+    ],
+    [
+      1399420860,
+      0
+    ],
+    [
+      1399420890,
+      0
+    ]
+  ],
+  "shared_satellites_at_original_epoch_1": [
+    "C07",
+    "C10",
+    "C19",
+    "C20",
+    "C22",
+    "C36",
+    "C37",
+    "C40",
+    "C46"
+  ],
+  "fixes_unchanged_by_mapping": true,
+  "baseline": {
+    "applied_with_ids": 3,
+    "applied_without_ids": 0,
+    "overlapping_fixes_rejected": 0
+  },
+  "candidate": {
+    "applied_with_ids": 2,
+    "applied_without_ids": 0,
+    "overlapping_fixes_rejected": 1
+  },
+  "diagnostic_inputs": [
+    "IMU",
+    "Ku",
+    "arrival delays",
+    "inertial initialization and covariance",
+    "5 Hz scheduling"
+  ],
+  "hardware_publication": null,
+  "field_fused_accuracy": null
+}

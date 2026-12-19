@@ -1,0 +1,476 @@
+{
+  "runtime_wasm_sha256": "31677ef8f889f6356aaefd689ca834aea216962e6692d0d20af106abf2f42152",
+  "scope": "actual_fixed_station_observations_with_independent_fixed_reference",
+  "code_settings": {
+    "minimum_elevation_deg": 15,
+    "same_toe_orbit_limit_m": 1000,
+    "pre_toe_orbit_limit_m": 1000,
+    "code_residual_limit_m": 20,
+    "compare_dual_frequency": true,
+    "apply_dual_code_weights": true,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true
+  },
+  "comparisons": [
+    {
+      "station": "BRUX00BEL",
+      "day_gpst": "2024-05-11",
+      "weather": "none",
+      "used_in_ionosphere_free_configured_branch": 2880,
+      "configured_equal_weight_fallback_epochs": 0,
+      "all_fix_counts": [
+        2880,
+        2880
+      ],
+      "all_reference_errors": {
+        "calibrated": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 7.047763729816499,
+          "p50_m": [
+            0.7802473382488729,
+            7.083138862653037,
+            7.144740440919473
+          ],
+          "p95_m": [
+            1.5774620810894018,
+            9.284282566926557,
+            9.343642598568664
+          ],
+          "p99_m": [
+            1.9362935617891464,
+            10.097500636625814,
+            10.12250732928965
+          ],
+          "rmse_m": [
+            0.9248779702679479,
+            7.187335463191585,
+            7.246598534508337
+          ]
+        },
+        "equal_weight": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 8.284575100479165,
+          "p50_m": [
+            1.255565556561154,
+            8.345039578407512,
+            8.45374511756687
+          ],
+          "p95_m": [
+            2.4076461817714314,
+            11.677739416010773,
+            11.800610788582608
+          ],
+          "p99_m": [
+            3.1173572423983997,
+            12.908594061437189,
+            13.079239861074958
+          ],
+          "rmse_m": [
+            1.4631812075665624,
+            8.531459399404369,
+            8.656020952485095
+          ]
+        }
+      },
+      "paired_reference_epochs": 2880,
+      "paired_p95_m": [
+        [
+          2.4076461817714314,
+          11.677739416010773,
+          11.800610788582608
+        ],
+        [
+          1.5774620810894018,
+          9.284282566926557,
+          9.343642598568664
+        ]
+      ],
+      "primary_weather_applied": [
+        null,
+        null
+      ],
+      "only_one_branch_fixes": {
+        "equal_only": [],
+        "calibrated_only": []
+      }
+    },
+    {
+      "station": "DLF100NLD",
+      "day_gpst": "2024-05-11",
+      "weather": "none",
+      "used_in_ionosphere_free_configured_branch": 2880,
+      "configured_equal_weight_fallback_epochs": 0,
+      "all_fix_counts": [
+        2880,
+        2880
+      ],
+      "all_reference_errors": {
+        "calibrated": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 7.472966285782047,
+          "p50_m": [
+            1.208140082920445,
+            7.313787998367557,
+            7.427084137169327
+          ],
+          "p95_m": [
+            2.7465331145395644,
+            11.3777524051516,
+            11.486701088103207
+          ],
+          "p99_m": [
+            4.070858336327541,
+            16.297282426722667,
+            16.944474680442244
+          ],
+          "rmse_m": [
+            1.5691399396564445,
+            7.881348903838741,
+            8.03603513520599
+          ]
+        },
+        "equal_weight": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 7.748641420131288,
+          "p50_m": [
+            1.2855106126188875,
+            7.586458597320265,
+            7.711634531201795
+          ],
+          "p95_m": [
+            2.926830189026391,
+            11.824998588584137,
+            11.910137502032523
+          ],
+          "p99_m": [
+            4.114273860146305,
+            16.326903243985967,
+            16.993946884396006
+          ],
+          "rmse_m": [
+            1.6514383259822214,
+            8.157866047457055,
+            8.323342296984752
+          ]
+        }
+      },
+      "paired_reference_epochs": 2880,
+      "paired_p95_m": [
+        [
+          2.926830189026391,
+          11.824998588584137,
+          11.910137502032523
+        ],
+        [
+          2.7465331145395644,
+          11.3777524051516,
+          11.486701088103207
+        ]
+      ],
+      "primary_weather_applied": [
+        null,
+        null
+      ],
+      "only_one_branch_fixes": {
+        "equal_only": [],
+        "calibrated_only": []
+      }
+    },
+    {
+      "station": "JFNG00CHN",
+      "day_gpst": "2024-05-11",
+      "weather": "none",
+      "used_in_ionosphere_free_configured_branch": 2877,
+      "configured_equal_weight_fallback_epochs": 3,
+      "all_fix_counts": [
+        2880,
+        2880
+      ],
+      "all_reference_errors": {
+        "calibrated": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 6.819509907848912,
+          "p50_m": [
+            0.7740719605330221,
+            6.865807820343559,
+            6.930101213626095
+          ],
+          "p95_m": [
+            1.636454775739402,
+            9.535334435719637,
+            9.553971670390556
+          ],
+          "p99_m": [
+            1.9928841298804598,
+            10.487348618701578,
+            10.497623563810198
+          ],
+          "rmse_m": [
+            0.951878135401825,
+            7.005721771590716,
+            7.070092610821747
+          ]
+        },
+        "equal_weight": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 7.9917448635149375,
+          "p50_m": [
+            0.7848026165829914,
+            7.95434572749877,
+            8.021830709584261
+          ],
+          "p95_m": [
+            1.6894228013262724,
+            11.005413025112453,
+            11.021415874367923
+          ],
+          "p99_m": [
+            2.073628563845527,
+            12.63943747630959,
+            12.650011955159274
+          ],
+          "rmse_m": [
+            0.9840989933585326,
+            8.208356444393994,
+            8.26713773605797
+          ]
+        }
+      },
+      "paired_reference_epochs": 2877,
+      "paired_p95_m": [
+        [
+          1.6916358163715455,
+          11.009558498512057,
+          11.022829282813637
+        ],
+        [
+          1.6393415498845698,
+          9.535334435719637,
+          9.553971670390556
+        ]
+      ],
+      "primary_weather_applied": [
+        null,
+        null
+      ],
+      "only_one_branch_fixes": {
+        "equal_only": [],
+        "calibrated_only": []
+      }
+    },
+    {
+      "station": "DLF100NLD",
+      "day_gpst": "2024-05-11",
+      "weather": "hydrostatic",
+      "used_in_ionosphere_free_configured_branch": 2880,
+      "configured_equal_weight_fallback_epochs": 0,
+      "all_fix_counts": [
+        2880,
+        2880
+      ],
+      "all_reference_errors": {
+        "calibrated": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 0.8365961988118539,
+          "p50_m": [
+            1.0322364106838415,
+            1.2336943729062702,
+            1.7635758000010233
+          ],
+          "p95_m": [
+            2.3928131993527995,
+            4.383585965132031,
+            4.710425506070373
+          ],
+          "p99_m": [
+            3.61723298193205,
+            7.8265520290432615,
+            8.56577104630745
+          ],
+          "rmse_m": [
+            1.3600780671130914,
+            2.218723021407372,
+            2.602411226990297
+          ]
+        },
+        "equal_weight": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 0.8861917909647441,
+          "p50_m": [
+            1.0940389798483572,
+            1.2469768951862887,
+            1.8200637846321033
+          ],
+          "p95_m": [
+            2.5044094661116207,
+            4.4083551296079655,
+            4.814054892152157
+          ],
+          "p99_m": [
+            3.6506934086314096,
+            7.905956959935017,
+            8.56577104630745
+          ],
+          "rmse_m": [
+            1.4252634089026202,
+            2.267779937547771,
+            2.678470016614127
+          ]
+        }
+      },
+      "paired_reference_epochs": 2880,
+      "paired_p95_m": [
+        [
+          2.5044094661116207,
+          4.4083551296079655,
+          4.814054892152157
+        ],
+        [
+          2.3928131993527995,
+          4.383585965132031,
+          4.710425506070373
+        ]
+      ],
+      "primary_weather_applied": [
+        2880,
+        0
+      ],
+      "only_one_branch_fixes": {
+        "equal_only": [],
+        "calibrated_only": []
+      }
+    },
+    {
+      "station": "DLF100NLD",
+      "day_gpst": "2024-05-11",
+      "weather": "full",
+      "used_in_ionosphere_free_configured_branch": 2880,
+      "configured_equal_weight_fallback_epochs": 0,
+      "all_fix_counts": [
+        2880,
+        2880
+      ],
+      "all_reference_errors": {
+        "calibrated": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 0.43906739813039763,
+          "p50_m": [
+            1.0328300475410659,
+            1.1429096472248002,
+            1.6825753152162026
+          ],
+          "p95_m": [
+            2.3936986605650383,
+            4.083789523301056,
+            4.467214345776548
+          ],
+          "p99_m": [
+            3.6176668553184594,
+            7.377843400820212,
+            8.214345435067516
+          ],
+          "rmse_m": [
+            1.3576126989602315,
+            2.087134089955114,
+            2.489827493990467
+          ]
+        },
+        "equal_weight": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2880,
+          "mean_signed_up_m": 0.4748678905441318,
+          "p50_m": [
+            1.0948910343891896,
+            1.1258683638141442,
+            1.737801583037134
+          ],
+          "p95_m": [
+            2.4968208485113843,
+            4.205110648957961,
+            4.678808561557714
+          ],
+          "p99_m": [
+            3.626626881632316,
+            7.492280115429168,
+            8.286272560535611
+          ],
+          "rmse_m": [
+            1.422354659315784,
+            2.1262751382329745,
+            2.558151430299811
+          ]
+        }
+      },
+      "paired_reference_epochs": 2880,
+      "paired_p95_m": [
+        [
+          2.4968208485113843,
+          4.205110648957961,
+          4.678808561557714
+        ],
+        [
+          2.3936986605650383,
+          4.083789523301056,
+          4.467214345776548
+        ]
+      ],
+      "primary_weather_applied": [
+        2880,
+        2880
+      ],
+      "only_one_branch_fixes": {
+        "equal_only": [],
+        "calibrated_only": []
+      }
+    }
+  ]
+}

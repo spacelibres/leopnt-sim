@@ -1,0 +1,739 @@
+{
+  "baseline_wasm_sha256": "75373a85bb139253ef828557722b235cc6ba34b2c73e720abc982b17bbe5b56d",
+  "screened_wasm_sha256": "f7014a87aef35438a91d37fb5b0e6b3855a5b3a8a6815ebc41b0256610cf60d6",
+  "reference_training_cutoff_m": 20,
+  "training": [
+    {
+      "station": "BRUX00BEL",
+      "profile": "elevation-and-secondary-cn0",
+      "bins": [
+        {
+          "pair": "C2I/C6I",
+          "elevation_deg": [
+            15,
+            30
+          ],
+          "secondary_cn0_db_hz": [
+            40,
+            80
+          ],
+          "samples_before_after": [
+            10079,
+            10078
+          ],
+          "sigma_m_before_after": [
+            4.333182801382453,
+            4.328645019359728
+          ],
+          "rejected_samples": 1,
+          "largest_rejected_residual": {
+            "observation_gps_picoseconds": 0,
+            "observation_gps_seconds": 1394553750,
+            "satellite": "C14",
+            "signed_reference_residual_m": 20.36902469024062,
+            "observation_path": "target/gnss-field-brux-2024075/observation.rnx",
+            "epoch_line": 98313,
+            "epoch": "> 2024 03 15 16 02 30.0000000  0 51",
+            "satellite_line": 98319
+          }
+        }
+      ]
+    },
+    {
+      "station": "BRUX00BEL",
+      "profile": "elevation",
+      "bins": [
+        {
+          "pair": "C2I/C6I",
+          "elevation_deg": [
+            15,
+            30
+          ],
+          "secondary_cn0_db_hz": [
+            0,
+            80
+          ],
+          "samples_before_after": [
+            11358,
+            11357
+          ],
+          "sigma_m_before_after": [
+            4.837993828247041,
+            4.83442995030757
+          ],
+          "rejected_samples": 1,
+          "largest_rejected_residual": {
+            "observation_gps_picoseconds": 0,
+            "observation_gps_seconds": 1394553750,
+            "satellite": "C14",
+            "signed_reference_residual_m": 20.36902469024062,
+            "observation_path": "target/gnss-field-brux-2024075/observation.rnx",
+            "epoch_line": 98313,
+            "epoch": "> 2024 03 15 16 02 30.0000000  0 51",
+            "satellite_line": 98319
+          }
+        }
+      ]
+    },
+    {
+      "station": "DLF100NLD",
+      "profile": "elevation-and-secondary-cn0",
+      "bins": []
+    },
+    {
+      "station": "DLF100NLD",
+      "profile": "elevation",
+      "bins": []
+    },
+    {
+      "station": "JFNG00CHN",
+      "profile": "elevation-and-secondary-cn0",
+      "bins": [
+        {
+          "pair": "C2I/C6I",
+          "elevation_deg": [
+            15,
+            30
+          ],
+          "secondary_cn0_db_hz": [
+            30,
+            40
+          ],
+          "samples_before_after": [
+            7482,
+            7480
+          ],
+          "sigma_m_before_after": [
+            4.266762509364389,
+            4.1803504295169
+          ],
+          "rejected_samples": 2,
+          "largest_rejected_residual": {
+            "observation_gps_picoseconds": 0,
+            "observation_gps_seconds": 1394521200,
+            "satellite": "C05",
+            "signed_reference_residual_m": -64.06749920547009,
+            "observation_path": "target/gnss-field-jfng-2024075/observation.rnx",
+            "epoch_line": 50030,
+            "epoch": "> 2024 03 15 07 00  0.0000000  0 59",
+            "satellite_line": 50035
+          }
+        },
+        {
+          "pair": "C2I/C6I",
+          "elevation_deg": [
+            30,
+            90
+          ],
+          "secondary_cn0_db_hz": [
+            30,
+            40
+          ],
+          "samples_before_after": [
+            2289,
+            2285
+          ],
+          "sigma_m_before_after": [
+            34849.23307701717,
+            2.299141136191034
+          ],
+          "rejected_samples": 4,
+          "largest_rejected_residual": {
+            "observation_gps_picoseconds": 0,
+            "observation_gps_seconds": 1394557170,
+            "satellite": "C05",
+            "signed_reference_residual_m": 1179063.929681629,
+            "observation_path": "target/gnss-field-jfng-2024075/observation.rnx",
+            "epoch_line": 120906,
+            "epoch": "> 2024 03 15 16 59 30.0000000  0 59",
+            "satellite_line": 120911
+          }
+        },
+        {
+          "pair": "C2I/C6I",
+          "elevation_deg": [
+            30,
+            90
+          ],
+          "secondary_cn0_db_hz": [
+            40,
+            80
+          ],
+          "samples_before_after": [
+            36750,
+            36749
+          ],
+          "sigma_m_before_after": [
+            1.7029870042217647,
+            1.67627731369785
+          ],
+          "rejected_samples": 1,
+          "largest_rejected_residual": {
+            "observation_gps_picoseconds": 0,
+            "observation_gps_seconds": 1394560800,
+            "satellite": "C02",
+            "signed_reference_residual_m": 57.617983151227236,
+            "observation_path": "target/gnss-field-jfng-2024075/observation.rnx",
+            "epoch_line": 128327,
+            "epoch": "> 2024 03 15 18 00  0.0000000  0 61",
+            "satellite_line": 128329
+          }
+        }
+      ]
+    },
+    {
+      "station": "JFNG00CHN",
+      "profile": "elevation",
+      "bins": [
+        {
+          "pair": "C2I/C6I",
+          "elevation_deg": [
+            15,
+            30
+          ],
+          "secondary_cn0_db_hz": [
+            0,
+            80
+          ],
+          "samples_before_after": [
+            12740,
+            12738
+          ],
+          "sigma_m_before_after": [
+            3.6215463445645595,
+            3.5617647667950245
+          ],
+          "rejected_samples": 2,
+          "largest_rejected_residual": {
+            "observation_gps_picoseconds": 0,
+            "observation_gps_seconds": 1394521200,
+            "satellite": "C05",
+            "signed_reference_residual_m": -64.06749920547009,
+            "observation_path": "target/gnss-field-jfng-2024075/observation.rnx",
+            "epoch_line": 50030,
+            "epoch": "> 2024 03 15 07 00  0.0000000  0 59",
+            "satellite_line": 50035
+          }
+        },
+        {
+          "pair": "C2I/C6I",
+          "elevation_deg": [
+            30,
+            90
+          ],
+          "secondary_cn0_db_hz": [
+            0,
+            80
+          ],
+          "samples_before_after": [
+            39039,
+            39034
+          ],
+          "sigma_m_before_after": [
+            8438.529782010814,
+            1.7189694374771642
+          ],
+          "rejected_samples": 5,
+          "largest_rejected_residual": {
+            "observation_gps_picoseconds": 0,
+            "observation_gps_seconds": 1394557170,
+            "satellite": "C05",
+            "signed_reference_residual_m": 1179063.929681629,
+            "observation_path": "target/gnss-field-jfng-2024075/observation.rnx",
+            "epoch_line": 120906,
+            "epoch": "> 2024 03 15 16 59 30.0000000  0 59",
+            "satellite_line": 120911
+          }
+        }
+      ]
+    }
+  ],
+  "holdouts": [
+    {
+      "evaluation_station": "BRUX00BEL",
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.808892258086727,
+      "weighted_all_3d_p95_m_before_after": [
+        9.462202383406625,
+        9.464106814978368
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        7.330455703192905,
+        7.331031640418865
+      ]
+    },
+    {
+      "evaluation_station": "BRUX00BEL",
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.808892258086727,
+      "weighted_all_3d_p95_m_before_after": [
+        9.341820219355887,
+        9.343642598568664
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        7.245545437453875,
+        7.246017283741579
+      ]
+    },
+    {
+      "evaluation_station": "BRUX00BEL",
+      "trained_station": "DLF100NLD",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        0,
+        0
+      ],
+      "paired_epochs_before_after": [
+        0,
+        0
+      ],
+      "equal_all_3d_p95_m": 11.808892258086727,
+      "weighted_all_3d_p95_m_before_after": [
+        11.808892258086727,
+        11.808892258086727
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        8.656170489429405,
+        8.656170489429405
+      ]
+    },
+    {
+      "evaluation_station": "BRUX00BEL",
+      "trained_station": "DLF100NLD",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        0,
+        0
+      ],
+      "paired_epochs_before_after": [
+        0,
+        0
+      ],
+      "equal_all_3d_p95_m": 11.808892258086727,
+      "weighted_all_3d_p95_m_before_after": [
+        11.808892258086727,
+        11.808892258086727
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        8.656170489429405,
+        8.656170489429405
+      ]
+    },
+    {
+      "evaluation_station": "BRUX00BEL",
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        0,
+        0
+      ],
+      "paired_epochs_before_after": [
+        0,
+        0
+      ],
+      "equal_all_3d_p95_m": 11.808892258086727,
+      "weighted_all_3d_p95_m_before_after": [
+        11.808892258086727,
+        11.808892258086727
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        8.656170489429405,
+        8.656170489429405
+      ]
+    },
+    {
+      "evaluation_station": "BRUX00BEL",
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        0,
+        0
+      ],
+      "paired_epochs_before_after": [
+        0,
+        0
+      ],
+      "equal_all_3d_p95_m": 11.808892258086727,
+      "weighted_all_3d_p95_m_before_after": [
+        11.808892258086727,
+        11.808892258086727
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        8.656170489429405,
+        8.656170489429405
+      ]
+    },
+    {
+      "evaluation_station": "DLF100NLD",
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.920845218112165,
+      "weighted_all_3d_p95_m_before_after": [
+        11.51235656332295,
+        11.513209363822748
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        8.036832793550145,
+        8.037341270670723
+      ]
+    },
+    {
+      "evaluation_station": "DLF100NLD",
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.920845218112165,
+      "weighted_all_3d_p95_m_before_after": [
+        11.464578619668416,
+        11.462990070909022
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        7.986538102000051,
+        7.987072333380759
+      ]
+    },
+    {
+      "evaluation_station": "DLF100NLD",
+      "trained_station": "DLF100NLD",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.920845218112165,
+      "weighted_all_3d_p95_m_before_after": [
+        11.548631747033028,
+        11.548631747033028
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        8.093040605156885,
+        8.093040605156885
+      ]
+    },
+    {
+      "evaluation_station": "DLF100NLD",
+      "trained_station": "DLF100NLD",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.920845218112165,
+      "weighted_all_3d_p95_m_before_after": [
+        11.519177112065286,
+        11.519177112065286
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        8.034111897111773,
+        8.034111897111773
+      ]
+    },
+    {
+      "evaluation_station": "DLF100NLD",
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        765,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        765,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.920845218112165,
+      "weighted_all_3d_p95_m_before_after": [
+        41.13751935798918,
+        11.180669852569936
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        18.379137487067712,
+        7.818111438803897
+      ]
+    },
+    {
+      "evaluation_station": "DLF100NLD",
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.920845218112165,
+      "weighted_all_3d_p95_m_before_after": [
+        11.47290492983689,
+        11.468985382724256
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        7.948522736728132,
+        7.941283253348427
+      ]
+    },
+    {
+      "evaluation_station": "JFNG00CHN",
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.104592124793983,
+      "weighted_all_3d_p95_m_before_after": [
+        10.452316125334793,
+        10.453844887171345
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        211.96048839058753,
+        212.10226963420845
+      ]
+    },
+    {
+      "evaluation_station": "JFNG00CHN",
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        1871,
+        1871
+      ],
+      "paired_epochs_before_after": [
+        1871,
+        1871
+      ],
+      "equal_all_3d_p95_m": 11.104592124793983,
+      "weighted_all_3d_p95_m_before_after": [
+        10.729350401784398,
+        10.729350401784398
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        147.60657732833033,
+        147.606598737263
+      ]
+    },
+    {
+      "evaluation_station": "JFNG00CHN",
+      "trained_station": "DLF100NLD",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        2877,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.104592124793983,
+      "weighted_all_3d_p95_m_before_after": [
+        10.572746243783284,
+        10.572746243783284
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        227.54860727803495,
+        227.54860727803495
+      ]
+    },
+    {
+      "evaluation_station": "JFNG00CHN",
+      "trained_station": "DLF100NLD",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        1871,
+        1871
+      ],
+      "paired_epochs_before_after": [
+        1871,
+        1871
+      ],
+      "equal_all_3d_p95_m": 11.104592124793983,
+      "weighted_all_3d_p95_m_before_after": [
+        10.858014073757822,
+        10.858014073757822
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        176.91003553909184,
+        176.91003553909184
+      ]
+    },
+    {
+      "evaluation_station": "JFNG00CHN",
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        1678,
+        2877
+      ],
+      "paired_epochs_before_after": [
+        1678,
+        2877
+      ],
+      "equal_all_3d_p95_m": 11.104592124793983,
+      "weighted_all_3d_p95_m_before_after": [
+        44.07591771613534,
+        10.020516462379694
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        289.2859327462288,
+        150.55302091680198
+      ]
+    },
+    {
+      "evaluation_station": "JFNG00CHN",
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation-and-secondary-cn0",
+      "equal_fixes": 2877,
+      "weighted_fixes_before_after": [
+        2877,
+        2877
+      ],
+      "weighted_epochs_before_after": [
+        2874,
+        2874
+      ],
+      "paired_epochs_before_after": [
+        2874,
+        2874
+      ],
+      "equal_all_3d_p95_m": 11.104592124793983,
+      "weighted_all_3d_p95_m_before_after": [
+        9.482115678824972,
+        9.61814993205103
+      ],
+      "weighted_all_3d_rmse_m_before_after": [
+        118.37294551827836,
+        118.95097773489887
+      ]
+    }
+  ]
+}

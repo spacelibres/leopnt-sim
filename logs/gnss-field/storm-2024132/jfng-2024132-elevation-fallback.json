@@ -1,0 +1,176 @@
+{
+  "diagnostic": true,
+  "provenance": "derived",
+  "station": "JFNG00CHN",
+  "observation_day_gpst": "2024-05-11",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+      "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    }
+  ],
+  "limitation": "Retrospective same-epoch branch selection from independent full-day solves. Branches may have distinct previous seeds. The replay does not establish real-time decision latency.",
+  "settings": {
+    "primary_minimum_elevation_deg": 15,
+    "code_residual_limit_m": 20,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true
+  },
+  "primary": {
+    "fixes": 2877,
+    "longest_closed_no_fix_gap_s": 90,
+    "p95_m": 12.713996110637066,
+    "rmse_m": 7.292543449540632,
+    "max_m": 24.866412137341413
+  },
+  "eligible_geometry_failures": [
+    "2024-05-11T11:00:00.0000000"
+  ],
+  "alternatives": {
+    "5": {
+      "minimum_elevation_deg": 5,
+      "metrics": {
+        "fixes": 2878,
+        "longest_closed_no_fix_gap_s": 90,
+        "p95_m": 12.713996110637066,
+        "rmse_m": 7.294547431451425,
+        "max_m": 24.866412137341413
+      },
+      "recovered_epochs": 1,
+      "examined_epochs": [
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "gps": [
+            1399460400,
+            0
+          ],
+          "status": "available",
+          "spatial_m": 11.718005472346572,
+          "missing_inputs": [],
+          "rank": 3,
+          "pdop": 0.9155394619780332,
+          "residual_degrees_of_freedom": 25,
+          "quality": {
+            "baseline_reference_error_3d_m": 95653.80633619441,
+            "baseline_residual_degrees_of_freedom": 26,
+            "baseline_residual_sigma_m": 216150.66183700744,
+            "excluded_satellite": "C05",
+            "isolation_failure": null,
+            "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+            "residual_test": {
+              "anomaly_detected": true,
+              "limit": 20,
+              "scale": "meters",
+              "sigma": 216150.66183700744
+            },
+            "status": "excluded"
+          },
+          "minimum_used_elevation_deg": 7.2623893791244845,
+          "epoch_index": 1320,
+          "admissible": true
+        }
+      ]
+    },
+    "10": {
+      "minimum_elevation_deg": 10,
+      "metrics": {
+        "fixes": 2878,
+        "longest_closed_no_fix_gap_s": 90,
+        "p95_m": 12.713996110637066,
+        "rmse_m": 7.293967434113681,
+        "max_m": 24.866412137341413
+      },
+      "recovered_epochs": 1,
+      "examined_epochs": [
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "gps": [
+            1399460400,
+            0
+          ],
+          "status": "available",
+          "spatial_m": 10.628265685075844,
+          "missing_inputs": [],
+          "rank": 3,
+          "pdop": 1.0452882303314386,
+          "residual_degrees_of_freedom": 23,
+          "quality": {
+            "baseline_reference_error_3d_m": 124336.12632493452,
+            "baseline_residual_degrees_of_freedom": 24,
+            "baseline_residual_sigma_m": 223531.51744372147,
+            "excluded_satellite": "C05",
+            "isolation_failure": null,
+            "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+            "residual_test": {
+              "anomaly_detected": true,
+              "limit": 20,
+              "scale": "meters",
+              "sigma": 223531.51744372147
+            },
+            "status": "excluded"
+          },
+          "minimum_used_elevation_deg": 13.697966958578453,
+          "epoch_index": 1320,
+          "admissible": true
+        }
+      ]
+    },
+    "unmasked": {
+      "minimum_elevation_deg": null,
+      "metrics": {
+        "fixes": 2878,
+        "longest_closed_no_fix_gap_s": 90,
+        "p95_m": 12.713996110637066,
+        "rmse_m": 7.2945474314510665,
+        "max_m": 24.866412137341413
+      },
+      "recovered_epochs": 1,
+      "examined_epochs": [
+        {
+          "time": "2024-05-11T11:00:00.0000000",
+          "gps": [
+            1399460400,
+            0
+          ],
+          "status": "available",
+          "spatial_m": 11.718005471703922,
+          "missing_inputs": [],
+          "rank": 3,
+          "pdop": 0.9155394619780334,
+          "residual_degrees_of_freedom": 25,
+          "quality": {
+            "baseline_reference_error_3d_m": 95653.80633619428,
+            "baseline_residual_degrees_of_freedom": 26,
+            "baseline_residual_sigma_m": 216150.66183700744,
+            "excluded_satellite": "C05",
+            "isolation_failure": null,
+            "reason": "剔除一颗候选星后，剩余伪距通过残差检验",
+            "residual_test": {
+              "anomaly_detected": true,
+              "limit": 20,
+              "scale": "meters",
+              "sigma": 216150.66183700744
+            },
+            "status": "excluded"
+          },
+          "minimum_used_elevation_deg": 7.2623893791244845,
+          "epoch_index": 1320,
+          "admissible": true
+        }
+      ]
+    }
+  }
+}

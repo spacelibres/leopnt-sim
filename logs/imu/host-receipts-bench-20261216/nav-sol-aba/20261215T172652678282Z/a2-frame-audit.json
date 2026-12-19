@@ -1,0 +1,4247 @@
+{
+  "complete_aircraft_six_axis_records": null,
+  "complete_attitude_frames": 1030,
+  "decoded_receiver_position_frames": 126,
+  "eligible_fixes_with_preceding_aircraft_receipt": null,
+  "eligible_fixes_with_preceding_attitude_receipt": 126,
+  "fixes": [
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842540224048",
+        "source_byte_end": 170
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842540888385",
+        "source_byte_end": 244
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842540888385",
+      "position_frame": {
+        "host_receipt_tick": "842540888385",
+        "source_byte_end": 244
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842540643734",
+          "source_byte_end": 231
+        },
+        "receipt_age_ms_bounds": [
+          24.465,
+          24.4652
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:24.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 1
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842540224048",
+        "source_byte_end": 170
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842542554400",
+        "source_byte_end": 394
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842542554400",
+      "position_frame": {
+        "host_receipt_tick": "842542554400",
+        "source_byte_end": 394
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842542334050",
+          "source_byte_end": 378
+        },
+        "receipt_age_ms_bounds": [
+          22.0349,
+          22.0351
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:24.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 2
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842540224048",
+        "source_byte_end": 170
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842543888435",
+        "source_byte_end": 544
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842543888435",
+      "position_frame": {
+        "host_receipt_tick": "842543888435",
+        "source_byte_end": 544
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842543774072",
+          "source_byte_end": 504
+        },
+        "receipt_age_ms_bounds": [
+          11.4362,
+          11.4364
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:24.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 3
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842546554216",
+        "source_byte_end": 770
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842546554216",
+        "source_byte_end": 770
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842546554216",
+      "position_frame": {
+        "host_receipt_tick": "842545554168",
+        "source_byte_end": 694
+      },
+      "position_to_evidence_wait_ms": 100.0048,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842546424210",
+          "source_byte_end": 735
+        },
+        "receipt_age_ms_bounds": [
+          13.0005,
+          13.0007
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:25.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842540224048",
+        "source_byte_end": 170
+      },
+      "sequence": 4
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842549219936",
+        "source_byte_end": 1026
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842549219936",
+        "source_byte_end": 1026
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842549219936",
+      "position_frame": {
+        "host_receipt_tick": "842547219915",
+        "source_byte_end": 844
+      },
+      "position_to_evidence_wait_ms": 200.0021,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842549064146",
+          "source_byte_end": 967
+        },
+        "receipt_age_ms_bounds": [
+          15.5789,
+          15.5791
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:25.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842540224048",
+        "source_byte_end": 170
+      },
+      "sequence": 5
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842549554180",
+        "source_byte_end": 1065
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842550219880",
+        "source_byte_end": 1139
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842550219880",
+      "position_frame": {
+        "host_receipt_tick": "842550219880",
+        "source_byte_end": 1139
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842550214258",
+          "source_byte_end": 1072
+        },
+        "receipt_age_ms_bounds": [
+          0.5621,
+          0.5623
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:25.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 6
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842549554180",
+        "source_byte_end": 1065
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842551888723",
+        "source_byte_end": 1289
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842551888723",
+      "position_frame": {
+        "host_receipt_tick": "842551888723",
+        "source_byte_end": 1289
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842551824164",
+          "source_byte_end": 1219
+        },
+        "receipt_age_ms_bounds": [
+          6.4558,
+          6.456
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:25.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 7
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842549554180",
+        "source_byte_end": 1065
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842553218748",
+        "source_byte_end": 1439
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842553218748",
+      "position_frame": {
+        "host_receipt_tick": "842553218748",
+        "source_byte_end": 1439
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842553038664",
+          "source_byte_end": 1324
+        },
+        "receipt_age_ms_bounds": [
+          18.0083,
+          18.0085
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:25.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 8
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842555888814",
+        "source_byte_end": 1665
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842555888814",
+        "source_byte_end": 1665
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842555888814",
+      "position_frame": {
+        "host_receipt_tick": "842554889132",
+        "source_byte_end": 1589
+      },
+      "position_to_evidence_wait_ms": 99.9682,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842555654648",
+          "source_byte_end": 1555
+        },
+        "receipt_age_ms_bounds": [
+          23.4165,
+          23.4167
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:26.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842549554180",
+        "source_byte_end": 1065
+      },
+      "sequence": 9
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842558554543",
+        "source_byte_end": 1921
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842558554543",
+        "source_byte_end": 1921
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842558554543",
+      "position_frame": {
+        "host_receipt_tick": "842556554595",
+        "source_byte_end": 1739
+      },
+      "position_to_evidence_wait_ms": 199.9948,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842558454382",
+          "source_byte_end": 1808
+        },
+        "receipt_age_ms_bounds": [
+          10.016,
+          10.0162
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:26.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842549554180",
+        "source_byte_end": 1065
+      },
+      "sequence": 10
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842558884815",
+        "source_byte_end": 1960
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842559554830",
+        "source_byte_end": 2034
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842559554830",
+      "position_frame": {
+        "host_receipt_tick": "842559554830",
+        "source_byte_end": 2034
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842559414562",
+          "source_byte_end": 1892
+        },
+        "receipt_age_ms_bounds": [
+          14.0267,
+          14.0269
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:26.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 11
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842558884815",
+        "source_byte_end": 1960
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842561218973",
+        "source_byte_end": 2184
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842561218973",
+      "position_frame": {
+        "host_receipt_tick": "842561218973",
+        "source_byte_end": 2184
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842561034573",
+          "source_byte_end": 2039
+        },
+        "receipt_age_ms_bounds": [
+          18.4399,
+          18.4401
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:26.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 12
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842558884815",
+        "source_byte_end": 1960
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842562554754",
+        "source_byte_end": 2334
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842562554754",
+      "position_frame": {
+        "host_receipt_tick": "842562554754",
+        "source_byte_end": 2334
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842562454400",
+          "source_byte_end": 2165
+        },
+        "receipt_age_ms_bounds": [
+          10.0353,
+          10.0355
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:26.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 13
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842564884816",
+        "source_byte_end": 2560
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842564884816",
+        "source_byte_end": 2560
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842564884816",
+      "position_frame": {
+        "host_receipt_tick": "842564219026",
+        "source_byte_end": 2484
+      },
+      "position_to_evidence_wait_ms": 66.579,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842564764711",
+          "source_byte_end": 2375
+        },
+        "receipt_age_ms_bounds": [
+          12.0104,
+          12.0106
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:27.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842558884815",
+        "source_byte_end": 1960
+      },
+      "sequence": 14
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842567550543",
+        "source_byte_end": 2816
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842567550543",
+        "source_byte_end": 2816
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842567550543",
+      "position_frame": {
+        "host_receipt_tick": "842565884753",
+        "source_byte_end": 2634
+      },
+      "position_to_evidence_wait_ms": 166.579,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842567344478",
+          "source_byte_end": 2606
+        },
+        "receipt_age_ms_bounds": [
+          20.6064,
+          20.6066
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:27.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842558884815",
+        "source_byte_end": 1960
+      },
+      "sequence": 15
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842568219112",
+        "source_byte_end": 2855
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842568885005",
+        "source_byte_end": 2929
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842568885005",
+      "position_frame": {
+        "host_receipt_tick": "842568885005",
+        "source_byte_end": 2929
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842568784644",
+          "source_byte_end": 2732
+        },
+        "receipt_age_ms_bounds": [
+          10.036,
+          10.0362
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:27.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 16
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842568219112",
+        "source_byte_end": 2855
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842570550744",
+        "source_byte_end": 3079
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842570550744",
+      "position_frame": {
+        "host_receipt_tick": "842570550744",
+        "source_byte_end": 3079
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842570414710",
+          "source_byte_end": 2879
+        },
+        "receipt_age_ms_bounds": [
+          13.6033,
+          13.6035
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:27.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 17
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842568219112",
+        "source_byte_end": 2855
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842571884907",
+        "source_byte_end": 3229
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842571884907",
+      "position_frame": {
+        "host_receipt_tick": "842571884907",
+        "source_byte_end": 3229
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842571874922",
+          "source_byte_end": 3005
+        },
+        "receipt_age_ms_bounds": [
+          0.9984,
+          0.9986
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:27.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 18
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842574219244",
+        "source_byte_end": 3455
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842574219244",
+        "source_byte_end": 3455
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842574219244",
+      "position_frame": {
+        "host_receipt_tick": "842573549137",
+        "source_byte_end": 3379
+      },
+      "position_to_evidence_wait_ms": 67.0107,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842574214859",
+          "source_byte_end": 3215
+        },
+        "receipt_age_ms_bounds": [
+          0.4384,
+          0.4386
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:28.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842568219112",
+        "source_byte_end": 2855
+      },
+      "sequence": 19
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842577219236",
+        "source_byte_end": 3713
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842577219236",
+        "source_byte_end": 3713
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842577219236",
+      "position_frame": {
+        "host_receipt_tick": "842575219402",
+        "source_byte_end": 3529
+      },
+      "position_to_evidence_wait_ms": 199.9834,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842576799329",
+          "source_byte_end": 3446
+        },
+        "receipt_age_ms_bounds": [
+          41.9906,
+          41.9908
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:28.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842568219112",
+        "source_byte_end": 2855
+      },
+      "sequence": 20
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842577549282",
+        "source_byte_end": 3752
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842578219379",
+        "source_byte_end": 3826
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842578219379",
+      "position_frame": {
+        "host_receipt_tick": "842578219379",
+        "source_byte_end": 3826
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842577954966",
+          "source_byte_end": 3552
+        },
+        "receipt_age_ms_bounds": [
+          26.4412,
+          26.4414
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:28.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 21
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842577549282",
+        "source_byte_end": 3752
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842579885383",
+        "source_byte_end": 3976
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842579885383",
+      "position_frame": {
+        "host_receipt_tick": "842579885383",
+        "source_byte_end": 3976
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842579679419",
+          "source_byte_end": 3699
+        },
+        "receipt_age_ms_bounds": [
+          20.5963,
+          20.5965
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:28.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 22
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842577549282",
+        "source_byte_end": 3752
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842581215197",
+        "source_byte_end": 4126
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842581215197",
+      "position_frame": {
+        "host_receipt_tick": "842581215197",
+        "source_byte_end": 4126
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842581155054",
+          "source_byte_end": 3826
+        },
+        "receipt_age_ms_bounds": [
+          6.0142,
+          6.0144
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:28.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 23
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842583555005",
+        "source_byte_end": 4352
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842583555005",
+        "source_byte_end": 4352
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842583555005",
+      "position_frame": {
+        "host_receipt_tick": "842582885211",
+        "source_byte_end": 4276
+      },
+      "position_to_evidence_wait_ms": 66.9794,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842583544963",
+          "source_byte_end": 4037
+        },
+        "receipt_age_ms_bounds": [
+          1.0041,
+          1.0043
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:29.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842577549282",
+        "source_byte_end": 3752
+      },
+      "sequence": 24
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842586675377",
+        "source_byte_end": 4610
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842586675377",
+        "source_byte_end": 4610
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842586675377",
+      "position_frame": {
+        "host_receipt_tick": "842584675705",
+        "source_byte_end": 4426
+      },
+      "position_to_evidence_wait_ms": 199.9672,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842586655475",
+          "source_byte_end": 4310
+        },
+        "receipt_age_ms_bounds": [
+          1.9901,
+          1.9903
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:29.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842577549282",
+        "source_byte_end": 3752
+      },
+      "sequence": 25
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842587005396",
+        "source_byte_end": 4649
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842587675487",
+        "source_byte_end": 4723
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842587675487",
+      "position_frame": {
+        "host_receipt_tick": "842587675487",
+        "source_byte_end": 4723
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842587605511",
+          "source_byte_end": 4394
+        },
+        "receipt_age_ms_bounds": [
+          6.9975,
+          6.9977
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:29.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 26
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842587005396",
+        "source_byte_end": 4649
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842589339774",
+        "source_byte_end": 4873
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842589339774",
+      "position_frame": {
+        "host_receipt_tick": "842589339774",
+        "source_byte_end": 4873
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842589245309",
+          "source_byte_end": 4541
+        },
+        "receipt_age_ms_bounds": [
+          9.4464,
+          9.4466
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:29.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 27
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842587005396",
+        "source_byte_end": 4649
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842590671193",
+        "source_byte_end": 5023
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842590671193",
+      "position_frame": {
+        "host_receipt_tick": "842590671193",
+        "source_byte_end": 5023
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842590625379",
+          "source_byte_end": 4667
+        },
+        "receipt_age_ms_bounds": [
+          4.5813,
+          4.5815
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:29.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 28
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842593165673",
+        "source_byte_end": 5249
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842593165673",
+        "source_byte_end": 5249
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842593165673",
+      "position_frame": {
+        "host_receipt_tick": "842592585563",
+        "source_byte_end": 5173
+      },
+      "position_to_evidence_wait_ms": 58.011,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842593055698",
+          "source_byte_end": 4877
+        },
+        "receipt_age_ms_bounds": [
+          10.9974,
+          10.9976
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:30.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842587005396",
+        "source_byte_end": 4649
+      },
+      "sequence": 29
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842596676314",
+        "source_byte_end": 5507
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842596676314",
+        "source_byte_end": 5507
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842596676314",
+      "position_frame": {
+        "host_receipt_tick": "842594675760",
+        "source_byte_end": 5323
+      },
+      "position_to_evidence_wait_ms": 200.0554,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842596535594",
+          "source_byte_end": 5193
+        },
+        "receipt_age_ms_bounds": [
+          14.0719,
+          14.0721
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:30.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842587005396",
+        "source_byte_end": 4649
+      },
+      "sequence": 30
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842597010111",
+        "source_byte_end": 5546
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842597675844",
+        "source_byte_end": 5620
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842597675844",
+      "position_frame": {
+        "host_receipt_tick": "842597675844",
+        "source_byte_end": 5620
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842597465598",
+          "source_byte_end": 5277
+        },
+        "receipt_age_ms_bounds": [
+          21.0245,
+          21.0247
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:30.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 31
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842597010111",
+        "source_byte_end": 5546
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842599340124",
+        "source_byte_end": 5770
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842599340124",
+      "position_frame": {
+        "host_receipt_tick": "842599340124",
+        "source_byte_end": 5770
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842599115858",
+          "source_byte_end": 5424
+        },
+        "receipt_age_ms_bounds": [
+          22.4265,
+          22.4267
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:30.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 32
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842597010111",
+        "source_byte_end": 5546
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842600675842",
+        "source_byte_end": 5920
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842600675842",
+      "position_frame": {
+        "host_receipt_tick": "842600675842",
+        "source_byte_end": 5920
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842600555823",
+          "source_byte_end": 5550
+        },
+        "receipt_age_ms_bounds": [
+          12.0018,
+          12.002
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:30.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 33
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842603199827",
+        "source_byte_end": 6146
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842603199827",
+        "source_byte_end": 6146
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842603199827",
+      "position_frame": {
+        "host_receipt_tick": "842602620192",
+        "source_byte_end": 6070
+      },
+      "position_to_evidence_wait_ms": 57.9635,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842603165633",
+          "source_byte_end": 5781
+        },
+        "receipt_age_ms_bounds": [
+          3.4193,
+          3.4195
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:31.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842597010111",
+        "source_byte_end": 5546
+      },
+      "sequence": 34
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842606556392",
+        "source_byte_end": 6404
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842606556392",
+        "source_byte_end": 6404
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842606556392",
+      "position_frame": {
+        "host_receipt_tick": "842604555869",
+        "source_byte_end": 6220
+      },
+      "position_to_evidence_wait_ms": 200.0523,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842606445820",
+          "source_byte_end": 6075
+        },
+        "receipt_age_ms_bounds": [
+          11.0571,
+          11.0573
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:31.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842597010111",
+        "source_byte_end": 5546
+      },
+      "sequence": 35
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842606890202",
+        "source_byte_end": 6443
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842607556198",
+        "source_byte_end": 6517
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842607556198",
+      "position_frame": {
+        "host_receipt_tick": "842607556198",
+        "source_byte_end": 6517
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842607365934",
+          "source_byte_end": 6159
+        },
+        "receipt_age_ms_bounds": [
+          19.0263,
+          19.0265
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:31.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 36
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842606890202",
+        "source_byte_end": 6443
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842609220476",
+        "source_byte_end": 6667
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842609220476",
+      "position_frame": {
+        "host_receipt_tick": "842609220476",
+        "source_byte_end": 6667
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842609205955",
+          "source_byte_end": 6327
+        },
+        "receipt_age_ms_bounds": [
+          1.452,
+          1.4522
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:31.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 37
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842606890202",
+        "source_byte_end": 6443
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842610556146",
+        "source_byte_end": 6817
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842610556146",
+      "position_frame": {
+        "host_receipt_tick": "842610556146",
+        "source_byte_end": 6817
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842610405737",
+          "source_byte_end": 6432
+        },
+        "receipt_age_ms_bounds": [
+          15.0408,
+          15.041
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:31.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 38
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842613166096",
+        "source_byte_end": 7043
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842613166096",
+        "source_byte_end": 7043
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842613166096",
+      "position_frame": {
+        "host_receipt_tick": "842612586282",
+        "source_byte_end": 6967
+      },
+      "position_to_evidence_wait_ms": 57.9814,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842612996069",
+          "source_byte_end": 6663
+        },
+        "receipt_age_ms_bounds": [
+          17.0026,
+          17.0028
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:32.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842606890202",
+        "source_byte_end": 6443
+      },
+      "sequence": 39
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842616586163",
+        "source_byte_end": 7301
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842616586163",
+        "source_byte_end": 7301
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842616586163",
+      "position_frame": {
+        "host_receipt_tick": "842614586329",
+        "source_byte_end": 7117
+      },
+      "position_to_evidence_wait_ms": 199.9834,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842616576124",
+          "source_byte_end": 6979
+        },
+        "receipt_age_ms_bounds": [
+          1.0038,
+          1.004
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:32.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842606890202",
+        "source_byte_end": 6443
+      },
+      "sequence": 40
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842616920661",
+        "source_byte_end": 7340
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842617586391",
+        "source_byte_end": 7414
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842617586391",
+      "position_frame": {
+        "host_receipt_tick": "842617586391",
+        "source_byte_end": 7414
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842617520580",
+          "source_byte_end": 7063
+        },
+        "receipt_age_ms_bounds": [
+          6.581,
+          6.5812
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:32.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 41
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842616920661",
+        "source_byte_end": 7340
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842619256208",
+        "source_byte_end": 7564
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842619256208",
+      "position_frame": {
+        "host_receipt_tick": "842619256208",
+        "source_byte_end": 7564
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842619136043",
+          "source_byte_end": 7210
+        },
+        "receipt_age_ms_bounds": [
+          12.0164,
+          12.0166
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:32.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 42
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842616920661",
+        "source_byte_end": 7340
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842620586256",
+        "source_byte_end": 7714
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842620586256",
+      "position_frame": {
+        "host_receipt_tick": "842620586256",
+        "source_byte_end": 7714
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842620546281",
+          "source_byte_end": 7336
+        },
+        "receipt_age_ms_bounds": [
+          3.9974,
+          3.9976
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:32.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 43
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842623236485",
+        "source_byte_end": 7940
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842623236485",
+        "source_byte_end": 7940
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842623236485",
+      "position_frame": {
+        "host_receipt_tick": "842622656577",
+        "source_byte_end": 7864
+      },
+      "position_to_evidence_wait_ms": 57.9908,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842623116382",
+          "source_byte_end": 7567
+        },
+        "receipt_age_ms_bounds": [
+          12.0102,
+          12.0104
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:33.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842616920661",
+        "source_byte_end": 7340
+      },
+      "sequence": 44
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842626650982",
+        "source_byte_end": 8198
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842626650982",
+        "source_byte_end": 8198
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842626650982",
+      "position_frame": {
+        "host_receipt_tick": "842624651000",
+        "source_byte_end": 8014
+      },
+      "position_to_evidence_wait_ms": 199.9982,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842626616626",
+          "source_byte_end": 7882
+        },
+        "receipt_age_ms_bounds": [
+          3.4355,
+          3.4357
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:33.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842616920661",
+        "source_byte_end": 7340
+      },
+      "sequence": 45
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842626986585",
+        "source_byte_end": 8237
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842627650753",
+        "source_byte_end": 8311
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842627650753",
+      "position_frame": {
+        "host_receipt_tick": "842627650753",
+        "source_byte_end": 8311
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842627616419",
+          "source_byte_end": 7967
+        },
+        "receipt_age_ms_bounds": [
+          3.4333,
+          3.4335
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:33.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 46
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842626986585",
+        "source_byte_end": 8237
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842629320875",
+        "source_byte_end": 8461
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842629320875",
+      "position_frame": {
+        "host_receipt_tick": "842629320875",
+        "source_byte_end": 8461
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842629256300",
+          "source_byte_end": 8114
+        },
+        "receipt_age_ms_bounds": [
+          6.4574,
+          6.4576
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:33.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 47
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842626986585",
+        "source_byte_end": 8237
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842630651080",
+        "source_byte_end": 8611
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842630651080",
+      "position_frame": {
+        "host_receipt_tick": "842630651080",
+        "source_byte_end": 8611
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842630646818",
+          "source_byte_end": 8240
+        },
+        "receipt_age_ms_bounds": [
+          0.4261,
+          0.4263
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:33.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 48
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842633216922",
+        "source_byte_end": 8837
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842633216922",
+        "source_byte_end": 8837
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842633216922",
+      "position_frame": {
+        "host_receipt_tick": "842632636848",
+        "source_byte_end": 8761
+      },
+      "position_to_evidence_wait_ms": 58.0074,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842632966811",
+          "source_byte_end": 8450
+        },
+        "receipt_age_ms_bounds": [
+          25.011,
+          25.0112
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:34.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842626986585",
+        "source_byte_end": 8237
+      },
+      "sequence": 49
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842636641020",
+        "source_byte_end": 9095
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842636641020",
+        "source_byte_end": 9095
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842636641020",
+      "position_frame": {
+        "host_receipt_tick": "842634641318",
+        "source_byte_end": 8911
+      },
+      "position_to_evidence_wait_ms": 199.9702,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842636536824",
+          "source_byte_end": 8765
+        },
+        "receipt_age_ms_bounds": [
+          10.4195,
+          10.4197
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:34.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842626986585",
+        "source_byte_end": 8237
+      },
+      "sequence": 50
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842636976909",
+        "source_byte_end": 9134
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842637641355",
+        "source_byte_end": 9208
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842637641355",
+      "position_frame": {
+        "host_receipt_tick": "842637641355",
+        "source_byte_end": 9208
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842637536829",
+          "source_byte_end": 8849
+        },
+        "receipt_age_ms_bounds": [
+          10.4525,
+          10.4527
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:34.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 51
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842636976909",
+        "source_byte_end": 9134
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842639306788",
+        "source_byte_end": 9358
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842639306788",
+      "position_frame": {
+        "host_receipt_tick": "842639306788",
+        "source_byte_end": 9358
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842639216922",
+          "source_byte_end": 8996
+        },
+        "receipt_age_ms_bounds": [
+          8.9865,
+          8.9867
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:34.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 52
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842636976909",
+        "source_byte_end": 9134
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842640641255",
+        "source_byte_end": 9508
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842640641255",
+      "position_frame": {
+        "host_receipt_tick": "842640641255",
+        "source_byte_end": 9508
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842640376833",
+          "source_byte_end": 9101
+        },
+        "receipt_age_ms_bounds": [
+          26.4421,
+          26.4423
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:34.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 53
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842643211320",
+        "source_byte_end": 9734
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842643211320",
+        "source_byte_end": 9734
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842643211320",
+      "position_frame": {
+        "host_receipt_tick": "842642632867",
+        "source_byte_end": 9658
+      },
+      "position_to_evidence_wait_ms": 57.8453,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842643006920",
+          "source_byte_end": 9332
+        },
+        "receipt_age_ms_bounds": [
+          20.4399,
+          20.4401
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:35.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842636976909",
+        "source_byte_end": 9134
+      },
+      "sequence": 54
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842646641461",
+        "source_byte_end": 9992
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842646641461",
+        "source_byte_end": 9992
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842646641461",
+      "position_frame": {
+        "host_receipt_tick": "842644643219",
+        "source_byte_end": 9808
+      },
+      "position_to_evidence_wait_ms": 199.8242,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842646607128",
+          "source_byte_end": 9647
+        },
+        "receipt_age_ms_bounds": [
+          3.4332,
+          3.4334
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:35.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842636976909",
+        "source_byte_end": 9134
+      },
+      "sequence": 55
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842646977490",
+        "source_byte_end": 10031
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842647641498",
+        "source_byte_end": 10105
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842647641498",
+      "position_frame": {
+        "host_receipt_tick": "842647641498",
+        "source_byte_end": 10105
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842647567017",
+          "source_byte_end": 9731
+        },
+        "receipt_age_ms_bounds": [
+          7.448,
+          7.4482
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:35.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 56
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842646977490",
+        "source_byte_end": 10031
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842649311439",
+        "source_byte_end": 10255
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842649311439",
+      "position_frame": {
+        "host_receipt_tick": "842649311439",
+        "source_byte_end": 10255
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842649246943",
+          "source_byte_end": 9878
+        },
+        "receipt_age_ms_bounds": [
+          6.4495,
+          6.4497
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:35.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 57
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842646977490",
+        "source_byte_end": 10031
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842650641431",
+        "source_byte_end": 10405
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842650641431",
+      "position_frame": {
+        "host_receipt_tick": "842650641431",
+        "source_byte_end": 10405
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842650637171",
+          "source_byte_end": 10004
+        },
+        "receipt_age_ms_bounds": [
+          0.4259,
+          0.4261
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:35.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 58
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842653161755",
+        "source_byte_end": 10631
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842653161755",
+        "source_byte_end": 10631
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842653161755",
+      "position_frame": {
+        "host_receipt_tick": "842652581731",
+        "source_byte_end": 10555
+      },
+      "position_to_evidence_wait_ms": 58.0024,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842653017269",
+          "source_byte_end": 10214
+        },
+        "receipt_age_ms_bounds": [
+          14.4485,
+          14.4487
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:36.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842646977490",
+        "source_byte_end": 10031
+      },
+      "sequence": 59
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842656603255",
+        "source_byte_end": 10889
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842656603255",
+        "source_byte_end": 10889
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842656603255",
+      "position_frame": {
+        "host_receipt_tick": "842654603136",
+        "source_byte_end": 10705
+      },
+      "position_to_evidence_wait_ms": 200.0119,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842656547387",
+          "source_byte_end": 10529
+        },
+        "receipt_age_ms_bounds": [
+          5.5867,
+          5.5869
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:36.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842646977490",
+        "source_byte_end": 10031
+      },
+      "sequence": 60
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842656937789",
+        "source_byte_end": 10928
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842657602903",
+        "source_byte_end": 11002
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842657602903",
+      "position_frame": {
+        "host_receipt_tick": "842657602903",
+        "source_byte_end": 11002
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842657517408",
+          "source_byte_end": 10613
+        },
+        "receipt_age_ms_bounds": [
+          8.5494,
+          8.5496
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:36.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 61
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842656937789",
+        "source_byte_end": 10928
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842659271895",
+        "source_byte_end": 11152
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842659271895",
+      "position_frame": {
+        "host_receipt_tick": "842659271895",
+        "source_byte_end": 11152
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842659187584",
+          "source_byte_end": 10760
+        },
+        "receipt_age_ms_bounds": [
+          8.431,
+          8.4312
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:36.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 62
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842656937789",
+        "source_byte_end": 10928
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842660601977",
+        "source_byte_end": 11302
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842660601977",
+      "position_frame": {
+        "host_receipt_tick": "842660601977",
+        "source_byte_end": 11302
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842660377333",
+          "source_byte_end": 10865
+        },
+        "receipt_age_ms_bounds": [
+          22.4643,
+          22.4645
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:36.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 63
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842663231953",
+        "source_byte_end": 11528
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842663231953",
+        "source_byte_end": 11528
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842663231953",
+      "position_frame": {
+        "host_receipt_tick": "842662651868",
+        "source_byte_end": 11452
+      },
+      "position_to_evidence_wait_ms": 58.0085,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842663047329",
+          "source_byte_end": 11096
+        },
+        "receipt_age_ms_bounds": [
+          18.4623,
+          18.4625
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:37.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842656937789",
+        "source_byte_end": 10928
+      },
+      "sequence": 64
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842666643527",
+        "source_byte_end": 11786
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842666643527",
+        "source_byte_end": 11786
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842666643527",
+      "position_frame": {
+        "host_receipt_tick": "842664647845",
+        "source_byte_end": 11602
+      },
+      "position_to_evidence_wait_ms": 199.5682,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842666597542",
+          "source_byte_end": 11411
+        },
+        "receipt_age_ms_bounds": [
+          4.5984,
+          4.5986
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:37.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842656937789",
+        "source_byte_end": 10928
+      },
+      "sequence": 65
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842666977799",
+        "source_byte_end": 11825
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842667643526",
+        "source_byte_end": 11899
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842667643526",
+      "position_frame": {
+        "host_receipt_tick": "842667643526",
+        "source_byte_end": 11899
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842667557673",
+          "source_byte_end": 11495
+        },
+        "receipt_age_ms_bounds": [
+          8.5852,
+          8.5854
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:37.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 66
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842666977799",
+        "source_byte_end": 11825
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842669311957",
+        "source_byte_end": 12049
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842669311957",
+      "position_frame": {
+        "host_receipt_tick": "842669311957",
+        "source_byte_end": 12049
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842669217691",
+          "source_byte_end": 11643
+        },
+        "receipt_age_ms_bounds": [
+          9.4265,
+          9.4267
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:37.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 67
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842666977799",
+        "source_byte_end": 11825
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842670643441",
+        "source_byte_end": 12199
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842670643441",
+      "position_frame": {
+        "host_receipt_tick": "842670643441",
+        "source_byte_end": 12199
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842670407533",
+          "source_byte_end": 11749
+        },
+        "receipt_age_ms_bounds": [
+          23.5907,
+          23.5909
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:37.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 68
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842673143814",
+        "source_byte_end": 12425
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842673143814",
+        "source_byte_end": 12425
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842673143814",
+      "position_frame": {
+        "host_receipt_tick": "842672563686",
+        "source_byte_end": 12349
+      },
+      "position_to_evidence_wait_ms": 58.0128,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842673047844",
+          "source_byte_end": 11980
+        },
+        "receipt_age_ms_bounds": [
+          9.5969,
+          9.5971
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:38.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842666977799",
+        "source_byte_end": 11825
+      },
+      "sequence": 69
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842676572677",
+        "source_byte_end": 12683
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842676572677",
+        "source_byte_end": 12683
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842676572677",
+      "position_frame": {
+        "host_receipt_tick": "842674572659",
+        "source_byte_end": 12499
+      },
+      "position_to_evidence_wait_ms": 200.0018,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842676387909",
+          "source_byte_end": 12274
+        },
+        "receipt_age_ms_bounds": [
+          18.4767,
+          18.4769
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:38.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842666977799",
+        "source_byte_end": 11825
+      },
+      "sequence": 70
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842676908029",
+        "source_byte_end": 12722
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842677572619",
+        "source_byte_end": 12796
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842677572619",
+      "position_frame": {
+        "host_receipt_tick": "842677572619",
+        "source_byte_end": 12796
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842677398049",
+          "source_byte_end": 12358
+        },
+        "receipt_age_ms_bounds": [
+          17.4569,
+          17.4571
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:38.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 71
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842676908029",
+        "source_byte_end": 12722
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842679238214",
+        "source_byte_end": 12946
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842679238214",
+      "position_frame": {
+        "host_receipt_tick": "842679238214",
+        "source_byte_end": 12946
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842679078178",
+          "source_byte_end": 12506
+        },
+        "receipt_age_ms_bounds": [
+          16.0035,
+          16.0037
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:38.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 72
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842676908029",
+        "source_byte_end": 12722
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842680572540",
+        "source_byte_end": 13096
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842680572540",
+      "position_frame": {
+        "host_receipt_tick": "842680572540",
+        "source_byte_end": 13096
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842680488062",
+          "source_byte_end": 12632
+        },
+        "receipt_age_ms_bounds": [
+          8.4477,
+          8.4479
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:38.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 73
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842683122442",
+        "source_byte_end": 13322
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842683122442",
+        "source_byte_end": 13322
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842683122442",
+      "position_frame": {
+        "host_receipt_tick": "842682542518",
+        "source_byte_end": 13246
+      },
+      "position_to_evidence_wait_ms": 57.9924,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842683094017",
+          "source_byte_end": 12863
+        },
+        "receipt_age_ms_bounds": [
+          2.8424,
+          2.8426
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:39.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842676908029",
+        "source_byte_end": 12722
+      },
+      "sequence": 74
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842686224082",
+        "source_byte_end": 13578
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842686224082",
+        "source_byte_end": 13578
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842686224082",
+      "position_frame": {
+        "host_receipt_tick": "842684558328",
+        "source_byte_end": 13396
+      },
+      "position_to_evidence_wait_ms": 166.5754,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842686108244",
+          "source_byte_end": 13136
+        },
+        "receipt_age_ms_bounds": [
+          11.5837,
+          11.5839
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:39.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842676908029",
+        "source_byte_end": 12722
+      },
+      "sequence": 75
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842686892876",
+        "source_byte_end": 13617
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842687558433",
+        "source_byte_end": 13691
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842687558433",
+      "position_frame": {
+        "host_receipt_tick": "842687558433",
+        "source_byte_end": 13691
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842687548435",
+          "source_byte_end": 13263
+        },
+        "receipt_age_ms_bounds": [
+          0.9997,
+          0.9999
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:39.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 76
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842686892876",
+        "source_byte_end": 13617
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842689224190",
+        "source_byte_end": 13841
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842689224190",
+      "position_frame": {
+        "host_receipt_tick": "842689224190",
+        "source_byte_end": 13841
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842689178505",
+          "source_byte_end": 13410
+        },
+        "receipt_age_ms_bounds": [
+          4.5684,
+          4.5686
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:39.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 77
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842686892876",
+        "source_byte_end": 13617
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842690558772",
+        "source_byte_end": 13991
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842690558772",
+      "position_frame": {
+        "host_receipt_tick": "842690558772",
+        "source_byte_end": 13991
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842690378316",
+          "source_byte_end": 13515
+        },
+        "receipt_age_ms_bounds": [
+          18.0455,
+          18.0457
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:39.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 78
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842693132764",
+        "source_byte_end": 14217
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842693132764",
+        "source_byte_end": 14217
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842693132764",
+      "position_frame": {
+        "host_receipt_tick": "842692552971",
+        "source_byte_end": 14141
+      },
+      "position_to_evidence_wait_ms": 57.9793,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842692938476",
+          "source_byte_end": 13748
+        },
+        "receipt_age_ms_bounds": [
+          19.4287,
+          19.4289
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:40.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842686892876",
+        "source_byte_end": 13617
+      },
+      "sequence": 79
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842696208614",
+        "source_byte_end": 14473
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842696208614",
+        "source_byte_end": 14473
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842696208614",
+      "position_frame": {
+        "host_receipt_tick": "842694542985",
+        "source_byte_end": 14291
+      },
+      "position_to_evidence_wait_ms": 166.5629,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842696208525",
+          "source_byte_end": 14042
+        },
+        "receipt_age_ms_bounds": [
+          0.0088,
+          0.009
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:40.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842686892876",
+        "source_byte_end": 13617
+      },
+      "sequence": 80
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842696878668",
+        "source_byte_end": 14512
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842697543159",
+        "source_byte_end": 14586
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842697543159",
+      "position_frame": {
+        "host_receipt_tick": "842697543159",
+        "source_byte_end": 14586
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842697428607",
+          "source_byte_end": 14147
+        },
+        "receipt_age_ms_bounds": [
+          11.4551,
+          11.4553
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:40.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 81
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842696878668",
+        "source_byte_end": 14512
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842699208803",
+        "source_byte_end": 14736
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842699208803",
+      "position_frame": {
+        "host_receipt_tick": "842699208803",
+        "source_byte_end": 14736
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842699058599",
+          "source_byte_end": 14294
+        },
+        "receipt_age_ms_bounds": [
+          15.0203,
+          15.0205
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:40.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 82
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842696878668",
+        "source_byte_end": 14512
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842700542860",
+        "source_byte_end": 14886
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842700542860",
+      "position_frame": {
+        "host_receipt_tick": "842700542860",
+        "source_byte_end": 14886
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842700484374",
+          "source_byte_end": 14420
+        },
+        "receipt_age_ms_bounds": [
+          5.8485,
+          5.8487
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:40.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 83
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842703159082",
+        "source_byte_end": 15112
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842703159082",
+        "source_byte_end": 15112
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842703159082",
+      "position_frame": {
+        "host_receipt_tick": "842702578977",
+        "source_byte_end": 15036
+      },
+      "position_to_evidence_wait_ms": 58.0105,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842703068823",
+          "source_byte_end": 14651
+        },
+        "receipt_age_ms_bounds": [
+          9.0258,
+          9.026
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:41.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842696878668",
+        "source_byte_end": 14512
+      },
+      "sequence": 84
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842706243208",
+        "source_byte_end": 15368
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842706243208",
+        "source_byte_end": 15368
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842706243208",
+      "position_frame": {
+        "host_receipt_tick": "842704574661",
+        "source_byte_end": 15186
+      },
+      "position_to_evidence_wait_ms": 166.8547,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842706128821",
+          "source_byte_end": 14924
+        },
+        "receipt_age_ms_bounds": [
+          11.4386,
+          11.4388
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:41.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842696878668",
+        "source_byte_end": 14512
+      },
+      "sequence": 85
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842706908980",
+        "source_byte_end": 15407
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842707574789",
+        "source_byte_end": 15481
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842707574789",
+      "position_frame": {
+        "host_receipt_tick": "842707574789",
+        "source_byte_end": 15481
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842707539018",
+          "source_byte_end": 15050
+        },
+        "receipt_age_ms_bounds": [
+          3.577,
+          3.5772
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:41.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 86
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842706908980",
+        "source_byte_end": 15407
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842709243526",
+        "source_byte_end": 15631
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842709243526",
+      "position_frame": {
+        "host_receipt_tick": "842709243526",
+        "source_byte_end": 15631
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842709179191",
+          "source_byte_end": 15197
+        },
+        "receipt_age_ms_bounds": [
+          6.4334,
+          6.4336
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:41.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 87
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842706908980",
+        "source_byte_end": 15407
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842710574541",
+        "source_byte_end": 15781
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842710574541",
+      "position_frame": {
+        "host_receipt_tick": "842710574541",
+        "source_byte_end": 15781
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842710549025",
+          "source_byte_end": 15323
+        },
+        "receipt_age_ms_bounds": [
+          2.5515,
+          2.5517
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:41.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 88
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842713153157",
+        "source_byte_end": 16007
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842713153157",
+        "source_byte_end": 16007
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842713153157",
+      "position_frame": {
+        "host_receipt_tick": "842712573516",
+        "source_byte_end": 15931
+      },
+      "position_to_evidence_wait_ms": 57.9641,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842713144966",
+          "source_byte_end": 15554
+        },
+        "receipt_age_ms_bounds": [
+          0.819,
+          0.8192
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:42.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842706908980",
+        "source_byte_end": 15407
+      },
+      "sequence": 89
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842716233694",
+        "source_byte_end": 16263
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842716233694",
+        "source_byte_end": 16263
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842716233694",
+      "position_frame": {
+        "host_receipt_tick": "842714568859",
+        "source_byte_end": 16081
+      },
+      "position_to_evidence_wait_ms": 166.4835,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842715998824",
+          "source_byte_end": 15806
+        },
+        "receipt_age_ms_bounds": [
+          23.4869,
+          23.4871
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:42.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842706908980",
+        "source_byte_end": 15407
+      },
+      "sequence": 90
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842716899252",
+        "source_byte_end": 16302
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842717564755",
+        "source_byte_end": 16376
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842717564755",
+      "position_frame": {
+        "host_receipt_tick": "842717564755",
+        "source_byte_end": 16376
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842717404910",
+          "source_byte_end": 15932
+        },
+        "receipt_age_ms_bounds": [
+          15.9844,
+          15.9846
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:42.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 91
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842716899252",
+        "source_byte_end": 16302
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842719233740",
+        "source_byte_end": 16526
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842719233740",
+      "position_frame": {
+        "host_receipt_tick": "842719233740",
+        "source_byte_end": 16526
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842719059173",
+          "source_byte_end": 16079
+        },
+        "receipt_age_ms_bounds": [
+          17.4566,
+          17.4568
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:42.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 92
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842716899252",
+        "source_byte_end": 16302
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842720565009",
+        "source_byte_end": 16676
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842720565009",
+      "position_frame": {
+        "host_receipt_tick": "842720565009",
+        "source_byte_end": 16676
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842720459164",
+          "source_byte_end": 16205
+        },
+        "receipt_age_ms_bounds": [
+          10.5844,
+          10.5846
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:42.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 93
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842723143431",
+        "source_byte_end": 16902
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842723143431",
+        "source_byte_end": 16902
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842723143431",
+      "position_frame": {
+        "host_receipt_tick": "842722563814",
+        "source_byte_end": 16826
+      },
+      "position_to_evidence_wait_ms": 57.9617,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842723043419",
+          "source_byte_end": 16436
+        },
+        "receipt_age_ms_bounds": [
+          10.0011,
+          10.0013
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:43.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842716899252",
+        "source_byte_end": 16302
+      },
+      "sequence": 94
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842726224051",
+        "source_byte_end": 17158
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842726224051",
+        "source_byte_end": 17158
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842726224051",
+      "position_frame": {
+        "host_receipt_tick": "842724554991",
+        "source_byte_end": 16976
+      },
+      "position_to_evidence_wait_ms": 166.906,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842726149461",
+          "source_byte_end": 16710
+        },
+        "receipt_age_ms_bounds": [
+          7.4589,
+          7.4591
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:43.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842716899252",
+        "source_byte_end": 16302
+      },
+      "sequence": 95
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842726889377",
+        "source_byte_end": 17197
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842727555477",
+        "source_byte_end": 17271
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842727555477",
+      "position_frame": {
+        "host_receipt_tick": "842727555477",
+        "source_byte_end": 17271
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842727355225",
+          "source_byte_end": 16815
+        },
+        "receipt_age_ms_bounds": [
+          20.0251,
+          20.0253
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:43.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 96
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842726889377",
+        "source_byte_end": 17197
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842729223920",
+        "source_byte_end": 17421
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842729223920",
+      "position_frame": {
+        "host_receipt_tick": "842729223920",
+        "source_byte_end": 17421
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842729015472",
+          "source_byte_end": 16963
+        },
+        "receipt_age_ms_bounds": [
+          20.8447,
+          20.8449
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:43.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 97
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842726889377",
+        "source_byte_end": 17197
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842730555407",
+        "source_byte_end": 17571
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842730555407",
+      "position_frame": {
+        "host_receipt_tick": "842730555407",
+        "source_byte_end": 17571
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842730519564",
+          "source_byte_end": 17089
+        },
+        "receipt_age_ms_bounds": [
+          3.5842,
+          3.5844
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:43.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 98
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842733219468",
+        "source_byte_end": 17797
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842733219468",
+        "source_byte_end": 17797
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842733219468",
+      "position_frame": {
+        "host_receipt_tick": "842732639839",
+        "source_byte_end": 17721
+      },
+      "position_to_evidence_wait_ms": 57.9629,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842733129689",
+          "source_byte_end": 17320
+        },
+        "receipt_age_ms_bounds": [
+          8.9778,
+          8.978
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:44.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842726889377",
+        "source_byte_end": 17197
+      },
+      "sequence": 99
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842736304302",
+        "source_byte_end": 18053
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842736304302",
+        "source_byte_end": 18053
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842736304302",
+      "position_frame": {
+        "host_receipt_tick": "842734639837",
+        "source_byte_end": 17871
+      },
+      "position_to_evidence_wait_ms": 166.4465,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842736196272",
+          "source_byte_end": 17593
+        },
+        "receipt_age_ms_bounds": [
+          10.8029,
+          10.8031
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:44.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842726889377",
+        "source_byte_end": 17197
+      },
+      "sequence": 100
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842736970089",
+        "source_byte_end": 18092
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842737639765",
+        "source_byte_end": 18166
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842737639765",
+      "position_frame": {
+        "host_receipt_tick": "842737639765",
+        "source_byte_end": 18166
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842737589720",
+          "source_byte_end": 17719
+        },
+        "receipt_age_ms_bounds": [
+          5.0044,
+          5.0046
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:44.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 101
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842736970089",
+        "source_byte_end": 18092
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842739304108",
+        "source_byte_end": 18316
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842739304108",
+      "position_frame": {
+        "host_receipt_tick": "842739304108",
+        "source_byte_end": 18316
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842739255712",
+          "source_byte_end": 17866
+        },
+        "receipt_age_ms_bounds": [
+          4.8395,
+          4.8397
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:44.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 102
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842736970089",
+        "source_byte_end": 18092
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842740639901",
+        "source_byte_end": 18466
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842740639901",
+      "position_frame": {
+        "host_receipt_tick": "842740639901",
+        "source_byte_end": 18466
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842740459907",
+          "source_byte_end": 17971
+        },
+        "receipt_age_ms_bounds": [
+          17.9993,
+          17.9995
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:44.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 103
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842743203859",
+        "source_byte_end": 18692
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842743203859",
+        "source_byte_end": 18692
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842743203859",
+      "position_frame": {
+        "host_receipt_tick": "842742624028",
+        "source_byte_end": 18616
+      },
+      "position_to_evidence_wait_ms": 57.9831,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842743075698",
+          "source_byte_end": 18202
+        },
+        "receipt_age_ms_bounds": [
+          12.816,
+          12.8162
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:45.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842736970089",
+        "source_byte_end": 18092
+      },
+      "sequence": 104
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842746295870",
+        "source_byte_end": 18948
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842746295870",
+        "source_byte_end": 18948
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842746295870",
+      "position_frame": {
+        "host_receipt_tick": "842744630095",
+        "source_byte_end": 18766
+      },
+      "position_to_evidence_wait_ms": 166.5775,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842746159843",
+          "source_byte_end": 18475
+        },
+        "receipt_age_ms_bounds": [
+          13.6026,
+          13.6028
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:45.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842736970089",
+        "source_byte_end": 18092
+      },
+      "sequence": 105
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842746964730",
+        "source_byte_end": 18987
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842747630140",
+        "source_byte_end": 19061
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842747630140",
+      "position_frame": {
+        "host_receipt_tick": "842747630140",
+        "source_byte_end": 19061
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842747595883",
+          "source_byte_end": 18601
+        },
+        "receipt_age_ms_bounds": [
+          3.4256,
+          3.4258
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:45.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 106
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842746964730",
+        "source_byte_end": 18987
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842749295883",
+        "source_byte_end": 19211
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842749295883",
+      "position_frame": {
+        "host_receipt_tick": "842749295883",
+        "source_byte_end": 19211
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842749270114",
+          "source_byte_end": 18749
+        },
+        "receipt_age_ms_bounds": [
+          2.5768,
+          2.577
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:45.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 107
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842746964730",
+        "source_byte_end": 18987
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842750630645",
+        "source_byte_end": 19361
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842750630645",
+      "position_frame": {
+        "host_receipt_tick": "842750630645",
+        "source_byte_end": 19361
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842750499938",
+          "source_byte_end": 18855
+        },
+        "receipt_age_ms_bounds": [
+          13.0706,
+          13.0708
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:45.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 108
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842753134426",
+        "source_byte_end": 19587
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842753134426",
+        "source_byte_end": 19587
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842753134426",
+      "position_frame": {
+        "host_receipt_tick": "842752554648",
+        "source_byte_end": 19511
+      },
+      "position_to_evidence_wait_ms": 57.9778,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842753130414",
+          "source_byte_end": 19086
+        },
+        "receipt_age_ms_bounds": [
+          0.4011,
+          0.4013
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:46.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842746964730",
+        "source_byte_end": 18987
+      },
+      "sequence": 109
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842756210571",
+        "source_byte_end": 19843
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842756210571",
+        "source_byte_end": 19843
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842756210571",
+      "position_frame": {
+        "host_receipt_tick": "842754540050",
+        "source_byte_end": 19661
+      },
+      "position_to_evidence_wait_ms": 167.0521,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842756186253",
+          "source_byte_end": 19360
+        },
+        "receipt_age_ms_bounds": [
+          2.4317,
+          2.4319
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:46.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842746964730",
+        "source_byte_end": 18987
+      },
+      "sequence": 110
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842756874546",
+        "source_byte_end": 19882
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842757540570",
+        "source_byte_end": 19956
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842757540570",
+      "position_frame": {
+        "host_receipt_tick": "842757540570",
+        "source_byte_end": 19956
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842757390571",
+          "source_byte_end": 19465
+        },
+        "receipt_age_ms_bounds": [
+          14.9998,
+          15.0
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:46.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 111
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842756874546",
+        "source_byte_end": 19882
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842759206136",
+        "source_byte_end": 20106
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842759206136",
+      "position_frame": {
+        "host_receipt_tick": "842759206136",
+        "source_byte_end": 20106
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842759070317",
+          "source_byte_end": 19612
+        },
+        "receipt_age_ms_bounds": [
+          13.5818,
+          13.582
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:46.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 112
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842756874546",
+        "source_byte_end": 19882
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842760540603",
+        "source_byte_end": 20256
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842760540603",
+      "position_frame": {
+        "host_receipt_tick": "842760540603",
+        "source_byte_end": 20256
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842760500525",
+          "source_byte_end": 19738
+        },
+        "receipt_age_ms_bounds": [
+          4.0077,
+          4.0079
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:46.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 113
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842763130269",
+        "source_byte_end": 20482
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842763130269",
+        "source_byte_end": 20482
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842763130269",
+      "position_frame": {
+        "host_receipt_tick": "842762550862",
+        "source_byte_end": 20406
+      },
+      "position_to_evidence_wait_ms": 57.9407,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842762900562",
+          "source_byte_end": 19948
+        },
+        "receipt_age_ms_bounds": [
+          22.9706,
+          22.9708
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:47.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842756874546",
+        "source_byte_end": 19882
+      },
+      "sequence": 114
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842766245178",
+        "source_byte_end": 20738
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842766245178",
+        "source_byte_end": 20738
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842766245178",
+      "position_frame": {
+        "host_receipt_tick": "842764576454",
+        "source_byte_end": 20556
+      },
+      "position_to_evidence_wait_ms": 166.8724,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842766006236",
+          "source_byte_end": 20223
+        },
+        "receipt_age_ms_bounds": [
+          23.8941,
+          23.8943
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:47.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842756874546",
+        "source_byte_end": 19882
+      },
+      "sequence": 115
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842766910684",
+        "source_byte_end": 20777
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842767576501",
+        "source_byte_end": 20851
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842767576501",
+      "position_frame": {
+        "host_receipt_tick": "842767576501",
+        "source_byte_end": 20851
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842767220670",
+          "source_byte_end": 20328
+        },
+        "receipt_age_ms_bounds": [
+          35.583,
+          35.5832
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:47.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 116
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842766910684",
+        "source_byte_end": 20777
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842769245103",
+        "source_byte_end": 21001
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842769245103",
+      "position_frame": {
+        "host_receipt_tick": "842769245103",
+        "source_byte_end": 21001
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842769150829",
+          "source_byte_end": 20497
+        },
+        "receipt_age_ms_bounds": [
+          9.4273,
+          9.4275
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:47.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 117
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842766910684",
+        "source_byte_end": 20777
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842770575365",
+        "source_byte_end": 21151
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842770575365",
+      "position_frame": {
+        "host_receipt_tick": "842770575365",
+        "source_byte_end": 21151
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842770506607",
+          "source_byte_end": 20624
+        },
+        "receipt_age_ms_bounds": [
+          6.8757,
+          6.8759
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:47.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 118
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842773140820",
+        "source_byte_end": 21377
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842773140820",
+        "source_byte_end": 21377
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842773140820",
+      "position_frame": {
+        "host_receipt_tick": "842772561005",
+        "source_byte_end": 21301
+      },
+      "position_to_evidence_wait_ms": 57.9815,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842773110905",
+          "source_byte_end": 20855
+        },
+        "receipt_age_ms_bounds": [
+          2.9914,
+          2.9916
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:48.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842766910684",
+        "source_byte_end": 20777
+      },
+      "sequence": 119
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842776235168",
+        "source_byte_end": 21633
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842776235168",
+        "source_byte_end": 21633
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842776235168",
+      "position_frame": {
+        "host_receipt_tick": "842774565127",
+        "source_byte_end": 21451
+      },
+      "position_to_evidence_wait_ms": 167.0041,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842776166578",
+          "source_byte_end": 21128
+        },
+        "receipt_age_ms_bounds": [
+          6.8589,
+          6.8591
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:48.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842766910684",
+        "source_byte_end": 20777
+      },
+      "sequence": 120
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842776901083",
+        "source_byte_end": 21672
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842777565612",
+        "source_byte_end": 21746
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842777565612",
+      "position_frame": {
+        "host_receipt_tick": "842777565612",
+        "source_byte_end": 21746
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842777360985",
+          "source_byte_end": 21233
+        },
+        "receipt_age_ms_bounds": [
+          20.4626,
+          20.4628
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:48.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 121
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842776901083",
+        "source_byte_end": 21672
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842779231190",
+        "source_byte_end": 21896
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842779231190",
+      "position_frame": {
+        "host_receipt_tick": "842779231190",
+        "source_byte_end": 21896
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842779036938",
+          "source_byte_end": 21381
+        },
+        "receipt_age_ms_bounds": [
+          19.4251,
+          19.4253
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:48.600Z",
+      "rmc_date_anchor": null,
+      "sequence": 122
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842776901083",
+        "source_byte_end": 21672
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842780565553",
+        "source_byte_end": 22046
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842780565553",
+      "position_frame": {
+        "host_receipt_tick": "842780565553",
+        "source_byte_end": 22046
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842780470883",
+          "source_byte_end": 21507
+        },
+        "receipt_age_ms_bounds": [
+          9.4669,
+          9.4671
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:48.800Z",
+      "rmc_date_anchor": null,
+      "sequence": 123
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842783140767",
+        "source_byte_end": 22272
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842783140767",
+        "source_byte_end": 22272
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842783140767",
+      "position_frame": {
+        "host_receipt_tick": "842782561534",
+        "source_byte_end": 22196
+      },
+      "position_to_evidence_wait_ms": 57.9233,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842782877059",
+          "source_byte_end": 21717
+        },
+        "receipt_age_ms_bounds": [
+          26.3707,
+          26.3709
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:49.000Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842776901083",
+        "source_byte_end": 21672
+      },
+      "sequence": 124
+    },
+    {
+      "date_evidence_source": "same_epoch_rmc_zda_anchored",
+      "date_frame": {
+        "host_receipt_tick": "842786235727",
+        "source_byte_end": 22528
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842786235727",
+        "source_byte_end": 22528
+      },
+      "eligibility_trigger_message": "RMC",
+      "evidence_ready_host_tick": "842786235727",
+      "position_frame": {
+        "host_receipt_tick": "842784571443",
+        "source_byte_end": 22346
+      },
+      "position_to_evidence_wait_ms": 166.4284,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842786011109",
+          "source_byte_end": 21990
+        },
+        "receipt_age_ms_bounds": [
+          22.4617,
+          22.4619
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:49.200Z",
+      "rmc_date_anchor": {
+        "host_receipt_tick": "842776901083",
+        "source_byte_end": 21672
+      },
+      "sequence": 125
+    },
+    {
+      "date_evidence_source": "same_second_zda",
+      "date_frame": {
+        "host_receipt_tick": "842786901389",
+        "source_byte_end": 22567
+      },
+      "eligibility_trigger": {
+        "host_receipt_tick": "842787571578",
+        "source_byte_end": 22641
+      },
+      "eligibility_trigger_message": "GGA",
+      "evidence_ready_host_tick": "842787571578",
+      "position_frame": {
+        "host_receipt_tick": "842787571578",
+        "source_byte_end": 22641
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842787447288",
+          "source_byte_end": 22116
+        },
+        "receipt_age_ms_bounds": [
+          12.4289,
+          12.4291
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:49.400Z",
+      "rmc_date_anchor": null,
+      "sequence": 126
+    }
+  ],
+  "gnss_aircraft_receipt_clock": null,
+  "gnss_attitude_receipt_clock": {
+    "capture_session": "594e7f6c-1411-43a6-8cc3-9dea01061b55",
+    "clock_source": "windows_query_performance_counter",
+    "cross_thread_ordering_ambiguity_ticks": 1,
+    "inputs": [
+      {
+        "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a2-COM3.bin",
+        "capture_bytes": 22721,
+        "capture_sha256": "05dcd5cf5b8c9a49bba93db7695105723cb19092931749ca077a925e2651f2a2",
+        "end_tick": "842788571456",
+        "port": "COM3",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "d7dfb34cad6e975fc9437f368a43d9485b80f1301716111960dfbd951b9ef06f",
+        "source": null,
+        "start_tick": "842538317655"
+      },
+      {
+        "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a2-COM5.bin",
+        "capture_bytes": 22159,
+        "capture_sha256": "4e13038500a1b961d1c0881523c3ad031e63d434763543126fa2f2713f5ec1ff",
+        "end_tick": "842788167185",
+        "port": "COM5",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "35dae78c46cb870b820d4528586ca56568611cbfca203ecbfce0bfa636cc5d1c",
+        "source": null,
+        "start_tick": "842538151072"
+      }
+    ],
+    "provenance": "derived",
+    "schema": "leopnt.same_host_receipt_comparison/v1",
+    "sensor_clock_alignment": null,
+    "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+    "shared_receipt_interval": {
+      "duration_ms": 24984.9528,
+      "end_tick": "842788167184",
+      "read_batches_strictly_inside": [
+        1462,
+        2107
+      ],
+      "start_tick": "842538317656"
+    },
+    "ticks_per_second": "10000000",
+    "unavailable_reason": null
+  },
+  "hardware_publication": null,
+  "position_to_evidence_wait_p50_ms": 0.0,
+  "position_to_evidence_wait_p95_ms": 199.9948,
+  "provenance": "derived",
+  "qualified_receiver_fixes": 126,
+  "receiver_format": "nmea",
+  "schema": "leopnt.host_frame_receipt_audit/v1",
+  "sensor_clock_alignment": null,
+  "solver_completion": null,
+  "timing_scope": "offline_receiver_eligibility_from_actual_host_receipts",
+  "unavailable_reason": "Receipt ticks and offline fix eligibility supply neither device sample times nor recorded solution delivery."
+}

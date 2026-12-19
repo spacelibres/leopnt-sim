@@ -10,7 +10,7 @@
 
 ## 动态仿真
 
-动态模式先录制 COM3 姿态，再回放到项目的仿真航线上。COM4 定义地固场景起点。每窗的传播模型使用到达时刻的天线位置，以标称到达组中点的相位中心评分。星历、航线和姿态进入发射 Worker，接收 Worker 使用 IQ、绝对样点索引和虚拟 ADC 时标。
+下表的历史动态仿真使用当次接线，将 COM3 姿态录制后回放到项目的仿真航线上，用 COM4 定义地固场景起点。每窗的传播模型使用到达时刻的天线位置，以标称到达组中点的相位中心评分。星历、航线和姿态进入发射 Worker，接收 Worker 使用 IQ、绝对样点索引和虚拟 ADC 时标。当前启动脚本把 COM3 用于 GNSS，COM5 用于飞行器姿态。 [当前 GNSS 串口预检](定位改进验收记录.md#gnss-原始观测采集预检)
 
 | COM3 姿态回放 | 按时出解 | 理想伪距解三维 RMSE | IQ 伪距 RMSE | IQ 解算三维 RMSE |
 | --- | ---: | ---: | ---: | ---: |
@@ -25,13 +25,22 @@
 
 虚拟时钟按窗叠加配置的初始钟偏和线性漂移，各窗内采用标称采样间隔。接收端从伪距拟合公共钟偏。分别改变初始钟偏或漂移的离线对照中，拟合钟偏误差 RMSE 为 0.0748 ns。浏览器配置 −120 ns、40 ns/s 后，50／50 窗按时出解，钟偏拟合误差 RMSE 为 0.069 ns。 [离线对照](../logs/gnss-ku/ordered-validation/clock-ab.json) · [浏览器日志](../logs/gnss-5hz/gnss-5hz-cc087c90-0a5e-4956-a47f-6a68e5189cc8.jsonl)
 
-实测输入预检命令为 `starlink-simulate gnss-ku reference INPUTS.json`。文件接受以下可选字段。
+实测输入预检命令为 `starlink-simulate gnss-ku reference INPUTS.json [ORIGINAL_IQ_OR_SIGMF_META]`。文件接受以下可选字段。
 
 | 字段 | 内容 |
 | --- | --- |
 | `pps` | 设备 `source`、可选 `nominal_sample_rate_hz`，以及按 UTC 和绝对样点编号升序的 `edges`。每个边沿包含整秒 `utc` 和 `absolute_sample_index`。两条或更多边沿可给出覆盖区间的平均采样率。 |
 | `independent_position` | `source` 和按时间升序的 `samples`。每条包含 `utc`、以米为单位的 `position_ecef_m`，以及可选的正数 `sigma_m`。 |
 | `query_utc` | 要核对的 UTC。参考位置按精确历元匹配。 |
+| `raw_imu` | 同期原始陀螺和比力样本、标定、体轴和同步来源。 |
+| `satellite_replay` | 同一计划窗和独立轨迹上的 GNSS、Ku 差分、GNSS＋Ku 对照。三维页「定位 → 卫星定位回放对照」可使用同一份清单。 [输入与判据](定位改进验收记录.md#纯卫星动态基线) |
+| `satellite_replay.inertial_comparison` | 用同批卫星位置解、独立参考和截止规则对照纯卫星联合解与惯性辅助解。可预先声明转弯、卫星断测和恢复场景。 [输入与判据](定位改进验收记录.md#同一动态记录的卫星与惯性对照) |
+| `solutions[].observation_ids` | 在卫星和辅助位置解中声明实际使用的原始观测。带已用观测的解跳过惯性更新。Ku 双站滑动窗和定速差分已导出这些标识。 [输入与判据](定位改进验收记录.md#跨历元观测重用) |
+| `solutions[].rinex_observations` | 复制 RINEX 原始或平滑位置报告的同名字段，用输入 OBS 摘要和逐星历元区间识别重复观测。 [输入与判据](定位改进验收记录.md#跨历元观测重用) |
+| `inertial_replay` | 通过同步 IMU 回放核对位移、速度和姿态。可提交 IMU 噪声、偏置及初始协方差，评估其对纯惯导和 GNSS／Ku 辅助分支的影响。 [输入与判据](定位改进验收记录.md#短弧段惯性与动态融合回放) |
+| `hardware_publication` | 逐窗记录源观测、解算完成、消费者收件时间和两端定位载荷。传入 SigMF 元数据及其原始 IQ，并提供元数据摘要和逐窗源样点编号，用于核对录波、已发定位解与消费者收到的内容，再计算端到端按时率和发布年龄。 [输入字段与判据](定位改进验收记录.md#实机-5-hz-发布验收) |
+
+USB GNSS 的实时测量可用 `starlink-attitude --measure-gnss-consumer HTTP_PORT PERIOD_COUNT TRACE.jsonl`。日志保留 GGA／RMC／ZDA 串口读包和 HTTP 消费者收件证据。设备导航周期和消费者接收覆盖按实测分别统计。 [实机记录与时标范围](定位改进验收记录.md#gnss-串口到-http-消费者)
 
 当前硬件 PPS 边沿和独立位置参考缺失，预检将相应结果留空并给出原因。实机绝对定位精度需要这些外部测量。
 

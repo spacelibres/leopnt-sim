@@ -1,0 +1,449 @@
+{
+  "station": "BRUX00BEL",
+  "observation_day_gpst": "2024-05-11",
+  "provenance": "derived",
+  "runtime_wasm_sha256": "23ab50786ef0fe46c6f840c263e2cb8f36108c796dbdbd1fa0aae5641642dfcd",
+  "source_files": [
+    {
+      "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "logs/gnss-field/velocity-2024132/brux-1hz-inputs.json",
+      "sha256": "28d67d2c748f523ca1f31ac44d56b2ded79787d24012c5102cfcd018dee47917"
+    },
+    {
+      "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+      "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+    },
+    {
+      "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+      "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+    },
+    {
+      "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+      "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+    },
+    {
+      "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320015_15M_01S_MO.crx",
+      "sha256": "650ce21af6df2756e4aa9c601e10c7f14e3668033a20ff931fba93402bdd7458"
+    }
+  ],
+  "reference": "Nominal motionless surveyed antenna point in ECEF. No independent dynamic velocity or reference covariance.",
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "minimum_elevation_deg": 15,
+    "fallback_elevation_deg": 5,
+    "code_residual_limit_m": 20,
+    "tdcp_residual_limit_m": 0.15,
+    "tdcp_doppler_comparison_limit_m": 0.15,
+    "navigation_received_at": null
+  },
+  "windows": [
+    {
+      "window_name": "0000",
+      "cadence_s": 1,
+      "recorded_epochs": 900,
+      "first_gps": [
+        1399420800,
+        0
+      ],
+      "last_gps": [
+        1399421699,
+        0
+      ],
+      "clock_source_epochs": {
+        "unavailable": 900
+      },
+      "epochs_with_recorded_doppler": 900,
+      "epochs_with_recorded_phase": 900,
+      "availability": {
+        "continuity_reason": "OBS 缺少标称采样间隔，仅按记录顺序计数",
+        "declared_interval_s": null,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 900,
+        "recorded_epochs": 900,
+        "recorded_gap_count": null,
+        "unclosed_failed_runs": null
+      },
+      "broadcast_atmosphere_rate": {
+        "epochs_with_applied_rate": 0,
+        "applied_satellite_epochs": 0,
+        "absolute_rate_m_s": null,
+        "changed_geometry_epochs": 0,
+        "native_eligibility": {
+          "applied_satellite_epochs": 0,
+          "applied_velocity_epochs": 0,
+          "assessed_epochs": 900,
+          "epoch_status_counts": {
+            "missing_receiver_clock": 899,
+            "no_previous_epoch": 1
+          },
+          "static_reference": {
+            "paired_epochs": 0,
+            "speed_p95_after_m_s": null,
+            "speed_p95_before_m_s": null
+          }
+        },
+        "common_compared_epochs": 0,
+        "matched_before": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_after": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        }
+      },
+      "instantaneous_doppler": {
+        "before": {
+          "horizontal_m_s": {
+            "n": 900,
+            "p50": 0.006250119106065841,
+            "p95": 0.013169698290033017,
+            "rmse": 0.007505828517848163,
+            "max": 0.020479811906328027
+          },
+          "vertical_absolute_m_s": {
+            "n": 900,
+            "p50": 0.008159073746191405,
+            "p95": 0.024772004156912678,
+            "rmse": 0.01239059318810644,
+            "max": 0.04993250345821891
+          },
+          "spatial_m_s": {
+            "n": 900,
+            "p50": 0.011339735788424307,
+            "p95": 0.02654611864312969,
+            "rmse": 0.014486692558775887,
+            "max": 0.050447971326155215
+          }
+        },
+        "after": {
+          "horizontal_m_s": {
+            "n": 900,
+            "p50": 0.006250119106065841,
+            "p95": 0.013169698290033017,
+            "rmse": 0.007505828517848163,
+            "max": 0.020479811906328027
+          },
+          "vertical_absolute_m_s": {
+            "n": 900,
+            "p50": 0.008159073746191405,
+            "p95": 0.024772004156912678,
+            "rmse": 0.01239059318810644,
+            "max": 0.04993250345821891
+          },
+          "spatial_m_s": {
+            "n": 900,
+            "p50": 0.011339735788424307,
+            "p95": 0.02654611864312969,
+            "rmse": 0.014486692558775887,
+            "max": 0.050447971326155215
+          }
+        },
+        "status_reasons": {
+          "available/同历元多普勒速度解": 900
+        }
+      },
+      "tdcp": {
+        "intervals_s": {
+          "n": 899,
+          "p50": 1,
+          "p95": 1,
+          "rmse": 1,
+          "max": 1
+        },
+        "intervals_greater_than_one_second": 0,
+        "sub_microsecond_overshoot_intervals": [],
+        "original": {
+          "available_intervals": 897,
+          "doppler_difference_limit_m": null,
+          "reference_intervals": 897,
+          "reference_velocity_p50_m_s": 0.0020908704223978583,
+          "reference_velocity_p95_m_s": 0.0047781359751380564,
+          "reference_velocity_rmse_m_s": 0.0031667070732923847,
+          "residual_limit_m": 0.15
+        },
+        "doppler_guard": {
+          "available_intervals": 897,
+          "doppler_difference_limit_m": 0.15,
+          "reference_intervals": 897,
+          "reference_velocity_p50_m_s": 0.0020908704223978583,
+          "reference_velocity_p95_m_s": 0.0047781359751380564,
+          "reference_velocity_rmse_m_s": 0.0031667070732923847,
+          "residual_limit_m": 0.15
+        },
+        "original_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "available/相邻历元载波相位差分平均速度": 897,
+          "unavailable/相位差分残差超限": 2
+        },
+        "doppler_guard_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "available/相邻历元载波相位差分平均速度": 897,
+          "unavailable/相位差分残差超限": 2
+        },
+        "common_compared_intervals": 897,
+        "matched_without_guard": {
+          "horizontal_m_s": {
+            "n": 897,
+            "p50": 0.0011224192514352107,
+            "p95": 0.002456023623534051,
+            "rmse": 0.0021774809304693733,
+            "max": 0.051025951157427495
+          },
+          "vertical_absolute_m_s": {
+            "n": 897,
+            "p50": 0.001570465061803159,
+            "p95": 0.004571262959347085,
+            "rmse": 0.00229926303094758,
+            "max": 0.0076908772404150096
+          },
+          "spatial_m_s": {
+            "n": 897,
+            "p50": 0.0020908704223978583,
+            "p95": 0.0047781359751380564,
+            "rmse": 0.003166707073292382,
+            "max": 0.05118936596274687
+          }
+        },
+        "matched_with_guard": {
+          "horizontal_m_s": {
+            "n": 897,
+            "p50": 0.0011224192514352107,
+            "p95": 0.002456023623534051,
+            "rmse": 0.0021774809304693733,
+            "max": 0.051025951157427495
+          },
+          "vertical_absolute_m_s": {
+            "n": 897,
+            "p50": 0.001570465061803159,
+            "p95": 0.004571262959347085,
+            "rmse": 0.00229926303094758,
+            "max": 0.0076908772404150096
+          },
+          "spatial_m_s": {
+            "n": 897,
+            "p50": 0.0020908704223978583,
+            "p95": 0.0047781359751380564,
+            "rmse": 0.003166707073292382,
+            "max": 0.05118936596274687
+          }
+        },
+        "weather_configurations": null
+      }
+    },
+    {
+      "window_name": "0015",
+      "cadence_s": 1,
+      "recorded_epochs": 900,
+      "first_gps": [
+        1399421700,
+        0
+      ],
+      "last_gps": [
+        1399422599,
+        0
+      ],
+      "clock_source_epochs": {
+        "unavailable": 900
+      },
+      "epochs_with_recorded_doppler": 900,
+      "epochs_with_recorded_phase": 900,
+      "availability": {
+        "continuity_reason": "OBS 缺少标称采样间隔，仅按记录顺序计数",
+        "declared_interval_s": null,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 900,
+        "recorded_epochs": 900,
+        "recorded_gap_count": null,
+        "unclosed_failed_runs": null
+      },
+      "broadcast_atmosphere_rate": {
+        "epochs_with_applied_rate": 0,
+        "applied_satellite_epochs": 0,
+        "absolute_rate_m_s": null,
+        "changed_geometry_epochs": 0,
+        "native_eligibility": {
+          "applied_satellite_epochs": 0,
+          "applied_velocity_epochs": 0,
+          "assessed_epochs": 900,
+          "epoch_status_counts": {
+            "missing_receiver_clock": 899,
+            "no_previous_epoch": 1
+          },
+          "static_reference": {
+            "paired_epochs": 0,
+            "speed_p95_after_m_s": null,
+            "speed_p95_before_m_s": null
+          }
+        },
+        "common_compared_epochs": 0,
+        "matched_before": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_after": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        }
+      },
+      "instantaneous_doppler": {
+        "before": {
+          "horizontal_m_s": {
+            "n": 900,
+            "p50": 0.006614781081811308,
+            "p95": 0.01420554446270071,
+            "rmse": 0.008074373778287668,
+            "max": 0.02635416459629984
+          },
+          "vertical_absolute_m_s": {
+            "n": 900,
+            "p50": 0.009432584784210619,
+            "p95": 0.02628526589000941,
+            "rmse": 0.0137203591711628,
+            "max": 0.04137917712234396
+          },
+          "spatial_m_s": {
+            "n": 900,
+            "p50": 0.01266354631428247,
+            "p95": 0.027998850688651423,
+            "rmse": 0.015919917326959018,
+            "max": 0.042430811562788696
+          }
+        },
+        "after": {
+          "horizontal_m_s": {
+            "n": 900,
+            "p50": 0.006614781081811308,
+            "p95": 0.01420554446270071,
+            "rmse": 0.008074373778287668,
+            "max": 0.02635416459629984
+          },
+          "vertical_absolute_m_s": {
+            "n": 900,
+            "p50": 0.009432584784210619,
+            "p95": 0.02628526589000941,
+            "rmse": 0.0137203591711628,
+            "max": 0.04137917712234396
+          },
+          "spatial_m_s": {
+            "n": 900,
+            "p50": 0.01266354631428247,
+            "p95": 0.027998850688651423,
+            "rmse": 0.015919917326959018,
+            "max": 0.042430811562788696
+          }
+        },
+        "status_reasons": {
+          "available/同历元多普勒速度解": 900
+        }
+      },
+      "tdcp": {
+        "intervals_s": {
+          "n": 899,
+          "p50": 1,
+          "p95": 1,
+          "rmse": 1,
+          "max": 1
+        },
+        "intervals_greater_than_one_second": 0,
+        "sub_microsecond_overshoot_intervals": [],
+        "original": {
+          "available_intervals": 899,
+          "doppler_difference_limit_m": null,
+          "reference_intervals": 899,
+          "reference_velocity_p50_m_s": 0.002621341182137466,
+          "reference_velocity_p95_m_s": 0.005504198601434211,
+          "reference_velocity_rmse_m_s": 0.003253309718896679,
+          "residual_limit_m": 0.15
+        },
+        "doppler_guard": {
+          "available_intervals": 899,
+          "doppler_difference_limit_m": 0.15,
+          "reference_intervals": 899,
+          "reference_velocity_p50_m_s": 0.002621341182137466,
+          "reference_velocity_p95_m_s": 0.005504198601434211,
+          "reference_velocity_rmse_m_s": 0.003253309718896679,
+          "residual_limit_m": 0.15
+        },
+        "original_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "available/相邻历元载波相位差分平均速度": 899
+        },
+        "doppler_guard_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "available/相邻历元载波相位差分平均速度": 899
+        },
+        "common_compared_intervals": 899,
+        "matched_without_guard": {
+          "horizontal_m_s": {
+            "n": 899,
+            "p50": 0.001364106466323265,
+            "p95": 0.002825057735662675,
+            "rmse": 0.001642880133620846,
+            "max": 0.005049026923815265
+          },
+          "vertical_absolute_m_s": {
+            "n": 899,
+            "p50": 0.0020024384032975755,
+            "p95": 0.005129945838679535,
+            "rmse": 0.0028080186953831957,
+            "max": 0.00953201777653848
+          },
+          "spatial_m_s": {
+            "n": 899,
+            "p50": 0.002621341182137466,
+            "p95": 0.005504198601434211,
+            "rmse": 0.0032533097188966755,
+            "max": 0.009857699243056885
+          }
+        },
+        "matched_with_guard": {
+          "horizontal_m_s": {
+            "n": 899,
+            "p50": 0.001364106466323265,
+            "p95": 0.002825057735662675,
+            "rmse": 0.001642880133620846,
+            "max": 0.005049026923815265
+          },
+          "vertical_absolute_m_s": {
+            "n": 899,
+            "p50": 0.0020024384032975755,
+            "p95": 0.005129945838679535,
+            "rmse": 0.0028080186953831957,
+            "max": 0.00953201777653848
+          },
+          "spatial_m_s": {
+            "n": 899,
+            "p50": 0.002621341182137466,
+            "p95": 0.005504198601434211,
+            "rmse": 0.0032533097188966755,
+            "max": 0.009857699243056885
+          }
+        },
+        "weather_configurations": null
+      }
+    }
+  ]
+}

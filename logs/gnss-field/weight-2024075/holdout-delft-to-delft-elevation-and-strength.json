@@ -1,0 +1,99 @@
+{
+  "plan_sha256": "3125d460fb931076a8f6d53105751a6589b122e7ed1f4230cd677cbf92ebbdbd",
+  "runtime_wasm_sha256": "878e9e3120637634c3241364a131777107c171f8b39065c2d7d7c8f5de65c0b5",
+  "broadcast_inputs": [
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+    }
+  ],
+  "training": {
+    "station": "delft",
+    "parent_obs_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365",
+    "subset_obs_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe",
+    "reference_file_sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448",
+    "recorded_epochs": 1440,
+    "gps_seconds_inclusive": [
+      1394496000,
+      1394539170
+    ]
+  },
+  "evaluation": {
+    "station": "delft",
+    "parent_obs_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365",
+    "subset_obs_sha256": "c3586799bebdc96a2828f4fde608c319fbd58672fcf052221c77027daaed6b13",
+    "reference_file_sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448",
+    "recorded_epochs": 1440,
+    "gps_seconds_inclusive": [
+      1394539200,
+      1394582370
+    ]
+  },
+  "profile": "elevation-and-strength",
+  "holdout": {
+    "calibrated_fixes": 1438,
+    "calibrated_p95_m": [
+      2.758219246798628,
+      17.938803406097335,
+      18.049922697393946
+    ],
+    "calibrated_weight_epochs": 1386,
+    "common_epochs": 1386,
+    "equal_weight_fixes": 1438,
+    "equal_weight_p95_m": [
+      9.999284232646524,
+      51.54337529578166,
+      52.24860325211834
+    ],
+    "evaluation_observation_sha256": "c3586799bebdc96a2828f4fde608c319fbd58672fcf052221c77027daaed6b13",
+    "provenance": "derived",
+    "reason": "已对比有独立参考且实际应用权重的共同历元",
+    "status": "available",
+    "total_epochs": 1440,
+    "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+  },
+  "all_errors": {
+    "axis_order": [
+      "horizontal",
+      "absolute_up",
+      "spatial"
+    ],
+    "epochs": 1438,
+    "mean_signed_up_m": 14.42831008201327,
+    "p50_m": [
+      1.0790634289365066,
+      13.135328257519856,
+      13.211575482384918
+    ],
+    "p95_m": [
+      3.2434245520967195,
+      19.924699472636707,
+      20.092353813470126
+    ],
+    "p99_m": [
+      8.818214643721568,
+      51.944163566876924,
+      52.64235866001052
+    ],
+    "rmse_m": [
+      2.0018006013775107,
+      15.981106637039337,
+      16.10599189718219
+    ]
+  },
+  "low_elevation_0_15_deg": {
+    "paired_epochs": 1386,
+    "common_satellite_epochs": 13817,
+    "equal_weight_p95_m": 31.6250510334092,
+    "calibrated_p95_m": 54.49790635763787
+  },
+  "code_weight_status_epochs": {
+    "使用覆盖全部参与星的标定权重": 1386,
+    "标定表缺少参与星的仰角或载噪比区间，使用等权解": 52,
+    "缺少有效位置以检查权重覆盖": 2
+  }
+}

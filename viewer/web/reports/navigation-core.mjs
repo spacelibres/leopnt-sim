@@ -20,6 +20,18 @@ const instance = await WebAssembly.instantiate(module, {
   },
 });
 export const receiverModule = module;
+let moduleDigest;
+export function receiverModuleSha256() {
+  moduleDigest ??= (async () => {
+    try {
+      const digest = await globalThis.crypto?.subtle?.digest("SHA-256", bytes);
+      return digest ? [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("") : null;
+    } catch {
+      return null;
+    }
+  })();
+  return moduleDigest;
+}
 const api = instance.exports;
 if (typeof api.calculate_navigation !== "function" || typeof api.physics_input !== "function")
   throw Error("接收机 WASM 缺少当前 Rust 导航和仿真接口，需要重新构建");
@@ -91,13 +103,22 @@ export function sampleOrbitStates(span, elapsed) {
   return orbitOutput(api.sample_orbit_states(span, elapsed));
 }
 
-function writeAdc(bytes) {
+function writeRequestBytes(bytes) {
   const ptr = api.reserve_request(bytes.byteLength);
   new Uint8Array(api.memory.buffer, ptr, bytes.byteLength).set(bytes);
 }
 
+export function inspectGnssSerial(bytes) {
+  if (typeof api.inspect_gnss_serial !== "function") throw Error("请刷新页面以载入串口预检模块");
+  writeRequestBytes(bytes);
+  event = null;
+  if (api.inspect_gnss_serial() !== 0 || event?.event !== "gnss_serial")
+    throw Error(event?.reason ?? "串口预检模块未返回结果");
+  return event.value;
+}
+
 export function passiveAdcActivity(bytes) {
-  writeAdc(bytes);
+  writeRequestBytes(bytes);
   const span = api.passive_active_adc();
   return span === 0n ? null : [Number(span & 0xffffffffn), Number(span >> 32n)];
 }
@@ -111,7 +132,7 @@ function kuCall(entry, kind, ...args) {
 }
 
 export function prepareGnssKuTransmitter(input) {
-  writeAdc(encoder.encode(JSON.stringify(input)));
+  writeRequestBytes(encoder.encode(JSON.stringify(input)));
   return kuCall("prepare_gnss_ku_transmitter", "ku_transmitter").value;
 }
 
@@ -122,12 +143,12 @@ export function generateGnssKuWindow(period) {
 }
 
 export function receiveGnssKuWindow(iq, first, clock) {
-  writeAdc(new Uint8Array(iq));
+  writeRequestBytes(new Uint8Array(iq));
   return kuCall("receive_gnss_ku_window", "ku_receive", BigInt(first), BigInt(clock)).value;
 }
 
 export function receivePassiveAdc(bytes, firstSample, clock, sigma, motionBound, fractional = false) {
-  writeAdc(bytes);
+  writeRequestBytes(bytes);
   event = null;
   const status = api.receive_passive_adc(BigInt(firstSample), BigInt(clock), sigma ?? NaN, motionBound ?? NaN, Number(fractional));
   if (status !== 0 || event?.event !== "passive_adc")

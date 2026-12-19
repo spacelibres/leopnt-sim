@@ -1,14 +1,22 @@
-import { calculateSimulationCore } from "./navigation-core.mjs";
+import { calculateSimulationCore, inspectGnssSerial, receiverModuleSha256 } from "./navigation-core.mjs?rinex-acceptance=1&serial-evidence=1";
 
 let plan, windowEpochs, stationary, moving, previousMoving, previousTracking;
 const history = [];
-self.onmessage = ({ data }) => {
-  if (typeof data.replayLog === "string" || typeof data.observationFile === "string" || data.rinexPosition) {
+self.onmessage = async ({ data }) => {
+  const rinexInput = data.rinexAcceptanceInputs ?? data.rinexPosition;
+  if (data.serialObservationFile || typeof data.replayLog === "string" || typeof data.observationFile === "string" || rinexInput) {
     try {
-      const offlineReport = typeof data.replayLog === "string"
+      const offlineReport = data.serialObservationFile
+        ? inspectGnssSerial(new Uint8Array(await data.serialObservationFile.arrayBuffer()))
+        : typeof data.replayLog === "string"
         ? calculateSimulationCore("compare_gnss_observations", { jsonl: data.replayLog })
-        : data.rinexPosition
-        ? calculateSimulationCore("solve_gnss_rinex_observations", { input: data.rinexPosition })
+        : rinexInput
+        ? calculateSimulationCore(data.rinexAcceptanceInputs
+          ? "capture_gnss_rinex_acceptance_inputs" : "solve_gnss_rinex_observations", {
+          input: rinexInput,
+          runtime_wasm_sha256: data.rinexAcceptanceInputs || rinexInput.field_acceptance_plan
+            ? await receiverModuleSha256() : null,
+        })
         : calculateSimulationCore("inspect_gnss_rinex_observations", { text: data.observationFile });
       self.postMessage({ offlineReport });
     } catch (error) {

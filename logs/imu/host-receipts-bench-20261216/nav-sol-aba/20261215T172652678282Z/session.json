@@ -1,0 +1,645 @@
+{
+  "clock_scope": "coordinated Windows host receipt clock",
+  "gnss_port": "COM3",
+  "attitude_port": "COM5",
+  "gnss_baud": 9600,
+  "attitude_baud": 115200,
+  "duration_s": 25,
+  "exchanges": [
+    {
+      "reply_file": "000-baseline-messages.bin",
+      "sha256": "8d8fd0d2ab6f40ad2505afc09b80edb79dad7796a14812f96d5485fd42fc1e4d",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2016
+    },
+    {
+      "reply_file": "001-baseline-rate.bin",
+      "sha256": "b64f0da6603a88a1d34826298363228f5c238ba7a539a41dd4c8d74d02b82000",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    },
+    {
+      "reply_file": "002-a1-before-messages.bin",
+      "sha256": "f0ec31160fb00a4e9424964e55a3f910ae834debb628ddaa26db8114c01cf822",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2017
+    },
+    {
+      "reply_file": "003-a1-before-rate.bin",
+      "sha256": "0a2de055feb84afea0ab963805be3e8a1a940f661090f2ae0f614ad0b47f0124",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1536
+    },
+    {
+      "reply_file": "004-a1-set-4e-01.bin",
+      "sha256": "528e362a86c85ef7818206e95bd39ffc266046beeada087ccab31ddfe4feb258",
+      "request_hex": "bace040006014e01000052010601",
+      "bytes": 1057
+    },
+    {
+      "reply_file": "005-a1-set-4e-03.bin",
+      "sha256": "42d29eb6afc7588df885a92380fa90b79203823d6066b26cfa412cf6585be3a7",
+      "request_hex": "bace040006014e03000052030601",
+      "bytes": 690
+    },
+    {
+      "reply_file": "006-a1-set-4e-05.bin",
+      "sha256": "266928c60f9ff3202b13d9570d220e4cb9a32d5a4c4e00cb78a4f806fab9ce83",
+      "request_hex": "bace040006014e05000052050601",
+      "bytes": 338
+    },
+    {
+      "reply_file": "007-a1-set-4e-11.bin",
+      "sha256": "624c5964e024e1f7685bbbc08ab8054b0df9accc2dda0906804ebe1fb66546cd",
+      "request_hex": "bace040006014e11000052110601",
+      "bytes": 402
+    },
+    {
+      "reply_file": "008-a1-set-4e-02.bin",
+      "sha256": "9cfea365faa298f2729b8fb1dfc482e6d3918f9c4aaf6590b5584bc0ed53d124",
+      "request_hex": "bace040006014e02050052020b01",
+      "bytes": 372
+    },
+    {
+      "reply_file": "009-a1-set-4e-08.bin",
+      "sha256": "9009a8b64851619684b400e1de5996009f2b9df5bc0a9ca19e5a7f85d82b6b6b",
+      "request_hex": "bace040006014e08050052080b01",
+      "bytes": 164
+    },
+    {
+      "reply_file": "010-a1-set-rate.bin",
+      "sha256": "7b9987164e60fe2373e26439b11e5a1176c8320b0dca3abe7f5ce37d85f491f6",
+      "request_hex": "bace04000604c8000000cc000604",
+      "bytes": 357
+    },
+    {
+      "reply_file": "011-a1-verify-messages.bin",
+      "sha256": "580f6c9a3a45dc77dc44ae91aa6ddbfa75527c9985b5eeb448fc4e75d8fa55c6",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2016
+    },
+    {
+      "reply_file": "012-a1-verify-rate.bin",
+      "sha256": "0e42358fc4ac6efb1b3ef8adf16c39bbb93bc4616ae64cbdd24b48fb43eeebb5",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    },
+    {
+      "reply_file": "013-b-before-messages.bin",
+      "sha256": "466e63cc9a29170ff4e78443dd89585c8f06306d0a5224b29dd2de930716d5bf",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2017
+    },
+    {
+      "reply_file": "014-b-before-rate.bin",
+      "sha256": "8e04d939b8bca75396b6bfc80afa3fdc19d834cc258677bae89762f06215ecc6",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    },
+    {
+      "reply_file": "015-b-set-4e-00.bin",
+      "sha256": "26b1a515a1d93a236ea7e653e016dbefee6120c274e8eec3a859f191d85655c2",
+      "request_hex": "bace040006014e00000052000601",
+      "bytes": 964
+    },
+    {
+      "reply_file": "016-b-set-4e-02.bin",
+      "sha256": "9fd45f9d50d7c54063c614b46c215b7f4997743e0e5e50f6bf70d76fc57e1a97",
+      "request_hex": "bace040006014e02000052020601",
+      "bytes": 600
+    },
+    {
+      "reply_file": "017-b-set-4e-04.bin",
+      "sha256": "acfae0ddd64a776aff58512d35b2238c538198e18930b346a6f047c840afcec6",
+      "request_hex": "bace040006014e04000052040601",
+      "bytes": 72
+    },
+    {
+      "reply_file": "018-b-set-4e-08.bin",
+      "sha256": "49dcafa27de3346d2a67b61cde99f95edae6c3e42dc2a0356bf0a50070e17bc8",
+      "request_hex": "bace040006014e08000052080601",
+      "bytes": 14
+    },
+    {
+      "reply_file": "019-b-set-01-02.bin",
+      "sha256": "89ab32a1e66e2412c1c5d16da91dd7fcad140fbcaea2b68cc99f4b06535e3a48",
+      "request_hex": "bace040006010102010005020701",
+      "bytes": 374
+    },
+    {
+      "reply_file": "020-b-verify-messages.bin",
+      "sha256": "169e4bb179d58c0f42de193f167c831e8d27ffddf5b05a6108f14fce46ae0bb0",
+      "request_hex": "bace0000060100000601",
+      "bytes": 1416
+    },
+    {
+      "reply_file": "021-b-verify-rate.bin",
+      "sha256": "99dca6d6dad990fd01b15e230850cd45102df7f944c6e266469bd8447706a1fb",
+      "request_hex": "bace0000060400000604",
+      "bytes": 684
+    },
+    {
+      "reply_file": "022-a2-before-messages.bin",
+      "sha256": "fbf32964efb50676b3c3d7a4c28059f97e0ac4032c3f4416722610fefe452c19",
+      "request_hex": "bace0000060100000601",
+      "bytes": 1399
+    },
+    {
+      "reply_file": "023-a2-before-rate.bin",
+      "sha256": "d4147202e0e43df39a19757b4837ecdecec975d402e80387487a9c949a4cd300",
+      "request_hex": "bace0000060400000604",
+      "bytes": 685
+    },
+    {
+      "reply_file": "024-a2-set-01-02.bin",
+      "sha256": "49dcafa27de3346d2a67b61cde99f95edae6c3e42dc2a0356bf0a50070e17bc8",
+      "request_hex": "bace040006010102000005020601",
+      "bytes": 14
+    },
+    {
+      "reply_file": "025-a2-set-4e-00.bin",
+      "sha256": "fa1e3445e0c15c8c817d5c0a7b3c15ce132ed9073d17adf03bcee8cf146c71e4",
+      "request_hex": "bace040006014e00010052000701",
+      "bytes": 384
+    },
+    {
+      "reply_file": "026-a2-set-4e-02.bin",
+      "sha256": "18e915b6e2e02ae7574e96f9593fef2d127be4ce9b9c856f1a096abb63138b9c",
+      "request_hex": "bace040006014e02050052020b01",
+      "bytes": 492
+    },
+    {
+      "reply_file": "027-a2-set-4e-04.bin",
+      "sha256": "b16933ede234f36689976602b4cd56b9833878bfa89380fa7c43e193ceb38cbb",
+      "request_hex": "bace040006014e04010052040701",
+      "bytes": 868
+    },
+    {
+      "reply_file": "028-a2-set-4e-08.bin",
+      "sha256": "f7525720692602f6245e4e21ab59fbddc4c53be798400eafbf9ba24b13880f63",
+      "request_hex": "bace040006014e08050052080b01",
+      "bytes": 999
+    },
+    {
+      "reply_file": "029-a2-verify-messages.bin",
+      "sha256": "755124d01dfd10d6fecb56d3c3f6be2fe6a7ab119f48d49196865feb2c90f013",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2016
+    },
+    {
+      "reply_file": "030-a2-verify-rate.bin",
+      "sha256": "8eb6620eee03f358bfe84340178990924b4b722868a25a7cfca0e92b19815987",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    },
+    {
+      "reply_file": "031-restore-1-rate.bin",
+      "sha256": "2ef161ae71daaaada2810b0838c7454083bc695750d6acc97cefa1df05812152",
+      "request_hex": "bace04000604e8030000ec030604",
+      "bytes": 402
+    },
+    {
+      "reply_file": "032-restore-1-01-02.bin",
+      "sha256": "ef841a7c3b7f9a45a20ed998eb7ac8f8dddf5f9732652f19dfb54450b10d5f33",
+      "request_hex": "bace040006010102000005020601",
+      "bytes": 307
+    },
+    {
+      "reply_file": "033-restore-1-4e-00.bin",
+      "sha256": "b128080dbfc20901006045a9343028708e09c8731f155a6e544c4145d98db0fe",
+      "request_hex": "bace040006014e00010052000701",
+      "bytes": 228
+    },
+    {
+      "reply_file": "034-restore-1-4e-01.bin",
+      "sha256": "6022c7f34be8454b7150b73851787d6c571b266175d179978a414e84c5424e25",
+      "request_hex": "bace040006014e01010052010701",
+      "bytes": 261
+    },
+    {
+      "reply_file": "035-restore-1-4e-02.bin",
+      "sha256": "3d756c4cad64bebd4508490a0b4bed9aa00ace02bbeccd3d52f2b761515822f2",
+      "request_hex": "bace040006014e02010052020701",
+      "bytes": 314
+    },
+    {
+      "reply_file": "036-restore-1-4e-03.bin",
+      "sha256": "015ba944169cc36865bab000ff50d36b1f33cc5e1a40ed20783fcbc177f2f165",
+      "request_hex": "bace040006014e03010052030701",
+      "bytes": 399
+    },
+    {
+      "reply_file": "037-restore-1-4e-04.bin",
+      "sha256": "01e6c76d96ca1e22b9326bbfd136b06f24648bc07b719befc805aed4e8cbc716",
+      "request_hex": "bace040006014e04010052040701",
+      "bytes": 900
+    },
+    {
+      "reply_file": "038-restore-1-4e-05.bin",
+      "sha256": "a5ba446ea121fb8f290c895244410a279fb419acc6f5f9eb155ba54f7b864638",
+      "request_hex": "bace040006014e05010052050701",
+      "bytes": 861
+    },
+    {
+      "reply_file": "039-restore-1-4e-08.bin",
+      "sha256": "b16d85399a189efe3946a69fc03d7cf615e1ca4c02a2163902979748ef02d772",
+      "request_hex": "bace040006014e08010052080701",
+      "bytes": 868
+    },
+    {
+      "reply_file": "040-restore-1-4e-11.bin",
+      "sha256": "0fffde25ea7c7fb9527587930189b18b55b6854f28898f717ac5412e67f23c99",
+      "request_hex": "bace040006014e11010052110701",
+      "bytes": 902
+    },
+    {
+      "reply_file": "041-restore-1-readback-messages.bin",
+      "sha256": "949887c539393ef29b1c292f0252ae4a6b59c8853af39486be25a3c51e9ceecb",
+      "request_hex": "bace0000060100000601",
+      "bytes": 1984
+    },
+    {
+      "reply_file": "042-restore-1-readback-rate.bin",
+      "sha256": "5e4da8f6733df80cce8c5276a0e0cc0b733df92d8e22a3e6a76be9f74702ad76",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1568
+    }
+  ],
+  "stages": {
+    "a1": {
+      "requested": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 0,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 1,
+          "4e/01": 0,
+          "4e/02": 5,
+          "4e/03": 0,
+          "4e/04": 1,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 0,
+          "4e/08": 5,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      },
+      "configuration_readback": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 0,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 1,
+          "4e/01": 0,
+          "4e/02": 5,
+          "4e/03": 0,
+          "4e/04": 1,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 0,
+          "4e/08": 5,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      },
+      "capture_session": "420a361a-53ab-4062-a506-778915eaa22d",
+      "protocol": "nmea",
+      "qualified_fixes": 126,
+      "eligible_fixes_with_attitude": 126
+    },
+    "b": {
+      "requested": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 1,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 0,
+          "4e/01": 0,
+          "4e/02": 0,
+          "4e/03": 0,
+          "4e/04": 0,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 0,
+          "4e/08": 0,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      },
+      "configuration_readback": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 1,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 0,
+          "4e/01": 0,
+          "4e/02": 0,
+          "4e/03": 0,
+          "4e/04": 0,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 0,
+          "4e/08": 0,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      },
+      "capture_session": "cf330f43-3716-4b30-8b78-d77504f2f04d",
+      "protocol": "casic-nav-sol",
+      "qualified_fixes": 124,
+      "eligible_fixes_with_attitude": 124
+    },
+    "a2": {
+      "requested": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 0,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 1,
+          "4e/01": 0,
+          "4e/02": 5,
+          "4e/03": 0,
+          "4e/04": 1,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 0,
+          "4e/08": 5,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      },
+      "configuration_readback": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 0,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 1,
+          "4e/01": 0,
+          "4e/02": 5,
+          "4e/03": 0,
+          "4e/04": 1,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 0,
+          "4e/08": 5,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      },
+      "capture_session": "594e7f6c-1411-43a6-8cc3-9dea01061b55",
+      "protocol": "nmea",
+      "qualified_fixes": 126,
+      "eligible_fixes_with_attitude": 126
+    }
+  },
+  "hardware_fusion_publication": null,
+  "baseline": {
+    "period_ms": 1000,
+    "rate_payload_hex": "e8030000",
+    "messages": {
+      "01/00": 0,
+      "01/01": 0,
+      "01/02": 0,
+      "01/03": 0,
+      "01/05": 0,
+      "01/10": 0,
+      "01/11": 0,
+      "01/20": 0,
+      "01/21": 0,
+      "01/22": 0,
+      "02/00": 0,
+      "02/30": 0,
+      "03/10": 0,
+      "03/11": 0,
+      "07/00": 0,
+      "08/00": 0,
+      "08/01": 0,
+      "08/02": 0,
+      "08/05": 0,
+      "08/06": 0,
+      "08/07": 0,
+      "08/08": 0,
+      "0b/01": 0,
+      "4e/00": 1,
+      "4e/01": 1,
+      "4e/02": 1,
+      "4e/03": 1,
+      "4e/04": 1,
+      "4e/05": 1,
+      "4e/06": 0,
+      "4e/07": 0,
+      "4e/08": 1,
+      "4e/11": 1,
+      "4e/12": 0,
+      "4e/13": 0,
+      "4e/15": 0,
+      "4e/16": 0,
+      "4e/17": 0
+    }
+  },
+  "restoration": {
+    "readback": {
+      "period_ms": 1000,
+      "rate_payload_hex": "e8030000",
+      "messages": {
+        "01/00": 0,
+        "01/01": 0,
+        "01/02": 0,
+        "01/03": 0,
+        "01/05": 0,
+        "01/10": 0,
+        "01/11": 0,
+        "01/20": 0,
+        "01/21": 0,
+        "01/22": 0,
+        "02/00": 0,
+        "02/30": 0,
+        "03/10": 0,
+        "03/11": 0,
+        "07/00": 0,
+        "08/00": 0,
+        "08/01": 0,
+        "08/02": 0,
+        "08/05": 0,
+        "08/06": 0,
+        "08/07": 0,
+        "08/08": 0,
+        "0b/01": 0,
+        "4e/00": 1,
+        "4e/01": 1,
+        "4e/02": 1,
+        "4e/03": 1,
+        "4e/04": 1,
+        "4e/05": 1,
+        "4e/06": 0,
+        "4e/07": 0,
+        "4e/08": 1,
+        "4e/11": 1,
+        "4e/12": 0,
+        "4e/13": 0,
+        "4e/15": 0,
+        "4e/16": 0,
+        "4e/17": 0
+      }
+    },
+    "configuration_matches_baseline": true,
+    "warnings": []
+  }
+}

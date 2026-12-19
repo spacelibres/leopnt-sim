@@ -364,7 +364,9 @@ fn print_usage() {
          \x20 starlink-simulate replay --sigmf FILE [--pace]\n\
          \x20 starlink-simulate gnss-ku <check|trial> OBSERVED.json NAV.rnx TEMPLATES.json OUTPUT_DIR\n\
          \x20 starlink-simulate gnss-ku receive DATASET.sigmf-meta RECEIVER.jsonl\n\
-         \x20 starlink-simulate gnss-ku reference INPUTS.json\n\
+         \x20 starlink-simulate gnss-ku reference INPUTS.json [ORIGINAL_IQ_OR_SIGMF_META]\n\
+         \x20 starlink-simulate gnss-ku fusion-timing INPUTS.json [--consumer-process]\n\
+         \x20 starlink-simulate gnss-ku fusion-audit INPUTS.json\n\
          \x20 starlink-simulate --ocm FILE [--ocm FILE ...] --lat DEG --lon DEG --alt M\n\
          \x20                    [--mask DEG] [--satellite-index N] [--epoch-index N]\n\
          \x20                    [--carrier-hz HZ] [--max-frames N] [--json]\n\

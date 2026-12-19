@@ -9,6 +9,7 @@ mod rf;
 pub(super) use rf::Time;
 
 const NS_PER_SEC: u64 = 1_000_000_000;
+pub(super) type ClockSpan = (u64, Option<u64>);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -42,6 +43,12 @@ struct Edge {
     gps_ns: String,
 }
 
+impl Edge {
+    fn counters(&self) -> Option<(u64, u64)> {
+        Some((self.tick.parse().ok()?, self.gps_ns.parse().ok()?))
+    }
+}
+
 pub(super) fn counter(value: &Value) -> Option<u64> {
     value.as_u64().or_else(|| value.as_str()?.parse().ok())
 }
@@ -65,14 +72,14 @@ pub(super) fn peak_fraction(window: &Value, packet: &Value, storage: u64) -> Opt
         .map(f64::fract)
 }
 
-struct Transfer {
+pub(crate) struct Transfer {
     first_tick: u64,
     last_tick: u64,
     gps_start: u64,
     elapsed_ns: u64,
-    max_holdout_ns: f64,
-    holdout_count: usize,
-    clock_rate_hz: f64,
+    pub(crate) max_holdout_ns: f64,
+    pub(crate) holdout_count: usize,
+    pub(crate) clock_rate_hz: f64,
 }
 
 impl Transfer {
@@ -80,13 +87,20 @@ impl Transfer {
         let edges: Vec<(u64, u64)> = span
             .edges
             .iter()
-            .map(|e| {
-                let tick = e.tick.parse().ok()?;
-                let gps = e.gps_ns.parse().ok()?;
-                (gps % NS_PER_SEC == 0).then_some((tick, gps))
-            })
+            .map(Edge::counters)
             .collect::<Option<_>>()
             .ok_or("invalid_pps_edge")?;
+        Self::fit_edges(&edges, nominal_rate, evidence.rate_limit_ppm)
+    }
+
+    pub(crate) fn fit_edges(
+        edges: &[(u64, u64)],
+        nominal_rate: f64,
+        rate_limit_ppm: f64,
+    ) -> Result<Self, &'static str> {
+        if edges.iter().any(|&(_, gps)| gps % NS_PER_SEC != 0) {
+            return Err("invalid_pps_edge");
+        }
         if edges.len() < 3 {
             return Err("requires_two_anchors_and_one_holdout");
         }
@@ -100,7 +114,7 @@ impl Transfer {
         let elapsed_ns = gps_end - gps_start;
         let clock_rate_hz = (last_tick - first_tick) as f64 * NS_PER_SEC as f64 / elapsed_ns as f64;
         let ppm = (clock_rate_hz / nominal_rate - 1.0).abs() * 1e6;
-        if ppm > evidence.rate_limit_ppm {
+        if ppm > rate_limit_ppm {
             return Err("pps_rate_outside_bound");
         }
         let mut transfer = Self {
@@ -133,12 +147,11 @@ impl Transfer {
         Some(((ns_ticks / ticks) as u64, (ns_ticks % ticks) as u64))
     }
 
-    fn gps_ns(&self, tick: u64) -> Option<String> {
+    pub(crate) fn gps_at(&self, tick: u64) -> Option<u64> {
         let (ns, remainder) = self.offset(tick)?;
-        let time = self.gps_start.checked_add(ns)?.checked_add(u64::from(
+        self.gps_start.checked_add(ns)?.checked_add(u64::from(
             remainder >= (self.last_tick - self.first_tick).div_ceil(2),
-        ))?;
-        Some(time.to_string())
+        ))
     }
 }
 
@@ -181,31 +194,41 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
         return unavailable("missing_nominal_sample_rate");
     };
 
-    let mut transfers = BTreeMap::new();
-    let mut paths = BTreeMap::new();
-    for mut span in std::mem::take(&mut evidence.spans) {
+    let mut by_segment = BTreeMap::<u64, Vec<Span>>::new();
+    for span in std::mem::take(&mut evidence.spans) {
         let Ok(segment) = span.segment_start.parse::<u64>() else {
             return unavailable("invalid_segment_start");
         };
-        let inputs = std::mem::take(&mut span.rf_paths);
-        let fit = Transfer::fit(span, rate, &evidence);
-        for input in inputs {
-            let key = (segment, input.channel_index);
-            let model = fit.as_ref().map_err(|&reason| reason).and_then(|t| {
-                if t.max_holdout_ns > evidence.holdout_limit_ns {
-                    Err("pps_holdout_failed")
-                } else {
-                    rf::Path::fit(input, t)
-                }
-            });
-            paths
-                .entry(key)
-                .and_modify(|entry| *entry = Err("duplicate_rf_path"))
-                .or_insert(model);
+        by_segment.entry(segment).or_default().push(span);
+    }
+    let mut transfers = BTreeMap::new();
+    let mut paths = BTreeMap::new();
+    let mut coverage = BTreeMap::new();
+    for (segment, spans) in by_segment {
+        let sections = match partition_spans(spans) {
+            Ok(sections) => sections,
+            Err(reason) => return unavailable(reason),
+        };
+        let mut brackets = Vec::new();
+        for (bracket, mut span) in sections {
+            let key = (segment, bracket.map(|[first, _]| first));
+            if let Some(bracket) = bracket {
+                brackets.push(bracket);
+            }
+            let inputs = std::mem::take(&mut span.rf_paths);
+            let fit = Transfer::fit(span, rate, &evidence);
+            for input in inputs {
+                let path_key = (key, input.channel_index);
+                let model = accepted(&fit, evidence.holdout_limit_ns)
+                    .and_then(|transfer| rf::Path::fit(input, transfer));
+                paths
+                    .entry(path_key)
+                    .and_modify(|entry| *entry = Err("duplicate_rf_path"))
+                    .or_insert(model);
+            }
+            transfers.insert(key, fit);
         }
-        if transfers.insert(segment, fit).is_some() {
-            return unavailable("duplicate_pps_segment");
-        }
+        coverage.insert(segment, brackets);
     }
 
     let mut segment_reports = BTreeMap::new();
@@ -215,25 +238,8 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
     for window in windows {
         let segment = counter(&window["capture_segment_sample_start"]);
         let first_tick = counter(&window["metadata_at_segment_start_global_index"]);
-        let transfer = segment
-            .zip(first_tick)
-            .ok_or("missing_iq_global_index")
-            .and_then(|(segment, _)| {
-                transfers
-                    .get(&segment)
-                    .ok_or("pps_segment_not_provided")?
-                    .as_ref()
-                    .map_err(|&why| why)
-            })
-            .and_then(|fit| {
-                if fit.max_holdout_ns > evidence.holdout_limit_ns {
-                    Err("pps_holdout_failed")
-                } else {
-                    Ok(fit)
-                }
-            });
         if let Some(segment) = segment {
-            segment_reports.insert(segment.to_string(), transfer.err());
+            segment_reports.insert(segment, first_tick.is_some());
         }
         for record in window["verified_code5_records"]
             .as_array()
@@ -260,10 +266,30 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
                     .ok_or("pss_counter_mismatch")?;
                 Ok(tick)
             })();
-            let calibrated =
-                transfer.and_then(|fit| fit.gps_ns(address?).ok_or("pss_outside_pps_bracket"));
+            let receiver_span = (|| {
+                let (segment, _) = segment.zip(first_tick).ok_or("missing_iq_global_index")?;
+                let sections = coverage.get(&segment).ok_or("pps_segment_not_provided")?;
+                if sections.is_empty() {
+                    return Ok((segment, None));
+                }
+                let tick = address?;
+                let index = sections.partition_point(|[_, last]| *last < tick);
+                let &[first, _] = sections
+                    .get(index)
+                    .filter(|[first, _]| *first <= tick)
+                    .ok_or("pss_outside_pps_bracket")?;
+                Ok((segment, Some(first)))
+            })();
+            let transfer = receiver_span.and_then(|key|
+                accepted(&transfers[&key], evidence.holdout_limit_ns)
+            );
+            let calibrated = transfer.and_then(|fit| {
+                fit.gps_at(address?)
+                    .map(|ns| ns.to_string())
+                    .ok_or("pss_outside_pps_bracket")
+            });
             let rf_arrival = (|| {
-                let key = segment.zip(channel).ok_or("rf_path_missing")?;
+                let key = (receiver_span?, channel.ok_or("rf_path_missing")?);
                 let path = paths
                     .get(&key)
                     .ok_or("rf_path_missing")?
@@ -281,6 +307,7 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
             rf_reference_packets += usize::from(rf_arrival.is_ok());
             packets.push(json!({
                 "segment_start": segment.map(|s| s.to_string()),
+                "pps_span_start_tick":receiver_span.ok().and_then(|(_, start)| start.map(|tick| tick.to_string())),
                 "storage_index": sample.map(|i| i.to_string()),
                 "channel_index": record["channel_index"],
                 "allocation_sha256": record["allocation_sha256"],
@@ -294,18 +321,17 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
 
     let spans: Vec<_> = transfers
         .into_iter()
-        .map(|(segment, transfer)| {
+        .map(|((segment, start), transfer)| {
             let fit = transfer.as_ref().ok();
-            let segment = segment.to_string();
-            let reason = transfer
-                .as_ref()
-                .err()
-                .copied()
-                .or_else(|| segment_reports.get(&segment).copied().flatten())
-                .or_else(|| {
-                    (!segment_reports.contains_key(&segment)).then_some("iq_segment_absent")
-                });
-            json!({"segment_start":segment, "reason": reason,
+            let reason = accepted(&transfer, evidence.holdout_limit_ns).err().or_else(|| {
+                match segment_reports.get(&segment) {
+                    Some(true) => None,
+                    Some(false) => Some("missing_iq_global_index"),
+                    None => Some("iq_segment_absent"),
+                }
+            });
+            json!({"segment_start":segment.to_string(), "reason": reason,
+            "pps_span_start_tick":start.map(|tick| tick.to_string()),
             "first_tick":fit.map(|f| f.first_tick.to_string()),
             "last_tick":fit.map(|f| f.last_tick.to_string()),
             "clock_rate_hz":fit.map(|f| f.clock_rate_hz),
@@ -315,10 +341,11 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
         .collect();
     let paths: Vec<_> = paths
         .into_iter()
-        .map(|((segment, channel), result)| {
+        .map(|(((segment, start), channel), result)| {
             let component = result.as_ref().ok();
             json!({
                 "segment_start":segment.to_string(),
+                "pps_span_start_tick":start.map(|tick| tick.to_string()),
                 "channel_index":channel,
                 "fit":component,
                 "rf_delay_ns":component.and_then(rf::Path::delay_ns),
@@ -358,6 +385,44 @@ pub fn inspect(evidence_bytes: &[u8], dataset: &Value, windows: &[Value]) -> Val
             "unavailable":"independent verification of the hardware sources, continuous jitter, antenna phase-centre time and transmit timing",
         },
     })
+}
+
+fn accepted<'a>(
+    fit: &'a Result<Transfer, &'static str>,
+    holdout_limit_ns: f64,
+) -> Result<&'a Transfer, &'static str> {
+    let fit = fit.as_ref().map_err(|&reason| reason)?;
+    if fit.max_holdout_ns > holdout_limit_ns {
+        return Err("pps_holdout_failed");
+    }
+    Ok(fit)
+}
+
+fn partition_spans(spans: Vec<Span>) -> Result<Vec<(Option<[u64; 2]>, Span)>, &'static str> {
+    if spans.len() == 1 {
+        return Ok(spans.into_iter().map(|span| (None, span)).collect());
+    }
+    let mut sections = spans
+        .into_iter()
+        .map(|span| {
+            let bounds = span.edges.first().and_then(Edge::counters)
+                .zip(span.edges.last().and_then(Edge::counters))
+                .ok_or("invalid_pps_span_bounds")?;
+            if bounds.0.0 > bounds.1.0 || bounds.0.1 > bounds.1.1 {
+                return Err("invalid_pps_span_bounds");
+            }
+            Ok((bounds, span))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    sections.sort_by_key(|(bounds, _)| bounds.0.0);
+    if sections.windows(2).any(|pair| {
+        let (_, prior_end) = pair[0].0;
+        let (next_start, _) = pair[1].0;
+        prior_end.0 >= next_start.0 || prior_end.1 >= next_start.1
+    }) {
+        return Err("overlapping_or_reversed_pps_spans");
+    }
+    Ok(sections.into_iter().map(|((first, last), span)| (Some([first.0, last.0]), span)).collect())
 }
 
 #[cfg(test)]
@@ -468,7 +533,7 @@ mod tests {
 
     #[test]
     fn rf_reference_arrival_subtracts_path_delay_using_the_pss_fraction() {
-        let (evidence, end, windows) = rf_input();
+        let (evidence, end, mut windows) = rf_input();
         let result = run(&evidence, &end, &windows);
         assert_eq!(result["status"], "adc_time_available");
         assert_eq!(result["rf_reference_packets"], 1);
@@ -488,6 +553,84 @@ mod tests {
         );
         assert!(result["antenna_arrival_time"].is_null());
         assert!(result["receiver_position"].is_null());
+
+        let record = &mut windows[0]["verified_code5_records"][0];
+        record["fleet_number"] = json!(5);
+        record["counter"] = json!(1);
+        record["decoded_gps_ns"] = json!((GPS + 498_000_000).to_string());
+        record["satellite_position_ecef_m"] = json!([6_900_000.0, 350_000.0, 100_000.0]);
+        let site = json!({
+            "schema":"leopnt.ku-fixed-site/v1","diagnostic":true,
+            "dataset_sha512":end["dataset_sha512"],"metadata_sha256":end["metadata_sha256"],
+            "survey_source":"synthetic station", "latitude_deg":0.0,"longitude_deg":0.0,
+            "ellipsoid_height_m":0.0,"survey_bound_m":0.1,"sample_start":"0",
+            "sample_end_exclusive":(2 * RATE).to_string(),
+            "antenna_paths":[{"segment_start":"0","channel_index":0,
+                "rf_reference_plane":"test fixture output plane","phase_centre_to_rf_delay_ns":17.0,
+                "delay_bound_ns":1.0,"source":"synthetic antenna reference"}],
+        });
+        let fixed = super::super::fixed_site::inspect(&serde_json::to_vec(&site).unwrap(), &end, &windows, &result);
+        let audit = &fixed["packets"][0]["absolute"]["receiver_timing_calibration"];
+        assert_eq!(audit["adc_pick"]["original_stream_index"], (TICK + RATE / 2 + 3).to_string());
+        assert_eq!(audit["adc_pick"]["fractional_sample"], 0.625);
+        assert_eq!(audit["pps"]["holdout"]["maximum_absolute_residual_ns"], 4.0);
+        assert_eq!(audit["rf"]["holdout"]["maximum_absolute_residual_ns"], 2.0);
+        assert_eq!(audit["pps"]["evidence_sha256"], result["evidence_sha256"]);
+        assert_eq!(fixed["packets"][0]["absolute"]["declared_phase_centre_delay_bound_ns"], 1.0);
+    }
+
+    #[test]
+    fn independent_pps_and_rf_spans_leave_the_uncovered_adc_ticks_untimed() {
+        let (mut evidence, dataset, windows) = rf_input();
+        let first = evidence["spans"][0].clone();
+        let mut second = first.clone();
+        for edge in second["edges"].as_array_mut().unwrap() {
+            for (field, offset) in [("tick", 4 * RATE), ("gps_ns", 4 * NS_PER_SEC)] {
+                edge[field] = json!((counter(&edge[field]).unwrap() + offset).to_string());
+            }
+        }
+        for pulse in second["rf_paths"][0]["observations"].as_array_mut().unwrap() {
+            pulse["adc_tick"] = json!((counter(&pulse["adc_tick"]).unwrap() + 4 * RATE).to_string());
+            pulse["launch_gps_ns"] =
+                json!((counter(&pulse["launch_gps_ns"]).unwrap() + 4 * NS_PER_SEC - 20).to_string());
+        }
+        // Reverse the input order to exercise lookup by absolute counter.
+        evidence["spans"] = json!([second, first]);
+        let shifted = |shift: u64| {
+            let mut window = windows[0].clone();
+            window["sample_start"] = json!(counter(&window["sample_start"]).unwrap() + shift);
+            let address = &mut window["verified_code5_records"][0]["pss_sample"];
+            address["storage_index"] = json!(counter(&address["storage_index"]).unwrap() + shift);
+            address["original_stream_index"] =
+                json!((counter(&address["original_stream_index"]).unwrap() + shift).to_string());
+            window
+        };
+        let windows = [shifted(0), shifted(3 * RATE), shifted(4 * RATE)];
+        let report = run(&evidence, &dataset, &windows);
+        assert_eq!(report["available_packets"], 2);
+        assert_eq!(report["rf_reference_packets"], 2);
+        assert_eq!(report["packets"][0]["pps_span_start_tick"], TICK.to_string());
+        assert_eq!(report["packets"][1]["reason"], "pss_outside_pps_bracket");
+        assert!(report["packets"][1]["rf_reference_arrival"].is_null());
+        assert_eq!(report["packets"][2]["pps_span_start_tick"], (TICK + 4 * RATE).to_string());
+        assert_eq!(report["rf_paths"][0]["rf_delay_ns"], 80.0);
+        assert_eq!(report["rf_paths"][1]["rf_delay_ns"], 100.0);
+
+        let arrivals = super::super::phase_centre::Arrivals::from_pps(&dataset, &report);
+        let sample = RATE / 2 + 3;
+        let allocation = "c".repeat(64);
+        let first_key = (0, 0, sample, allocation.as_str());
+        let second_key = (0, 0, sample + 4 * RATE, allocation.as_str());
+        let start = Time::from_json(&report["packets"][0]["rf_reference_arrival"]).unwrap();
+        assert!(arrivals.support_after_arrival_ms(first_key, TICK + sample, sample + 100, &start).is_some());
+        assert!(arrivals.support_after_arrival_ms(first_key, TICK + sample, 4 * RATE, &start).is_none());
+        assert!(arrivals.calibrated_rate_between(first_key, second_key).is_none());
+
+        evidence["spans"][0]["edges"][0]["tick"] = json!((TICK + 2 * RATE).to_string());
+        assert_eq!(
+            run(&evidence, &dataset, &windows)["reason"],
+            "overlapping_or_reversed_pps_spans"
+        );
     }
 
     #[test]

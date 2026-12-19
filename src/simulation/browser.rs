@@ -132,8 +132,14 @@ enum Request {
     KuPacedEvaluate {
         input: crate::navigation::paced::Evaluation,
     },
+    KuPacedEvaluateSegments {
+        input: crate::navigation::paced::segmented::Input,
+    },
     KuPacedReference {
         input: crate::navigation::paced::reference::Request,
+    },
+    SatellitePositionReplay {
+        manifest_json: String,
     },
     KuDifferentialTrial {
         case_json: String,
@@ -146,6 +152,11 @@ enum Request {
     },
     SolveGnssRinexObservations {
         input: super::gnss_broadcast::CodePositionRequest,
+        runtime_wasm_sha256: Option<String>,
+    },
+    CaptureGnssRinexAcceptanceInputs {
+        input: super::gnss_broadcast::CodePositionRequest,
+        runtime_wasm_sha256: Option<String>,
     },
     SkyDirections {
         observer_ecef_m: [f64; 3],
@@ -205,7 +216,10 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
         KuPacedTick { period, model, delivery, observations, motion_reference } =>
             crate::navigation::paced::tick(period, model, delivery, &observations, motion_reference)?,
         KuPacedEvaluate { input } => crate::navigation::paced::evaluate(input)?,
+        KuPacedEvaluateSegments { input } => crate::navigation::paced::segmented::compare(input)?,
         KuPacedReference { input } => crate::navigation::paced::reference::compare(input)?,
+        SatellitePositionReplay { manifest_json } =>
+            super::gnss_ku::satellite_position_replay(&manifest_json).map_err(|e| e.to_string())?,
         KuDifferentialTrial { case_json } => super::ku_differential::run(&case_json)?,
         AssembleAirframe { params } => json!(airframe::assemble(params)),
         AirframeSteps {
@@ -283,7 +297,10 @@ pub fn execute(bytes: &[u8]) -> Result<Value, String> {
             super::ku_positioning::fit(origin_ecef_m, &epochs, step, method, fixed_position)?,
         CompareGnssObservations { jsonl } => super::compare_gnss_observations(&jsonl)?,
         InspectGnssRinexObservations { text } => super::gnss_broadcast::inspect_rinex_observations(&text)?,
-        SolveGnssRinexObservations { input } => super::gnss_broadcast::solve_rinex_observations(input)?,
+        SolveGnssRinexObservations { input, runtime_wasm_sha256 } =>
+            super::gnss_broadcast::solve_rinex_observations(input, runtime_wasm_sha256.as_deref())?,
+        CaptureGnssRinexAcceptanceInputs { input, runtime_wasm_sha256 } =>
+            super::gnss_broadcast::capture_rinex_acceptance_inputs(input, runtime_wasm_sha256.as_deref())?,
         SkyDirections {
             observer_ecef_m,
             satellites_ecef_m,

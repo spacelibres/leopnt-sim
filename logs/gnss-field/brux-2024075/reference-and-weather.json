@@ -1,0 +1,1386 @@
+{
+  "station": "BRUX00BEL",
+  "status": "available",
+  "provenance": "derived",
+  "reference_solution": "EPN C2295 hybrid IGS20, station solution 4, based on observations through 2024-01-06",
+  "reference_epoch": "2015-01-01",
+  "prediction_epoch_gpst": "2024-03-15T12:00:00",
+  "reference_arp": {
+    "latitude_deg": 50.798065248006665,
+    "longitude_deg": 4.358567806121301,
+    "ellipsoid_height_m": 158.60574382916093
+  },
+  "markerAtReferenceEpoch": [
+    4027881.44401,
+    306998.66392,
+    4919498.96143
+  ],
+  "velocityMPerYear": [
+    -0.01352,
+    0.01691,
+    0.01053
+  ],
+  "marker": [
+    4027881.3195815813,
+    306998.8195475565,
+    4919499.058340596
+  ],
+  "antennaEcefM": [
+    4027881.6143225958,
+    306998.8420122561,
+    4919499.422334114
+  ],
+  "marker_to_arp_enu_m": [
+    0,
+    0.001,
+    0.4689
+  ],
+  "observation_header_antenna_offset_matches_site_log": true,
+  "weather_station": {
+    "code": 6447,
+    "name": "UCCLE",
+    "date_begin": "2003-12-01T00:00:00Z",
+    "date_end": null,
+    "altitude": 100.6,
+    "wigos_id": "0-20000-0-06447"
+  },
+  "horizontal_separation_m_approximate": 124.99196238545792,
+  "antenna_egm2008_undulation_m": 45.45546935465627,
+  "antenna_egm2008_orthometric_height_m_approximate": 113.15027447450466,
+  "antenna_height_minus_weather_station_elevation_m_approximate": 12.550274474504661,
+  "weather_use_scope": "offline 10-minute hold from measurement label; no proven publication availability; approximate reduction to ARP height",
+  "weather": [
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-14T23:30:00Z",
+      "available_gps_s": 1394494218,
+      "valid_from_gps_s": 1394494218,
+      "valid_until_gps_s": 1394494818,
+      "pressure_hpa": 994.7151978756044,
+      "temperature_k": 286.775267,
+      "vapor_pressure_hpa": 11.521284355872018
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-14T23:40:00Z",
+      "available_gps_s": 1394494818,
+      "valid_from_gps_s": 1394494818,
+      "valid_until_gps_s": 1394495418,
+      "pressure_hpa": 994.7145337051071,
+      "temperature_k": 286.646773,
+      "vapor_pressure_hpa": 11.520530053827803
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-14T23:50:00Z",
+      "available_gps_s": 1394495418,
+      "valid_from_gps_s": 1394495418,
+      "valid_until_gps_s": 1394496018,
+      "pressure_hpa": 994.6739186024801,
+      "temperature_k": 286.518192,
+      "vapor_pressure_hpa": 11.506157350968289
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T00:00:00Z",
+      "available_gps_s": 1394496018,
+      "valid_from_gps_s": 1394496018,
+      "valid_until_gps_s": 1394496618,
+      "pressure_hpa": 994.5946206630812,
+      "temperature_k": 286.629616,
+      "vapor_pressure_hpa": 11.524507189201735
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T00:10:00Z",
+      "available_gps_s": 1394496618,
+      "valid_from_gps_s": 1394496618,
+      "valid_until_gps_s": 1394497218,
+      "pressure_hpa": 994.6244189207708,
+      "temperature_k": 286.602556,
+      "vapor_pressure_hpa": 11.492608723961212
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T00:20:00Z",
+      "available_gps_s": 1394497218,
+      "valid_from_gps_s": 1394497218,
+      "valid_until_gps_s": 1394497818,
+      "pressure_hpa": 994.5944914194001,
+      "temperature_k": 286.607708,
+      "vapor_pressure_hpa": 11.496181785622088
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T00:30:00Z",
+      "available_gps_s": 1394497818,
+      "valid_from_gps_s": 1394497818,
+      "valid_until_gps_s": 1394498418,
+      "pressure_hpa": 994.5944343737178,
+      "temperature_k": 286.596068,
+      "vapor_pressure_hpa": 11.501699955911288
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T00:40:00Z",
+      "available_gps_s": 1394498418,
+      "valid_from_gps_s": 1394498418,
+      "valid_until_gps_s": 1394499018,
+      "pressure_hpa": 994.594988085219,
+      "temperature_k": 286.70311399999997,
+      "vapor_pressure_hpa": 11.502733888301254
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T00:50:00Z",
+      "available_gps_s": 1394499018,
+      "valid_from_gps_s": 1394499018,
+      "valid_until_gps_s": 1394499618,
+      "pressure_hpa": 994.595316108983,
+      "temperature_k": 286.762405,
+      "vapor_pressure_hpa": 11.541365439628176
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T01:00:00Z",
+      "available_gps_s": 1394499618,
+      "valid_from_gps_s": 1394499618,
+      "valid_until_gps_s": 1394500218,
+      "pressure_hpa": 994.5960921839419,
+      "temperature_k": 286.909636,
+      "vapor_pressure_hpa": 11.570227490327225
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T01:10:00Z",
+      "available_gps_s": 1394500218,
+      "valid_from_gps_s": 1394500218,
+      "valid_until_gps_s": 1394500818,
+      "pressure_hpa": 994.6163690032873,
+      "temperature_k": 286.97095199999995,
+      "vapor_pressure_hpa": 11.551632938155624
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T01:20:00Z",
+      "available_gps_s": 1394500818,
+      "valid_from_gps_s": 1394500818,
+      "valid_until_gps_s": 1394501418,
+      "pressure_hpa": 994.5966736976758,
+      "temperature_k": 287.026081,
+      "vapor_pressure_hpa": 11.53687778250166
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T01:30:00Z",
+      "available_gps_s": 1394501418,
+      "valid_from_gps_s": 1394501418,
+      "valid_until_gps_s": 1394502018,
+      "pressure_hpa": 994.6166151243456,
+      "temperature_k": 287.01761799999997,
+      "vapor_pressure_hpa": 11.56149200962313
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T01:40:00Z",
+      "available_gps_s": 1394502018,
+      "valid_from_gps_s": 1394502018,
+      "valid_until_gps_s": 1394502618,
+      "pressure_hpa": 994.5963745448421,
+      "temperature_k": 286.96396899999996,
+      "vapor_pressure_hpa": 11.57408853125916
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T01:50:00Z",
+      "available_gps_s": 1394502618,
+      "valid_from_gps_s": 1394502618,
+      "valid_until_gps_s": 1394503218,
+      "pressure_hpa": 994.4762350819872,
+      "temperature_k": 286.89928899999995,
+      "vapor_pressure_hpa": 11.611040335526104
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T02:00:00Z",
+      "available_gps_s": 1394503218,
+      "valid_from_gps_s": 1394503218,
+      "valid_until_gps_s": 1394503818,
+      "pressure_hpa": 994.475698117451,
+      "temperature_k": 286.7928,
+      "vapor_pressure_hpa": 11.63305718777326
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T02:10:00Z",
+      "available_gps_s": 1394503818,
+      "valid_from_gps_s": 1394503818,
+      "valid_until_gps_s": 1394504418,
+      "pressure_hpa": 994.4752549560632,
+      "temperature_k": 286.70190499999995,
+      "vapor_pressure_hpa": 11.679245617703494
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T02:20:00Z",
+      "available_gps_s": 1394504418,
+      "valid_from_gps_s": 1394504418,
+      "valid_until_gps_s": 1394505018,
+      "pressure_hpa": 994.4048126971129,
+      "temperature_k": 286.59358599999996,
+      "vapor_pressure_hpa": 11.708768379603995
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T02:30:00Z",
+      "available_gps_s": 1394505018,
+      "valid_from_gps_s": 1394505018,
+      "valid_until_gps_s": 1394505618,
+      "pressure_hpa": 994.354785945849,
+      "temperature_k": 286.572026,
+      "vapor_pressure_hpa": 11.731609395398229
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T02:40:00Z",
+      "available_gps_s": 1394505618,
+      "valid_from_gps_s": 1394505618,
+      "valid_until_gps_s": 1394506218,
+      "pressure_hpa": 994.4834485494442,
+      "temperature_k": 286.349546,
+      "vapor_pressure_hpa": 11.733118368374432
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T02:50:00Z",
+      "available_gps_s": 1394506218,
+      "valid_from_gps_s": 1394506218,
+      "valid_until_gps_s": 1394506818,
+      "pressure_hpa": 994.5631790019405,
+      "temperature_k": 286.312891,
+      "vapor_pressure_hpa": 11.796641099568069
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T03:00:00Z",
+      "available_gps_s": 1394506818,
+      "valid_from_gps_s": 1394506818,
+      "valid_until_gps_s": 1394507418,
+      "pressure_hpa": 994.5029621349273,
+      "temperature_k": 286.251285,
+      "vapor_pressure_hpa": 11.823886936744666
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T03:10:00Z",
+      "available_gps_s": 1394507418,
+      "valid_from_gps_s": 1394507418,
+      "valid_until_gps_s": 1394508018,
+      "pressure_hpa": 994.5924371923323,
+      "temperature_k": 286.16860599999995,
+      "vapor_pressure_hpa": 11.882593914728256
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T03:20:00Z",
+      "available_gps_s": 1394508018,
+      "valid_from_gps_s": 1394508018,
+      "valid_until_gps_s": 1394508618,
+      "pressure_hpa": 994.6423027360255,
+      "temperature_k": 286.150272,
+      "vapor_pressure_hpa": 11.94166272191712
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T03:30:00Z",
+      "available_gps_s": 1394508618,
+      "valid_from_gps_s": 1394508618,
+      "valid_until_gps_s": 1394509218,
+      "pressure_hpa": 994.6724975507788,
+      "temperature_k": 286.191225,
+      "vapor_pressure_hpa": 11.986574863829068
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T03:40:00Z",
+      "available_gps_s": 1394509218,
+      "valid_from_gps_s": 1394509218,
+      "valid_until_gps_s": 1394509818,
+      "pressure_hpa": 994.612573235402,
+      "temperature_k": 286.181515,
+      "vapor_pressure_hpa": 12.055766918297971
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T03:50:00Z",
+      "available_gps_s": 1394509818,
+      "valid_from_gps_s": 1394509818,
+      "valid_until_gps_s": 1394510418,
+      "pressure_hpa": 994.6026963106377,
+      "temperature_k": 286.198561,
+      "vapor_pressure_hpa": 12.092422757430027
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T04:00:00Z",
+      "available_gps_s": 1394510418,
+      "valid_from_gps_s": 1394510418,
+      "valid_until_gps_s": 1394511018,
+      "pressure_hpa": 994.5925337598371,
+      "temperature_k": 286.161708,
+      "vapor_pressure_hpa": 12.116236717222964
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T04:10:00Z",
+      "available_gps_s": 1394511018,
+      "valid_from_gps_s": 1394511018,
+      "valid_until_gps_s": 1394511618,
+      "pressure_hpa": 994.6326500935178,
+      "temperature_k": 286.19287899999995,
+      "vapor_pressure_hpa": 12.138588609727973
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T04:20:00Z",
+      "available_gps_s": 1394511618,
+      "valid_from_gps_s": 1394511618,
+      "valid_until_gps_s": 1394512218,
+      "pressure_hpa": 994.6523758283323,
+      "temperature_k": 286.14075599999995,
+      "vapor_pressure_hpa": 12.182490122756075
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T04:30:00Z",
+      "available_gps_s": 1394512218,
+      "valid_from_gps_s": 1394512218,
+      "valid_until_gps_s": 1394512818,
+      "pressure_hpa": 994.7122466190643,
+      "temperature_k": 286.12789799999996,
+      "vapor_pressure_hpa": 12.225396740748435
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T04:40:00Z",
+      "available_gps_s": 1394512818,
+      "valid_from_gps_s": 1394512818,
+      "valid_until_gps_s": 1394513418,
+      "pressure_hpa": 994.6122095488207,
+      "temperature_k": 286.088077,
+      "vapor_pressure_hpa": 12.268950732017345
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T04:50:00Z",
+      "available_gps_s": 1394513418,
+      "valid_from_gps_s": 1394513418,
+      "valid_until_gps_s": 1394514018,
+      "pressure_hpa": 994.5919827762885,
+      "temperature_k": 286.036011,
+      "vapor_pressure_hpa": 12.294251254840693
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T05:00:00Z",
+      "available_gps_s": 1394514018,
+      "valid_from_gps_s": 1394514018,
+      "valid_until_gps_s": 1394514618,
+      "pressure_hpa": 994.5918408057267,
+      "temperature_k": 286.00800899999996,
+      "vapor_pressure_hpa": 12.300096495313742
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T05:10:00Z",
+      "available_gps_s": 1394514618,
+      "valid_from_gps_s": 1394514618,
+      "valid_until_gps_s": 1394515218,
+      "pressure_hpa": 994.6316814675639,
+      "temperature_k": 285.985084,
+      "vapor_pressure_hpa": 12.331069055350845
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T05:20:00Z",
+      "available_gps_s": 1394515218,
+      "valid_from_gps_s": 1394515218,
+      "valid_until_gps_s": 1394515818,
+      "pressure_hpa": 994.6016378539273,
+      "temperature_k": 285.96795799999995,
+      "vapor_pressure_hpa": 12.335166932569154
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T05:30:00Z",
+      "available_gps_s": 1394515818,
+      "valid_from_gps_s": 1394515818,
+      "valid_until_gps_s": 1394516418,
+      "pressure_hpa": 994.6216045552411,
+      "temperature_k": 285.965331,
+      "vapor_pressure_hpa": 12.351580174312048
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T05:40:00Z",
+      "available_gps_s": 1394516418,
+      "valid_from_gps_s": 1394516418,
+      "valid_until_gps_s": 1394517018,
+      "pressure_hpa": 994.6414000701161,
+      "temperature_k": 285.933086,
+      "vapor_pressure_hpa": 12.337232682097648
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T05:50:00Z",
+      "available_gps_s": 1394517018,
+      "valid_from_gps_s": 1394517018,
+      "valid_until_gps_s": 1394517618,
+      "pressure_hpa": 994.7107371818311,
+      "temperature_k": 285.82017199999996,
+      "vapor_pressure_hpa": 12.380429663544234
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T06:00:00Z",
+      "available_gps_s": 1394517618,
+      "valid_from_gps_s": 1394517618,
+      "valid_until_gps_s": 1394518218,
+      "pressure_hpa": 994.6807590321113,
+      "temperature_k": 285.81305799999996,
+      "vapor_pressure_hpa": 12.408367898685745
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T06:10:00Z",
+      "available_gps_s": 1394518218,
+      "valid_from_gps_s": 1394518218,
+      "valid_until_gps_s": 1394518818,
+      "pressure_hpa": 994.7206367740073,
+      "temperature_k": 285.800435,
+      "vapor_pressure_hpa": 12.410664162010498
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T06:20:00Z",
+      "available_gps_s": 1394518818,
+      "valid_from_gps_s": 1394518818,
+      "valid_until_gps_s": 1394519418,
+      "pressure_hpa": 994.8895952905785,
+      "temperature_k": 285.651006,
+      "vapor_pressure_hpa": 12.377998614489366
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T06:30:00Z",
+      "available_gps_s": 1394519418,
+      "valid_from_gps_s": 1394519418,
+      "valid_until_gps_s": 1394520018,
+      "pressure_hpa": 994.9394893064913,
+      "temperature_k": 285.640604,
+      "vapor_pressure_hpa": 12.413498324044934
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T06:40:00Z",
+      "available_gps_s": 1394520018,
+      "valid_from_gps_s": 1394520018,
+      "valid_until_gps_s": 1394520618,
+      "pressure_hpa": 995.0695191334697,
+      "temperature_k": 285.686421,
+      "vapor_pressure_hpa": 12.378971970066821
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T06:50:00Z",
+      "available_gps_s": 1394520618,
+      "valid_from_gps_s": 1394520618,
+      "valid_until_gps_s": 1394521218,
+      "pressure_hpa": 995.1899360836773,
+      "temperature_k": 285.792067,
+      "vapor_pressure_hpa": 12.450213443176464
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T07:00:00Z",
+      "available_gps_s": 1394521218,
+      "valid_from_gps_s": 1394521218,
+      "valid_until_gps_s": 1394521818,
+      "pressure_hpa": 995.1402125903076,
+      "temperature_k": 285.825202,
+      "vapor_pressure_hpa": 12.507157997088811
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T07:10:00Z",
+      "available_gps_s": 1394521818,
+      "valid_from_gps_s": 1394521818,
+      "valid_until_gps_s": 1394522418,
+      "pressure_hpa": 995.3001039645228,
+      "temperature_k": 285.841232,
+      "vapor_pressure_hpa": 12.577508842119505
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T07:20:00Z",
+      "available_gps_s": 1394522418,
+      "valid_from_gps_s": 1394522418,
+      "valid_until_gps_s": 1394523018,
+      "pressure_hpa": 995.3903988114785,
+      "temperature_k": 285.918641,
+      "vapor_pressure_hpa": 12.617117797435377
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T07:30:00Z",
+      "available_gps_s": 1394523018,
+      "valid_from_gps_s": 1394523018,
+      "valid_until_gps_s": 1394523618,
+      "pressure_hpa": 995.4308198989888,
+      "temperature_k": 286.003768,
+      "vapor_pressure_hpa": 12.682158804859306
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T07:40:00Z",
+      "available_gps_s": 1394523618,
+      "valid_from_gps_s": 1394523618,
+      "valid_until_gps_s": 1394524218,
+      "pressure_hpa": 995.5009545488978,
+      "temperature_k": 286.04680499999995,
+      "vapor_pressure_hpa": 12.703447423935048
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T07:50:00Z",
+      "available_gps_s": 1394524218,
+      "valid_from_gps_s": 1394524218,
+      "valid_until_gps_s": 1394524818,
+      "pressure_hpa": 995.5609574670319,
+      "temperature_k": 286.067564,
+      "vapor_pressure_hpa": 12.67171941612475
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T08:00:00Z",
+      "available_gps_s": 1394524818,
+      "valid_from_gps_s": 1394524818,
+      "valid_until_gps_s": 1394525418,
+      "pressure_hpa": 995.6316279114917,
+      "temperature_k": 286.207729,
+      "vapor_pressure_hpa": 12.7511841321792
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T08:10:00Z",
+      "available_gps_s": 1394525418,
+      "valid_from_gps_s": 1394525418,
+      "valid_until_gps_s": 1394526018,
+      "pressure_hpa": 995.7105744441444,
+      "temperature_k": 286.02597,
+      "vapor_pressure_hpa": 12.761052667639712
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T08:20:00Z",
+      "available_gps_s": 1394526018,
+      "valid_from_gps_s": 1394526018,
+      "valid_until_gps_s": 1394526618,
+      "pressure_hpa": 995.6696294550344,
+      "temperature_k": 285.812098,
+      "vapor_pressure_hpa": 12.952454256410334
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T08:30:00Z",
+      "available_gps_s": 1394526618,
+      "valid_from_gps_s": 1394526618,
+      "valid_until_gps_s": 1394527218,
+      "pressure_hpa": 995.6401452687332,
+      "temperature_k": 285.908937,
+      "vapor_pressure_hpa": 12.896774920885635
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T08:40:00Z",
+      "available_gps_s": 1394527218,
+      "valid_from_gps_s": 1394527218,
+      "valid_until_gps_s": 1394527818,
+      "pressure_hpa": 995.7710873056348,
+      "temperature_k": 286.14147399999996,
+      "vapor_pressure_hpa": 12.76126957200629
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T08:50:00Z",
+      "available_gps_s": 1394527818,
+      "valid_from_gps_s": 1394527818,
+      "valid_until_gps_s": 1394528418,
+      "pressure_hpa": 995.7610901411681,
+      "temperature_k": 286.167603,
+      "vapor_pressure_hpa": 12.500453747096504
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T09:00:00Z",
+      "available_gps_s": 1394528418,
+      "valid_from_gps_s": 1394528418,
+      "valid_until_gps_s": 1394529018,
+      "pressure_hpa": 995.7524797466158,
+      "temperature_k": 286.38818599999996,
+      "vapor_pressure_hpa": 12.910370485359595
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T09:10:00Z",
+      "available_gps_s": 1394529018,
+      "valid_from_gps_s": 1394529018,
+      "valid_until_gps_s": 1394529618,
+      "pressure_hpa": 995.7939468860459,
+      "temperature_k": 286.693814,
+      "vapor_pressure_hpa": 12.810400158968715
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T09:20:00Z",
+      "available_gps_s": 1394529618,
+      "valid_from_gps_s": 1394529618,
+      "valid_until_gps_s": 1394530218,
+      "pressure_hpa": 995.8045302942038,
+      "temperature_k": 286.839971,
+      "vapor_pressure_hpa": 12.531130211195038
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T09:30:00Z",
+      "available_gps_s": 1394530218,
+      "valid_from_gps_s": 1394530218,
+      "valid_until_gps_s": 1394530818,
+      "pressure_hpa": 995.805159376358,
+      "temperature_k": 286.963422,
+      "vapor_pressure_hpa": 12.516576458820461
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T09:40:00Z",
+      "available_gps_s": 1394530818,
+      "valid_from_gps_s": 1394530818,
+      "valid_until_gps_s": 1394531418,
+      "pressure_hpa": 995.8059747934104,
+      "temperature_k": 287.138891,
+      "vapor_pressure_hpa": 12.35803793086278
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T09:50:00Z",
+      "available_gps_s": 1394531418,
+      "valid_from_gps_s": 1394531418,
+      "valid_until_gps_s": 1394532018,
+      "pressure_hpa": 995.7957884339145,
+      "temperature_k": 287.114039,
+      "vapor_pressure_hpa": 12.230168833248866
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T10:00:00Z",
+      "available_gps_s": 1394532018,
+      "valid_from_gps_s": 1394532018,
+      "valid_until_gps_s": 1394532618,
+      "pressure_hpa": 995.7955857281278,
+      "temperature_k": 287.083333,
+      "vapor_pressure_hpa": 12.151538425379352
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T10:10:00Z",
+      "available_gps_s": 1394532618,
+      "valid_from_gps_s": 1394532618,
+      "valid_until_gps_s": 1394533218,
+      "pressure_hpa": 995.8256466273822,
+      "temperature_k": 287.09612,
+      "vapor_pressure_hpa": 12.218388701460855
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T10:20:00Z",
+      "available_gps_s": 1394533218,
+      "valid_from_gps_s": 1394533218,
+      "valid_until_gps_s": 1394533818,
+      "pressure_hpa": 995.9739441280268,
+      "temperature_k": 286.78152,
+      "vapor_pressure_hpa": 12.461694544932946
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T10:30:00Z",
+      "available_gps_s": 1394533818,
+      "valid_from_gps_s": 1394533818,
+      "valid_until_gps_s": 1394534418,
+      "pressure_hpa": 996.0126274392544,
+      "temperature_k": 286.478774,
+      "vapor_pressure_hpa": 13.004879557050417
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T10:40:00Z",
+      "available_gps_s": 1394534418,
+      "valid_from_gps_s": 1394534418,
+      "valid_until_gps_s": 1394535018,
+      "pressure_hpa": 995.9838603940935,
+      "temperature_k": 286.70253699999995,
+      "vapor_pressure_hpa": 13.062242100015863
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T10:50:00Z",
+      "available_gps_s": 1394535018,
+      "valid_from_gps_s": 1394535018,
+      "valid_until_gps_s": 1394535618,
+      "pressure_hpa": 995.9136099610353,
+      "temperature_k": 286.654811,
+      "vapor_pressure_hpa": 12.875992132649406
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T11:00:00Z",
+      "available_gps_s": 1394535618,
+      "valid_from_gps_s": 1394535618,
+      "valid_until_gps_s": 1394536218,
+      "pressure_hpa": 995.9141433583547,
+      "temperature_k": 286.737663,
+      "vapor_pressure_hpa": 13.061899709885521
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T11:10:00Z",
+      "available_gps_s": 1394536218,
+      "valid_from_gps_s": 1394536218,
+      "valid_until_gps_s": 1394536818,
+      "pressure_hpa": 995.9175510241491,
+      "temperature_k": 287.37780899999996,
+      "vapor_pressure_hpa": 13.251401167552174
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T11:20:00Z",
+      "available_gps_s": 1394536818,
+      "valid_from_gps_s": 1394536818,
+      "valid_until_gps_s": 1394537418,
+      "pressure_hpa": 995.8559169033568,
+      "temperature_k": 287.066821,
+      "vapor_pressure_hpa": 13.040489549828012
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T11:30:00Z",
+      "available_gps_s": 1394537418,
+      "valid_from_gps_s": 1394537418,
+      "valid_until_gps_s": 1394538018,
+      "pressure_hpa": 995.7574120672416,
+      "temperature_k": 287.34691399999997,
+      "vapor_pressure_hpa": 12.87982279949071
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T11:40:00Z",
+      "available_gps_s": 1394538018,
+      "valid_from_gps_s": 1394538018,
+      "valid_until_gps_s": 1394538618,
+      "pressure_hpa": 995.7686395469331,
+      "temperature_k": 287.628205,
+      "vapor_pressure_hpa": 12.516747998043375
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T11:50:00Z",
+      "available_gps_s": 1394538618,
+      "valid_from_gps_s": 1394538618,
+      "valid_until_gps_s": 1394539218,
+      "pressure_hpa": 995.8173572753889,
+      "temperature_k": 287.37258299999996,
+      "vapor_pressure_hpa": 12.70179895286369
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T12:00:00Z",
+      "available_gps_s": 1394539218,
+      "valid_from_gps_s": 1394539218,
+      "valid_until_gps_s": 1394539818,
+      "pressure_hpa": 995.5883913023522,
+      "temperature_k": 287.53324699999996,
+      "vapor_pressure_hpa": 12.481998639094995
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T12:10:00Z",
+      "available_gps_s": 1394539818,
+      "valid_from_gps_s": 1394539818,
+      "valid_until_gps_s": 1394540418,
+      "pressure_hpa": 995.5188024295618,
+      "temperature_k": 287.610466,
+      "vapor_pressure_hpa": 12.32964146151715
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T12:20:00Z",
+      "available_gps_s": 1394540418,
+      "valid_from_gps_s": 1394540418,
+      "valid_until_gps_s": 1394541018,
+      "pressure_hpa": 995.8751064936972,
+      "temperature_k": 286.970108,
+      "vapor_pressure_hpa": 12.539828491071052
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T12:30:00Z",
+      "available_gps_s": 1394541018,
+      "valid_from_gps_s": 1394541018,
+      "valid_until_gps_s": 1394541618,
+      "pressure_hpa": 995.7616258654797,
+      "temperature_k": 286.193723,
+      "vapor_pressure_hpa": 13.207161146444049
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T12:40:00Z",
+      "available_gps_s": 1394541618,
+      "valid_from_gps_s": 1394541618,
+      "valid_until_gps_s": 1394542218,
+      "pressure_hpa": 995.6425174945055,
+      "temperature_k": 286.296838,
+      "vapor_pressure_hpa": 13.531203747966007
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T12:50:00Z",
+      "available_gps_s": 1394542218,
+      "valid_from_gps_s": 1394542218,
+      "valid_until_gps_s": 1394542818,
+      "pressure_hpa": 995.6721251304931,
+      "temperature_k": 286.229131,
+      "vapor_pressure_hpa": 13.53551717684
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T13:00:00Z",
+      "available_gps_s": 1394542818,
+      "valid_from_gps_s": 1394542818,
+      "valid_until_gps_s": 1394543418,
+      "pressure_hpa": 995.6712355345508,
+      "temperature_k": 286.07951399999996,
+      "vapor_pressure_hpa": 13.335035846566138
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T13:10:00Z",
+      "available_gps_s": 1394543418,
+      "valid_from_gps_s": 1394543418,
+      "valid_until_gps_s": 1394544018,
+      "pressure_hpa": 995.7199316293108,
+      "temperature_k": 285.86479699999995,
+      "vapor_pressure_hpa": 13.1290442441454
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T13:20:00Z",
+      "available_gps_s": 1394544018,
+      "valid_from_gps_s": 1394544018,
+      "valid_until_gps_s": 1394544618,
+      "pressure_hpa": 995.660097171595,
+      "temperature_k": 285.92699999999996,
+      "vapor_pressure_hpa": 12.697438050431368
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T13:30:00Z",
+      "available_gps_s": 1394544618,
+      "valid_from_gps_s": 1394544618,
+      "valid_until_gps_s": 1394545218,
+      "pressure_hpa": 995.8603438411262,
+      "temperature_k": 286.053386,
+      "vapor_pressure_hpa": 12.485208673698256
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T13:40:00Z",
+      "available_gps_s": 1394545218,
+      "valid_from_gps_s": 1394545218,
+      "valid_until_gps_s": 1394545818,
+      "pressure_hpa": 995.5785404037463,
+      "temperature_k": 285.608994,
+      "vapor_pressure_hpa": 12.664999130850815
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T13:50:00Z",
+      "available_gps_s": 1394545818,
+      "valid_from_gps_s": 1394545818,
+      "valid_until_gps_s": 1394546418,
+      "pressure_hpa": 995.7869535110897,
+      "temperature_k": 285.333802,
+      "vapor_pressure_hpa": 12.934297741880364
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T14:00:00Z",
+      "available_gps_s": 1394546418,
+      "valid_from_gps_s": 1394546418,
+      "valid_until_gps_s": 1394547018,
+      "pressure_hpa": 995.786092352836,
+      "temperature_k": 285.16527399999995,
+      "vapor_pressure_hpa": 12.967383464053336
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T14:10:00Z",
+      "available_gps_s": 1394547018,
+      "valid_from_gps_s": 1394547018,
+      "valid_until_gps_s": 1394547618,
+      "pressure_hpa": 995.6664394206318,
+      "temperature_k": 285.18625,
+      "vapor_pressure_hpa": 13.078593131731534
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T14:20:00Z",
+      "available_gps_s": 1394547618,
+      "valid_from_gps_s": 1394547618,
+      "valid_until_gps_s": 1394548218,
+      "pressure_hpa": 995.5768169869976,
+      "temperature_k": 285.24621199999996,
+      "vapor_pressure_hpa": 12.961153318860656
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T14:30:00Z",
+      "available_gps_s": 1394548218,
+      "valid_from_gps_s": 1394548218,
+      "valid_until_gps_s": 1394548818,
+      "pressure_hpa": 995.556792304608,
+      "temperature_k": 285.242533,
+      "vapor_pressure_hpa": 12.900401914767944
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T14:40:00Z",
+      "available_gps_s": 1394548818,
+      "valid_from_gps_s": 1394548818,
+      "valid_until_gps_s": 1394549418,
+      "pressure_hpa": 995.5468826048672,
+      "temperature_k": 285.26399299999997,
+      "vapor_pressure_hpa": 12.837485784664409
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T14:50:00Z",
+      "available_gps_s": 1394549418,
+      "valid_from_gps_s": 1394549418,
+      "valid_until_gps_s": 1394550018,
+      "pressure_hpa": 995.6665789437528,
+      "temperature_k": 285.24074299999995,
+      "vapor_pressure_hpa": 12.823340980634924
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T15:00:00Z",
+      "available_gps_s": 1394550018,
+      "valid_from_gps_s": 1394550018,
+      "valid_until_gps_s": 1394550618,
+      "pressure_hpa": 995.7869067193757,
+      "temperature_k": 285.316447,
+      "vapor_pressure_hpa": 13.011367711007551
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T15:10:00Z",
+      "available_gps_s": 1394550618,
+      "valid_from_gps_s": 1394550618,
+      "valid_until_gps_s": 1394551218,
+      "pressure_hpa": 995.7385443716498,
+      "temperature_k": 285.594449,
+      "vapor_pressure_hpa": 13.214365973974928
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T15:20:00Z",
+      "available_gps_s": 1394551218,
+      "valid_from_gps_s": 1394551218,
+      "valid_until_gps_s": 1394551818,
+      "pressure_hpa": 995.6691378868578,
+      "temperature_k": 285.697527,
+      "vapor_pressure_hpa": 13.136615708706127
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T15:30:00Z",
+      "available_gps_s": 1394551818,
+      "valid_from_gps_s": 1394551818,
+      "valid_until_gps_s": 1394552418,
+      "pressure_hpa": 995.5491047329792,
+      "temperature_k": 285.673299,
+      "vapor_pressure_hpa": 12.993773486562024
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T15:40:00Z",
+      "available_gps_s": 1394552418,
+      "valid_from_gps_s": 1394552418,
+      "valid_until_gps_s": 1394553018,
+      "pressure_hpa": 995.5189292999578,
+      "temperature_k": 285.645655,
+      "vapor_pressure_hpa": 12.860633934107412
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T15:50:00Z",
+      "available_gps_s": 1394553018,
+      "valid_from_gps_s": 1394553018,
+      "valid_until_gps_s": 1394553618,
+      "pressure_hpa": 995.6689426155081,
+      "temperature_k": 285.68639399999995,
+      "vapor_pressure_hpa": 12.894536965839213
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T16:00:00Z",
+      "available_gps_s": 1394553618,
+      "valid_from_gps_s": 1394553618,
+      "valid_until_gps_s": 1394554218,
+      "pressure_hpa": 995.7293651832761,
+      "temperature_k": 285.790984,
+      "vapor_pressure_hpa": 12.833405305238527
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T16:10:00Z",
+      "available_gps_s": 1394554218,
+      "valid_from_gps_s": 1394554218,
+      "valid_until_gps_s": 1394554818,
+      "pressure_hpa": 995.7294741115802,
+      "temperature_k": 285.822206,
+      "vapor_pressure_hpa": 12.739128506605736
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T16:20:00Z",
+      "available_gps_s": 1394554818,
+      "valid_from_gps_s": 1394554818,
+      "valid_until_gps_s": 1394555418,
+      "pressure_hpa": 995.7799483886755,
+      "temperature_k": 285.91182499999996,
+      "vapor_pressure_hpa": 12.880745091317067
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T16:30:00Z",
+      "available_gps_s": 1394555418,
+      "valid_from_gps_s": 1394555418,
+      "valid_until_gps_s": 1394556018,
+      "pressure_hpa": 995.759262523445,
+      "temperature_k": 285.77833499999997,
+      "vapor_pressure_hpa": 12.84419175055015
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T16:40:00Z",
+      "available_gps_s": 1394556018,
+      "valid_from_gps_s": 1394556018,
+      "valid_until_gps_s": 1394556618,
+      "pressure_hpa": 995.7894832537908,
+      "temperature_k": 285.82701799999995,
+      "vapor_pressure_hpa": 12.86444705363805
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T16:50:00Z",
+      "available_gps_s": 1394556618,
+      "valid_from_gps_s": 1394556618,
+      "valid_until_gps_s": 1394557218,
+      "pressure_hpa": 995.8394150032561,
+      "temperature_k": 285.843996,
+      "vapor_pressure_hpa": 12.715251622839043
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T17:00:00Z",
+      "available_gps_s": 1394557218,
+      "valid_from_gps_s": 1394557218,
+      "valid_until_gps_s": 1394557818,
+      "pressure_hpa": 995.9089432560037,
+      "temperature_k": 285.774297,
+      "vapor_pressure_hpa": 12.70072412541224
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T17:10:00Z",
+      "available_gps_s": 1394557818,
+      "valid_from_gps_s": 1394557818,
+      "valid_until_gps_s": 1394558418,
+      "pressure_hpa": 996.0084125901686,
+      "temperature_k": 285.71133999999995,
+      "vapor_pressure_hpa": 12.598407479996599
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T17:20:00Z",
+      "available_gps_s": 1394558418,
+      "valid_from_gps_s": 1394558418,
+      "valid_until_gps_s": 1394559018,
+      "pressure_hpa": 996.0577634641245,
+      "temperature_k": 285.61448099999996,
+      "vapor_pressure_hpa": 12.472123237076927
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T17:30:00Z",
+      "available_gps_s": 1394559018,
+      "valid_from_gps_s": 1394559018,
+      "valid_until_gps_s": 1394559618,
+      "pressure_hpa": 996.1467139560905,
+      "temperature_k": 285.444884,
+      "vapor_pressure_hpa": 12.410110546243514
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T17:40:00Z",
+      "available_gps_s": 1394559618,
+      "valid_from_gps_s": 1394559618,
+      "valid_until_gps_s": 1394560218,
+      "pressure_hpa": 996.2662799031662,
+      "temperature_k": 285.401323,
+      "vapor_pressure_hpa": 12.352706183228245
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T17:50:00Z",
+      "available_gps_s": 1394560218,
+      "valid_from_gps_s": 1394560218,
+      "valid_until_gps_s": 1394560818,
+      "pressure_hpa": 996.3853756217402,
+      "temperature_k": 285.28421499999996,
+      "vapor_pressure_hpa": 12.144029913015787
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T18:00:00Z",
+      "available_gps_s": 1394560818,
+      "valid_from_gps_s": 1394560818,
+      "valid_until_gps_s": 1394561418,
+      "pressure_hpa": 996.5051047130199,
+      "temperature_k": 285.285507,
+      "vapor_pressure_hpa": 11.961958344297177
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T18:10:00Z",
+      "available_gps_s": 1394561418,
+      "valid_from_gps_s": 1394561418,
+      "valid_until_gps_s": 1394562018,
+      "pressure_hpa": 996.5054891551772,
+      "temperature_k": 285.402111,
+      "vapor_pressure_hpa": 11.566328010727666
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T18:20:00Z",
+      "available_gps_s": 1394562018,
+      "valid_from_gps_s": 1394562018,
+      "valid_until_gps_s": 1394562618,
+      "pressure_hpa": 996.60482022153,
+      "temperature_k": 285.33449199999995,
+      "vapor_pressure_hpa": 11.264297000252885
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T18:30:00Z",
+      "available_gps_s": 1394562618,
+      "valid_from_gps_s": 1394562618,
+      "valid_until_gps_s": 1394563218,
+      "pressure_hpa": 996.6349192515231,
+      "temperature_k": 285.373749,
+      "vapor_pressure_hpa": 11.15502723713735
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T18:40:00Z",
+      "available_gps_s": 1394563218,
+      "valid_from_gps_s": 1394563218,
+      "valid_until_gps_s": 1394563818,
+      "pressure_hpa": 996.6742923266692,
+      "temperature_k": 285.27214299999997,
+      "vapor_pressure_hpa": 11.08853815235784
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T18:50:00Z",
+      "available_gps_s": 1394563818,
+      "valid_from_gps_s": 1394563818,
+      "valid_until_gps_s": 1394564418,
+      "pressure_hpa": 996.7731384037343,
+      "temperature_k": 285.060365,
+      "vapor_pressure_hpa": 11.263702694013578
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T19:00:00Z",
+      "available_gps_s": 1394564418,
+      "valid_from_gps_s": 1394564418,
+      "valid_until_gps_s": 1394565018,
+      "pressure_hpa": 996.7421947256672,
+      "temperature_k": 284.848597,
+      "vapor_pressure_hpa": 11.478188692310507
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T19:10:00Z",
+      "available_gps_s": 1394565018,
+      "valid_from_gps_s": 1394565018,
+      "valid_until_gps_s": 1394565618,
+      "pressure_hpa": 996.78149489777,
+      "temperature_k": 284.732402,
+      "vapor_pressure_hpa": 11.421888787084088
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T19:20:00Z",
+      "available_gps_s": 1394565618,
+      "valid_from_gps_s": 1394565618,
+      "valid_until_gps_s": 1394566218,
+      "pressure_hpa": 996.8621738050713,
+      "temperature_k": 284.90905799999996,
+      "vapor_pressure_hpa": 11.190843886158815
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T19:30:00Z",
+      "available_gps_s": 1394566218,
+      "valid_from_gps_s": 1394566218,
+      "valid_until_gps_s": 1394566818,
+      "pressure_hpa": 996.8618216292675,
+      "temperature_k": 284.85078899999996,
+      "vapor_pressure_hpa": 11.10893717043502
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T19:40:00Z",
+      "available_gps_s": 1394566818,
+      "valid_from_gps_s": 1394566818,
+      "valid_until_gps_s": 1394567418,
+      "pressure_hpa": 996.7516341948367,
+      "temperature_k": 284.772771,
+      "vapor_pressure_hpa": 11.218599308606027
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T19:50:00Z",
+      "available_gps_s": 1394567418,
+      "valid_from_gps_s": 1394567418,
+      "valid_until_gps_s": 1394568018,
+      "pressure_hpa": 996.7423389415726,
+      "temperature_k": 284.905218,
+      "vapor_pressure_hpa": 11.20983922889115
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T20:00:00Z",
+      "available_gps_s": 1394568018,
+      "valid_from_gps_s": 1394568018,
+      "valid_until_gps_s": 1394568618,
+      "pressure_hpa": 996.8428893527671,
+      "temperature_k": 285.05168199999997,
+      "vapor_pressure_hpa": 11.083672020086219
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T20:10:00Z",
+      "available_gps_s": 1394568618,
+      "valid_from_gps_s": 1394568618,
+      "valid_until_gps_s": 1394569218,
+      "pressure_hpa": 996.812425643247,
+      "temperature_k": 284.974107,
+      "vapor_pressure_hpa": 10.907191077735733
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T20:20:00Z",
+      "available_gps_s": 1394569218,
+      "valid_from_gps_s": 1394569218,
+      "valid_until_gps_s": 1394569818,
+      "pressure_hpa": 996.8614726317102,
+      "temperature_k": 284.79238499999997,
+      "vapor_pressure_hpa": 11.034113246401237
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T20:30:00Z",
+      "available_gps_s": 1394569818,
+      "valid_from_gps_s": 1394569818,
+      "valid_until_gps_s": 1394570418,
+      "pressure_hpa": 996.8607715834513,
+      "temperature_k": 284.673886,
+      "vapor_pressure_hpa": 10.895457267666753
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T20:40:00Z",
+      "available_gps_s": 1394570418,
+      "valid_from_gps_s": 1394570418,
+      "valid_until_gps_s": 1394571018,
+      "pressure_hpa": 997.0892221229959,
+      "temperature_k": 284.469943,
+      "vapor_pressure_hpa": 10.644303587197648
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T20:50:00Z",
+      "available_gps_s": 1394571018,
+      "valid_from_gps_s": 1394571018,
+      "valid_until_gps_s": 1394571618,
+      "pressure_hpa": 997.1189761628822,
+      "temperature_k": 284.43803399999996,
+      "vapor_pressure_hpa": 10.58488030853863
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T21:00:00Z",
+      "available_gps_s": 1394571618,
+      "valid_from_gps_s": 1394571618,
+      "valid_until_gps_s": 1394572218,
+      "pressure_hpa": 997.1988308444305,
+      "temperature_k": 284.422932,
+      "vapor_pressure_hpa": 10.673824012658761
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T21:10:00Z",
+      "available_gps_s": 1394572218,
+      "valid_from_gps_s": 1394572218,
+      "valid_until_gps_s": 1394572818,
+      "pressure_hpa": 997.2287167509852,
+      "temperature_k": 284.39108799999997,
+      "vapor_pressure_hpa": 10.843588145052687
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T21:20:00Z",
+      "available_gps_s": 1394572818,
+      "valid_from_gps_s": 1394572818,
+      "valid_until_gps_s": 1394573418,
+      "pressure_hpa": 997.2185530835176,
+      "temperature_k": 284.34132,
+      "vapor_pressure_hpa": 10.9915407759444
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T21:30:00Z",
+      "available_gps_s": 1394573418,
+      "valid_from_gps_s": 1394573418,
+      "valid_until_gps_s": 1394574018,
+      "pressure_hpa": 997.397327035426,
+      "temperature_k": 284.144158,
+      "vapor_pressure_hpa": 11.122017110313555
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T21:40:00Z",
+      "available_gps_s": 1394574018,
+      "valid_from_gps_s": 1394574018,
+      "valid_until_gps_s": 1394574618,
+      "pressure_hpa": 997.4373009453232,
+      "temperature_k": 284.13512,
+      "vapor_pressure_hpa": 11.262091999473554
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T21:50:00Z",
+      "available_gps_s": 1394574618,
+      "valid_from_gps_s": 1394574618,
+      "valid_until_gps_s": 1394575218,
+      "pressure_hpa": 997.4670209567676,
+      "temperature_k": 284.08543799999995,
+      "vapor_pressure_hpa": 11.308291355897952
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T22:00:00Z",
+      "available_gps_s": 1394575218,
+      "valid_from_gps_s": 1394575218,
+      "valid_until_gps_s": 1394575818,
+      "pressure_hpa": 997.4766733637293,
+      "temperature_k": 284.012588,
+      "vapor_pressure_hpa": 11.397642418656199
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T22:10:00Z",
+      "available_gps_s": 1394575818,
+      "valid_from_gps_s": 1394575818,
+      "valid_until_gps_s": 1394576418,
+      "pressure_hpa": 997.57650658706,
+      "temperature_k": 284.003648,
+      "vapor_pressure_hpa": 11.443701592008493
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T22:20:00Z",
+      "available_gps_s": 1394576418,
+      "valid_from_gps_s": 1394576418,
+      "valid_until_gps_s": 1394577018,
+      "pressure_hpa": 997.5764077451773,
+      "temperature_k": 283.978822,
+      "vapor_pressure_hpa": 11.500206197155972
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T22:30:00Z",
+      "available_gps_s": 1394577018,
+      "valid_from_gps_s": 1394577018,
+      "valid_until_gps_s": 1394577618,
+      "pressure_hpa": 997.5767115752377,
+      "temperature_k": 284.036722,
+      "vapor_pressure_hpa": 11.496946593294052
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T22:40:00Z",
+      "available_gps_s": 1394577618,
+      "valid_from_gps_s": 1394577618,
+      "valid_until_gps_s": 1394578218,
+      "pressure_hpa": 997.6963680889077,
+      "temperature_k": 283.99650299999996,
+      "vapor_pressure_hpa": 11.573843356862486
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T22:50:00Z",
+      "available_gps_s": 1394578218,
+      "valid_from_gps_s": 1394578218,
+      "valid_until_gps_s": 1394578818,
+      "pressure_hpa": 997.8163135094806,
+      "temperature_k": 284.013311,
+      "vapor_pressure_hpa": 11.629397380330111
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T23:00:00Z",
+      "available_gps_s": 1394578818,
+      "valid_from_gps_s": 1394578818,
+      "valid_until_gps_s": 1394579418,
+      "pressure_hpa": 997.8962174089393,
+      "temperature_k": 284.01379099999997,
+      "vapor_pressure_hpa": 11.661031692042789
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T23:10:00Z",
+      "available_gps_s": 1394579418,
+      "valid_from_gps_s": 1394579418,
+      "valid_until_gps_s": 1394580018,
+      "pressure_hpa": 997.905978187068,
+      "temperature_k": 283.974859,
+      "vapor_pressure_hpa": 11.6268399652142
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T23:20:00Z",
+      "available_gps_s": 1394580018,
+      "valid_from_gps_s": 1394580018,
+      "valid_until_gps_s": 1394580618,
+      "pressure_hpa": 997.9352919638338,
+      "temperature_k": 283.86166699999995,
+      "vapor_pressure_hpa": 11.550151727475162
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T23:30:00Z",
+      "available_gps_s": 1394580618,
+      "valid_from_gps_s": 1394580618,
+      "valid_until_gps_s": 1394581218,
+      "pressure_hpa": 998.0547222867234,
+      "temperature_k": 283.788238,
+      "vapor_pressure_hpa": 11.53755905132404
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T23:40:00Z",
+      "available_gps_s": 1394581218,
+      "valid_from_gps_s": 1394581218,
+      "valid_until_gps_s": 1394581818,
+      "pressure_hpa": 998.0445045326562,
+      "temperature_k": 283.740794,
+      "vapor_pressure_hpa": 11.571134170291128
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-15T23:50:00Z",
+      "available_gps_s": 1394581818,
+      "valid_from_gps_s": 1394581818,
+      "valid_until_gps_s": 1394582418,
+      "pressure_hpa": 998.1343545523882,
+      "temperature_k": 283.73867099999995,
+      "vapor_pressure_hpa": 11.557408330420499
+    },
+    {
+      "source": "RMI UCCLE 6447 AWS checked 10-min observations 2024-03-16T00:00:00Z",
+      "available_gps_s": 1394582418,
+      "valid_from_gps_s": 1394582418,
+      "valid_until_gps_s": 1394583018,
+      "pressure_hpa": 998.1742291789708,
+      "temperature_k": 283.72223499999996,
+      "vapor_pressure_hpa": 11.592463428950577
+    }
+  ]
+}

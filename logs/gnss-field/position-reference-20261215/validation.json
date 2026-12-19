@@ -1,0 +1,69 @@
+{
+  "schema": "leopnt.position-reference-validation/v1",
+  "wasm_sha256": "a8aee002354285f158ccba42cd04578087d3400d590b5a9751d0c08ce97b70d9",
+  "previous_fixed_site_comparison_sha256": "0fc61878bd6dabdb9679e230c24d2c882c79a596e6138a19f646d72de7becf3c",
+  "current_fixed_site_comparison_sha256": "0c0311dbf343d0933618c9c1c217529a82b11e28881973ba7957759a06c6ed3c",
+  "fixed_site_regression": {
+    "observations": "authorized three-station OBS and broadcast NAV, 15 degrees and 20 m code residual gate",
+    "result": "same position error statistics, fix counts and coverage as the prior health-screened result in all six replays",
+    "max_coordinate_shift_vs_archived_pre_health_wasm_m": 1.0216895432949824e-8,
+    "arms": [
+      {
+        "station": "BRUX00BEL",
+        "observation_day_gpst": "2024-03-15",
+        "recorded_epochs": 2880,
+        "position_fixes": 2878,
+        "spatial_p95_m": 8.956401048476897,
+        "screened_ranges": 1932
+      },
+      {
+        "station": "BRUX00BEL",
+        "observation_day_gpst": "2024-05-11",
+        "recorded_epochs": 2880,
+        "position_fixes": 2877,
+        "spatial_p95_m": 8.76642482622967,
+        "screened_ranges": 4147
+      },
+      {
+        "station": "DLF100NLD",
+        "observation_day_gpst": "2024-03-15",
+        "recorded_epochs": 2880,
+        "position_fixes": 2878,
+        "spatial_p95_m": 8.789354205317572,
+        "screened_ranges": 935
+      },
+      {
+        "station": "DLF100NLD",
+        "observation_day_gpst": "2024-05-11",
+        "recorded_epochs": 2880,
+        "position_fixes": 2877,
+        "spatial_p95_m": 8.771436495373338,
+        "screened_ranges": 3347
+      },
+      {
+        "station": "JFNG00CHN",
+        "observation_day_gpst": "2024-03-15",
+        "recorded_epochs": 2880,
+        "position_fixes": 2880,
+        "spatial_p95_m": 18.913814863918276,
+        "screened_ranges": 3725
+      },
+      {
+        "station": "JFNG00CHN",
+        "observation_day_gpst": "2024-05-11",
+        "recorded_epochs": 2880,
+        "position_fixes": 2877,
+        "spatial_p95_m": 12.713996110637066,
+        "screened_ranges": 5875
+      }
+    ]
+  },
+  "software_regression": {
+    "rust_passed": 505,
+    "rust_skipped": 3,
+    "edge_passed": 5,
+    "edge_fixture": "synthetic GNSS/INS reference with one exact usable epoch, one invalid-quality epoch, one epoch offset by 1 ps, and a shared-raw replay"
+  },
+  "dynamic_measured_position_errors": null,
+  "dynamic_measured_position_errors_reason": "awaiting authorization and verification of external dynamic observation and reference inputs"
+}

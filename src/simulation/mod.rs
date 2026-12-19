@@ -11,21 +11,23 @@
 pub const DOWNLINK_BAND_HZ: [u64; 2] = [10_700_000_000, 12_700_000_000];
 pub mod airframe;
 pub mod antenna;
+pub(crate) mod atmosphere;
 mod attitude;
-mod hfss;
-mod ku_differential;
-mod ku_frontend;
-mod ku_positioning;
 pub mod browser;
 pub mod code5_burst;
 pub mod flight;
 mod gnss_broadcast;
 pub mod gnss_ku;
-pub(crate) use gnss_broadcast::{checked_ecef, rtk_reference};
+mod hfss;
+mod ku_differential;
+mod ku_frontend;
+mod ku_positioning;
+pub(crate) use gnss_broadcast::{checked_ecef, inspect_rinex_observations, rtk_reference};
 mod numerics;
 pub mod orbit_display;
 pub mod port_mixer;
 pub mod propagation;
+mod rinex_observations;
 
 use crate::doppler::SPEED_OF_LIGHT_M_S;
 use crate::grid;

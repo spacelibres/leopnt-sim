@@ -1,0 +1,1190 @@
+{
+  "station": "JFNG00CHN",
+  "observation_day_gpst": "2024-03-15",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "provenance": "derived",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024075.json",
+      "sha256": "ab5fbeb94b9f59cc87b48e3a7b72f2260dac6d4f9ca1cbb5d2299d7b161e37c3"
+    },
+    {
+      "path": "target/gnss-field-jfng-2024075/observation.rnx",
+      "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    }
+  ],
+  "comparison_scope": "same-day replay including calibration hours",
+  "options_common_to_all_runs": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "troposphere": null,
+    "navigation_received_at": null,
+    "large_error_diagnostic_m": 100
+  },
+  "runs": {
+    "e0-r0-equal": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": null,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 31.44272271674294,
+        "p99": 34.17710386726506,
+        "rmse": 2750.3858288844185,
+        "max": 117455.9071919544
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [],
+      "large_error_epochs": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "error_m": 117455.9071919544
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "error_m": 89382.07637230736
+        }
+      ]
+    },
+    "e0-r0-brux": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 23.654315817345104,
+        "p99": 28.717541765797165,
+        "rmse": 1052.2888555354248,
+        "max": 40096.58420268204
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [],
+      "large_error_epochs": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "error_m": 40096.58420268204
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "error_m": 39759.64710078863
+        }
+      ]
+    },
+    "e0-r0-delft": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 24.21090388456806,
+        "p99": 29.8489865237758,
+        "rmse": 1196.795761437881,
+        "max": 45618.63372994137
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [],
+      "large_error_epochs": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "error_m": 45618.63372994137
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "error_m": 45205.41792201067
+        }
+      ]
+    },
+    "e0-r20-equal": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": 20,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 31.323369736625324,
+        "p99": 34.11691773867049,
+        "rmse": 19.24304713028296,
+        "max": 42.164405988112435
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {
+        "consistent": 2878,
+        "excluded": 2
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 117455.9071919544,
+          "after_position_error_m": 9.626565136356415,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 223666.52072296193
+          }
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 89382.07637230826,
+          "after_position_error_m": 10.449255671106375,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 220507.83241325337
+          }
+        }
+      ],
+      "unavailable_epochs": [],
+      "large_error_epochs": []
+    },
+    "e0-r20-brux": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 23.58593910181534,
+        "p99": 28.66415099862448,
+        "rmse": 13.079258844788988,
+        "max": 38.925331076548666
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2878,
+        "excluded": 2
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 40096.58420268204,
+          "after_position_error_m": 9.668221294630976,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 227737.90195078877
+          }
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 39759.64710078794,
+          "after_position_error_m": 9.77894650721167,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 223432.62424128474
+          }
+        }
+      ],
+      "unavailable_epochs": [],
+      "large_error_epochs": []
+    },
+    "e0-r20-delft": {
+      "minimum_elevation_deg": null,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 24.17740563199103,
+        "p99": 29.677600047624903,
+        "rmse": 13.077126019674179,
+        "max": 40.48179999461956
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2878,
+        "excluded": 2
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 45618.63372994137,
+          "after_position_error_m": 9.761939825499251,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 227073.8251093935
+          }
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 45205.41792201192,
+          "after_position_error_m": 9.87354967255142,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 222827.75882166266
+          }
+        }
+      ],
+      "unavailable_epochs": [],
+      "large_error_epochs": []
+    },
+    "e15-r0-equal": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": null,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 18.92777563517669,
+        "p99": 22.421805965912274,
+        "rmse": 3302.4234440257314,
+        "max": 125326.68947273206
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [],
+      "large_error_epochs": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "error_m": 125308.3259234966
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "error_m": 125326.68947273206
+        }
+      ]
+    },
+    "e15-r0-brux": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 23.06806788108256,
+        "p99": 28.632892453517083,
+        "rmse": 1060.0077378640276,
+        "max": 40256.016160236664
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [],
+      "large_error_epochs": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "error_m": 40256.016160236664
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "error_m": 40187.38925958523
+        }
+      ]
+    },
+    "e15-r0-delft": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": null,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 23.871666668930438,
+        "p99": 29.56948907768646,
+        "rmse": 1205.9620751564123,
+        "max": 45781.213149480514
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {},
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [],
+      "unavailable_epochs": [],
+      "large_error_epochs": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "error_m": 45781.213149480514
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "error_m": 45739.888362617414
+        }
+      ]
+    },
+    "e15-r20-equal": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": 20,
+      "training_weight_table": null,
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 18.913814863918276,
+        "p99": 22.327519308806437,
+        "rmse": 10.643385307140713,
+        "max": 25.70426704475992
+      },
+      "actual_weight_epochs": 0,
+      "code_weight_status_epochs": {},
+      "residual_test_status_epochs": {
+        "consistent": 2878,
+        "excluded": 2
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 125308.3259234966,
+          "after_position_error_m": 8.776417540637704,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 232159.5258276061
+          }
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 125326.68947273132,
+          "after_position_error_m": 8.692434857364079,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 232120.5110594658
+          }
+        }
+      ],
+      "unavailable_epochs": [],
+      "large_error_epochs": []
+    },
+    "e15-r20-brux": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 23.031200818427013,
+        "p99": 28.45314215302334,
+        "rmse": 12.393136987774197,
+        "max": 38.718431300372416
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2878,
+        "excluded": 2
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 40256.016160236664,
+          "after_position_error_m": 9.637275279497672,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 237242.65642944444
+          }
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 40187.389259583215,
+          "after_position_error_m": 9.695071008859218,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 237201.33624021246
+          }
+        }
+      ],
+      "unavailable_epochs": [],
+      "large_error_epochs": []
+    },
+    "e15-r20-delft": {
+      "minimum_elevation_deg": 15,
+      "code_residual_limit_m": 20,
+      "training_weight_table": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53",
+        "training_gps_seconds": [
+          1394496000,
+          1394539170
+        ],
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 2880,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "spatial_m": {
+        "n": 2880,
+        "p95": 23.779324212865802,
+        "p99": 29.442533750709753,
+        "rmse": 12.577030942991962,
+        "max": 40.40714397265869
+      },
+      "actual_weight_epochs": 2880,
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2880
+      },
+      "residual_test_status_epochs": {
+        "consistent": 2878,
+        "excluded": 2
+      },
+      "isolation_failure_reasons": {},
+      "single_satellite_exclusions": [
+        {
+          "time": "2024-03-15T16:59:30.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 45781.213149480514,
+          "after_position_error_m": 9.741689556386403,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 236531.61475275035
+          }
+        },
+        {
+          "time": "2024-03-15T17:00:00.0000000",
+          "satellite": "C05",
+          "before_position_error_m": 45739.88836261703,
+          "after_position_error_m": 9.815227441084522,
+          "detection": {
+            "anomaly_detected": true,
+            "limit": 20,
+            "scale": "meters",
+            "sigma": 236488.36697477353
+          }
+        }
+      ],
+      "unavailable_epochs": [],
+      "large_error_epochs": []
+    }
+  },
+  "comparisons": [
+    {
+      "before": "e0-r0-equal",
+      "after": "e0-r20-equal",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 31.44272271674294,
+          "p99": 34.17710386726506,
+          "rmse": 2750.3858288844185,
+          "max": 117455.9071919544
+        },
+        {
+          "n": 2880,
+          "p95": 31.323369736625324,
+          "p99": 34.11691773867049,
+          "rmse": 19.24304713028296,
+          "max": 42.164405988112435
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-brux",
+      "after": "e0-r20-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 23.654315817345104,
+          "p99": 28.717541765797165,
+          "rmse": 1052.2888555354248,
+          "max": 40096.58420268204
+        },
+        {
+          "n": 2880,
+          "p95": 23.58593910181534,
+          "p99": 28.66415099862448,
+          "rmse": 13.079258844788988,
+          "max": 38.925331076548666
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-delft",
+      "after": "e0-r20-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 24.21090388456806,
+          "p99": 29.8489865237758,
+          "rmse": 1196.795761437881,
+          "max": 45618.63372994137
+        },
+        {
+          "n": 2880,
+          "p95": 24.17740563199103,
+          "p99": 29.677600047624903,
+          "rmse": 13.077126019674179,
+          "max": 40.48179999461956
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-equal",
+      "after": "e0-r0-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 31.44272271674294,
+          "p99": 34.17710386726506,
+          "rmse": 2750.3858288844185,
+          "max": 117455.9071919544
+        },
+        {
+          "n": 2880,
+          "p95": 23.654315817345104,
+          "p99": 28.717541765797165,
+          "rmse": 1052.2888555354248,
+          "max": 40096.58420268204
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-equal",
+      "after": "e0-r0-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 31.44272271674294,
+          "p99": 34.17710386726506,
+          "rmse": 2750.3858288844185,
+          "max": 117455.9071919544
+        },
+        {
+          "n": 2880,
+          "p95": 24.21090388456806,
+          "p99": 29.8489865237758,
+          "rmse": 1196.795761437881,
+          "max": 45618.63372994137
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-equal",
+      "after": "e0-r20-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 31.323369736625324,
+          "p99": 34.11691773867049,
+          "rmse": 19.24304713028296,
+          "max": 42.164405988112435
+        },
+        {
+          "n": 2880,
+          "p95": 23.58593910181534,
+          "p99": 28.66415099862448,
+          "rmse": 13.079258844788988,
+          "max": 38.925331076548666
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-equal",
+      "after": "e0-r20-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 31.323369736625324,
+          "p99": 34.11691773867049,
+          "rmse": 19.24304713028296,
+          "max": 42.164405988112435
+        },
+        {
+          "n": 2880,
+          "p95": 24.17740563199103,
+          "p99": 29.677600047624903,
+          "rmse": 13.077126019674179,
+          "max": 40.48179999461956
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-equal",
+      "after": "e15-r20-equal",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 18.92777563517669,
+          "p99": 22.421805965912274,
+          "rmse": 3302.4234440257314,
+          "max": 125326.68947273206
+        },
+        {
+          "n": 2880,
+          "p95": 18.913814863918276,
+          "p99": 22.327519308806437,
+          "rmse": 10.643385307140713,
+          "max": 25.70426704475992
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-brux",
+      "after": "e15-r20-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 23.06806788108256,
+          "p99": 28.632892453517083,
+          "rmse": 1060.0077378640276,
+          "max": 40256.016160236664
+        },
+        {
+          "n": 2880,
+          "p95": 23.031200818427013,
+          "p99": 28.45314215302334,
+          "rmse": 12.393136987774197,
+          "max": 38.718431300372416
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-delft",
+      "after": "e15-r20-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 23.871666668930438,
+          "p99": 29.56948907768646,
+          "rmse": 1205.9620751564123,
+          "max": 45781.213149480514
+        },
+        {
+          "n": 2880,
+          "p95": 23.779324212865802,
+          "p99": 29.442533750709753,
+          "rmse": 12.577030942991962,
+          "max": 40.40714397265869
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-equal",
+      "after": "e15-r0-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 18.92777563517669,
+          "p99": 22.421805965912274,
+          "rmse": 3302.4234440257314,
+          "max": 125326.68947273206
+        },
+        {
+          "n": 2880,
+          "p95": 23.06806788108256,
+          "p99": 28.632892453517083,
+          "rmse": 1060.0077378640276,
+          "max": 40256.016160236664
+        }
+      ]
+    },
+    {
+      "before": "e15-r0-equal",
+      "after": "e15-r0-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 18.92777563517669,
+          "p99": 22.421805965912274,
+          "rmse": 3302.4234440257314,
+          "max": 125326.68947273206
+        },
+        {
+          "n": 2880,
+          "p95": 23.871666668930438,
+          "p99": 29.56948907768646,
+          "rmse": 1205.9620751564123,
+          "max": 45781.213149480514
+        }
+      ]
+    },
+    {
+      "before": "e15-r20-equal",
+      "after": "e15-r20-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 18.913814863918276,
+          "p99": 22.327519308806437,
+          "rmse": 10.643385307140713,
+          "max": 25.70426704475992
+        },
+        {
+          "n": 2880,
+          "p95": 23.031200818427013,
+          "p99": 28.45314215302334,
+          "rmse": 12.393136987774197,
+          "max": 38.718431300372416
+        }
+      ]
+    },
+    {
+      "before": "e15-r20-equal",
+      "after": "e15-r20-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 0,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 18.913814863918276,
+          "p99": 22.327519308806437,
+          "rmse": 10.643385307140713,
+          "max": 25.70426704475992
+        },
+        {
+          "n": 2880,
+          "p95": 23.779324212865802,
+          "p99": 29.442533750709753,
+          "rmse": 12.577030942991962,
+          "max": 40.40714397265869
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-equal",
+      "after": "e15-r0-equal",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2807,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 31.44272271674294,
+          "p99": 34.17710386726506,
+          "rmse": 2750.3858288844185,
+          "max": 117455.9071919544
+        },
+        {
+          "n": 2880,
+          "p95": 18.92777563517669,
+          "p99": 22.421805965912274,
+          "rmse": 3302.4234440257314,
+          "max": 125326.68947273206
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-brux",
+      "after": "e15-r0-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2807,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 23.654315817345104,
+          "p99": 28.717541765797165,
+          "rmse": 1052.2888555354248,
+          "max": 40096.58420268204
+        },
+        {
+          "n": 2880,
+          "p95": 23.06806788108256,
+          "p99": 28.632892453517083,
+          "rmse": 1060.0077378640276,
+          "max": 40256.016160236664
+        }
+      ]
+    },
+    {
+      "before": "e0-r0-delft",
+      "after": "e15-r0-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2807,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 24.21090388456806,
+          "p99": 29.8489865237758,
+          "rmse": 1196.795761437881,
+          "max": 45618.63372994137
+        },
+        {
+          "n": 2880,
+          "p95": 23.871666668930438,
+          "p99": 29.56948907768646,
+          "rmse": 1205.9620751564123,
+          "max": 45781.213149480514
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-equal",
+      "after": "e15-r20-equal",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2807,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 31.323369736625324,
+          "p99": 34.11691773867049,
+          "rmse": 19.24304713028296,
+          "max": 42.164405988112435
+        },
+        {
+          "n": 2880,
+          "p95": 18.913814863918276,
+          "p99": 22.327519308806437,
+          "rmse": 10.643385307140713,
+          "max": 25.70426704475992
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-brux",
+      "after": "e15-r20-brux",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2807,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 23.58593910181534,
+          "p99": 28.66415099862448,
+          "rmse": 13.079258844788988,
+          "max": 38.925331076548666
+        },
+        {
+          "n": 2880,
+          "p95": 23.031200818427013,
+          "p99": 28.45314215302334,
+          "rmse": 12.393136987774197,
+          "max": 38.718431300372416
+        }
+      ]
+    },
+    {
+      "before": "e0-r20-delft",
+      "after": "e15-r20-delft",
+      "common_scored_epochs": 2880,
+      "changed_geometry_epochs": 2807,
+      "before_only_epochs": [],
+      "after_only_epochs": [],
+      "spatial_m": [
+        {
+          "n": 2880,
+          "p95": 24.17740563199103,
+          "p99": 29.677600047624903,
+          "rmse": 13.077126019674179,
+          "max": 40.48179999461956
+        },
+        {
+          "n": 2880,
+          "p95": 23.779324212865802,
+          "p99": 29.442533750709753,
+          "rmse": 12.577030942991962,
+          "max": 40.40714397265869
+        }
+      ]
+    }
+  ]
+}

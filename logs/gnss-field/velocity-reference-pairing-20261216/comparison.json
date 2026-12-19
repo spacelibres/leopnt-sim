@@ -1,0 +1,343 @@
+{
+  "diagnostic": true,
+  "runtime_wasm_sha256": "12282585b8dc993730ebb13322e86007672b01b8c7b6f5392e1db749035ae89f",
+  "diagnostic_timing_budget": {
+    "pairing_tolerance_picoseconds": 10000,
+    "relative_clock_bound_picoseconds": 5000000000,
+    "relative_clock_bound_source": "synthetic clock allowance for negative-control replay",
+    "reference_acceleration_bound_m_s2": 1,
+    "acceleration_bound_source": "synthetic acceleration allowance for negative-control replay"
+  },
+  "results": [
+    {
+      "station": "delft",
+      "window": "0000",
+      "source_observation": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320000_15M_01S_MO.crx",
+        "sha256": "a9b63289eba6644c9f1db40fcbb751abb76eb2d57fc021499888ef78930116be"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "source_navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "exact_velocity_reference_sha256": "0127b348e98d5ef190f7424767864e0306dc9d5fde0c5fb005b23beb77b6ea27",
+      "bounded_velocity_reference_sha256": "792e00dbd196a2a85f0ddb561e4ace8bc6b5727490d4a281fce99701ba56e6f5",
+      "exact": {
+        "velocity_fixes": 0,
+        "coverage": {
+          "matched_reference_epochs": 15,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 0,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": null
+      },
+      "bounded": {
+        "velocity_fixes": 0,
+        "coverage": {
+          "matched_reference_epochs": 900,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 0,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": {
+          "ambiguous_observation_epochs": 0,
+          "exact_matches": 15,
+          "maximum_separation_picoseconds": 2000,
+          "no_reference_in_window_epochs": 0,
+          "nonexact_matches": 885,
+          "relative_clock_bound_picoseconds": 5000000000,
+          "tolerance_picoseconds": 10000
+        }
+      },
+      "position_doppler_tdcp_solutions_identical": true
+    },
+    {
+      "station": "delft",
+      "window": "0015",
+      "source_observation": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320015_15M_01S_MO.crx",
+        "sha256": "a58a0f01cd4f59397046b0e22f73526b776a10c49b50dc374beb121aac02e29f"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "source_navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "exact_velocity_reference_sha256": "da63a5ce3bb4b215846ed11000b26ef57a7d88a6dedbee27b3981a57c72d448b",
+      "bounded_velocity_reference_sha256": "558d30511fe9edb329ba45bfe0df5fc371d28294b77c5f6cecc9b4e756949783",
+      "exact": {
+        "velocity_fixes": 0,
+        "coverage": {
+          "matched_reference_epochs": 320,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 0,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": null
+      },
+      "bounded": {
+        "velocity_fixes": 0,
+        "coverage": {
+          "matched_reference_epochs": 900,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 0,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": {
+          "ambiguous_observation_epochs": 0,
+          "exact_matches": 320,
+          "maximum_separation_picoseconds": 2000,
+          "no_reference_in_window_epochs": 0,
+          "nonexact_matches": 580,
+          "relative_clock_bound_picoseconds": 5000000000,
+          "tolerance_picoseconds": 10000
+        }
+      },
+      "position_doppler_tdcp_solutions_identical": true
+    },
+    {
+      "station": "brux",
+      "window": "0000",
+      "source_observation": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+        "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "source_navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "exact_velocity_reference_sha256": "0d8d97debfd03378ccdbddcc05e237796a914a41a9b37e5af906a608b5a3f9a8",
+      "bounded_velocity_reference_sha256": "23af3f7fa12bf9e70832a05f167b1440eb4cd1443299d0c30ea4550406cbe753",
+      "exact": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": null
+      },
+      "bounded": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": {
+          "ambiguous_observation_epochs": 0,
+          "exact_matches": 0,
+          "maximum_separation_picoseconds": null,
+          "no_reference_in_window_epochs": 0,
+          "nonexact_matches": 0,
+          "relative_clock_bound_picoseconds": 5000000000,
+          "tolerance_picoseconds": 10000
+        }
+      },
+      "position_doppler_tdcp_solutions_identical": true
+    },
+    {
+      "station": "brux",
+      "window": "0015",
+      "source_observation": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320015_15M_01S_MO.crx",
+        "sha256": "650ce21af6df2756e4aa9c601e10c7f14e3668033a20ff931fba93402bdd7458"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+        "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "source_navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "exact_velocity_reference_sha256": "72d1078626ec1a26729067d8507250a15213736c71e14a95d876bdd34251b934",
+      "bounded_velocity_reference_sha256": "621b52594fd2eb5c4781c13a7867f4a91f660d472eb93d9ca0998001a9ea7d9d",
+      "exact": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": null
+      },
+      "bounded": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": {
+          "ambiguous_observation_epochs": 0,
+          "exact_matches": 0,
+          "maximum_separation_picoseconds": null,
+          "no_reference_in_window_epochs": 0,
+          "nonexact_matches": 0,
+          "relative_clock_bound_picoseconds": 5000000000,
+          "tolerance_picoseconds": 10000
+        }
+      },
+      "position_doppler_tdcp_solutions_identical": true
+    },
+    {
+      "station": "jfng",
+      "window": "0000",
+      "source_observation": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320000_15M_01S_MO.crx",
+        "sha256": "5d5a60e59aa6ed66d969014aefbf3640b6c8ea4821d922c26ed803130f86cd62"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "source_navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "exact_velocity_reference_sha256": "85f75ba077c4cd3a81c2691b67c7a45df0bd81ee718c0baa5a83dfd6692ce8d2",
+      "bounded_velocity_reference_sha256": "8643de6bcc40e99c6a2a6758cc2579c66932a95e9062f059a423aa4e749a86f9",
+      "exact": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": null
+      },
+      "bounded": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": {
+          "ambiguous_observation_epochs": 0,
+          "exact_matches": 0,
+          "maximum_separation_picoseconds": null,
+          "no_reference_in_window_epochs": 0,
+          "nonexact_matches": 0,
+          "relative_clock_bound_picoseconds": 5000000000,
+          "tolerance_picoseconds": 10000
+        }
+      },
+      "position_doppler_tdcp_solutions_identical": true
+    },
+    {
+      "station": "jfng",
+      "window": "0015",
+      "source_observation": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320015_15M_01S_MO.crx",
+        "sha256": "c7b93932bb840a0870a6494016f5359843d27403039ed947ff01bc86b664172a"
+      },
+      "decoded_observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+      },
+      "source_navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "exact_velocity_reference_sha256": "9de57fa02484cb43fe3e682eb886507ec05159a964540600e307f2472f45edc2",
+      "bounded_velocity_reference_sha256": "5737169ec3d16359cb4c066c16080a88341ba05d3cb54533b994f4412cc3e39e",
+      "exact": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": null
+      },
+      "bounded": {
+        "velocity_fixes": 900,
+        "coverage": {
+          "matched_reference_epochs": 0,
+          "observation_epochs": 900,
+          "observation_epochs_without_reference_clock": 900,
+          "reference_samples": 900,
+          "scored_velocity_epochs": 0
+        },
+        "trajectory_pairing": {
+          "ambiguous_observation_epochs": 0,
+          "exact_matches": 0,
+          "maximum_separation_picoseconds": null,
+          "no_reference_in_window_epochs": 0,
+          "nonexact_matches": 0,
+          "relative_clock_bound_picoseconds": 5000000000,
+          "tolerance_picoseconds": 10000
+        }
+      },
+      "position_doppler_tdcp_solutions_identical": true
+    }
+  ]
+}

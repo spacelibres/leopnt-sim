@@ -1,0 +1,22 @@
+{
+  "schema": "leopnt.imu-live-transport-windows/v1",
+  "scope": "host_receive_coverage_for_complete_firmware_http_stream_records",
+  "window_ms": 200,
+  "windows": 300,
+  "windows_with_record": 70,
+  "longest_empty_run_windows": 105,
+  "source_sha256": "022b559b229157b79e81dcc843465733368eabfd8b4eb659f93725f918fe9175",
+  "windows_wlan_events": [
+    {
+      "utc": "2026-12-15T07:57:02.7460915Z",
+      "event_id": 8003,
+      "reason": "原因: 网络被驱动程序断开连接。"
+    },
+    {
+      "utc": "2026-12-15T07:54:16.2624648Z",
+      "event_id": 8001,
+      "reason": null
+    }
+  ],
+  "gnss_imu_clock_transform": null
+}

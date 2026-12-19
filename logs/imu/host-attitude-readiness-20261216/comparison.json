@@ -1,0 +1,1169 @@
+{
+  "scope": "actual_coordinated_com3_com5_host_receipts",
+  "device_alignment": null,
+  "fusion_measurements": null,
+  "archived_arms": {
+    "text_first": {
+      "format": "nmea",
+      "receiver": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a1-COM3.bin",
+      "attitude": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a1-COM5.bin",
+      "receiver_fixes": 126,
+      "attitude_frames": 1034,
+      "same_host_capture_clock": {
+        "capture_session": "420a361a-53ab-4062-a506-778915eaa22d",
+        "clock_source": "windows_query_performance_counter",
+        "cross_thread_ordering_ambiguity_ticks": 1,
+        "inputs": [
+          {
+            "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a1-COM3.bin",
+            "capture_bytes": 22630,
+            "capture_sha256": "8f1ee0af29d1b0e98ae7a6797bf4687b71cade313a4d69c6f470207f2c50f086",
+            "clock_scope": "windows_query_performance_counter",
+            "end_tick": "842024058807",
+            "port": "COM3",
+            "receipt_scope": "host_read_completion",
+            "receipts_sha256": "32a1c2deb55177d41197c07d278a65979b39b6d87b013b5f1f6d58fb126cb395",
+            "source": null,
+            "start_tick": "841773933303",
+            "ticks_per_second": "10000000"
+          },
+          {
+            "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a1-COM5.bin",
+            "capture_bytes": 22265,
+            "capture_sha256": "bc6b7a735b75859a82d04db5dd404578d75971cab900825ac0099fa80e4028cf",
+            "clock_scope": "windows_query_performance_counter",
+            "end_tick": "842023778450",
+            "port": "COM5",
+            "receipt_scope": "host_read_completion",
+            "receipts_sha256": "b25916f5a684f2f5ae3a0e98e140c27c1b7ec3d15d88d9ae1ddf2b86a3d06710",
+            "source": null,
+            "start_tick": "841773715631",
+            "ticks_per_second": "10000000"
+          }
+        ],
+        "provenance": "derived",
+        "schema": "leopnt.same_host_receipt_comparison/v1",
+        "sensor_clock_alignment": null,
+        "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+        "shared_receipt_interval": {
+          "duration_ms": 24984.5145,
+          "end_tick": "842023778449",
+          "read_batches_strictly_inside": [
+            1467,
+            2117
+          ],
+          "start_tick": "841773933304"
+        },
+        "ticks_per_second": "10000000",
+        "unavailable_reason": null
+      },
+      "summary": {
+        "device_sample_alignment": null,
+        "diagnostic": true,
+        "fusion_input_reason": "requires_independent_device_sample_alignment_and_calibrated_navigation_inputs",
+        "max_receipt_separation_ms": 20,
+        "max_wait_ms": 10,
+        "no_attitude_receipt_within_limits": 1,
+        "observation_ended_before_wait_limit": 0,
+        "outside_joint_receipt_interval": 0,
+        "position_fusion_input": null,
+        "provenance": "derived",
+        "ready_after_wait": 23,
+        "ready_immediately": 102,
+        "reason_if_no_rolling_comparison": null,
+        "rolling_200ms": {
+          "bounded_wait": {
+            "complete_window_start_count": 24784514301,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.8331567546258852,
+            "guaranteed_exactly_one_fraction": 0.6624382749892163,
+            "longest_certain_empty_start_span_ns": 386782801,
+            "observation_interval_ns": [
+              200,
+              24984514500
+            ],
+            "possible_covered_fraction": 0.8331575696509349,
+            "rolling_window_ns": 200000000
+          },
+          "immediate": {
+            "complete_window_start_count": 24784514301,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.697217411248716,
+            "guaranteed_exactly_one_fraction": 0.576159521488942,
+            "longest_certain_empty_start_span_ns": 629026000,
+            "observation_interval_ns": [
+              200,
+              24984514500
+            ],
+            "possible_covered_fraction": 0.6972182101346558,
+            "rolling_window_ns": 200000000
+          }
+        },
+        "scope": "host_receipt_availability_only"
+      },
+      "latest_added_wait_ms": 4.9646,
+      "recovered": [
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:09.600Z",
+          "gnss_source_byte_end": 1688,
+          "attitude_source_byte_end": 1580,
+          "wait_ms_bounds": [
+            1.5367,
+            1.5369
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:10.000Z",
+          "gnss_source_byte_end": 1988,
+          "attitude_source_byte_end": 1939,
+          "wait_ms_bounds": [
+            0.5318,
+            0.532
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:12.400Z",
+          "gnss_source_byte_end": 4217,
+          "attitude_source_byte_end": 3936,
+          "wait_ms_bounds": [
+            4.5753,
+            4.5755
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:13.000Z",
+          "gnss_source_byte_end": 4667,
+          "attitude_source_byte_end": 4419,
+          "wait_ms_bounds": [
+            2.9775,
+            2.9777
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:13.600Z",
+          "gnss_source_byte_end": 5260,
+          "attitude_source_byte_end": 4944,
+          "wait_ms_bounds": [
+            0.4286,
+            0.4288
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:14.000Z",
+          "gnss_source_byte_end": 5560,
+          "attitude_source_byte_end": 5301,
+          "wait_ms_bounds": [
+            3.975,
+            3.9752
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:14.400Z",
+          "gnss_source_byte_end": 6003,
+          "attitude_source_byte_end": 5680,
+          "wait_ms_bounds": [
+            3.5449,
+            3.5451
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:15.400Z",
+          "gnss_source_byte_end": 6896,
+          "attitude_source_byte_end": 6562,
+          "wait_ms_bounds": [
+            4.9644,
+            4.9646
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:16.600Z",
+          "gnss_source_byte_end": 7939,
+          "attitude_source_byte_end": 7592,
+          "wait_ms_bounds": [
+            2.4006,
+            2.4008
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:17.800Z",
+          "gnss_source_byte_end": 8982,
+          "attitude_source_byte_end": 8603,
+          "wait_ms_bounds": [
+            0.5159,
+            0.5161
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:18.000Z",
+          "gnss_source_byte_end": 9132,
+          "attitude_source_byte_end": 8834,
+          "wait_ms_bounds": [
+            0.5222,
+            0.5224
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:18.200Z",
+          "gnss_source_byte_end": 9282,
+          "attitude_source_byte_end": 9107,
+          "wait_ms_bounds": [
+            0.3943,
+            0.3945
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:19.800Z",
+          "gnss_source_byte_end": 10768,
+          "attitude_source_byte_end": 10389,
+          "wait_ms_bounds": [
+            2.4013,
+            2.4015
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:20.000Z",
+          "gnss_source_byte_end": 10918,
+          "attitude_source_byte_end": 10620,
+          "wait_ms_bounds": [
+            1.5168,
+            1.517
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:20.600Z",
+          "gnss_source_byte_end": 11511,
+          "attitude_source_byte_end": 11167,
+          "wait_ms_bounds": [
+            3.4331,
+            3.4333
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:21.800Z",
+          "gnss_source_byte_end": 12554,
+          "attitude_source_byte_end": 12175,
+          "wait_ms_bounds": [
+            0.9721,
+            0.9723
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:22.000Z",
+          "gnss_source_byte_end": 12704,
+          "attitude_source_byte_end": 12407,
+          "wait_ms_bounds": [
+            3.6898,
+            3.69
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:23.000Z",
+          "gnss_source_byte_end": 13597,
+          "attitude_source_byte_end": 13291,
+          "wait_ms_bounds": [
+            3.8447,
+            3.8449
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:23.200Z",
+          "gnss_source_byte_end": 13747,
+          "attitude_source_byte_end": 13564,
+          "wait_ms_bounds": [
+            3.964,
+            3.9642
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:25.600Z",
+          "gnss_source_byte_end": 15980,
+          "attitude_source_byte_end": 15623,
+          "wait_ms_bounds": [
+            2.566,
+            2.5662
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:28.000Z",
+          "gnss_source_byte_end": 18066,
+          "attitude_source_byte_end": 17744,
+          "wait_ms_bounds": [
+            1.4191,
+            1.4193
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:31.800Z",
+          "gnss_source_byte_end": 21480,
+          "attitude_source_byte_end": 21087,
+          "wait_ms_bounds": [
+            3.5489,
+            3.5491
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:32.000Z",
+          "gnss_source_byte_end": 21630,
+          "attitude_source_byte_end": 21318,
+          "wait_ms_bounds": [
+            3.9574,
+            3.9576
+          ]
+        }
+      ]
+    },
+    "nav_sol": {
+      "format": "casic-nav-sol",
+      "receiver": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\b-COM3.bin",
+      "attitude": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\b-COM5.bin",
+      "receiver_fixes": 124,
+      "attitude_frames": 1015,
+      "same_host_capture_clock": {
+        "capture_session": "cf330f43-3716-4b30-8b78-d77504f2f04d",
+        "clock_source": "windows_query_performance_counter",
+        "cross_thread_ordering_ambiguity_ticks": 1,
+        "inputs": [
+          {
+            "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\b-COM3.bin",
+            "capture_bytes": 10233,
+            "capture_sha256": "4f3279c3684afa87d4f2289ee600d42eba95a6b96429955f8ac60c3ec783df87",
+            "clock_scope": "windows_query_performance_counter",
+            "end_tick": "842406549857",
+            "port": "COM3",
+            "receipt_scope": "host_read_completion",
+            "receipts_sha256": "c6a075a980edd6c64fa3e69bbebebeb4d69286c41ffe4cd458ce5104756f386f",
+            "source": null,
+            "start_tick": "842156377787",
+            "ticks_per_second": "10000000"
+          },
+          {
+            "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\b-COM5.bin",
+            "capture_bytes": 22284,
+            "capture_sha256": "05cc24e8b690663af4fe9f01fa3abafcf808f7a6c8d0019fa4842753cf271d3b",
+            "clock_scope": "windows_query_performance_counter",
+            "end_tick": "842406293962",
+            "port": "COM5",
+            "receipt_scope": "host_read_completion",
+            "receipts_sha256": "59dff24b46dab7b5ce55751f95ec322361d5fdf2e51ed6975bb87fa837d67fa0",
+            "source": null,
+            "start_tick": "842156200065",
+            "ticks_per_second": "10000000"
+          }
+        ],
+        "provenance": "derived",
+        "schema": "leopnt.same_host_receipt_comparison/v1",
+        "sensor_clock_alignment": null,
+        "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+        "shared_receipt_interval": {
+          "duration_ms": 24991.6173,
+          "end_tick": "842406293961",
+          "read_batches_strictly_inside": [
+            763,
+            2117
+          ],
+          "start_tick": "842156377788"
+        },
+        "ticks_per_second": "10000000",
+        "unavailable_reason": null
+      },
+      "summary": {
+        "device_sample_alignment": null,
+        "diagnostic": true,
+        "fusion_input_reason": "requires_independent_device_sample_alignment_and_calibrated_navigation_inputs",
+        "max_receipt_separation_ms": 20,
+        "max_wait_ms": 10,
+        "no_attitude_receipt_within_limits": 6,
+        "observation_ended_before_wait_limit": 0,
+        "outside_joint_receipt_interval": 0,
+        "position_fusion_input": null,
+        "provenance": "derived",
+        "ready_after_wait": 16,
+        "ready_immediately": 102,
+        "reason_if_no_rolling_comparison": null,
+        "rolling_200ms": {
+          "bounded_wait": {
+            "complete_window_start_count": 24791617101,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.9455312820257484,
+            "guaranteed_exactly_one_fraction": 0.9401449694082221,
+            "longest_certain_empty_start_span_ns": 206057000,
+            "observation_interval_ns": [
+              200,
+              24991617300
+            ],
+            "possible_covered_fraction": 0.945532363036313,
+            "rolling_window_ns": 200000000
+          },
+          "immediate": {
+            "complete_window_start_count": 24791617101,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.8192395727256033,
+            "guaranteed_exactly_one_fraction": 0.8166375520612313,
+            "longest_certain_empty_start_span_ns": 408596300,
+            "observation_interval_ns": [
+              200,
+              24991617300
+            ],
+            "possible_covered_fraction": 0.8192406376016819,
+            "rolling_window_ns": 200000000
+          }
+        },
+        "scope": "host_receipt_availability_only"
+      },
+      "latest_added_wait_ms": 9.4327,
+      "recovered": [
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:46.799999830Z",
+          "gnss_source_byte_end": 164,
+          "attitude_source_byte_end": 378,
+          "wait_ms_bounds": [
+            0.9768,
+            0.977
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:53.599999872Z",
+          "gnss_source_byte_end": 2952,
+          "attitude_source_byte_end": 6433,
+          "wait_ms_bounds": [
+            0.9695,
+            0.9697
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:54.399999930Z",
+          "gnss_source_byte_end": 3280,
+          "attitude_source_byte_end": 7149,
+          "wait_ms_bounds": [
+            9.4325,
+            9.4327
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:54.599999888Z",
+          "gnss_source_byte_end": 3362,
+          "attitude_source_byte_end": 7317,
+          "wait_ms_bounds": [
+            2.4502,
+            2.4504
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:27:56.599999882Z",
+          "gnss_source_byte_end": 4182,
+          "attitude_source_byte_end": 9085,
+          "wait_ms_bounds": [
+            1.0265,
+            1.0267
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:00.199999956Z",
+          "gnss_source_byte_end": 5658,
+          "attitude_source_byte_end": 12304,
+          "wait_ms_bounds": [
+            3.4226,
+            3.4228
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:00.599999871Z",
+          "gnss_source_byte_end": 5822,
+          "attitude_source_byte_end": 12662,
+          "wait_ms_bounds": [
+            2.8112,
+            2.8114
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:01.399999929Z",
+          "gnss_source_byte_end": 6150,
+          "attitude_source_byte_end": 13376,
+          "wait_ms_bounds": [
+            7.992,
+            7.9922
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:02.199999950Z",
+          "gnss_source_byte_end": 6478,
+          "attitude_source_byte_end": 14092,
+          "wait_ms_bounds": [
+            3.1313,
+            3.1315
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:03.000000009Z",
+          "gnss_source_byte_end": 6806,
+          "attitude_source_byte_end": 14806,
+          "wait_ms_bounds": [
+            2.407,
+            2.4072
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:05.000000002Z",
+          "gnss_source_byte_end": 7626,
+          "attitude_source_byte_end": 16619,
+          "wait_ms_bounds": [
+            7.8201,
+            7.8203
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:06.999999995Z",
+          "gnss_source_byte_end": 8446,
+          "attitude_source_byte_end": 18385,
+          "wait_ms_bounds": [
+            1.9781,
+            1.9783
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:07.599999867Z",
+          "gnss_source_byte_end": 8692,
+          "attitude_source_byte_end": 18911,
+          "wait_ms_bounds": [
+            2.9628,
+            2.963
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:08.000000011Z",
+          "gnss_source_byte_end": 8856,
+          "attitude_source_byte_end": 19272,
+          "wait_ms_bounds": [
+            3.8591,
+            3.8593
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:10.799999835Z",
+          "gnss_source_byte_end": 10004,
+          "attitude_source_byte_end": 21778,
+          "wait_ms_bounds": [
+            0.0182,
+            0.0184
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:10.999999983Z",
+          "gnss_source_byte_end": 10086,
+          "attitude_source_byte_end": 21967,
+          "wait_ms_bounds": [
+            3.824,
+            3.8242
+          ]
+        }
+      ]
+    },
+    "text_repeat": {
+      "format": "nmea",
+      "receiver": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a2-COM3.bin",
+      "attitude": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a2-COM5.bin",
+      "receiver_fixes": 126,
+      "attitude_frames": 1030,
+      "same_host_capture_clock": {
+        "capture_session": "594e7f6c-1411-43a6-8cc3-9dea01061b55",
+        "clock_source": "windows_query_performance_counter",
+        "cross_thread_ordering_ambiguity_ticks": 1,
+        "inputs": [
+          {
+            "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a2-COM3.bin",
+            "capture_bytes": 22721,
+            "capture_sha256": "05dcd5cf5b8c9a49bba93db7695105723cb19092931749ca077a925e2651f2a2",
+            "clock_scope": "windows_query_performance_counter",
+            "end_tick": "842788571456",
+            "port": "COM3",
+            "receipt_scope": "host_read_completion",
+            "receipts_sha256": "d7dfb34cad6e975fc9437f368a43d9485b80f1301716111960dfbd951b9ef06f",
+            "source": null,
+            "start_tick": "842538317655",
+            "ticks_per_second": "10000000"
+          },
+          {
+            "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\a2-COM5.bin",
+            "capture_bytes": 22159,
+            "capture_sha256": "4e13038500a1b961d1c0881523c3ad031e63d434763543126fa2f2713f5ec1ff",
+            "clock_scope": "windows_query_performance_counter",
+            "end_tick": "842788167185",
+            "port": "COM5",
+            "receipt_scope": "host_read_completion",
+            "receipts_sha256": "35dae78c46cb870b820d4528586ca56568611cbfca203ecbfce0bfa636cc5d1c",
+            "source": null,
+            "start_tick": "842538151072",
+            "ticks_per_second": "10000000"
+          }
+        ],
+        "provenance": "derived",
+        "schema": "leopnt.same_host_receipt_comparison/v1",
+        "sensor_clock_alignment": null,
+        "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+        "shared_receipt_interval": {
+          "duration_ms": 24984.9528,
+          "end_tick": "842788167184",
+          "read_batches_strictly_inside": [
+            1462,
+            2107
+          ],
+          "start_tick": "842538317656"
+        },
+        "ticks_per_second": "10000000",
+        "unavailable_reason": null
+      },
+      "summary": {
+        "device_sample_alignment": null,
+        "diagnostic": true,
+        "fusion_input_reason": "requires_independent_device_sample_alignment_and_calibrated_navigation_inputs",
+        "max_receipt_separation_ms": 20,
+        "max_wait_ms": 10,
+        "no_attitude_receipt_within_limits": 1,
+        "observation_ended_before_wait_limit": 0,
+        "outside_joint_receipt_interval": 0,
+        "position_fusion_input": null,
+        "provenance": "derived",
+        "ready_after_wait": 22,
+        "ready_immediately": 103,
+        "reason_if_no_rolling_comparison": null,
+        "rolling_200ms": {
+          "bounded_wait": {
+            "complete_window_start_count": 24784952601,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.8210938397832122,
+            "guaranteed_exactly_one_fraction": 0.6394995485833812,
+            "longest_certain_empty_start_span_ns": 151063900,
+            "observation_interval_ns": [
+              200,
+              24984952800
+            ],
+            "possible_covered_fraction": 0.8210946709326733,
+            "rolling_window_ns": 200000000
+          },
+          "immediate": {
+            "complete_window_start_count": 24784952601,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.6909773916335439,
+            "guaranteed_exactly_one_fraction": 0.5564715987975514,
+            "longest_certain_empty_start_span_ns": 670449800,
+            "observation_interval_ns": [
+              200,
+              24984952800
+            ],
+            "possible_covered_fraction": 0.6909781743665316,
+            "rolling_window_ns": 200000000
+          }
+        },
+        "scope": "host_receipt_availability_only"
+      },
+      "latest_added_wait_ms": 6.5574,
+      "recovered": [
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:24.400Z",
+          "gnss_source_byte_end": 244,
+          "attitude_source_byte_end": 252,
+          "wait_ms_bounds": [
+            0.9648,
+            0.965
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:24.600Z",
+          "gnss_source_byte_end": 394,
+          "attitude_source_byte_end": 399,
+          "wait_ms_bounds": [
+            1.9581,
+            1.9583
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:26.000Z",
+          "gnss_source_byte_end": 1589,
+          "attitude_source_byte_end": 1576,
+          "wait_ms_bounds": [
+            0.5227,
+            0.5229
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:27.200Z",
+          "gnss_source_byte_end": 2634,
+          "attitude_source_byte_end": 2627,
+          "wait_ms_bounds": [
+            4.428,
+            4.4282
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:28.200Z",
+          "gnss_source_byte_end": 3529,
+          "attitude_source_byte_end": 3489,
+          "wait_ms_bounds": [
+            1.5502,
+            1.5504
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:28.400Z",
+          "gnss_source_byte_end": 3826,
+          "attitude_source_byte_end": 3573,
+          "wait_ms_bounds": [
+            4.1402,
+            4.1404
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:28.600Z",
+          "gnss_source_byte_end": 3976,
+          "attitude_source_byte_end": 3720,
+          "wait_ms_bounds": [
+            3.9608,
+            3.961
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:30.400Z",
+          "gnss_source_byte_end": 5620,
+          "attitude_source_byte_end": 5298,
+          "wait_ms_bounds": [
+            2.9694,
+            2.9696
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:30.600Z",
+          "gnss_source_byte_end": 5770,
+          "attitude_source_byte_end": 5445,
+          "wait_ms_bounds": [
+            1.5354,
+            1.5356
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:34.000Z",
+          "gnss_source_byte_end": 8761,
+          "attitude_source_byte_end": 8471,
+          "wait_ms_bounds": [
+            5.957,
+            5.9572
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:34.800Z",
+          "gnss_source_byte_end": 9508,
+          "attitude_source_byte_end": 9122,
+          "wait_ms_bounds": [
+            1.5417,
+            1.5419
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:35.000Z",
+          "gnss_source_byte_end": 9658,
+          "attitude_source_byte_end": 9353,
+          "wait_ms_bounds": [
+            6.5532,
+            6.5534
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:36.800Z",
+          "gnss_source_byte_end": 11302,
+          "attitude_source_byte_end": 10886,
+          "wait_ms_bounds": [
+            1.5393,
+            1.5395
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:37.800Z",
+          "gnss_source_byte_end": 12199,
+          "attitude_source_byte_end": 11770,
+          "wait_ms_bounds": [
+            0.4249,
+            0.4251
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:42.200Z",
+          "gnss_source_byte_end": 16081,
+          "attitude_source_byte_end": 15827,
+          "wait_ms_bounds": [
+            2.5321,
+            2.5323
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:43.400Z",
+          "gnss_source_byte_end": 17271,
+          "attitude_source_byte_end": 16836,
+          "wait_ms_bounds": [
+            4.373,
+            4.3732
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:43.600Z",
+          "gnss_source_byte_end": 17421,
+          "attitude_source_byte_end": 16984,
+          "wait_ms_bounds": [
+            6.5572,
+            6.5574
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:47.000Z",
+          "gnss_source_byte_end": 20406,
+          "attitude_source_byte_end": 19969,
+          "wait_ms_bounds": [
+            1.0091,
+            1.0093
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:47.200Z",
+          "gnss_source_byte_end": 20556,
+          "attitude_source_byte_end": 20244,
+          "wait_ms_bounds": [
+            0.1279,
+            0.1281
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:48.400Z",
+          "gnss_source_byte_end": 21746,
+          "attitude_source_byte_end": 21254,
+          "wait_ms_bounds": [
+            3.1046,
+            3.1048
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:49.000Z",
+          "gnss_source_byte_end": 22196,
+          "attitude_source_byte_end": 21738,
+          "wait_ms_bounds": [
+            1.5992,
+            1.5994
+          ]
+        },
+        {
+          "receiver_epoch_utc": "2026-12-15T17:28:49.200Z",
+          "gnss_source_byte_end": 22346,
+          "attitude_source_byte_end": 22011,
+          "wait_ms_bounds": [
+            1.1324,
+            1.1326
+          ]
+        }
+      ]
+    }
+  },
+  "holdout": {
+    "format": "casic-nav-sol",
+    "receiver": "logs\\imu\\host-attitude-readiness-20261216\\live\\20261215T224844491439Z\\holdout-COM3.bin",
+    "attitude": "logs\\imu\\host-attitude-readiness-20261216\\live\\20261215T224844491439Z\\holdout-COM5.bin",
+    "receiver_fixes": 125,
+    "attitude_frames": 998,
+    "same_host_capture_clock": {
+      "capture_session": "aba12cfc-3ce7-4722-9097-84592830c4e8",
+      "clock_source": "windows_query_performance_counter",
+      "cross_thread_ordering_ambiguity_ticks": 1,
+      "inputs": [
+        {
+          "capture": "logs\\imu\\host-attitude-readiness-20261216\\live\\20261215T224844491439Z\\holdout-COM3.bin",
+          "capture_bytes": 10250,
+          "capture_sha256": "4cea6ca6647aa68f8d5c7ecef0e4ecc77df43c1e890b91130ba3fbabfa728899",
+          "clock_scope": "windows_query_performance_counter",
+          "end_tick": "1035239178252",
+          "port": "COM3",
+          "receipt_scope": "host_read_completion",
+          "receipts_sha256": "46a3b9e558abc8e6373a7113d4d09a4d3e02253d87338ab8bcfaf894a684f5ac",
+          "source": null,
+          "start_tick": "1034988730476",
+          "ticks_per_second": "10000000"
+        },
+        {
+          "capture": "logs\\imu\\host-attitude-readiness-20261216\\live\\20261215T224844491439Z\\holdout-COM5.bin",
+          "capture_bytes": 21841,
+          "capture_sha256": "2b5fe32b729955f7f66362add6367a32859ea244c0a8e7e7056d7e800f37d903",
+          "clock_scope": "windows_query_performance_counter",
+          "end_tick": "1035238815186",
+          "port": "COM5",
+          "receipt_scope": "host_read_completion",
+          "receipts_sha256": "e57a40cca5022dbcb976ff5823e6406f25f692f210ec2b77dd5fd7a281c8639c",
+          "source": null,
+          "start_tick": "1034988614983",
+          "ticks_per_second": "10000000"
+        }
+      ],
+      "provenance": "derived",
+      "schema": "leopnt.same_host_receipt_comparison/v1",
+      "sensor_clock_alignment": null,
+      "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+      "shared_receipt_interval": {
+        "duration_ms": 25008.4708,
+        "end_tick": "1035238815185",
+        "read_batches_strictly_inside": [
+          768,
+          2075
+        ],
+        "start_tick": "1034988730477"
+      },
+      "ticks_per_second": "10000000",
+      "unavailable_reason": null
+    },
+    "summary": {
+      "device_sample_alignment": null,
+      "diagnostic": true,
+      "fusion_input_reason": "requires_independent_device_sample_alignment_and_calibrated_navigation_inputs",
+      "max_receipt_separation_ms": 20,
+      "max_wait_ms": 10,
+      "no_attitude_receipt_within_limits": 5,
+      "observation_ended_before_wait_limit": 0,
+      "outside_joint_receipt_interval": 0,
+      "position_fusion_input": null,
+      "provenance": "derived",
+      "ready_after_wait": 21,
+      "ready_immediately": 99,
+      "reason_if_no_rolling_comparison": null,
+      "rolling_200ms": {
+        "bounded_wait": {
+          "complete_window_start_count": 24808470601,
+          "every_complete_window_has_exactly_one_receipt": false,
+          "every_complete_window_has_receipt": false,
+          "guaranteed_covered_fraction": 0.9502392662629416,
+          "guaranteed_exactly_one_fraction": 0.9416464955344065,
+          "longest_certain_empty_start_span_ns": 412440800,
+          "observation_interval_ns": [
+            200,
+            25008470800
+          ],
+          "possible_covered_fraction": 0.9502402981685522,
+          "rolling_window_ns": 200000000
+        },
+        "immediate": {
+          "complete_window_start_count": 24808470601,
+          "every_complete_window_has_exactly_one_receipt": false,
+          "every_complete_window_has_receipt": false,
+          "guaranteed_covered_fraction": 0.7921476465464926,
+          "guaranteed_exactly_one_fraction": 0.7877058934947926,
+          "longest_certain_empty_start_span_ns": 608968000,
+          "observation_interval_ns": [
+            200,
+            25008470800
+          ],
+          "possible_covered_fraction": 0.7921486865138656,
+          "rolling_window_ns": 200000000
+        }
+      },
+      "scope": "host_receipt_availability_only"
+    },
+    "latest_added_wait_ms": 5.0251,
+    "recovered": [
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:10.000000003Z",
+        "gnss_source_byte_end": 328,
+        "attitude_source_byte_end": 694,
+        "wait_ms_bounds": [
+          4.9795,
+          4.9797
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:10.599999874Z",
+        "gnss_source_byte_end": 574,
+        "attitude_source_byte_end": 1223,
+        "wait_ms_bounds": [
+          0.0321,
+          0.0323
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:11.399999930Z",
+        "gnss_source_byte_end": 902,
+        "attitude_source_byte_end": 1917,
+        "wait_ms_bounds": [
+          3.4212,
+          3.4214
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:11.999999992Z",
+        "gnss_source_byte_end": 1148,
+        "attitude_source_byte_end": 2445,
+        "wait_ms_bounds": [
+          1.8162,
+          1.8164
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:14.000000019Z",
+        "gnss_source_byte_end": 1968,
+        "attitude_source_byte_end": 4189,
+        "wait_ms_bounds": [
+          0.404,
+          0.4042
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:14.599999889Z",
+        "gnss_source_byte_end": 2214,
+        "attitude_source_byte_end": 4716,
+        "wait_ms_bounds": [
+          4.971,
+          4.9712
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:16.000000007Z",
+        "gnss_source_byte_end": 2788,
+        "attitude_source_byte_end": 5934,
+        "wait_ms_bounds": [
+          0.3859,
+          0.3861
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:16.399999921Z",
+        "gnss_source_byte_end": 2952,
+        "attitude_source_byte_end": 6291,
+        "wait_ms_bounds": [
+          1.4176,
+          1.4178
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:16.799999834Z",
+        "gnss_source_byte_end": 3116,
+        "attitude_source_byte_end": 6629,
+        "wait_ms_bounds": [
+          3.4215,
+          3.4217
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:17.999999995Z",
+        "gnss_source_byte_end": 3608,
+        "attitude_source_byte_end": 7680,
+        "wait_ms_bounds": [
+          0.4818,
+          0.482
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:20.999999996Z",
+        "gnss_source_byte_end": 4838,
+        "attitude_source_byte_end": 10307,
+        "wait_ms_bounds": [
+          4.9975,
+          4.9977
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:25.000000012Z",
+        "gnss_source_byte_end": 6478,
+        "attitude_source_byte_end": 13799,
+        "wait_ms_bounds": [
+          0.9699,
+          0.9701
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:27.000000002Z",
+        "gnss_source_byte_end": 7298,
+        "attitude_source_byte_end": 15547,
+        "wait_ms_bounds": [
+          4.5419,
+          4.5421
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:27.799999830Z",
+        "gnss_source_byte_end": 7626,
+        "attitude_source_byte_end": 16241,
+        "wait_ms_bounds": [
+          0.5567,
+          0.5569
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:28.599999886Z",
+        "gnss_source_byte_end": 7954,
+        "attitude_source_byte_end": 16936,
+        "wait_ms_bounds": [
+          0.5516,
+          0.5518
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:30.199999961Z",
+        "gnss_source_byte_end": 8610,
+        "attitude_source_byte_end": 18348,
+        "wait_ms_bounds": [
+          3.9886,
+          3.9888
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:30.599999875Z",
+        "gnss_source_byte_end": 8774,
+        "attitude_source_byte_end": 18705,
+        "wait_ms_bounds": [
+          4.4366,
+          4.4368
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:31.599999889Z",
+        "gnss_source_byte_end": 9184,
+        "attitude_source_byte_end": 19568,
+        "wait_ms_bounds": [
+          3.5218,
+          3.522
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:31.799999846Z",
+        "gnss_source_byte_end": 9266,
+        "attitude_source_byte_end": 19737,
+        "wait_ms_bounds": [
+          3.5995,
+          3.5997
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:33.000000009Z",
+        "gnss_source_byte_end": 9758,
+        "attitude_source_byte_end": 20788,
+        "wait_ms_bounds": [
+          5.0249,
+          5.0251
+        ]
+      },
+      {
+        "receiver_epoch_utc": "2026-12-15T22:49:34.199999941Z",
+        "gnss_source_byte_end": 10250,
+        "attitude_source_byte_end": 21840,
+        "wait_ms_bounds": [
+          2.0029,
+          2.0031
+        ]
+      }
+    ]
+  },
+  "holdout_six_axis": {
+    "valid_frames": 0,
+    "source_sha256": "2b5fe32b729955f7f66362add6367a32859ea244c0a8e7e7056d7e800f37d903",
+    "status": "unavailable",
+    "reason": "no_valid_xw_imu_bench_uart_records",
+    "sensor_acquisition_time": null
+  },
+  "receiver_configuration_restored_and_reopened": true
+}

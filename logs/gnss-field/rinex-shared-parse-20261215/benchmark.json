@@ -1,0 +1,227 @@
+{
+  "scope": "host batch replay of recorded stationary observations using the production WASM solver",
+  "clock": "Node performance.now monotonic milliseconds",
+  "hardware_publication_timing": null,
+  "machine": {
+    "cpu": "AMD Ryzen 9 9900X 12-Core Processor            ",
+    "os": "win32",
+    "node": "v24.18.0"
+  },
+  "wasm_sha256": {
+    "before": "a8aee002354285f158ccba42cd04578087d3400d590b5a9751d0c08ce97b70d9",
+    "after": "a2bc3e842647e7433a4d17a2c6d103cd67a782289dec56fca8951b4e437394bb"
+  },
+  "navigation": [
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    }
+  ],
+  "weather_sha256": "68a837229341e8f663ca7072d40d1a52dc9a54cea24685f9dc610556ff922a95",
+  "replications": 5,
+  "order": "one warm-up per engine, alternating baseline/candidate order in measured pairs",
+  "results": [
+    {
+      "scenario": "full_day_four_arms",
+      "compare_atmosphere": true,
+      "observations": {
+        "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+        "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+      },
+      "observation_text_sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506",
+      "epochs": 2880,
+      "position_fixes": 2879,
+      "spatial_p95_m": 7.239779156669951,
+      "outputs": {
+        "baseline_sha256": "cc8838978786223667d252a1e4b01c4b0ad0044b25d91be9ac832e4c1cccd83a",
+        "candidate_sha256": "cc8838978786223667d252a1e4b01c4b0ad0044b25d91be9ac832e4c1cccd83a",
+        "json_bytes_equal": true,
+        "numeric_differences": 0
+      },
+      "before": {
+        "engine_and_output": {
+          "samples_ms": [
+            2410.347699999984,
+            2407.2374999999884,
+            2405.792699999991,
+            2404.5101999999897,
+            2404.0008999999845
+          ],
+          "p50_ms": 2405.792699999991,
+          "p95_ms": 2410.347699999984
+        },
+        "decoded_report": {
+          "samples_ms": [
+            2598.123499999987,
+            2597.1270000000077,
+            2582.0109999999986,
+            2579.200299999997,
+            2579.309099999984
+          ],
+          "p50_ms": 2582.0109999999986,
+          "p95_ms": 2598.123499999987
+        }
+      },
+      "after": {
+        "engine_and_output": {
+          "samples_ms": [
+            2286.453999999998,
+            2293.719599999982,
+            2294.804299999989,
+            2290.323699999979,
+            2285.6858000000066
+          ],
+          "p50_ms": 2290.323699999979,
+          "p95_ms": 2294.804299999989
+        },
+        "decoded_report": {
+          "samples_ms": [
+            2477.998500000016,
+            2483.629499999981,
+            2470.6491999999853,
+            2464.8931999999913,
+            2460.5377000000153
+          ],
+          "p50_ms": 2470.6491999999853,
+          "p95_ms": 2483.629499999981
+        }
+      }
+    },
+    {
+      "scenario": "sixty_observed_1_hz_epochs_four_arms",
+      "compare_atmosphere": true,
+      "observations": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "observation_text_sha256": "b220c8c92fc620c93d8e6d83c0d64ed32864b735dbf6e86a894a9dbd132c690b",
+      "epochs": 60,
+      "position_fixes": 60,
+      "spatial_p95_m": 1.8205049280128491,
+      "outputs": {
+        "baseline_sha256": "8787ebc6a68908f091e35b6412616b777c725d3c196ae2664d5dd073f336b22c",
+        "candidate_sha256": "8787ebc6a68908f091e35b6412616b777c725d3c196ae2664d5dd073f336b22c",
+        "json_bytes_equal": true,
+        "numeric_differences": 0
+      },
+      "before": {
+        "engine_and_output": {
+          "samples_ms": [
+            117.76039999999921,
+            117.87630000000354,
+            117.89960000000428,
+            117.96789999998873,
+            118.06990000000224
+          ],
+          "p50_ms": 117.89960000000428,
+          "p95_ms": 118.06990000000224
+        },
+        "decoded_report": {
+          "samples_ms": [
+            120.11579999999958,
+            120.26230000000214,
+            120.25909999999567,
+            120.32610000000568,
+            120.46170000001439
+          ],
+          "p50_ms": 120.26230000000214,
+          "p95_ms": 120.46170000001439
+        }
+      },
+      "after": {
+        "engine_and_output": {
+          "samples_ms": [
+            66.18540000001667,
+            66.31699999998091,
+            66.40600000001723,
+            66.09229999998934,
+            66.10740000000806
+          ],
+          "p50_ms": 66.18540000001667,
+          "p95_ms": 66.40600000001723
+        },
+        "decoded_report": {
+          "samples_ms": [
+            68.60590000002412,
+            68.68269999997574,
+            68.75839999999152,
+            68.4713000000047,
+            68.45410000000265
+          ],
+          "p50_ms": 68.60590000002412,
+          "p95_ms": 68.75839999999152
+        }
+      }
+    },
+    {
+      "scenario": "sixty_observed_1_hz_epochs_single_run",
+      "compare_atmosphere": false,
+      "observations": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "observation_text_sha256": "b220c8c92fc620c93d8e6d83c0d64ed32864b735dbf6e86a894a9dbd132c690b",
+      "epochs": 60,
+      "position_fixes": 60,
+      "spatial_p95_m": 1.8205049280128491,
+      "outputs": {
+        "baseline_sha256": "c5c8b25c167f393b529b10952117e53a5ebdd49cb13441852a6019240237945b",
+        "candidate_sha256": "c5c8b25c167f393b529b10952117e53a5ebdd49cb13441852a6019240237945b",
+        "json_bytes_equal": true,
+        "numeric_differences": 0
+      },
+      "before": {
+        "engine_and_output": {
+          "samples_ms": [
+            47.17840000000433,
+            47.20309999998426,
+            47.54070000001229,
+            47.24510000000009,
+            47.150499999988824
+          ],
+          "p50_ms": 47.20309999998426,
+          "p95_ms": 47.54070000001229
+        },
+        "decoded_report": {
+          "samples_ms": [
+            49.562200000014855,
+            49.59179999999469,
+            49.90539999998873,
+            49.59040000001551,
+            49.49710000000778
+          ],
+          "p50_ms": 49.59040000001551,
+          "p95_ms": 49.90539999998873
+        }
+      },
+      "after": {
+        "engine_and_output": {
+          "samples_ms": [
+            47.70109999997658,
+            47.569100000022445,
+            47.31989999997313,
+            47.30419999998412,
+            47.27059999998892
+          ],
+          "p50_ms": 47.31989999997313,
+          "p95_ms": 47.70109999997658
+        },
+        "decoded_report": {
+          "samples_ms": [
+            50.065199999982724,
+            49.936900000000605,
+            49.651399999973364,
+            49.72159999998985,
+            49.626900000002934
+          ],
+          "p50_ms": 49.72159999998985,
+          "p95_ms": 50.065199999982724
+        }
+      }
+    }
+  ]
+}

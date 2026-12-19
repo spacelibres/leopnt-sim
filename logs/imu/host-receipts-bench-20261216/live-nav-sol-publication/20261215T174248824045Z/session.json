@@ -1,0 +1,165 @@
+{
+  "clock_scope": "coordinated Windows host receipt clock",
+  "gnss_port": "COM3",
+  "attitude_port": "COM5",
+  "gnss_baud": 9600,
+  "attitude_baud": 115200,
+  "duration_s": 25,
+  "exchanges": [
+    {
+      "reply_file": "000-baseline-messages.bin",
+      "sha256": "785ec01cf168f215c57c351226d780301d27d012633a8b669b05142190b6ea01",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2016
+    },
+    {
+      "reply_file": "001-baseline-rate.bin",
+      "sha256": "50892546d99f63eefc5359021f317ce38ff002572f8ac883ecda463aa06e28d0",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1536
+    },
+    {
+      "reply_file": "002-nav-sol-gst-before-messages.bin",
+      "sha256": "56653c9c1cb4562573c0cf36bbedfbff2c2d921eb01e09d652f68db3001639be",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2017
+    },
+    {
+      "reply_file": "003-nav-sol-gst-before-rate.bin",
+      "sha256": "b199dbe48bd3e75e76eacfc63c251c382f3b8171e32f279e083898047a699910",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1536
+    },
+    {
+      "reply_file": "004-nav-sol-gst-set-4e-00.bin",
+      "sha256": "9c82eb12535652b3f114ef68e17568bc1c6dad19593a3a20bd354cc715274469",
+      "request_hex": "bace040006014e00000052000601",
+      "bytes": 1057
+    },
+    {
+      "reply_file": "005-nav-sol-gst-set-4e-01.bin",
+      "sha256": "2a7d5aa37e28a4498a52d33cf36df55bde152901f92175da7d22a7b5e4222f78",
+      "request_hex": "bace040006014e01000052010601",
+      "bytes": 1056
+    },
+    {
+      "reply_file": "006-restore-1-4e-00.bin",
+      "sha256": "e2ef239335b8daf562f471f03b3d453c4db4b2d7dd2f757b9ea35b11f38e067b",
+      "request_hex": "bace040006014e00010052000701",
+      "bytes": 979
+    },
+    {
+      "reply_file": "007-restore-1-4e-01.bin",
+      "sha256": "1f513300302876303d5fab21edcebf37d4d4aee467052668783b513d0bcee812",
+      "request_hex": "bace040006014e01010052010701",
+      "bytes": 893
+    },
+    {
+      "reply_file": "008-restore-1-readback-messages.bin",
+      "sha256": "11d7a2ee7d8dfb008dae73f29bb5f52ca53acf78a196443cd609867cc2c250a9",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2016
+    },
+    {
+      "reply_file": "009-restore-1-readback-rate.bin",
+      "sha256": "ce1880a3824d3d7de26e244b1bd4ec31da0bc7cd34573068368336bfbdd1fe25",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    }
+  ],
+  "stages": {},
+  "hardware_fusion_publication": null,
+  "scope": "live receiver serial capture and simultaneous native and production Edge consumers",
+  "baseline": {
+    "period_ms": 1000,
+    "rate_payload_hex": "e8030000",
+    "messages": {
+      "01/00": 0,
+      "01/01": 0,
+      "01/02": 0,
+      "01/03": 0,
+      "01/05": 0,
+      "01/10": 0,
+      "01/11": 0,
+      "01/20": 0,
+      "01/21": 0,
+      "01/22": 0,
+      "02/00": 0,
+      "02/30": 0,
+      "03/10": 0,
+      "03/11": 0,
+      "07/00": 0,
+      "08/00": 0,
+      "08/01": 0,
+      "08/02": 0,
+      "08/05": 0,
+      "08/06": 0,
+      "08/07": 0,
+      "08/08": 0,
+      "0b/01": 0,
+      "4e/00": 1,
+      "4e/01": 1,
+      "4e/02": 1,
+      "4e/03": 1,
+      "4e/04": 1,
+      "4e/05": 1,
+      "4e/06": 0,
+      "4e/07": 0,
+      "4e/08": 1,
+      "4e/11": 1,
+      "4e/12": 0,
+      "4e/13": 0,
+      "4e/15": 0,
+      "4e/16": 0,
+      "4e/17": 0
+    }
+  },
+  "restoration": {
+    "readback": {
+      "period_ms": 1000,
+      "rate_payload_hex": "e8030000",
+      "messages": {
+        "01/00": 0,
+        "01/01": 0,
+        "01/02": 0,
+        "01/03": 0,
+        "01/05": 0,
+        "01/10": 0,
+        "01/11": 0,
+        "01/20": 0,
+        "01/21": 0,
+        "01/22": 0,
+        "02/00": 0,
+        "02/30": 0,
+        "03/10": 0,
+        "03/11": 0,
+        "07/00": 0,
+        "08/00": 0,
+        "08/01": 0,
+        "08/02": 0,
+        "08/05": 0,
+        "08/06": 0,
+        "08/07": 0,
+        "08/08": 0,
+        "0b/01": 0,
+        "4e/00": 1,
+        "4e/01": 1,
+        "4e/02": 1,
+        "4e/03": 1,
+        "4e/04": 1,
+        "4e/05": 1,
+        "4e/06": 0,
+        "4e/07": 0,
+        "4e/08": 1,
+        "4e/11": 1,
+        "4e/12": 0,
+        "4e/13": 0,
+        "4e/15": 0,
+        "4e/16": 0,
+        "4e/17": 0
+      }
+    },
+    "configuration_matches_baseline": true,
+    "warnings": []
+  }
+}

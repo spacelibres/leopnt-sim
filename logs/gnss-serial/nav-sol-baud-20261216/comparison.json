@@ -1,0 +1,219 @@
+{
+  "scope": "actual_local_com3_switchback",
+  "evidence_directory": "logs\\gnss-serial\\nav-sol-baud-20261216\\20261215T223804640524Z",
+  "baseline": {
+    "uart": {
+      "1": "0107c00800c20100",
+      "0": "00ffc00880250000"
+    },
+    "period_ms": 1000,
+    "rate_payload_hex": "e8030000",
+    "messages": {
+      "01/00": 0,
+      "01/01": 0,
+      "01/02": 0,
+      "01/03": 0,
+      "01/05": 0,
+      "01/10": 0,
+      "01/11": 0,
+      "01/20": 0,
+      "01/21": 0,
+      "01/22": 0,
+      "02/00": 0,
+      "02/30": 0,
+      "03/10": 0,
+      "03/11": 0,
+      "07/00": 0,
+      "08/00": 0,
+      "08/01": 0,
+      "08/02": 0,
+      "08/05": 0,
+      "08/06": 0,
+      "08/07": 0,
+      "08/08": 0,
+      "0b/01": 0,
+      "4e/00": 1,
+      "4e/01": 1,
+      "4e/02": 1,
+      "4e/03": 1,
+      "4e/04": 1,
+      "4e/05": 1,
+      "4e/06": 0,
+      "4e/07": 0,
+      "4e/08": 1,
+      "4e/11": 1,
+      "4e/12": 0,
+      "4e/13": 0,
+      "4e/15": 0,
+      "4e/16": 0,
+      "4e/17": 0
+    }
+  },
+  "independent_restore_verified": true,
+  "arms": {
+    "a1": {
+      "baud_bits_per_s": 9600,
+      "capture": {
+        "capture": "C:\\Users\\win11\\Desktop\\leopnt\\leopnt-sim-dynamic-starlink-flight-navigation\\logs\\gnss-serial\\nav-sol-baud-20261216\\20261215T223804640524Z\\a1\\live-COM3.bin",
+        "capture_bytes": 40321,
+        "capture_sha256": "c3e3a0168e0309621a055320c27eff568b59f3f3bed048027a72d36ffed4b2d0",
+        "clock_scope": "windows_query_performance_counter",
+        "end_tick": "1029304533468",
+        "port": "COM3",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "cf0940710c0709c60dde95df32f6621205bda47870050739851d08f57296351a",
+        "source": null,
+        "start_tick": "1028654208548",
+        "ticks_per_second": "10000000"
+      },
+      "trace_sha256": "19e05c4672c1fb5314e57495d431c849a5681ba3a5624ce0b4586a3b1ed2ed29",
+      "raw_dated_frames": 324,
+      "matched_fixes": 300,
+      "serial_read_to_consumer_p95_ms": [
+        0.4864,
+        0.4866
+      ],
+      "serial_read_to_consumer_deadline": {
+        "boundary_uncertain": 0,
+        "budget_ms": 200.0,
+        "late": 0,
+        "on_time": 300
+      },
+      "source_interval_p95_ms": 200.00018599999999,
+      "fixed_windows_with_new_fix": 294,
+      "planned_windows": 300,
+      "rolling": {
+        "both_covered_start_count": 58984128700,
+        "both_empty_start_count": 531685400,
+        "complete_window_start_count": 59610443801,
+        "downstream_only_start_count": 46955600,
+        "indeterminate_start_count": 121801,
+        "observation_interval_ns": [
+          260200600,
+          60070644400
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 47552300
+      },
+      "rolling_unavailable_reason": null,
+      "raw_checksum_valid_gst": 325,
+      "guaranteed_serial_coverage_percent": 99.02909160862464,
+      "guaranteed_consumer_coverage_percent": 99.02809060953463,
+      "indeterminate_window_start_percent": 0.00020432828919478152,
+      "matched_serial_interval_p95_ms": [
+        209.2308,
+        209.231
+      ]
+    },
+    "b": {
+      "baud_bits_per_s": 115200,
+      "capture": {
+        "capture": "C:\\Users\\win11\\Desktop\\leopnt\\leopnt-sim-dynamic-starlink-flight-navigation\\logs\\gnss-serial\\nav-sol-baud-20261216\\20261215T223804640524Z\\b\\live-COM3.bin",
+        "capture_bytes": 40301,
+        "capture_sha256": "d340c2672d6e5debb05c635b199126f45bcf1f5367219f731986d59636dc96ac",
+        "clock_scope": "windows_query_performance_counter",
+        "end_tick": "1030029526927",
+        "port": "COM3",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "ee32d894b85448c9a86d8558c2594d86e176ae24064480915db4f407403d163f",
+        "source": null,
+        "start_tick": "1029379478473",
+        "ticks_per_second": "10000000"
+      },
+      "trace_sha256": "1780d9d17f617d5469f4350be5d3847f846397587f3352cd832772232b38ce57",
+      "raw_dated_frames": 325,
+      "matched_fixes": 300,
+      "serial_read_to_consumer_p95_ms": [
+        0.4998,
+        0.5
+      ],
+      "serial_read_to_consumer_deadline": {
+        "boundary_uncertain": 0,
+        "budget_ms": 200.0,
+        "late": 0,
+        "on_time": 300
+      },
+      "source_interval_p95_ms": 200.00018599999999,
+      "fixed_windows_with_new_fix": 300,
+      "planned_windows": 300,
+      "rolling": {
+        "both_covered_start_count": 59076514201,
+        "both_empty_start_count": 426497500,
+        "complete_window_start_count": 59600058101,
+        "downstream_only_start_count": 47649900,
+        "indeterminate_start_count": 120800,
+        "observation_interval_ns": [
+          211108500,
+          60011166600
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 49275700
+      },
+      "rolling_unavailable_reason": null,
+      "raw_checksum_valid_gst": 325,
+      "guaranteed_serial_coverage_percent": 99.20424876231448,
+      "guaranteed_consumer_coverage_percent": 99.20152091262472,
+      "indeterminate_window_start_percent": 0.00020268436617173894,
+      "matched_serial_interval_p95_ms": [
+        206.9768,
+        206.977
+      ]
+    },
+    "a2": {
+      "baud_bits_per_s": 9600,
+      "capture": {
+        "capture": "C:\\Users\\win11\\Desktop\\leopnt\\leopnt-sim-dynamic-starlink-flight-navigation\\logs\\gnss-serial\\nav-sol-baud-20261216\\20261215T223804640524Z\\a2\\live-COM3.bin",
+        "capture_bytes": 40329,
+        "capture_sha256": "08ec2056147bfd02f4298f8f1ddfc48c1158e9ebf3b766a0b21af5fa71264452",
+        "clock_scope": "windows_query_performance_counter",
+        "end_tick": "1030786758985",
+        "port": "COM3",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "9359acc2b05452c2dea7174c4e3df0dc0933277999e9ecf5e0145263493aa4ac",
+        "source": null,
+        "start_tick": "1030136619106",
+        "ticks_per_second": "10000000"
+      },
+      "trace_sha256": "9ba8366ca2c9df30a8200a66d91c5f1c8eced23d132145132482b611bb4e24d3",
+      "raw_dated_frames": 324,
+      "matched_fixes": 300,
+      "serial_read_to_consumer_p95_ms": [
+        0.4877,
+        0.4879
+      ],
+      "serial_read_to_consumer_deadline": {
+        "boundary_uncertain": 0,
+        "budget_ms": 200.0,
+        "late": 0,
+        "on_time": 300
+      },
+      "source_interval_p95_ms": 200.00018599999999,
+      "fixed_windows_with_new_fix": 300,
+      "planned_windows": 300,
+      "rolling": {
+        "both_covered_start_count": 59108551301,
+        "both_empty_start_count": 372723000,
+        "complete_window_start_count": 59575742301,
+        "downstream_only_start_count": 46548600,
+        "indeterminate_start_count": 124300,
+        "observation_interval_ns": [
+          237854400,
+          60013596700
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 47795100
+      },
+      "rolling_unavailable_reason": null,
+      "raw_checksum_valid_gst": 325,
+      "guaranteed_serial_coverage_percent": 99.29602908196922,
+      "guaranteed_consumer_coverage_percent": 99.2939367874348,
+      "indeterminate_window_start_percent": 0.00020864196600688193,
+      "matched_serial_interval_p95_ms": [
+        206.9748,
+        206.975
+      ]
+    }
+  },
+  "receiver_internal_completion": null,
+  "fused_hardware_publication": null
+}

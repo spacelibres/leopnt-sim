@@ -1,6 +1,6 @@
-import { bindPacedView } from "./ku-paced-view.mjs?v=0.9.7";
+import { bindPacedView } from "./ku-paced-view.mjs?v=0.9.7&ku-reference=1";
 import { bindDifferentialFlight } from "./ku-differential-view.mjs?v=0.9.7";
-import { bindStationPair } from "./station-pair-view.mjs?v=0.9.7";
+import { bindStationPair } from "./station-pair-view.mjs?v=0.9.7&station-evidence=7";
 import { h3GroundMarkers, h3SeedSource } from "./code5-h3.mjs";
 import {
   burstPacketKey,
@@ -79,6 +79,8 @@ function adcTimingReason(code) {
     pss_outside_rf_calibration_bracket: "同步峰位于回环标定时间段之外",
     missing_consistent_pss_fraction: "同步峰的亚样点位置与文件地址不一致",
     duplicate_rf_path: "同一采集段和 ADC 通道有重复的 RF 标定",
+    invalid_pps_span_bounds: "PPS 标定段端点无效",
+    overlapping_or_reversed_pps_spans: "同一采集段的 PPS 标定段重叠或回退",
     no_verified_pss_with_calibrated_adc_time: "暂无同步峰可换算为 GPS 时间",
   })[code] ?? code;
 }
@@ -92,9 +94,12 @@ function adcTimingRows(dataset, window, record) {
     p.storage_index === String(record.pss_sample?.storage_index) &&
     p.channel_index === record.channel_index &&
     p.allocation_sha256 === record.allocation_sha256);
-  const span = timing.spans.find((s) => s.segment_start === String(window?.capture_segment_sample_start));
+  const span = timing.spans.find((s) =>
+    s.segment_start === String(window?.capture_segment_sample_start) &&
+    (s.pps_span_start_tick ?? null) === (packet?.pps_span_start_tick ?? null));
   const path = timing.rf_paths?.find((entry) =>
-    entry.segment_start === packet?.segment_start && entry.channel_index === packet?.channel_index);
+    entry.segment_start === packet?.segment_start && entry.channel_index === packet?.channel_index &&
+    (entry.pps_span_start_tick ?? null) === (packet?.pps_span_start_tick ?? null));
   const fit = path?.fit;
   const arrival = packet?.rf_reference_arrival;
   const rfRows = !packet?.adc_gps_ns ? [] : [[
@@ -190,6 +195,7 @@ function roverTimingRows(dataset) {
     same_recording_at_both_stations: "两站报告指向同一份 IQ",
     invalid_rover_settings: "移动端配置字段或数值无效",
     invalid_rover_antenna_paths: "移动端天线路径延迟配置无效",
+    invalid_common_emission_evidence: "同次播发清单与录波不匹配或字段无效",
     no_observations: "观测时间跨度不足",
     geometry_unresolved: "几何秩或条件数不足",
     weak_position_axis: "位置不确定度超限",
@@ -200,11 +206,49 @@ function roverTimingRows(dataset) {
   const last = report.solutions.at(-1);
   const prefix = report.diagnostic ? "诊断 · " : "";
   const point = last?.estimated_wgs84;
-  const rows = [["移动端差分", prefix + report.matched + " 对候选 · " + report.fits + " 个有效解"]];
+  const rows = [["移动端差分", prefix + report.matched + " 对通过配对 · " + report.fits + " 个有效解"]];
+  const emission = report.common_emission;
+  if (emission?.artifact_digest_verified != null &&
+      (emission.evidence_sha256 || !emission.diagnostic_assumption_allowed)) {
+    const reasons = {
+      common_emission_manifest_unavailable: "缺少逐帧同发清单",
+      common_emission_artifact_unavailable: "缺少原始同发佐证",
+      common_emission_artifact_digest_mismatch: "原始同发佐证的摘要不一致",
+      common_emission_sample_binding_required: "实测配对需要逐帧绑定两站 IQ 样点的佐证",
+      invalid_common_emission_sample_binding: "双站样点佐证格式无效或帧与清单不符",
+      common_emission_sample_binding_capture_mismatch: "样点佐证与录波或元数据摘要不符",
+      common_emission_sample_address_mismatch: "佐证样点与接收记录的地址不符",
+      no_corroborated_timing_pair: "同发清单没有覆盖合格的候选对",
+    };
+    const scope = emission.artifact_scope === "sample_binding" ? " · 已核对双站样点"
+      : emission.artifact_scope === "diagnostic_identity_only" ? " · 诊断清单仅核对报文标识" : "";
+    const mismatch = emission.sample_address_mismatch_pairs > 0
+      ? " · " + emission.sample_address_mismatch_pairs + " 对样点地址不符" : "";
+    rows.push(["移动端同次播发证据", emission.reason
+      ? reasons[emission.reason] ?? "同发佐证无法核验"
+      : emission.corroborated_pairs + "/" + emission.candidate_pairs + " 对有佐证" + scope + mismatch]);
+  }
+  const budget = report.ionosphere_budget?.matched;
+  if (budget) {
+    const bound = budget.max_absolute_differential_group_delay_m;
+    rows.push(["Ku 电离层差分伪距预算", budget.bounded_pairs + "/" + budget.qualified_pairs + " 对有界"
+      + (bound == null ? " · 总体上界未确定" : " · 最大绝对上界 " + bound.toPrecision(3) + " m")]);
+  }
   if (report.conditional_range_rate) {
     rows.push(["录波导频测距率（同次发射假设）",
       report.conditional_range_rate.qualified_pairs + " 对通过检查 · " +
       (report.matched - report.conditional_range_rate.qualified_pairs) + " 对仅有伪距"]);
+    const neutral = report.conditional_range_rate.neutral_delay_rate;
+    if (neutral) {
+      const reasons = {
+        differential_neutral_delay_rate_unavailable: "缺少独立双站路径变化率",
+        neutral_delay_rate_recording_binding_mismatch: "变化率证据与录波摘要不一致",
+        no_pilot_pair_with_supported_neutral_delay_rates: "无配对通过变化率证据检查",
+      };
+      rows.push(["双站对流层测距率改正", neutral.status === "available"
+        ? neutral.corrected_pairs + "/" + report.matched + " 对获得改正"
+        : reasons[neutral.reason] ?? "变化率证据无效"]);
+    }
   }
   if (!last) {
     rows.push(["移动端末端解", labels[report.reason] ?? report.reason]);

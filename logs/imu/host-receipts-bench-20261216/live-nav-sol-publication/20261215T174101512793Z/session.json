@@ -1,0 +1,376 @@
+{
+  "clock_scope": "coordinated Windows host receipt clock",
+  "gnss_port": "COM3",
+  "attitude_port": "COM5",
+  "gnss_baud": 9600,
+  "attitude_baud": 115200,
+  "duration_s": 25,
+  "exchanges": [
+    {
+      "reply_file": "000-baseline-messages.bin",
+      "sha256": "5144bbe1ebd2997094da47c7672484bd8b931cf7e8396f9c4f875877b0ac0522",
+      "request_hex": "bace0000060100000601",
+      "bytes": 1984
+    },
+    {
+      "reply_file": "001-baseline-rate.bin",
+      "sha256": "cda1730ef03d3fbc1ff317d3397be5399741330a802400d9eaaf8531e7ae6090",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    },
+    {
+      "reply_file": "002-nav-sol-gst-before-messages.bin",
+      "sha256": "bafe73e043bcb806efd3cc2c65de3a08d908bf65a676e8bf7ac61012ed03ce16",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2016
+    },
+    {
+      "reply_file": "003-nav-sol-gst-before-rate.bin",
+      "sha256": "f96b44064b08908021962c2c9cde6dd34af948234ea2be562440e4f0ac533843",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    },
+    {
+      "reply_file": "004-nav-sol-gst-set-4e-00.bin",
+      "sha256": "affb8fee26d5d58b24d23d59fd49944dcf6116d524ec211eda1c989eaa3d1f96",
+      "request_hex": "bace040006014e00000052000601",
+      "bytes": 1057
+    },
+    {
+      "reply_file": "005-nav-sol-gst-set-4e-01.bin",
+      "sha256": "f2cd1e97a4051f3f5f2207fcfb981ea9caf3f071101ac6f9f33f888d3a537f72",
+      "request_hex": "bace040006014e01000052010601",
+      "bytes": 1056
+    },
+    {
+      "reply_file": "006-nav-sol-gst-set-4e-02.bin",
+      "sha256": "81bef236ed61538b63b2fe570e298bb165bd566ddd26c895f4826f53e0825dd2",
+      "request_hex": "bace040006014e02000052020601",
+      "bytes": 895
+    },
+    {
+      "reply_file": "007-nav-sol-gst-set-4e-03.bin",
+      "sha256": "a4a49cace92afd5bfdb8de9982fc8c47c76fc98ee1a3029adddb32417b150653",
+      "request_hex": "bace040006014e03000052030601",
+      "bytes": 199
+    },
+    {
+      "reply_file": "008-nav-sol-gst-set-4e-04.bin",
+      "sha256": "db5163c1fcf0b556d9a11c3280ea5f4b2086123c4ab34c1cd178177de41a74b3",
+      "request_hex": "bace040006014e04000052040601",
+      "bytes": 232
+    },
+    {
+      "reply_file": "009-nav-sol-gst-set-4e-05.bin",
+      "sha256": "281d0e998bb6a2d937a2d55e678af89087b069fe72df64d430e6ab9fac69d1b6",
+      "request_hex": "bace040006014e05000052050601",
+      "bytes": 129
+    },
+    {
+      "reply_file": "010-nav-sol-gst-set-4e-08.bin",
+      "sha256": "a104f53230f2abba7a2650d1643264a3559a37b45b1bc7625acd789a7d93fc1d",
+      "request_hex": "bace040006014e08000052080601",
+      "bytes": 45
+    },
+    {
+      "reply_file": "011-nav-sol-gst-set-4e-11.bin",
+      "sha256": "49dcafa27de3346d2a67b61cde99f95edae6c3e42dc2a0356bf0a50070e17bc8",
+      "request_hex": "bace040006014e11000052110601",
+      "bytes": 14
+    },
+    {
+      "reply_file": "012-nav-sol-gst-set-01-02.bin",
+      "sha256": "1c57ed2d688b9539be497b20da271c15e85ba40bbb4e5ef7c1b7d36c5a974c3d",
+      "request_hex": "bace040006010102010005020701",
+      "bytes": 96
+    },
+    {
+      "reply_file": "013-nav-sol-gst-set-4e-07.bin",
+      "sha256": "7cd6de2e6a64d791cf82457e31b939a7dc18c618a34335f46d8f41a00de0f980",
+      "request_hex": "bace040006014e07010052070701",
+      "bytes": 138
+    },
+    {
+      "reply_file": "014-nav-sol-gst-set-rate.bin",
+      "sha256": "2de8212a7a2ee90aa8a9d5c62c6f5aa8de9893800cd6fac8c7de0995ede2d2d4",
+      "request_hex": "bace04000604c8000000cc000604",
+      "bytes": 510
+    },
+    {
+      "reply_file": "015-nav-sol-gst-verify-messages.bin",
+      "sha256": "9c55029d79cd7864bbca6504115820e3e81fcbbe9e31881be56f7f12fc2db461",
+      "request_hex": "bace0000060100000601",
+      "bytes": 1850
+    },
+    {
+      "reply_file": "016-nav-sol-gst-verify-rate.bin",
+      "sha256": "01b8469f6b640cbc2f1a2da259fadf49eb06600b5b2a4efd8a7b33ca38b5bf9b",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1020
+    },
+    {
+      "reply_file": "017-restore-1-rate.bin",
+      "sha256": "79f40309239434c084d9b0ceb40d7916477eefe3156cfe806218c85a408e897c",
+      "request_hex": "bace04000604e8030000ec030604",
+      "bytes": 386
+    },
+    {
+      "reply_file": "018-restore-1-01-02.bin",
+      "sha256": "88ffba784c3c72411450c84946f315315896bb47537c68ee5d3d363a3b45f4b1",
+      "request_hex": "bace040006010102000005020601",
+      "bytes": 56
+    },
+    {
+      "reply_file": "019-restore-1-4e-07.bin",
+      "sha256": "49dcafa27de3346d2a67b61cde99f95edae6c3e42dc2a0356bf0a50070e17bc8",
+      "request_hex": "bace040006014e07000052070601",
+      "bytes": 14
+    },
+    {
+      "reply_file": "020-restore-1-4e-00.bin",
+      "sha256": "9aac6290d1606a41d35a929b0de97fe11521588404a67005d824cdc808a46f1d",
+      "request_hex": "bace040006014e00010052000701",
+      "bytes": 88
+    },
+    {
+      "reply_file": "021-restore-1-4e-01.bin",
+      "sha256": "f89718ededd5ecd6d633113f8dc9a190a46ef2b4f3ff4a8a9ec890f88abb3a4e",
+      "request_hex": "bace040006014e01010052010701",
+      "bytes": 141
+    },
+    {
+      "reply_file": "022-restore-1-4e-02.bin",
+      "sha256": "e4358475a455b2e61e5831e84b440829fdd668b7ec75679740059773efff5a44",
+      "request_hex": "bace040006014e02010052020701",
+      "bytes": 253
+    },
+    {
+      "reply_file": "023-restore-1-4e-03.bin",
+      "sha256": "53ba71816f180be065716758587add805d8a128bf19816e25e033dd117ec2a8b",
+      "request_hex": "bace040006014e03010052030701",
+      "bytes": 702
+    },
+    {
+      "reply_file": "024-restore-1-4e-04.bin",
+      "sha256": "cecb140daf14163b178053ce87fdb95707ad92a98eec7061f8dac39384113b2c",
+      "request_hex": "bace040006014e04010052040701",
+      "bytes": 766
+    },
+    {
+      "reply_file": "025-restore-1-4e-05.bin",
+      "sha256": "b20449f6333d31422a2be561c2cf7f0bc7168200d7c94753c9bf0bbe56bd0bbc",
+      "request_hex": "bace040006014e05010052050701",
+      "bytes": 875
+    },
+    {
+      "reply_file": "026-restore-1-4e-08.bin",
+      "sha256": "306de692e23819364101e8923ad9bbe9d34074d7363c1249b78d86f59bbf2c63",
+      "request_hex": "bace040006014e08010052080701",
+      "bytes": 882
+    },
+    {
+      "reply_file": "027-restore-1-4e-11.bin",
+      "sha256": "f520ff04ca4ba24727312870ff726eb6ba9a8291c28862f5f530ad87e55296c6",
+      "request_hex": "bace040006014e11010052110701",
+      "bytes": 925
+    },
+    {
+      "reply_file": "028-restore-1-readback-messages.bin",
+      "sha256": "acc325364ef89ab147cb595f511b8ce13ff18a01dd1e216261cc7eb41468f94d",
+      "request_hex": "bace0000060100000601",
+      "bytes": 2016
+    },
+    {
+      "reply_file": "029-restore-1-readback-rate.bin",
+      "sha256": "3db03681c2f7542743f744d7077dfbfd8a093b55c10559594e7876b62157ff0c",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    }
+  ],
+  "stages": {
+    "nav-sol-gst": {
+      "requested": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 1,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 0,
+          "4e/01": 0,
+          "4e/02": 0,
+          "4e/03": 0,
+          "4e/04": 0,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 1,
+          "4e/08": 0,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      },
+      "configuration_readback": {
+        "period_ms": 200,
+        "rate_payload_hex": "c8000000",
+        "messages": {
+          "01/00": 0,
+          "01/01": 0,
+          "01/02": 1,
+          "01/03": 0,
+          "01/05": 0,
+          "01/10": 0,
+          "01/11": 0,
+          "01/20": 0,
+          "01/21": 0,
+          "01/22": 0,
+          "02/00": 0,
+          "02/30": 0,
+          "03/10": 0,
+          "03/11": 0,
+          "07/00": 0,
+          "08/00": 0,
+          "08/01": 0,
+          "08/02": 0,
+          "08/05": 0,
+          "08/06": 0,
+          "08/07": 0,
+          "08/08": 0,
+          "0b/01": 0,
+          "4e/00": 0,
+          "4e/01": 0,
+          "4e/02": 0,
+          "4e/03": 0,
+          "4e/04": 0,
+          "4e/05": 0,
+          "4e/06": 0,
+          "4e/07": 1,
+          "4e/08": 0,
+          "4e/11": 0,
+          "4e/12": 0,
+          "4e/13": 0,
+          "4e/15": 0,
+          "4e/16": 0,
+          "4e/17": 0
+        }
+      }
+    }
+  },
+  "hardware_fusion_publication": null,
+  "scope": "live receiver serial capture and simultaneous native and production Edge consumers",
+  "baseline": {
+    "period_ms": 1000,
+    "rate_payload_hex": "e8030000",
+    "messages": {
+      "01/00": 0,
+      "01/01": 0,
+      "01/02": 0,
+      "01/03": 0,
+      "01/05": 0,
+      "01/10": 0,
+      "01/11": 0,
+      "01/20": 0,
+      "01/21": 0,
+      "01/22": 0,
+      "02/00": 0,
+      "02/30": 0,
+      "03/10": 0,
+      "03/11": 0,
+      "07/00": 0,
+      "08/00": 0,
+      "08/01": 0,
+      "08/02": 0,
+      "08/05": 0,
+      "08/06": 0,
+      "08/07": 0,
+      "08/08": 0,
+      "0b/01": 0,
+      "4e/00": 1,
+      "4e/01": 1,
+      "4e/02": 1,
+      "4e/03": 1,
+      "4e/04": 1,
+      "4e/05": 1,
+      "4e/06": 0,
+      "4e/07": 0,
+      "4e/08": 1,
+      "4e/11": 1,
+      "4e/12": 0,
+      "4e/13": 0,
+      "4e/15": 0,
+      "4e/16": 0,
+      "4e/17": 0
+    }
+  },
+  "restoration": {
+    "readback": {
+      "period_ms": 1000,
+      "rate_payload_hex": "e8030000",
+      "messages": {
+        "01/00": 0,
+        "01/01": 0,
+        "01/02": 0,
+        "01/03": 0,
+        "01/05": 0,
+        "01/10": 0,
+        "01/11": 0,
+        "01/20": 0,
+        "01/21": 0,
+        "01/22": 0,
+        "02/00": 0,
+        "02/30": 0,
+        "03/10": 0,
+        "03/11": 0,
+        "07/00": 0,
+        "08/00": 0,
+        "08/01": 0,
+        "08/02": 0,
+        "08/05": 0,
+        "08/06": 0,
+        "08/07": 0,
+        "08/08": 0,
+        "0b/01": 0,
+        "4e/00": 1,
+        "4e/01": 1,
+        "4e/02": 1,
+        "4e/03": 1,
+        "4e/04": 1,
+        "4e/05": 1,
+        "4e/06": 0,
+        "4e/07": 0,
+        "4e/08": 1,
+        "4e/11": 1,
+        "4e/12": 0,
+        "4e/13": 0,
+        "4e/15": 0,
+        "4e/16": 0,
+        "4e/17": 0
+      }
+    },
+    "configuration_matches_baseline": true,
+    "warnings": []
+  }
+}

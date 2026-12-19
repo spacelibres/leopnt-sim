@@ -1,0 +1,165 @@
+{
+  "provenance": "decoded",
+  "origin": "https://igs.bkg.bund.de/root_ftp/IGS/highrate/2024/132/JFNG00CHN_R_20241320000_01D_01S_MO.crx.tar.gz",
+  "origin_acquired_prefix": {
+    "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_01D_01S_MO.crx.tar.gz.part",
+    "sha256": "977ca053397ae08e0b656410b271ec8b4362ba72aa7c72e9f592c0bc6caec861"
+  },
+  "origin_first_byte": 0,
+  "origin_captured_size_bytes": 4718592,
+  "hatanaka_version": "2.8.1",
+  "windows": [
+    {
+      "name": "0000",
+      "cadence_s": 1,
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320000_15M_01S_MO.crx",
+        "sha256": "5d5a60e59aa6ed66d969014aefbf3640b6c8ea4821d922c26ed803130f86cd62"
+      },
+      "tar_member_header_offset": 0,
+      "tar_member_size_bytes": 3737853,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "header_and_cadence": {
+        "marker_name": "JFNG",
+        "domes": "21602M006",
+        "receiver": "5945R40123          TRIMBLE ALLOY       6.21",
+        "antenna": "5116354160          TRM59800.00     NONE",
+        "arp_delta_hen": "0.0000        0.0000        0.0000",
+        "clock_offset_applied_header": "0",
+        "declared_interval_s": 1.0,
+        "epoch_observations": 900,
+        "epochs_with_receiver_offset_field": 0,
+        "missing_1s_epochs": 0,
+        "decoded_gps_and_bds_observation_types": {
+          "G": [
+            "C1C",
+            "C1X",
+            "C2W",
+            "C2X",
+            "C5X",
+            "D1C",
+            "D1X",
+            "D2W",
+            "D2X",
+            "D5X",
+            "L1C",
+            "L1X",
+            "L2W",
+            "L2X",
+            "L5X",
+            "S1C",
+            "S1X",
+            "S2W",
+            "S2X",
+            "S5X"
+          ],
+          "C": [
+            "C1X",
+            "C2I",
+            "C5X",
+            "C6I",
+            "C7D",
+            "C7I",
+            "D1X",
+            "D2I",
+            "D5X",
+            "D6I",
+            "D7D",
+            "D7I",
+            "L1X",
+            "L2I",
+            "L5X",
+            "L6I",
+            "L7D",
+            "L7I",
+            "S1X",
+            "S2I",
+            "S5X",
+            "S6I",
+            "S7D",
+            "S7I"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0015",
+      "cadence_s": 1,
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320015_15M_01S_MO.crx",
+        "sha256": "c7b93932bb840a0870a6494016f5359843d27403039ed947ff01bc86b664172a"
+      },
+      "tar_member_header_offset": 3738624,
+      "tar_member_size_bytes": 3523239,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+      },
+      "header_and_cadence": {
+        "marker_name": "JFNG",
+        "domes": "21602M006",
+        "receiver": "5945R40123          TRIMBLE ALLOY       6.21",
+        "antenna": "5116354160          TRM59800.00     NONE",
+        "arp_delta_hen": "0.0000        0.0000        0.0000",
+        "clock_offset_applied_header": "0",
+        "declared_interval_s": 1.0,
+        "epoch_observations": 900,
+        "epochs_with_receiver_offset_field": 0,
+        "missing_1s_epochs": 0,
+        "decoded_gps_and_bds_observation_types": {
+          "G": [
+            "C1C",
+            "C1X",
+            "C2W",
+            "C2X",
+            "C5X",
+            "D1C",
+            "D1X",
+            "D2W",
+            "D2X",
+            "D5X",
+            "L1C",
+            "L1X",
+            "L2W",
+            "L2X",
+            "L5X",
+            "S1C",
+            "S1X",
+            "S2W",
+            "S2X",
+            "S5X"
+          ],
+          "C": [
+            "C1X",
+            "C2I",
+            "C5X",
+            "C6I",
+            "C7D",
+            "C7I",
+            "D1X",
+            "D2I",
+            "D5X",
+            "D6I",
+            "D7D",
+            "D7I",
+            "L1X",
+            "L2I",
+            "L5X",
+            "L6I",
+            "L7D",
+            "L7I",
+            "S1X",
+            "S2I",
+            "S5X",
+            "S6I",
+            "S7D",
+            "S7I"
+          ]
+        }
+      }
+    }
+  ]
+}

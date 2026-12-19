@@ -1,0 +1,69 @@
+{
+  "byte_coverage_verified": true,
+  "capture_reads": {
+    "incomplete": 0,
+    "snapshots": 0,
+    "stream": 76
+  },
+  "capture_status": "completed",
+  "data_provenance": "decoded_and_derived",
+  "device_loop_tag_interval_p50_ms": 19.999999998617568,
+  "device_loop_tag_interval_p95_ms": 350.0000000003638,
+  "device_loop_tag_interval_samples": 73,
+  "dynamic_replay_ready": false,
+  "dynamic_replay_reason": "firmware telemetry omits sensor sample timestamps and independent clock or calibration evidence",
+  "gnss_imu_time_alignment": null,
+  "gyro_internal_consistency_samples": 76,
+  "imu_sample_acquisition_timestamps": null,
+  "independent_imu_calibration": null,
+  "malformed_lines": 0,
+  "raw_axes": {
+    "accelerometer": [
+      "rax",
+      "ray",
+      "raz"
+    ],
+    "accelerometer_unit": "m/s^2",
+    "frame": "imu_sensor_axes_before_firmware_corrections",
+    "gyroscope": [
+      "rgx",
+      "rgy",
+      "rgz"
+    ],
+    "gyroscope_unit": "rad/s"
+  },
+  "raw_minus_firmware_bias_vs_body_gyro_norm_p95_rad_s": 9.742504873639507e-6,
+  "reason": null,
+  "repeated_snapshot_rows": 0,
+  "reported_firmware_loop_period_p50_ms": 3.91,
+  "same_loop_tag_changed_rows": 0,
+  "schema": "leopnt.aircraft-imu-capture-audit/v1",
+  "scope": "native_aircraft_telemetry_capture",
+  "six_axis_rows_reporting_armed": 0,
+  "six_axis_rows_reporting_not_landed": 0,
+  "six_axis_rows_with_device_loop_and_counter": 76,
+  "six_axis_snapshot_rows": 76,
+  "source_bytes": 47943,
+  "source_sha256": "dc05735b487c6243d37c45244bae05f5d71cc6f7dc49a45a970b9492d2726911",
+  "status": "available",
+  "stream_receipt_timing": {
+    "across_connection_interval_samples": 2,
+    "across_connection_max_ms": 4998.838,
+    "connections_with_complete_records": 3,
+    "first_record_after_start_ms": 55.347,
+    "last_record_before_deadline_ms": 44383.61,
+    "timing_scope": "host_read_completion_for_complete_stream_records",
+    "within_connection_interval_samples": 73,
+    "within_connection_max_ms": 1379.86,
+    "within_connection_p50_ms": 7.639,
+    "within_connection_p95_ms": 648.048,
+    "within_connection_send_counter_pairs": 73,
+    "within_connection_send_counter_pairs_with_step_other_than_one": 0
+  },
+  "telemetry_records_inspected": 76,
+  "time_or_counter_decreases": 0,
+  "transmitted_frame_counter_step_p50": 1.0,
+  "transmitted_frame_counter_step_p95": 1.0,
+  "with_aircraft_and_dated_gnss_fields": 0,
+  "with_six_axis_and_dated_gnss_fields": 0
+}

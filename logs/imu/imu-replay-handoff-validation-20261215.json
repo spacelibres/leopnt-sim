@@ -1,0 +1,19 @@
+{
+  "schema": "leopnt.imu-replay-handoff-validation/v1",
+  "diagnostic_fixture": {
+    "diagnostic": true,
+    "capture_sha256": "418b5f16e0b34f82c70303e762c32488bb2e058da6cbe18125985a1c4253fa85",
+    "accepted_calibration_sha256": "347e685ded1b95ee79cb5bcbf15be2047df5b598d2ed3f24e38b9c4fc5fe3cfd",
+    "bound_frames": 4,
+    "complete_timed_samples": 3,
+    "supported_intervals": 2,
+    "available_replay_endpoints": 2,
+    "terminal_frame_byte_offset": 132,
+    "terminal_frame_status": "imu_axis_data_missing",
+    "invalid_mount_reason": "imu_replay_calibration_not_verified_for_device_and_mount",
+    "invalid_time_scope_reason": "imu_replay_requires_sensor_acquisition_and_navigation_availability_evidence",
+    "missing_availability_reason": "imu_replay_no_supported_timed_interval"
+  },
+  "physical_imu_calibration": null,
+  "physical_gnss_imu_time_alignment": null
+}

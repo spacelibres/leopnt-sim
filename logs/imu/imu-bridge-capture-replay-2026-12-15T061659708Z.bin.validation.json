@@ -1,0 +1,15 @@
+{
+  "scope": "archived_telemetry_replayed_through_local_mock_http_not_a_live_aircraft_recording",
+  "source_archive": "logs/gnss-5hz/gnss-5hz-2b774d5c-ef88-4588-bb9b-a4318c199508.jsonl",
+  "source_archive_sha256": "7117bc568f9a2c169d67eb7d39c38c2979cf8a2b84318b8e1d0aa141be88a720",
+  "raw_capture": "logs/imu/imu-bridge-capture-replay-2026-12-15T061659708Z.bin",
+  "receipts": "logs/imu/imu-bridge-capture-replay-2026-12-15T061659708Z.bin.receipts.jsonl",
+  "reads": 125,
+  "source_bridge": "firmware_http_stream",
+  "distinct_stream_connections": 2,
+  "gnss_imu_clock_transform": null,
+  "records_from_polls": 1,
+  "incomplete_stream_records": 1,
+  "source_capture_bytes": 73416,
+  "source_sha256": "fa11f9a24af2fe92211a3e75c11c5726c452cc4c29deaca07aa853c9320be8fe"
+}

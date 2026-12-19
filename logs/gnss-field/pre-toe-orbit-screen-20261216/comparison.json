@@ -1,0 +1,330 @@
+{
+  "baseline_wasm_sha256": "999a1baef8f9248a32dc19a6a563b4576578899ba07bf3f2d851bcbece20aeb0",
+  "updated_wasm_sha256": "786b1914262781ded9bade1aeb20657df3827ab942895f0db84ca1ed6b4f6cce",
+  "existing_gate_for_both_m": 1000,
+  "candidate_pre_toe_gate_m": 1000,
+  "comparisons": [
+    {
+      "station": "BRUX00BEL",
+      "day": "2024-03-15",
+      "code_residual_limit_m": null,
+      "primary_fixes": [
+        2880,
+        2880
+      ],
+      "dual_fixes": [
+        2880,
+        2880
+      ],
+      "new_gate_primary_exclusions": 0,
+      "new_gate_dual_exclusions": 0,
+      "metrics_order": [
+        "p95_m",
+        "rmse_m",
+        "maximum_m"
+      ],
+      "dual_metrics_before_after": [
+        [
+          11.723370107198834,
+          8.755753769220204,
+          15.432146032569088
+        ],
+        [
+          11.723370107198834,
+          8.755753769220204,
+          15.432146032569088
+        ]
+      ],
+      "primary_metrics_before_after": [
+        {
+          "scored": 2880,
+          "p95_m": 18.829640786066218,
+          "max_abs_m": 22.439143846114117,
+          "rmse_m": 13.846077160355172
+        },
+        {
+          "scored": 2880,
+          "p95_m": 18.829640786066218,
+          "max_abs_m": 22.439143846114117,
+          "rmse_m": 13.846077160355172
+        }
+      ]
+    },
+    {
+      "station": "DLF100NLD",
+      "day": "2024-03-15",
+      "code_residual_limit_m": null,
+      "primary_fixes": [
+        2880,
+        2880
+      ],
+      "dual_fixes": [
+        2875,
+        2875
+      ],
+      "new_gate_primary_exclusions": 0,
+      "new_gate_dual_exclusions": 0,
+      "metrics_order": [
+        "p95_m",
+        "rmse_m",
+        "maximum_m"
+      ],
+      "dual_metrics_before_after": [
+        [
+          10.553098921180169,
+          8.139334378866566,
+          26.731105399530563
+        ],
+        [
+          10.553098921180169,
+          8.139334378866566,
+          26.731105399530563
+        ]
+      ],
+      "primary_metrics_before_after": [
+        {
+          "scored": 2880,
+          "p95_m": 18.508411418523846,
+          "max_abs_m": 21.036344850950936,
+          "rmse_m": 13.665132730009276
+        },
+        {
+          "scored": 2880,
+          "p95_m": 18.508411418523846,
+          "max_abs_m": 21.036344850950936,
+          "rmse_m": 13.665132730009276
+        }
+      ]
+    },
+    {
+      "station": "JFNG00CHN",
+      "day": "2024-03-15",
+      "code_residual_limit_m": null,
+      "primary_fixes": [
+        2880,
+        2880
+      ],
+      "dual_fixes": [
+        2880,
+        2880
+      ],
+      "new_gate_primary_exclusions": 0,
+      "new_gate_dual_exclusions": 0,
+      "metrics_order": [
+        "p95_m",
+        "rmse_m",
+        "maximum_m"
+      ],
+      "dual_metrics_before_after": [
+        [
+          10.503507482076873,
+          7.651091361980653,
+          15.164788510624373
+        ],
+        [
+          10.503507482076873,
+          7.651091361980653,
+          15.164788510624373
+        ]
+      ],
+      "primary_metrics_before_after": [
+        {
+          "scored": 2880,
+          "p95_m": 39.077692221465426,
+          "max_abs_m": 47.11554212216686,
+          "rmse_m": 22.191615090749917
+        },
+        {
+          "scored": 2880,
+          "p95_m": 39.077692221465426,
+          "max_abs_m": 47.11554212216686,
+          "rmse_m": 22.191615090749917
+        }
+      ]
+    },
+    {
+      "station": "BRUX00BEL",
+      "day": "2024-05-11",
+      "code_residual_limit_m": null,
+      "primary_fixes": [
+        2878,
+        2880
+      ],
+      "dual_fixes": [
+        2878,
+        2880
+      ],
+      "new_gate_primary_exclusions": 4,
+      "new_gate_dual_exclusions": 4,
+      "metrics_order": [
+        "p95_m",
+        "rmse_m",
+        "maximum_m"
+      ],
+      "dual_metrics_before_after": [
+        [
+          11.808892258086727,
+          8.655823973001903,
+          16.197513625226616
+        ],
+        [
+          11.800610788582608,
+          8.656020952485095,
+          16.197513625226616
+        ]
+      ],
+      "primary_metrics_before_after": [
+        {
+          "scored": 2878,
+          "p95_m": 13.91156685540269,
+          "max_abs_m": 16.01643514802112,
+          "rmse_m": 11.551224617377411
+        },
+        {
+          "scored": 2880,
+          "p95_m": 13.91031390491932,
+          "max_abs_m": 16.01643514997459,
+          "rmse_m": 11.550845352486574
+        }
+      ]
+    },
+    {
+      "station": "DLF100NLD",
+      "day": "2024-05-11",
+      "code_residual_limit_m": null,
+      "primary_fixes": [
+        2878,
+        2880
+      ],
+      "dual_fixes": [
+        2878,
+        2880
+      ],
+      "new_gate_primary_exclusions": 4,
+      "new_gate_dual_exclusions": 4,
+      "metrics_order": [
+        "p95_m",
+        "rmse_m",
+        "maximum_m"
+      ],
+      "dual_metrics_before_after": [
+        [
+          11.920845218112165,
+          8.321919576524754,
+          28.156746465871397
+        ],
+        [
+          11.910137502032523,
+          8.323342296984752,
+          28.156746465871397
+        ]
+      ],
+      "primary_metrics_before_after": [
+        {
+          "scored": 2878,
+          "p95_m": 14.020631663011574,
+          "max_abs_m": 15.856486674975635,
+          "rmse_m": 11.701723243420568
+        },
+        {
+          "scored": 2880,
+          "p95_m": 14.017617025820655,
+          "max_abs_m": 15.856486674975635,
+          "rmse_m": 11.701997179321728
+        }
+      ]
+    },
+    {
+      "station": "JFNG00CHN",
+      "day": "2024-05-11",
+      "code_residual_limit_m": null,
+      "primary_fixes": [
+        2878,
+        2880
+      ],
+      "dual_fixes": [
+        2878,
+        2880
+      ],
+      "new_gate_primary_exclusions": 4,
+      "new_gate_dual_exclusions": 4,
+      "metrics_order": [
+        "p95_m",
+        "rmse_m",
+        "maximum_m"
+      ],
+      "dual_metrics_before_after": [
+        [
+          11.034408535562553,
+          288.6128444215821,
+          14860.61505652732
+        ],
+        [
+          11.024275231889971,
+          8.570404999364715,
+          86.52678219139422
+        ]
+      ],
+      "primary_metrics_before_after": [
+        {
+          "scored": 2878,
+          "p95_m": 28.38374745512082,
+          "max_abs_m": 11555.303662466205,
+          "rmse_m": 224.70066504798748
+        },
+        {
+          "scored": 2880,
+          "p95_m": 28.310382595992056,
+          "max_abs_m": 36.09082544217601,
+          "rmse_m": 19.042771485504538
+        }
+      ]
+    },
+    {
+      "station": "JFNG00CHN",
+      "day": "2024-05-11",
+      "code_residual_limit_m": 20,
+      "primary_fixes": [
+        2878,
+        2880
+      ],
+      "dual_fixes": [
+        2878,
+        2880
+      ],
+      "new_gate_primary_exclusions": 4,
+      "new_gate_dual_exclusions": 4,
+      "metrics_order": [
+        "p95_m",
+        "rmse_m",
+        "maximum_m"
+      ],
+      "dual_metrics_before_after": [
+        [
+          11.022829282813637,
+          8.267816783460647,
+          24.22095330544641
+        ],
+        [
+          11.021415874367923,
+          8.26713773605797,
+          24.22095330544641
+        ]
+      ],
+      "primary_metrics_before_after": [
+        {
+          "scored": 2878,
+          "p95_m": 28.322078167919898,
+          "max_abs_m": 36.09082544217601,
+          "rmse_m": 19.041808930821688
+        },
+        {
+          "scored": 2880,
+          "p95_m": 28.310382595992056,
+          "max_abs_m": 36.09082544217601,
+          "rmse_m": 19.042669469415806
+        }
+      ]
+    }
+  ]
+}

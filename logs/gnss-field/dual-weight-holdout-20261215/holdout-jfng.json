@@ -1,0 +1,552 @@
+{
+  "station": "JFNG00CHN",
+  "day": "2024-05-11",
+  "source": [
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/JFNG00CHN_R_20241320000_01D_30S_MO.crx.gz",
+      "sha256": "d35ee2d7dc173efc0d29ddfd87c10226a36c310d330ed79faf6ef481e37f760d"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+      "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+      "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+      "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+    }
+  ],
+  "comparisons": [
+    {
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation",
+      "scoring": {
+        "all_reference_errors": {
+          "calibrated": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 3.0611693286329396,
+            "p50_m": [
+              0.7763144135173646,
+              7.572026722706614,
+              7.634292152527078
+            ],
+            "p95_m": [
+              1.629232172638921,
+              10.429682456326205,
+              10.452316125334793
+            ],
+            "p99_m": [
+              1.977411107322789,
+              11.753324839765323,
+              11.761775446192827
+            ],
+            "rmse_m": [
+              76.5299848620351,
+              197.6623637817606,
+              211.96048839058753
+            ]
+          },
+          "equal_weight": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 1.8855923991994665,
+            "p50_m": [
+              0.801478008354072,
+              8.12798854498472,
+              8.187244154433756
+            ],
+            "p95_m": [
+              1.7056338544768923,
+              11.086967032393762,
+              11.104592124793983
+            ],
+            "p99_m": [
+              2.105712000044545,
+              12.835432048145078,
+              12.83741474054555
+            ],
+            "rmse_m": [
+              115.63177812687638,
+              264.494488505146,
+              288.66597056525734
+            ]
+          }
+        },
+        "calibrated_fixes": 2877,
+        "calibrated_p95_m": [
+          1.629232172638921,
+          10.429682456326205,
+          10.452316125334793
+        ],
+        "calibrated_weight_epochs": 2877,
+        "common_epochs": 2877,
+        "equal_weight_fixes": 2877,
+        "equal_weight_p95_m": [
+          1.7056338544768923,
+          11.086967032393762,
+          11.104592124793983
+        ],
+        "evaluation_observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+      }
+    },
+    {
+      "trained_station": "BRUX00BEL",
+      "profile": "elevation-and-secondary-cn0",
+      "scoring": {
+        "all_reference_errors": {
+          "calibrated": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 3.7131177881812856,
+            "p50_m": [
+              0.8034949253564586,
+              7.336342063408572,
+              7.411740818658502
+            ],
+            "p95_m": [
+              1.691208300210685,
+              10.717058356425474,
+              10.729350401784398
+            ],
+            "p99_m": [
+              2.1094787427914783,
+              12.112754874581402,
+              12.118064875388734
+            ],
+            "rmse_m": [
+              49.44648965357511,
+              139.0782022155997,
+              147.60657732833033
+            ]
+          },
+          "equal_weight": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 1.8855923991994665,
+            "p50_m": [
+              0.801478008354072,
+              8.12798854498472,
+              8.187244154433756
+            ],
+            "p95_m": [
+              1.7056338544768923,
+              11.086967032393762,
+              11.104592124793983
+            ],
+            "p99_m": [
+              2.105712000044545,
+              12.835432048145078,
+              12.83741474054555
+            ],
+            "rmse_m": [
+              115.63177812687638,
+              264.494488505146,
+              288.66597056525734
+            ]
+          }
+        },
+        "calibrated_fixes": 2877,
+        "calibrated_p95_m": [
+          1.712276465347556,
+          9.386646016627394,
+          9.423401576153191
+        ],
+        "calibrated_weight_epochs": 1871,
+        "common_epochs": 1871,
+        "equal_weight_fixes": 2877,
+        "equal_weight_p95_m": [
+          1.7206009601547232,
+          10.599352911213343,
+          10.666357579837275
+        ],
+        "evaluation_observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+      }
+    },
+    {
+      "trained_station": "DLF100NLD",
+      "profile": "elevation",
+      "scoring": {
+        "all_reference_errors": {
+          "calibrated": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 2.8243286557479013,
+            "p50_m": [
+              0.7739111752587404,
+              7.694716421372304,
+              7.745339110472173
+            ],
+            "p95_m": [
+              1.629613891890983,
+              10.538174618360946,
+              10.572746243783284
+            ],
+            "p99_m": [
+              1.9864336395770248,
+              11.958543897679464,
+              11.965413942151443
+            ],
+            "rmse_m": [
+              82.92643219327991,
+              211.8999186358191,
+              227.54860727803495
+            ]
+          },
+          "equal_weight": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 1.8855923991994665,
+            "p50_m": [
+              0.801478008354072,
+              8.12798854498472,
+              8.187244154433756
+            ],
+            "p95_m": [
+              1.7056338544768923,
+              11.086967032393762,
+              11.104592124793983
+            ],
+            "p99_m": [
+              2.105712000044545,
+              12.835432048145078,
+              12.83741474054555
+            ],
+            "rmse_m": [
+              115.63177812687638,
+              264.494488505146,
+              288.66597056525734
+            ]
+          }
+        },
+        "calibrated_fixes": 2877,
+        "calibrated_p95_m": [
+          1.629613891890983,
+          10.538174618360946,
+          10.572746243783284
+        ],
+        "calibrated_weight_epochs": 2877,
+        "common_epochs": 2877,
+        "equal_weight_fixes": 2877,
+        "equal_weight_p95_m": [
+          1.7056338544768923,
+          11.086967032393762,
+          11.104592124793983
+        ],
+        "evaluation_observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+      }
+    },
+    {
+      "trained_station": "DLF100NLD",
+      "profile": "elevation-and-secondary-cn0",
+      "scoring": {
+        "all_reference_errors": {
+          "calibrated": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 3.2657335812301715,
+            "p50_m": [
+              0.7953692943236523,
+              7.492758468952603,
+              7.550828711151163
+            ],
+            "p95_m": [
+              1.6836967430115306,
+              10.82868320359936,
+              10.858014073757822
+            ],
+            "p99_m": [
+              2.0659622838960807,
+              12.165427341669016,
+              12.17400656735715
+            ],
+            "rmse_m": [
+              60.66239605876301,
+              166.18433854865057,
+              176.91003553909184
+            ]
+          },
+          "equal_weight": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 1.8855923991994665,
+            "p50_m": [
+              0.801478008354072,
+              8.12798854498472,
+              8.187244154433756
+            ],
+            "p95_m": [
+              1.7056338544768923,
+              11.086967032393762,
+              11.104592124793983
+            ],
+            "p99_m": [
+              2.105712000044545,
+              12.835432048145078,
+              12.83741474054555
+            ],
+            "rmse_m": [
+              115.63177812687638,
+              264.494488505146,
+              288.66597056525734
+            ]
+          }
+        },
+        "calibrated_fixes": 2877,
+        "calibrated_p95_m": [
+          1.6986354781590025,
+          9.562724351138135,
+          9.625707905385044
+        ],
+        "calibrated_weight_epochs": 1871,
+        "common_epochs": 1871,
+        "equal_weight_fixes": 2877,
+        "equal_weight_p95_m": [
+          1.7206009601547232,
+          10.599352911213343,
+          10.666357579837275
+        ],
+        "evaluation_observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+      }
+    },
+    {
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation",
+      "scoring": {
+        "all_reference_errors": {
+          "calibrated": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 4.4787540345067525,
+            "p50_m": [
+              1.2590382083199803,
+              8.888131818562702,
+              9.042837592160444
+            ],
+            "p95_m": [
+              6.53098247287038,
+              43.934140463847285,
+              44.07591771613534
+            ],
+            "p99_m": [
+              14.958575405810357,
+              72.24242454857185,
+              77.74699034229053
+            ],
+            "rmse_m": [
+              115.75098423754926,
+              265.1189554386752,
+              289.2859327462288
+            ]
+          },
+          "equal_weight": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 1.8855923991994665,
+            "p50_m": [
+              0.801478008354072,
+              8.12798854498472,
+              8.187244154433756
+            ],
+            "p95_m": [
+              1.7056338544768923,
+              11.086967032393762,
+              11.104592124793983
+            ],
+            "p99_m": [
+              2.105712000044545,
+              12.835432048145078,
+              12.83741474054555
+            ],
+            "rmse_m": [
+              115.63177812687638,
+              264.494488505146,
+              288.66597056525734
+            ]
+          }
+        },
+        "calibrated_fixes": 2877,
+        "calibrated_p95_m": [
+          8.178840831777102,
+          53.10941018074014,
+          53.684534797136486
+        ],
+        "calibrated_weight_epochs": 1678,
+        "common_epochs": 1678,
+        "equal_weight_fixes": 2877,
+        "equal_weight_p95_m": [
+          1.73030786840223,
+          11.059748920859715,
+          11.08734718120697
+        ],
+        "evaluation_observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+      }
+    },
+    {
+      "trained_station": "JFNG00CHN",
+      "profile": "elevation-and-secondary-cn0",
+      "scoring": {
+        "all_reference_errors": {
+          "calibrated": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 4.292444032604339,
+            "p50_m": [
+              0.8153182063658055,
+              6.77371955966364,
+              6.83722478740993
+            ],
+            "p95_m": [
+              1.6644648736062888,
+              9.465403668960285,
+              9.482115678824972
+            ],
+            "p99_m": [
+              2.039005097303641,
+              10.557394734527463,
+              10.570827232865893
+            ],
+            "rmse_m": [
+              42.3186720098947,
+              110.54991736764097,
+              118.37294551827836
+            ]
+          },
+          "equal_weight": {
+            "axis_order": [
+              "horizontal",
+              "absolute_up",
+              "spatial"
+            ],
+            "epochs": 2877,
+            "mean_signed_up_m": 1.8855923991994665,
+            "p50_m": [
+              0.801478008354072,
+              8.12798854498472,
+              8.187244154433756
+            ],
+            "p95_m": [
+              1.7056338544768923,
+              11.086967032393762,
+              11.104592124793983
+            ],
+            "p99_m": [
+              2.105712000044545,
+              12.835432048145078,
+              12.83741474054555
+            ],
+            "rmse_m": [
+              115.63177812687638,
+              264.494488505146,
+              288.66597056525734
+            ]
+          }
+        },
+        "calibrated_fixes": 2877,
+        "calibrated_p95_m": [
+          1.6644648736062888,
+          9.456524558525606,
+          9.47459482022578
+        ],
+        "calibrated_weight_epochs": 2874,
+        "common_epochs": 2874,
+        "equal_weight_fixes": 2877,
+        "equal_weight_p95_m": [
+          1.7056338544768923,
+          11.086967032393762,
+          11.104592124793983
+        ],
+        "evaluation_observation_sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+      }
+    }
+  ]
+}

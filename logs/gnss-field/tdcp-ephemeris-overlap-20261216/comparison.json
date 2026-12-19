@@ -1,0 +1,1766 @@
+{
+  "scope": "surveyed_fixed_stations_1hz_broadcast_transition_diagnostic",
+  "runtime_wasm_sha256": "5c77c751f6a4a27da5d44cc2ede14ef580d04b4449f63f34978903fce0ea8304",
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "minimum_elevation_deg": 15,
+    "fallback_elevation_deg": 5,
+    "code_residual_limit_m": 20,
+    "tdcp_residual_limit_m": 0.15
+  },
+  "primary_position_and_doppler_unchanged": true,
+  "results": [
+    {
+      "station": "brux",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+        "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+      },
+      "comparison": {
+        "limit": 5,
+        "summary": {
+          "checked_pairs": 18,
+          "limit_m": 5,
+          "outcomes": {
+            "accepted": 18
+          },
+          "used_pairs": 18
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [
+          {
+            "time": "2024-05-11T00:00:15.0000000",
+            "before_error_m_s": 0.0020789757988081132,
+            "after_error_m_s": 0.0022171007752447617,
+            "overlap": [
+              {
+                "satellite": "C07",
+                "used": true,
+                "clock_difference_m": 0.15300735156923723,
+                "combined_difference_m": 0.40280357956963364,
+                "orbit_difference_m": 0.24979622800039641,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C10",
+                "used": true,
+                "clock_difference_m": 0.595550942993057,
+                "combined_difference_m": 0.6647801989584725,
+                "orbit_difference_m": 0.06922925596541556,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C19",
+                "used": true,
+                "clock_difference_m": 0.18689631983957228,
+                "combined_difference_m": 0.32870957523594285,
+                "orbit_difference_m": 0.14181325539637057,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C20",
+                "used": true,
+                "clock_difference_m": 0.10130545467080704,
+                "combined_difference_m": 0.1553654395676246,
+                "orbit_difference_m": 0.05405998489681757,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C22",
+                "used": true,
+                "clock_difference_m": 0.33163854416670907,
+                "combined_difference_m": 0.41119271651081923,
+                "orbit_difference_m": 0.07955417234411018,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C36",
+                "used": true,
+                "clock_difference_m": 0.031720014478290114,
+                "combined_difference_m": 0.1004432953330581,
+                "orbit_difference_m": 0.06872328085476798,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C37",
+                "used": true,
+                "clock_difference_m": 0.392883257203889,
+                "combined_difference_m": 0.4884670876710812,
+                "orbit_difference_m": 0.0955838304671922,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C40",
+                "used": true,
+                "clock_difference_m": 0.16532044780271182,
+                "combined_difference_m": 0.40216129756098,
+                "orbit_difference_m": 0.2368408497582682,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C46",
+                "used": true,
+                "clock_difference_m": 0.3673682737040083,
+                "combined_difference_m": 0.4438679409432992,
+                "orbit_difference_m": 0.07649966723929084,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              }
+            ]
+          },
+          {
+            "time": "2024-05-11T00:00:19.0000000",
+            "before_error_m_s": 0.005965182632237148,
+            "after_error_m_s": 0.004204531053918627,
+            "overlap": [
+              {
+                "satellite": "G05",
+                "used": true,
+                "clock_difference_m": 0.013784666045960169,
+                "combined_difference_m": 0.45665680340965387,
+                "orbit_difference_m": 0.4428721373636937,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G07",
+                "used": true,
+                "clock_difference_m": 0.07824770141537749,
+                "combined_difference_m": 0.21368970848630606,
+                "orbit_difference_m": 0.13544200707092857,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G13",
+                "used": true,
+                "clock_difference_m": 0.09775572775142274,
+                "combined_difference_m": 0.47092922666250525,
+                "orbit_difference_m": 0.37317349891108254,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G14",
+                "used": true,
+                "clock_difference_m": 0.07479522735175383,
+                "combined_difference_m": 0.5797504279926153,
+                "orbit_difference_m": 0.5049552006408615,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G15",
+                "used": true,
+                "clock_difference_m": 0.03891830117103748,
+                "combined_difference_m": 0.8595877193061203,
+                "orbit_difference_m": 0.8206694181350829,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G18",
+                "used": true,
+                "clock_difference_m": 0.05633038097645905,
+                "combined_difference_m": 0.5356934710558185,
+                "orbit_difference_m": 0.4793630900793595,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G20",
+                "used": true,
+                "clock_difference_m": 0.1260320384969718,
+                "combined_difference_m": 0.6828137221185235,
+                "orbit_difference_m": 0.5567816836215517,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G22",
+                "used": true,
+                "clock_difference_m": 0.08636401077847017,
+                "combined_difference_m": 0.47108056999559395,
+                "orbit_difference_m": 0.3847165592171238,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G30",
+                "used": true,
+                "clock_difference_m": 0.04875990911036206,
+                "combined_difference_m": 0.1489060956606984,
+                "orbit_difference_m": 0.10014618655033636,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              }
+            ]
+          }
+        ],
+        "whole_before": {
+          "intervals": 897,
+          "p95_m_s": 0.0047781359751380564,
+          "max_m_s": 0.05118936596274687,
+          "rmse_m_s": 0.0031667070732923847
+        },
+        "whole_after": {
+          "intervals": 897,
+          "p95_m_s": 0.004756399212954583,
+          "max_m_s": 0.05118936596274687,
+          "rmse_m_s": 0.0031636583066018287
+        },
+        "affected_paired_before": {
+          "intervals": 2,
+          "p95_m_s": 0.005965182632237148,
+          "max_m_s": 0.005965182632237148,
+          "rmse_m_s": 0.004466852594835291
+        },
+        "affected_paired_after": {
+          "intervals": 2,
+          "p95_m_s": 0.004204531053918627,
+          "max_m_s": 0.004204531053918627,
+          "rmse_m_s": 0.0033610725394550025
+        }
+      },
+      "stricter": {
+        "limit": 0.5,
+        "summary": {
+          "checked_pairs": 18,
+          "limit_m": 0.5,
+          "outcomes": {
+            "accepted": 13,
+            "orbit_and_clock_difference_above_limit": 5
+          },
+          "used_pairs": 13
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [
+          {
+            "time": "2024-05-11T00:00:15.0000000",
+            "before_error_m_s": 0.0020789757988081132,
+            "after_error_m_s": 0.0021533722411391483,
+            "overlap": [
+              {
+                "satellite": "C07",
+                "used": true,
+                "clock_difference_m": 0.15300735156923723,
+                "combined_difference_m": 0.40280357956963364,
+                "orbit_difference_m": 0.24979622800039641,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C10",
+                "used": false,
+                "clock_difference_m": 0.595550942993057,
+                "combined_difference_m": 0.6647801989584725,
+                "orbit_difference_m": 0.06922925596541556,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C19",
+                "used": true,
+                "clock_difference_m": 0.18689631983957228,
+                "combined_difference_m": 0.32870957523594285,
+                "orbit_difference_m": 0.14181325539637057,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C20",
+                "used": true,
+                "clock_difference_m": 0.10130545467080704,
+                "combined_difference_m": 0.1553654395676246,
+                "orbit_difference_m": 0.05405998489681757,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C22",
+                "used": true,
+                "clock_difference_m": 0.33163854416670907,
+                "combined_difference_m": 0.41119271651081923,
+                "orbit_difference_m": 0.07955417234411018,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C36",
+                "used": true,
+                "clock_difference_m": 0.031720014478290114,
+                "combined_difference_m": 0.1004432953330581,
+                "orbit_difference_m": 0.06872328085476798,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C37",
+                "used": true,
+                "clock_difference_m": 0.392883257203889,
+                "combined_difference_m": 0.4884670876710812,
+                "orbit_difference_m": 0.0955838304671922,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C40",
+                "used": true,
+                "clock_difference_m": 0.16532044780271182,
+                "combined_difference_m": 0.40216129756098,
+                "orbit_difference_m": 0.2368408497582682,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C46",
+                "used": true,
+                "clock_difference_m": 0.3673682737040083,
+                "combined_difference_m": 0.4438679409432992,
+                "orbit_difference_m": 0.07649966723929084,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              }
+            ]
+          },
+          {
+            "time": "2024-05-11T00:00:19.0000000",
+            "before_error_m_s": 0.005965182632237148,
+            "after_error_m_s": 0.004344603402373095,
+            "overlap": [
+              {
+                "satellite": "G05",
+                "used": true,
+                "clock_difference_m": 0.013784666045960169,
+                "combined_difference_m": 0.45665680340965387,
+                "orbit_difference_m": 0.4428721373636937,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G07",
+                "used": true,
+                "clock_difference_m": 0.07824770141537749,
+                "combined_difference_m": 0.21368970848630606,
+                "orbit_difference_m": 0.13544200707092857,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G13",
+                "used": true,
+                "clock_difference_m": 0.09775572775142274,
+                "combined_difference_m": 0.47092922666250525,
+                "orbit_difference_m": 0.37317349891108254,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G14",
+                "used": false,
+                "clock_difference_m": 0.07479522735175383,
+                "combined_difference_m": 0.5797504279926153,
+                "orbit_difference_m": 0.5049552006408615,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G15",
+                "used": false,
+                "clock_difference_m": 0.03891830117103748,
+                "combined_difference_m": 0.8595877193061203,
+                "orbit_difference_m": 0.8206694181350829,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G18",
+                "used": false,
+                "clock_difference_m": 0.05633038097645905,
+                "combined_difference_m": 0.5356934710558185,
+                "orbit_difference_m": 0.4793630900793595,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G20",
+                "used": false,
+                "clock_difference_m": 0.1260320384969718,
+                "combined_difference_m": 0.6828137221185235,
+                "orbit_difference_m": 0.5567816836215517,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G22",
+                "used": true,
+                "clock_difference_m": 0.08636401077847017,
+                "combined_difference_m": 0.47108056999559395,
+                "orbit_difference_m": 0.3847165592171238,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G30",
+                "used": true,
+                "clock_difference_m": 0.04875990911036206,
+                "combined_difference_m": 0.1489060956606984,
+                "orbit_difference_m": 0.10014618655033636,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              }
+            ]
+          }
+        ],
+        "whole_before": {
+          "intervals": 897,
+          "p95_m_s": 0.0047781359751380564,
+          "max_m_s": 0.05118936596274687,
+          "rmse_m_s": 0.0031667070732923847
+        },
+        "whole_after": {
+          "intervals": 897,
+          "p95_m_s": 0.004756399212954583,
+          "max_m_s": 0.05118936596274687,
+          "rmse_m_s": 0.003163820218910731
+        },
+        "affected_paired_before": {
+          "intervals": 2,
+          "p95_m_s": 0.005965182632237148,
+          "max_m_s": 0.005965182632237148,
+          "rmse_m_s": 0.004466852594835291
+        },
+        "affected_paired_after": {
+          "intervals": 2,
+          "p95_m_s": 0.004344603402373095,
+          "max_m_s": 0.004344603402373095,
+          "rmse_m_s": 0.003428745450804165
+        }
+      }
+    },
+    {
+      "station": "brux",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+        "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320015_15M_01S_MO.crx",
+        "sha256": "650ce21af6df2756e4aa9c601e10c7f14e3668033a20ff931fba93402bdd7458"
+      },
+      "comparison": {
+        "limit": 5,
+        "summary": {
+          "checked_pairs": 0,
+          "limit_m": 5,
+          "outcomes": {},
+          "used_pairs": 0
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [],
+        "whole_before": {
+          "intervals": 899,
+          "p95_m_s": 0.005504198601434211,
+          "max_m_s": 0.009857699243056885,
+          "rmse_m_s": 0.003253309718896679
+        },
+        "whole_after": {
+          "intervals": 899,
+          "p95_m_s": 0.005504198601434211,
+          "max_m_s": 0.009857699243056885,
+          "rmse_m_s": 0.003253309718896679
+        },
+        "affected_paired_before": {
+          "intervals": 0,
+          "p95_m_s": null,
+          "max_m_s": null,
+          "rmse_m_s": null
+        },
+        "affected_paired_after": {
+          "intervals": 0,
+          "p95_m_s": null,
+          "max_m_s": null,
+          "rmse_m_s": null
+        }
+      },
+      "stricter": null
+    },
+    {
+      "station": "delft",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320000_15M_01S_MO.crx",
+        "sha256": "a9b63289eba6644c9f1db40fcbb751abb76eb2d57fc021499888ef78930116be"
+      },
+      "comparison": {
+        "limit": 5,
+        "summary": {
+          "checked_pairs": 16,
+          "limit_m": 5,
+          "outcomes": {
+            "accepted": 16
+          },
+          "used_pairs": 16
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [
+          {
+            "time": "2024-05-11T00:00:15.0000000",
+            "before_error_m_s": 0.008410587861015206,
+            "after_error_m_s": 0.006312798789915978,
+            "overlap": [
+              {
+                "satellite": "C36",
+                "used": true,
+                "clock_difference_m": 0.03172001308063689,
+                "combined_difference_m": 0.10044333938959507,
+                "orbit_difference_m": 0.06872332630895818,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C46",
+                "used": true,
+                "clock_difference_m": 0.36736826576501297,
+                "combined_difference_m": 0.4438679551346765,
+                "orbit_difference_m": 0.07649968936966349,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C37",
+                "used": true,
+                "clock_difference_m": 0.39288326539478696,
+                "combined_difference_m": 0.4884670977731091,
+                "orbit_difference_m": 0.09558383237832212,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C20",
+                "used": true,
+                "clock_difference_m": 0.10130545138794714,
+                "combined_difference_m": 0.1553653560140706,
+                "orbit_difference_m": 0.054059904626123464,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C22",
+                "used": true,
+                "clock_difference_m": 0.3316385540665835,
+                "combined_difference_m": 0.41119277257841536,
+                "orbit_difference_m": 0.07955421851183184,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C19",
+                "used": true,
+                "clock_difference_m": 0.18689631915699745,
+                "combined_difference_m": 0.3287095875178527,
+                "orbit_difference_m": 0.14181326836085523,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C40",
+                "used": true,
+                "clock_difference_m": 0.16532045199160855,
+                "combined_difference_m": 0.4021614507359602,
+                "orbit_difference_m": 0.23684099874435163,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              }
+            ]
+          },
+          {
+            "time": "2024-05-11T00:00:19.0000000",
+            "before_error_m_s": 0.008489753515359902,
+            "after_error_m_s": 0.007146788596226187,
+            "overlap": [
+              {
+                "satellite": "G14",
+                "used": true,
+                "clock_difference_m": 0.07479522733550203,
+                "combined_difference_m": 0.5797503935725807,
+                "orbit_difference_m": 0.5049551662370787,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G18",
+                "used": true,
+                "clock_difference_m": 0.05633038097645905,
+                "combined_difference_m": 0.5356933300692074,
+                "orbit_difference_m": 0.4793629490927483,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G30",
+                "used": true,
+                "clock_difference_m": 0.04875990911036206,
+                "combined_difference_m": 0.1489061399858791,
+                "orbit_difference_m": 0.10014623087551705,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G22",
+                "used": true,
+                "clock_difference_m": 0.08636401076983641,
+                "combined_difference_m": 0.471080738753494,
+                "orbit_difference_m": 0.3847167279836576,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G15",
+                "used": true,
+                "clock_difference_m": 0.03891830117103748,
+                "combined_difference_m": 0.8595875454322298,
+                "orbit_difference_m": 0.8206692442611924,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G07",
+                "used": true,
+                "clock_difference_m": 0.07824770143162926,
+                "combined_difference_m": 0.21368953381879435,
+                "orbit_difference_m": 0.1354418323871651,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G20",
+                "used": true,
+                "clock_difference_m": 0.1260320384157129,
+                "combined_difference_m": 0.6828139618588496,
+                "orbit_difference_m": 0.5567819234431367,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G05",
+                "used": true,
+                "clock_difference_m": 0.013784666070337842,
+                "combined_difference_m": 0.4566568512196214,
+                "orbit_difference_m": 0.44287218514928356,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G13",
+                "used": true,
+                "clock_difference_m": 0.09775572771891917,
+                "combined_difference_m": 0.47092913611467796,
+                "orbit_difference_m": 0.3731734083957588,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              }
+            ]
+          }
+        ],
+        "whole_before": {
+          "intervals": 897,
+          "p95_m_s": 0.006058726190860873,
+          "max_m_s": 0.051400382271589905,
+          "rmse_m_s": 0.0036980748527823707
+        },
+        "whole_after": {
+          "intervals": 897,
+          "p95_m_s": 0.006058726190860873,
+          "max_m_s": 0.051400382271589905,
+          "rmse_m_s": 0.0036902457666709923
+        },
+        "affected_paired_before": {
+          "intervals": 2,
+          "p95_m_s": 0.008489753515359902,
+          "max_m_s": 0.008489753515359902,
+          "rmse_m_s": 0.008450263395877733
+        },
+        "affected_paired_after": {
+          "intervals": 2,
+          "p95_m_s": 0.007146788596226187,
+          "max_m_s": 0.007146788596226187,
+          "rmse_m_s": 0.006742700341892457
+        }
+      },
+      "stricter": {
+        "limit": 0.5,
+        "summary": {
+          "checked_pairs": 16,
+          "limit_m": 0.5,
+          "outcomes": {
+            "accepted": 12,
+            "orbit_and_clock_difference_above_limit": 4
+          },
+          "used_pairs": 12
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [
+          {
+            "time": "2024-05-11T00:00:15.0000000",
+            "before_error_m_s": 0.008410587861015206,
+            "after_error_m_s": 0.006312798789915978,
+            "overlap": [
+              {
+                "satellite": "C36",
+                "used": true,
+                "clock_difference_m": 0.03172001308063689,
+                "combined_difference_m": 0.10044333938959507,
+                "orbit_difference_m": 0.06872332630895818,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C46",
+                "used": true,
+                "clock_difference_m": 0.36736826576501297,
+                "combined_difference_m": 0.4438679551346765,
+                "orbit_difference_m": 0.07649968936966349,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C37",
+                "used": true,
+                "clock_difference_m": 0.39288326539478696,
+                "combined_difference_m": 0.4884670977731091,
+                "orbit_difference_m": 0.09558383237832212,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C20",
+                "used": true,
+                "clock_difference_m": 0.10130545138794714,
+                "combined_difference_m": 0.1553653560140706,
+                "orbit_difference_m": 0.054059904626123464,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C22",
+                "used": true,
+                "clock_difference_m": 0.3316385540665835,
+                "combined_difference_m": 0.41119277257841536,
+                "orbit_difference_m": 0.07955421851183184,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C19",
+                "used": true,
+                "clock_difference_m": 0.18689631915699745,
+                "combined_difference_m": 0.3287095875178527,
+                "orbit_difference_m": 0.14181326836085523,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C40",
+                "used": true,
+                "clock_difference_m": 0.16532045199160855,
+                "combined_difference_m": 0.4021614507359602,
+                "orbit_difference_m": 0.23684099874435163,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              }
+            ]
+          },
+          {
+            "time": "2024-05-11T00:00:19.0000000",
+            "before_error_m_s": 0.008489753515359902,
+            "after_error_m_s": 0.006187586968231394,
+            "overlap": [
+              {
+                "satellite": "G14",
+                "used": false,
+                "clock_difference_m": 0.07479522733550203,
+                "combined_difference_m": 0.5797503935725807,
+                "orbit_difference_m": 0.5049551662370787,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G18",
+                "used": false,
+                "clock_difference_m": 0.05633038097645905,
+                "combined_difference_m": 0.5356933300692074,
+                "orbit_difference_m": 0.4793629490927483,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G30",
+                "used": true,
+                "clock_difference_m": 0.04875990911036206,
+                "combined_difference_m": 0.1489061399858791,
+                "orbit_difference_m": 0.10014623087551705,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G22",
+                "used": true,
+                "clock_difference_m": 0.08636401076983641,
+                "combined_difference_m": 0.471080738753494,
+                "orbit_difference_m": 0.3847167279836576,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G15",
+                "used": false,
+                "clock_difference_m": 0.03891830117103748,
+                "combined_difference_m": 0.8595875454322298,
+                "orbit_difference_m": 0.8206692442611924,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G07",
+                "used": true,
+                "clock_difference_m": 0.07824770143162926,
+                "combined_difference_m": 0.21368953381879435,
+                "orbit_difference_m": 0.1354418323871651,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G20",
+                "used": false,
+                "clock_difference_m": 0.1260320384157129,
+                "combined_difference_m": 0.6828139618588496,
+                "orbit_difference_m": 0.5567819234431367,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G05",
+                "used": true,
+                "clock_difference_m": 0.013784666070337842,
+                "combined_difference_m": 0.4566568512196214,
+                "orbit_difference_m": 0.44287218514928356,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G13",
+                "used": true,
+                "clock_difference_m": 0.09775572771891917,
+                "combined_difference_m": 0.47092913611467796,
+                "orbit_difference_m": 0.3731734083957588,
+                "previous_toe_gps_s": 1399420784,
+                "selected_toe_gps_s": 1399427984,
+                "status": "accepted"
+              }
+            ]
+          }
+        ],
+        "whole_before": {
+          "intervals": 897,
+          "p95_m_s": 0.006058726190860873,
+          "max_m_s": 0.051400382271589905,
+          "rmse_m_s": 0.0036980748527823707
+        },
+        "whole_after": {
+          "intervals": 897,
+          "p95_m_s": 0.006058726190860873,
+          "max_m_s": 0.051400382271589905,
+          "rmse_m_s": 0.003688313270729281
+        },
+        "affected_paired_before": {
+          "intervals": 2,
+          "p95_m_s": 0.008489753515359902,
+          "max_m_s": 0.008489753515359902,
+          "rmse_m_s": 0.008450263395877733
+        },
+        "affected_paired_after": {
+          "intervals": 2,
+          "p95_m_s": 0.006312798789915978,
+          "max_m_s": 0.006312798789915978,
+          "rmse_m_s": 0.006250506421538642
+        }
+      }
+    },
+    {
+      "station": "delft",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320015_15M_01S_MO.crx",
+        "sha256": "a58a0f01cd4f59397046b0e22f73526b776a10c49b50dc374beb121aac02e29f"
+      },
+      "comparison": {
+        "limit": 5,
+        "summary": {
+          "checked_pairs": 0,
+          "limit_m": 5,
+          "outcomes": {},
+          "used_pairs": 0
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [],
+        "whole_before": {
+          "intervals": 899,
+          "p95_m_s": 0.007376247520459871,
+          "max_m_s": 0.01241440612261654,
+          "rmse_m_s": 0.004027238385873852
+        },
+        "whole_after": {
+          "intervals": 899,
+          "p95_m_s": 0.007376247520459871,
+          "max_m_s": 0.01241440612261654,
+          "rmse_m_s": 0.004027238385873852
+        },
+        "affected_paired_before": {
+          "intervals": 0,
+          "p95_m_s": null,
+          "max_m_s": null,
+          "rmse_m_s": null
+        },
+        "affected_paired_after": {
+          "intervals": 0,
+          "p95_m_s": null,
+          "max_m_s": null,
+          "rmse_m_s": null
+        }
+      },
+      "stricter": null
+    },
+    {
+      "station": "jfng",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320000_15M_01S_MO.crx",
+        "sha256": "5d5a60e59aa6ed66d969014aefbf3640b6c8ea4821d922c26ed803130f86cd62"
+      },
+      "comparison": {
+        "limit": 5,
+        "summary": {
+          "checked_pairs": 25,
+          "limit_m": 5,
+          "outcomes": {
+            "accepted": 24,
+            "orbit_and_clock_difference_above_limit": 1
+          },
+          "used_pairs": 24
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [
+          {
+            "time": "2024-05-11T00:00:15.0000000",
+            "before_error_m_s": 0.004053673055273744,
+            "after_error_m_s": 0.003618457856956701,
+            "overlap": [
+              {
+                "satellite": "C01",
+                "used": false,
+                "clock_difference_m": 0.15021104312726552,
+                "combined_difference_m": 11.83766222824687,
+                "orbit_difference_m": 11.687451185119604,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C02",
+                "used": true,
+                "clock_difference_m": 0.032071343358250695,
+                "combined_difference_m": 0.1696299845078496,
+                "orbit_difference_m": 0.13755864114959893,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C03",
+                "used": true,
+                "clock_difference_m": 0.01496034649048401,
+                "combined_difference_m": 0.5167247290796931,
+                "orbit_difference_m": 0.5017643825892091,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C04",
+                "used": true,
+                "clock_difference_m": 0.1351552794766466,
+                "combined_difference_m": 0.24398413218997916,
+                "orbit_difference_m": 0.10882885271333255,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C05",
+                "used": true,
+                "clock_difference_m": 0.030602253994263782,
+                "combined_difference_m": 0.6035734525582115,
+                "orbit_difference_m": 0.5729711985639477,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C06",
+                "used": true,
+                "clock_difference_m": 0.34662661305359915,
+                "combined_difference_m": 1.1318794818663296,
+                "orbit_difference_m": 0.7852528688127304,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C11",
+                "used": true,
+                "clock_difference_m": 0.28810686616915215,
+                "combined_difference_m": 0.8188095241220239,
+                "orbit_difference_m": 0.5307026579528717,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C16",
+                "used": true,
+                "clock_difference_m": 0.10342891303822932,
+                "combined_difference_m": 0.6897109469929124,
+                "orbit_difference_m": 0.586282033954683,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C23",
+                "used": true,
+                "clock_difference_m": 0.5980280029271768,
+                "combined_difference_m": 0.694537587953704,
+                "orbit_difference_m": 0.09650958502652719,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C25",
+                "used": true,
+                "clock_difference_m": 0.36960026842547206,
+                "combined_difference_m": 0.4621947720848175,
+                "orbit_difference_m": 0.09259450365934546,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C28",
+                "used": true,
+                "clock_difference_m": 0.08895656307958359,
+                "combined_difference_m": 0.1343485808322098,
+                "orbit_difference_m": 0.045392017752626204,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C37",
+                "used": true,
+                "clock_difference_m": 0.39288325158077253,
+                "combined_difference_m": 0.4884670842400979,
+                "orbit_difference_m": 0.09558383265932535,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C39",
+                "used": true,
+                "clock_difference_m": 0.07334865442249627,
+                "combined_difference_m": 0.15208873336489012,
+                "orbit_difference_m": 0.07874007894239385,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C40",
+                "used": true,
+                "clock_difference_m": 0.16532063468194974,
+                "combined_difference_m": 0.4021610645078072,
+                "orbit_difference_m": 0.23684042982585743,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C43",
+                "used": true,
+                "clock_difference_m": 0.5100228806254948,
+                "combined_difference_m": 0.550938833791413,
+                "orbit_difference_m": 0.04091595316591814,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C59",
+                "used": true,
+                "clock_difference_m": 0.22366641155939712,
+                "combined_difference_m": 0.5313092172291939,
+                "orbit_difference_m": 0.3076428056697968,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C60",
+                "used": true,
+                "clock_difference_m": 0.10378195448888898,
+                "combined_difference_m": 0.5668190347344737,
+                "orbit_difference_m": 0.46303708024558476,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              }
+            ]
+          },
+          {
+            "time": "2024-05-11T00:00:19.0000000",
+            "before_error_m_s": 0.002558933180780858,
+            "after_error_m_s": 0.0020955362410657527,
+            "overlap": [
+              {
+                "satellite": "G02",
+                "used": true,
+                "clock_difference_m": 0.041190952739161575,
+                "combined_difference_m": 0.3672882601212085,
+                "orbit_difference_m": 0.32609730738204695,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G07",
+                "used": true,
+                "clock_difference_m": 0.07824770206544875,
+                "combined_difference_m": 0.21368323650174842,
+                "orbit_difference_m": 0.13543553443629966,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G08",
+                "used": true,
+                "clock_difference_m": 0.010325952452035249,
+                "combined_difference_m": 0.5438517398818262,
+                "orbit_difference_m": 0.533525787429791,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G09",
+                "used": true,
+                "clock_difference_m": 0.10960255824263325,
+                "combined_difference_m": 0.24749946832773528,
+                "orbit_difference_m": 0.13789691008510205,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G16",
+                "used": true,
+                "clock_difference_m": 0.12924728897583468,
+                "combined_difference_m": 0.6089408595147134,
+                "orbit_difference_m": 0.4796935705388788,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G21",
+                "used": true,
+                "clock_difference_m": 0.022397228028325982,
+                "combined_difference_m": 0.7581985805911238,
+                "orbit_difference_m": 0.7358013525627978,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G27",
+                "used": true,
+                "clock_difference_m": 0.12279551970243975,
+                "combined_difference_m": 0.6695593097974036,
+                "orbit_difference_m": 0.5467637900949639,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G30",
+                "used": true,
+                "clock_difference_m": 0.04875990842778723,
+                "combined_difference_m": 0.14890884980248292,
+                "orbit_difference_m": 0.10014894137469571,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              }
+            ]
+          }
+        ],
+        "whole_before": {
+          "intervals": 899,
+          "p95_m_s": 0.005559123200033744,
+          "max_m_s": 0.008561277236279433,
+          "rmse_m_s": 0.003121381295296599
+        },
+        "whole_after": {
+          "intervals": 899,
+          "p95_m_s": 0.005559123200033744,
+          "max_m_s": 0.008561277236279433,
+          "rmse_m_s": 0.0031204018728646895
+        },
+        "affected_paired_before": {
+          "intervals": 2,
+          "p95_m_s": 0.004053673055273744,
+          "max_m_s": 0.004053673055273744,
+          "rmse_m_s": 0.0033897200668162562
+        },
+        "affected_paired_after": {
+          "intervals": 2,
+          "p95_m_s": 0.003618457856956701,
+          "max_m_s": 0.003618457856956701,
+          "rmse_m_s": 0.002956730407070593
+        }
+      },
+      "stricter": {
+        "limit": 0.5,
+        "summary": {
+          "checked_pairs": 25,
+          "limit_m": 0.5,
+          "outcomes": {
+            "accepted": 11,
+            "orbit_and_clock_difference_above_limit": 14
+          },
+          "used_pairs": 11
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [
+          {
+            "time": "2024-05-11T00:00:15.0000000",
+            "before_error_m_s": 0.004053673055273744,
+            "after_error_m_s": 0.00309148710389483,
+            "overlap": [
+              {
+                "satellite": "C01",
+                "used": false,
+                "clock_difference_m": 0.15021104312726552,
+                "combined_difference_m": 11.83766222824687,
+                "orbit_difference_m": 11.687451185119604,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C02",
+                "used": true,
+                "clock_difference_m": 0.032071343358250695,
+                "combined_difference_m": 0.1696299845078496,
+                "orbit_difference_m": 0.13755864114959893,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C03",
+                "used": false,
+                "clock_difference_m": 0.01496034649048401,
+                "combined_difference_m": 0.5167247290796931,
+                "orbit_difference_m": 0.5017643825892091,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C04",
+                "used": true,
+                "clock_difference_m": 0.1351552794766466,
+                "combined_difference_m": 0.24398413218997916,
+                "orbit_difference_m": 0.10882885271333255,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C05",
+                "used": false,
+                "clock_difference_m": 0.030602253994263782,
+                "combined_difference_m": 0.6035734525582115,
+                "orbit_difference_m": 0.5729711985639477,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C06",
+                "used": false,
+                "clock_difference_m": 0.34662661305359915,
+                "combined_difference_m": 1.1318794818663296,
+                "orbit_difference_m": 0.7852528688127304,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C11",
+                "used": false,
+                "clock_difference_m": 0.28810686616915215,
+                "combined_difference_m": 0.8188095241220239,
+                "orbit_difference_m": 0.5307026579528717,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C16",
+                "used": false,
+                "clock_difference_m": 0.10342891303822932,
+                "combined_difference_m": 0.6897109469929124,
+                "orbit_difference_m": 0.586282033954683,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C23",
+                "used": false,
+                "clock_difference_m": 0.5980280029271768,
+                "combined_difference_m": 0.694537587953704,
+                "orbit_difference_m": 0.09650958502652719,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C25",
+                "used": true,
+                "clock_difference_m": 0.36960026842547206,
+                "combined_difference_m": 0.4621947720848175,
+                "orbit_difference_m": 0.09259450365934546,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C28",
+                "used": true,
+                "clock_difference_m": 0.08895656307958359,
+                "combined_difference_m": 0.1343485808322098,
+                "orbit_difference_m": 0.045392017752626204,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C37",
+                "used": true,
+                "clock_difference_m": 0.39288325158077253,
+                "combined_difference_m": 0.4884670842400979,
+                "orbit_difference_m": 0.09558383265932535,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C39",
+                "used": true,
+                "clock_difference_m": 0.07334865442249627,
+                "combined_difference_m": 0.15208873336489012,
+                "orbit_difference_m": 0.07874007894239385,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C40",
+                "used": true,
+                "clock_difference_m": 0.16532063468194974,
+                "combined_difference_m": 0.4021610645078072,
+                "orbit_difference_m": 0.23684042982585743,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "accepted"
+              },
+              {
+                "satellite": "C43",
+                "used": false,
+                "clock_difference_m": 0.5100228806254948,
+                "combined_difference_m": 0.550938833791413,
+                "orbit_difference_m": 0.04091595316591814,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C59",
+                "used": false,
+                "clock_difference_m": 0.22366641155939712,
+                "combined_difference_m": 0.5313092172291939,
+                "orbit_difference_m": 0.3076428056697968,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "C60",
+                "used": false,
+                "clock_difference_m": 0.10378195448888898,
+                "combined_difference_m": 0.5668190347344737,
+                "orbit_difference_m": 0.46303708024558476,
+                "previous_toe_gps_s": 1399417214,
+                "selected_toe_gps_s": 1399420814,
+                "status": "orbit_and_clock_difference_above_limit"
+              }
+            ]
+          },
+          {
+            "time": "2024-05-11T00:00:19.0000000",
+            "before_error_m_s": 0.002558933180780858,
+            "after_error_m_s": 0.0027457057791310854,
+            "overlap": [
+              {
+                "satellite": "G02",
+                "used": true,
+                "clock_difference_m": 0.041190952739161575,
+                "combined_difference_m": 0.3672882601212085,
+                "orbit_difference_m": 0.32609730738204695,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G07",
+                "used": true,
+                "clock_difference_m": 0.07824770206544875,
+                "combined_difference_m": 0.21368323650174842,
+                "orbit_difference_m": 0.13543553443629966,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G08",
+                "used": false,
+                "clock_difference_m": 0.010325952452035249,
+                "combined_difference_m": 0.5438517398818262,
+                "orbit_difference_m": 0.533525787429791,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G09",
+                "used": true,
+                "clock_difference_m": 0.10960255824263325,
+                "combined_difference_m": 0.24749946832773528,
+                "orbit_difference_m": 0.13789691008510205,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              },
+              {
+                "satellite": "G16",
+                "used": false,
+                "clock_difference_m": 0.12924728897583468,
+                "combined_difference_m": 0.6089408595147134,
+                "orbit_difference_m": 0.4796935705388788,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G21",
+                "used": false,
+                "clock_difference_m": 0.022397228028325982,
+                "combined_difference_m": 0.7581985805911238,
+                "orbit_difference_m": 0.7358013525627978,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G27",
+                "used": false,
+                "clock_difference_m": 0.12279551970243975,
+                "combined_difference_m": 0.6695593097974036,
+                "orbit_difference_m": 0.5467637900949639,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "orbit_and_clock_difference_above_limit"
+              },
+              {
+                "satellite": "G30",
+                "used": true,
+                "clock_difference_m": 0.04875990842778723,
+                "combined_difference_m": 0.14890884980248292,
+                "orbit_difference_m": 0.10014894137469571,
+                "previous_toe_gps_s": 1399420800,
+                "selected_toe_gps_s": 1399428000,
+                "status": "accepted"
+              }
+            ]
+          }
+        ],
+        "whole_before": {
+          "intervals": 899,
+          "p95_m_s": 0.005559123200033744,
+          "max_m_s": 0.008561277236279433,
+          "rmse_m_s": 0.003121381295296599
+        },
+        "whole_after": {
+          "intervals": 899,
+          "p95_m_s": 0.005559123200033744,
+          "max_m_s": 0.008561277236279433,
+          "rmse_m_s": 0.003120332659394531
+        },
+        "affected_paired_before": {
+          "intervals": 2,
+          "p95_m_s": 0.004053673055273744,
+          "max_m_s": 0.004053673055273744,
+          "rmse_m_s": 0.0033897200668162562
+        },
+        "affected_paired_after": {
+          "intervals": 2,
+          "p95_m_s": 0.00309148710389483,
+          "max_m_s": 0.00309148710389483,
+          "rmse_m_s": 0.002923712771383493
+        }
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320015_15M_01S_MO.crx",
+        "sha256": "c7b93932bb840a0870a6494016f5359843d27403039ed947ff01bc86b664172a"
+      },
+      "comparison": {
+        "limit": 5,
+        "summary": {
+          "checked_pairs": 0,
+          "limit_m": 5,
+          "outcomes": {},
+          "used_pairs": 0
+        },
+        "recoveredSolutions": 0,
+        "lostSolutions": 0,
+        "affected": [],
+        "whole_before": {
+          "intervals": 899,
+          "p95_m_s": 0.005415186168797463,
+          "max_m_s": 0.03866730837543256,
+          "rmse_m_s": 0.003577621772055768
+        },
+        "whole_after": {
+          "intervals": 899,
+          "p95_m_s": 0.005415186168797463,
+          "max_m_s": 0.03866730837543256,
+          "rmse_m_s": 0.003577621772055768
+        },
+        "affected_paired_before": {
+          "intervals": 0,
+          "p95_m_s": null,
+          "max_m_s": null,
+          "rmse_m_s": null
+        },
+        "affected_paired_after": {
+          "intervals": 0,
+          "p95_m_s": null,
+          "max_m_s": null,
+          "rmse_m_s": null
+        }
+      },
+      "stricter": null
+    }
+  ]
+}

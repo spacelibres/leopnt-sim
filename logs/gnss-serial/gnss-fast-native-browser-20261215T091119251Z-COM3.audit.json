@@ -1,0 +1,110 @@
+{
+  "schema": "leopnt.gnss-fast-concurrent-consumers/v1",
+  "scope": "physical_com3_to_two_same_run_local_sse_consumers_with_software_rendering_enabled_in_the_browser",
+  "provenance": {
+    "event_ids_and_fix_time": "decoded",
+    "consumer_host_and_bridge_callback_timestamps": "measured",
+    "counts_intervals_bounds_and_percentiles": "derived"
+  },
+  "configured_baud_bits_per_s": 115200,
+  "navigation_period_ms": 200,
+  "browser_planned_ms": 120000,
+  "native_planned_ms": 130000,
+  "evidence": {
+    "config": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.json",
+      "sha256": "3cb19cfe0832004cfe0a1872bae53279e3e83f0008f65e99df6cc6c848b309fb"
+    },
+    "config_capture": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.config-serial.bin",
+      "sha256": "4c7ef3f9abbcbdcd0c0cbc12faac34063b68935a56e5b8b3e37b8e3304e22d40"
+    },
+    "browser": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.a1.browser-consumer.json",
+      "sha256": "708b3d41383a4936521d5ff14ba64c10188fadc03638f16fc59010c4f7bea5e3"
+    },
+    "native": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.a1.native.jsonl",
+      "sha256": "8c3785c2cf033491228b69dbc919b1cc345f60eada428c0336be8549089c7dde"
+    },
+    "bridge": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.a1.bridge-timing.json",
+      "sha256": "9a4fd0cd485d43b2377b28ce7149669a3914c96bd397324d636b66c5d360c4ff"
+    },
+    "restored_capture": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.restored.bin",
+      "sha256": "c53b9388c4b1ab88a62b61a567902e8b0cb68c3d2ed6e4b829219a4a6f5b1666"
+    },
+    "restored_receipts": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.restored.bin.receipts.jsonl",
+      "sha256": "9afe4adc02798c6129fa3749561f7ae706310c9c18c8b3fd0c84dbddb26c78e7"
+    },
+    "restored_audit": {
+      "path": "logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.restored.audit.json",
+      "sha256": "61529f4d9f0f28a22274e33d3cf4224f05e7025bab8c688beca7c36e3bcb5be2"
+    }
+  },
+  "restored": {
+    "verified": true,
+    "passive_valid_gga": 8
+  },
+  "browser_fresh_events": 600,
+  "native_fresh_events_total": 649,
+  "epochs_paired_by_session_event_id_utc_and_gga_host_read": 600,
+  "unpaired_browser_fresh_events": 0,
+  "native_reported_stream_errors": 0,
+  "browser_reported_stream_gaps": 0,
+  "adjacent_matched_event_pairs": 599,
+  "matched_intervals_not_200_ms_at_source": 0,
+  "interval_summaries_ms": {
+    "gga_read": {
+      "p95": 206.44,
+      "max": 218.551,
+      "over_250_ms": 0
+    },
+    "bridge_ready": {
+      "p95": 211.573,
+      "max": 221.546,
+      "over_250_ms": 0
+    },
+    "bridge_browser_send": {
+      "p95": 211.575,
+      "max": 221.546,
+      "over_250_ms": 0
+    },
+    "bridge_native_send": {
+      "p95": 211.566,
+      "max": 221.552,
+      "over_250_ms": 0
+    },
+    "native_read": {
+      "p95": 211.572,
+      "max": 221.545,
+      "over_250_ms": 0
+    },
+    "browser_callback": {
+      "p95": 211.59999999403954,
+      "max": 221.5,
+      "over_250_ms": 0
+    }
+  },
+  "gga_to_native_p95_ms": {
+    "covered_epochs": 600,
+    "bounds_ms": [
+      6.658,
+      9.214
+    ]
+  },
+  "gga_to_browser_p95_ms": {
+    "covered_epochs": 600,
+    "bounds_ms": [
+      15.176,
+      16.78100000298582
+    ]
+  },
+  "intervals_over_250_ms_at_any_consumer": [],
+  "receiver_solution_completed_us": null,
+  "receiver_solution_completed_reason": "the NMEA bridge did not measure receiver solver completion",
+  "fused_hardware_publication": null,
+  "fused_hardware_publication_reason": "these consumers were receiving GNSS fixes"
+}

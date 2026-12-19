@@ -1,0 +1,20 @@
+{
+  "schema": "leopnt.imu-calibration-validation/v1",
+  "synthetic": {
+    "diagnostic": true,
+    "fit_capture_sha256": "8cb129952ddb49592b7e5606b5334f8cad4b10a098ffedf318ef6bc33543eb79",
+    "holdout_capture_sha256": "55dec5ba99fc2cc659954525e53f21af06b970ea5fa03b858c7079420aeefd18",
+    "fit_windows": 6,
+    "holdout_windows": 4,
+    "accel_bound_m_s2": 0.010000000000001048,
+    "gyro_bound_rad_s": 0.001000000000000101,
+    "failed_holdout_reason": "independent_imu_calibration_holdout_failed",
+    "stationary_gyro_reference_rank": 1,
+    "duplicate_capture_reason": "imu_calibration_requires_separate_completed_capture_sessions"
+  },
+  "physical": {
+    "representative_uart_baseline_sha256": "6cc6bfefe20ac0b9dc2fe57f317298114cb2517d48d12f6674ac807fa807f1cb",
+    "bench_raw_frame_count": 0,
+    "independent_calibration": null
+  }
+}

@@ -7,14 +7,22 @@ use super::{dot, norm, Matrix3, Vector3};
 
 pub type Covariance = [[f64; 6]; 6];
 
-fn matrix<const N: usize, const M: usize>(entry: impl Fn(usize, usize) -> f64) -> [[f64; M]; N] {
+// NIST/SEMATECH chi-square table, 3 degrees of freedom at 0.95 cumulative probability.
+pub(crate) const POSITION_95_THRESHOLD: f64 = 7.815;
+
+pub(crate) fn matrix<const N: usize, const M: usize>(
+    entry: impl Fn(usize, usize) -> f64,
+) -> [[f64; M]; N] {
     std::array::from_fn(|i| std::array::from_fn(|j| entry(i, j)))
 }
 
 pub fn initial_covariance(horizontal: f64, vertical: f64, velocity: f64) -> Option<Covariance> {
-    let sigmas = [
+    diagonal_covariance([
         horizontal, horizontal, vertical, velocity, velocity, velocity,
-    ];
+    ])
+}
+
+pub(crate) fn diagonal_covariance(sigmas: [f64; 6]) -> Option<Covariance> {
     if sigmas
         .iter()
         .any(|s| !s.is_finite() || *s < 0.0 || !s.powi(2).is_finite())
@@ -42,9 +50,9 @@ pub fn propagate_covariance(prior: &Covariance, dt: f64) -> Option<Covariance> {
     next.iter().flatten().all(|v| v.is_finite()).then_some(next)
 }
 
-fn cholesky(a: Matrix3) -> Option<Matrix3> {
-    let mut lower: Matrix3 = [[0.0; 3]; 3];
-    for i in 0..3 {
+pub(crate) fn cholesky<const N: usize>(a: [[f64; N]; N]) -> Option<[[f64; N]; N]> {
+    let mut lower = [[0.0; N]; N];
+    for i in 0..N {
         for j in 0..=i {
             let mut value = a[i][j];
             for k in 0..j {
@@ -63,7 +71,7 @@ fn cholesky(a: Matrix3) -> Option<Matrix3> {
     Some(lower)
 }
 
-fn solve(lower: &Matrix3, mut x: Vector3) -> Vector3 {
+pub(crate) fn solve(lower: &Matrix3, mut x: Vector3) -> Vector3 {
     for i in 0..3 {
         for k in 0..i {
             x[i] -= lower[i][k] * x[k];
@@ -79,14 +87,14 @@ fn solve(lower: &Matrix3, mut x: Vector3) -> Vector3 {
     x
 }
 
-fn product<const N: usize, const K: usize, const M: usize>(
+pub(crate) fn product<const N: usize, const K: usize, const M: usize>(
     a: &[[f64; K]; N],
     b: &[[f64; M]; K],
 ) -> [[f64; M]; N] {
     matrix(|i, j| (0..K).map(|k| a[i][k] * b[k][j]).sum())
 }
 
-fn transpose<const N: usize, const M: usize>(a: &[[f64; M]; N]) -> [[f64; N]; M] {
+pub(crate) fn transpose<const N: usize, const M: usize>(a: &[[f64; M]; N]) -> [[f64; N]; M] {
     matrix(|i, j| a[j][i])
 }
 
@@ -103,33 +111,40 @@ pub fn condition_on_position(
     innovation: Vector3,
     measurement_covariance: Matrix3,
 ) -> Option<PositionUpdate> {
-    let r = measurement_covariance;
+    condition_on_pv_component(prior, innovation, measurement_covariance, 0)
+}
+
+pub(crate) fn condition_on_velocity(
+    prior: &Covariance,
+    innovation: Vector3,
+    measurement_covariance: Matrix3,
+) -> Option<PositionUpdate> {
+    condition_on_pv_component(prior, innovation, measurement_covariance, 3)
+}
+
+fn condition_on_pv_component(
+    prior: &Covariance,
+    innovation: Vector3,
+    measurement_covariance: Matrix3,
+    component: usize,
+) -> Option<PositionUpdate> {
     if !prior
         .iter()
         .flatten()
-        .chain(r.iter().flatten())
         .chain(&innovation)
         .all(|v| v.is_finite())
     {
         return None;
     }
-    let tolerance = 128.0 * f64::EPSILON * r.iter().flatten().map(|v| v.abs()).fold(0.0, f64::max);
-    if r.iter().enumerate().any(|(i, row)| {
-        row.iter()
-            .enumerate()
-            .any(|(j, &value)| (value - r[j][i]).abs() > tolerance)
-    }) {
-        return None;
-    }
-
-    let noise = matrix(|i, j| (r[i][j] + r[j][i]) / 2.0);
-    cholesky(noise)?;
-    let lower = cholesky(matrix(|i, j| prior[i][j] + noise[i][j]))?;
-    let gain = prior.map(|row| solve(&lower, [row[0], row[1], row[2]]));
+    let noise = position_covariance(measurement_covariance)?;
+    let lower = cholesky(matrix(|i, j| prior[component + i][component + j] + noise[i][j]))?;
+    let gain = prior.map(|row| solve(&lower, std::array::from_fn(|i| row[component + i])));
     let delta = gain.map(|row| dot(&row, &innovation));
     // Joseph form retains the covariance symmetry and positive semidefiniteness.
-    let a: Covariance =
-        matrix(|i, j| (if i == j { 1.0 } else { 0.0 }) - (if j < 3 { gain[i][j] } else { 0.0 }));
+    let a: Covariance = matrix(|i, j| {
+        let kh = if (component..component + 3).contains(&j) { gain[i][j - component] } else { 0.0 };
+        (if i == j { 1.0 } else { 0.0 }) - kh
+    });
     let prediction = product(&product(&a, prior), &transpose(&a));
     let measurement = product(&product(&gain, &noise), &transpose(&gain));
     let covariance: Covariance = matrix(|i, j| {
@@ -141,6 +156,22 @@ pub fn condition_on_position(
         .chain(&delta)
         .all(|v| v.is_finite())
         .then_some(PositionUpdate { delta, covariance })
+}
+
+pub(crate) fn position_covariance(r: Matrix3) -> Option<Matrix3> {
+    if !r.iter().flatten().all(|value| value.is_finite()) {
+        return None;
+    }
+    let tolerance = 128.0 * f64::EPSILON * r.iter().flatten().map(|v| v.abs()).fold(0.0, f64::max);
+    if r.iter().enumerate().any(|(i, row)| {
+        row.iter()
+            .enumerate()
+            .any(|(j, &value)| (value - r[j][i]).abs() > tolerance)
+    }) {
+        return None;
+    }
+    let noise = matrix(|i, j| r[i][j] * 0.5 + r[j][i] * 0.5);
+    cholesky(noise).map(|_| noise)
 }
 
 #[derive(Deserialize)]

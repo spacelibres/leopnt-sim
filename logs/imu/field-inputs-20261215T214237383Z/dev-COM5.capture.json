@@ -1,0 +1,14 @@
+{
+  "capture": "C:\\Users\\win11\\Desktop\\leopnt\\leopnt-sim-dynamic-starlink-flight-navigation\\logs\\imu\\field-inputs-20261215T214237383Z\\COM5.bin",
+  "receipt_log": "C:\\Users\\win11\\Desktop\\leopnt\\leopnt-sim-dynamic-starlink-flight-navigation\\logs\\imu\\field-inputs-20261215T214237383Z\\COM5.bin.receipts.jsonl",
+  "recording": {
+    "bytes": 40374,
+    "event": "end",
+    "host_elapsed_ns": "45010095900",
+    "host_monotonic_tick": "995517309996",
+    "read_batches": 3843,
+    "reason": null,
+    "source_sha256": "81d3eb616fff296c83fbdb56f6c9f03fc57ea3740701df1cd18342766119d57f",
+    "status": "completed"
+  }
+}

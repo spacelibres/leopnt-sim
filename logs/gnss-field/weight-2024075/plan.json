@@ -1,0 +1,23 @@
+{
+  "observation_day_gpst": "2024-03-15",
+  "windows_seconds_from_midnight_gpst": {"training": [0, 43200], "evaluation": [43200, 86400]},
+  "stations": {
+    "brux": {
+      "decoded_obs": "target/gnss-field-brux-2024075/observation.rnx",
+      "reference": "logs/gnss-field/brux-2024075/reference-and-weather.json"
+    },
+    "delft": {
+      "decoded_obs": "target/gnss-field-delft-2024075/observation.rnx",
+      "reference": "logs/gnss-field/delft-2024075/reference-and-weather.json"
+    }
+  },
+  "nav_files": [
+    "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+    "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz"
+  ],
+  "elevation_bins_deg": [[0, 15], [15, 30], [30, 90]],
+  "cn0_bins_db_hz": {"elevation": [[0, 80]], "elevation-and-strength": [[0, 30], [30, 40], [40, 80]]},
+  "minimum_samples": 100,
+  "minimum_epochs": 30,
+  "assessment": "Run the preset profiles for both train sites, both evaluation sites, and fixed nonoverlapping GPST half-days. Compare co-observed horizontal, vertical and 3D P95 and planned-epoch coverage. Report the 0-15-degree absolute code residual and all-epoch results. Mark regressions; do not select or retune a default on these two holdouts. Both paths use GPS archive ionosphere when available. Troposphere and residual exclusion are disabled for both sites."
+}

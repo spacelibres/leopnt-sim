@@ -1,0 +1,391 @@
+{
+  "diagnostic": true,
+  "recorded_hardware_imu": null,
+  "source_capture": {
+    "path": "logs/imu/imu-capture-segments-20261216/fixture/replay.bin",
+    "sha256": "71bf7c05c719e8cb0a1c7977471abd4104f67e4ad3abf35bf64c270af490a172"
+  },
+  "overflow_fixture": {
+    "path": "target/imu-capture-segments-20261216/diagnostic-overflow.bin",
+    "sha256": "19de6b4f157b0af43ea2eff3c7a7b03e7b5c881615d34ce6ce12fc238aa5be26"
+  },
+  "calibration": {
+    "path": "logs/imu/imu-capture-segments-20261216/fixture/calibration.json",
+    "sha256": "9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4"
+  },
+  "previous_tool": {
+    "path": "target/imu-capture-segments-20261216/before-starlink-attitude.exe",
+    "sha256": "a84b0f1beef437781088fb9945c5bcfc65d5fee23cbc72ce51789150f7214a7e"
+  },
+  "production_wasm_sha256": "c9a497e704ade18f394ab0a3726eb31a60563cbb694bca7eb0a22bb93a8474a1",
+  "unchanged_continuous_input": true,
+  "previous_overflow_rejection": "imu_replay_timestamp_frames_not_contiguous",
+  "no_recovery": {
+    "audit": {
+      "acquisition_scope": "independent_hardware_sensor_sample",
+      "availability_scope": "navigation_input_available",
+      "bound_frames": 7,
+      "calibration_sha256": "9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4",
+      "capture_continuity": {
+        "breaks": [
+          {
+            "capture_segment_break": true,
+            "decoded_samples_without_timestamp_between": 0,
+            "first_after_byte_offset": 206,
+            "last_before_byte_offset": 116
+          }
+        ],
+        "provenance": "derived",
+        "segments": 2
+      },
+      "capture_sha256": "19de6b4f157b0af43ea2eff3c7a7b03e7b5c881615d34ce6ce12fc238aa5be26",
+      "capture_status": "completed",
+      "device_id": "synthetic firmware-encoder fixture",
+      "diagnostic": true,
+      "excluded_measurements": [],
+      "mounting_id": "synthetic fixed FRD mount",
+      "reason": null,
+      "replay_input_check": {
+        "capture_segment_boundaries": 1,
+        "clock": {
+          "absolute_scale": "GPST",
+          "acquisition_ticks_outside_bracket": 0,
+          "availability_ticks_outside_bracket": 0,
+          "clock_id": "synthetic device counter",
+          "condition_number": 1,
+          "covariance": null,
+          "covariance_reason": "evidence_supplies_bounds_and_no_stochastic_error_model",
+          "diagnostic": true,
+          "edge_count": 3,
+          "effective_relative_clock_bound_ms": 0.0207005,
+          "fit": {
+            "clock_rate_hz": 1000000,
+            "edge_uncertainty_ns": 100,
+            "first_gps_ns": "1391040100000000000",
+            "first_tick": "1000",
+            "holdout_count": 1,
+            "holdout_limit_ns": 20,
+            "interpolation_error_bound_ns": 500,
+            "last_gps_ns": "1391040102000000000",
+            "last_tick": "2001000",
+            "maximum_absolute_holdout_residual_ns": 0,
+            "provenance": "fitted_nuisance"
+          },
+          "interpolation_bound_source": "synthetic interpolation budget",
+          "latch_scope": "hardware_common_edge",
+          "mapped_acquisition_count": 7,
+          "pps_evidence_source": "synthetic encoder and external edge fixture",
+          "provenance": "supplied_common_edge_pairs",
+          "rank": 2,
+          "reason": null,
+          "sample_count": 7,
+          "status": "available",
+          "transfer_bound_ns": 700.5
+        },
+        "complete_timed_samples": 7,
+        "mapped_samples": 7,
+        "status": "available",
+        "supported_intervals": 5
+      },
+      "schema": "leopnt.imu-replay-preparation/v1",
+      "status": "available",
+      "time_sync_source": "synthetic sensor acquisition and consumer availability events",
+      "timing_manifest_sha256": "c016b58c580ead6b101495bb4e0c406fa0f819787c9582a0787d1a7d4449f4b5"
+    },
+    "query_imu": {
+      "body_frame": "FRD",
+      "bracketing_gap_ms": null,
+      "complete_samples": 7,
+      "reason": "imu_capture_segment_discontinuity",
+      "relative_clock_bound_ms": 0.0207005,
+      "sample_count": 7,
+      "sensor_calibration_source": "held-out IMU calibration 9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4",
+      "source": "byte-verified bench capture 19de6b4f157b0af43ea2eff3c7a7b03e7b5c881615d34ce6ce12fc238aa5be26",
+      "status": "unavailable",
+      "time_sync_source": "synthetic sensor acquisition and consumer availability events"
+    },
+    "valid_endpoints": 3,
+    "rows": [
+      {
+        "source_byte_offset": 50,
+        "status": "available",
+        "reason": null
+      },
+      {
+        "source_byte_offset": 102,
+        "status": "available",
+        "reason": null
+      },
+      {
+        "source_byte_offset": 116,
+        "status": "available",
+        "reason": null
+      },
+      {
+        "source_byte_offset": 206,
+        "status": "unavailable",
+        "reason": "imu_capture_segment_discontinuity"
+      },
+      {
+        "source_byte_offset": 258,
+        "status": "unavailable",
+        "reason": "requires_new_initial_state_after_discontinuity"
+      },
+      {
+        "source_byte_offset": 272,
+        "status": "unavailable",
+        "reason": "requires_new_initial_state_after_discontinuity"
+      }
+    ],
+    "manifest": {
+      "path": "target/imu-capture-segments-20261216/no-recovery.manifest.json",
+      "sha256": "bc02663a0159f684c1fd816fcef354ad75cb1c24a5927a1e80065e3edb5908df"
+    }
+  },
+  "independent_recovery": {
+    "audit": {
+      "acquisition_scope": "independent_hardware_sensor_sample",
+      "availability_scope": "navigation_input_available",
+      "bound_frames": 7,
+      "calibration_sha256": "9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4",
+      "capture_continuity": {
+        "breaks": [
+          {
+            "capture_segment_break": true,
+            "decoded_samples_without_timestamp_between": 0,
+            "first_after_byte_offset": 206,
+            "last_before_byte_offset": 116
+          }
+        ],
+        "provenance": "derived",
+        "segments": 2
+      },
+      "capture_sha256": "19de6b4f157b0af43ea2eff3c7a7b03e7b5c881615d34ce6ce12fc238aa5be26",
+      "capture_status": "completed",
+      "device_id": "synthetic firmware-encoder fixture",
+      "diagnostic": true,
+      "excluded_measurements": [],
+      "mounting_id": "synthetic fixed FRD mount",
+      "reason": null,
+      "replay_input_check": {
+        "capture_segment_boundaries": 1,
+        "clock": {
+          "absolute_scale": "GPST",
+          "acquisition_ticks_outside_bracket": 0,
+          "availability_ticks_outside_bracket": 0,
+          "clock_id": "synthetic device counter",
+          "condition_number": 1,
+          "covariance": null,
+          "covariance_reason": "evidence_supplies_bounds_and_no_stochastic_error_model",
+          "diagnostic": true,
+          "edge_count": 3,
+          "effective_relative_clock_bound_ms": 0.0207005,
+          "fit": {
+            "clock_rate_hz": 1000000,
+            "edge_uncertainty_ns": 100,
+            "first_gps_ns": "1391040100000000000",
+            "first_tick": "1000",
+            "holdout_count": 1,
+            "holdout_limit_ns": 20,
+            "interpolation_error_bound_ns": 500,
+            "last_gps_ns": "1391040102000000000",
+            "last_tick": "2001000",
+            "maximum_absolute_holdout_residual_ns": 0,
+            "provenance": "fitted_nuisance"
+          },
+          "interpolation_bound_source": "synthetic interpolation budget",
+          "latch_scope": "hardware_common_edge",
+          "mapped_acquisition_count": 7,
+          "pps_evidence_source": "synthetic encoder and external edge fixture",
+          "provenance": "supplied_common_edge_pairs",
+          "rank": 2,
+          "reason": null,
+          "sample_count": 7,
+          "status": "available",
+          "transfer_bound_ns": 700.5
+        },
+        "complete_timed_samples": 7,
+        "mapped_samples": 7,
+        "status": "available",
+        "supported_intervals": 5
+      },
+      "schema": "leopnt.imu-replay-preparation/v1",
+      "status": "available",
+      "time_sync_source": "synthetic sensor acquisition and consumer availability events",
+      "timing_manifest_sha256": "1e1f20316dbeda4a49d3c284adb5351ce390a67f90195c6f027b8dcd56081a74"
+    },
+    "query_imu": {
+      "body_frame": "FRD",
+      "bracketing_gap_ms": null,
+      "complete_samples": 7,
+      "reason": "imu_capture_segment_discontinuity",
+      "relative_clock_bound_ms": 0.0207005,
+      "sample_count": 7,
+      "sensor_calibration_source": "held-out IMU calibration 9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4",
+      "source": "byte-verified bench capture 19de6b4f157b0af43ea2eff3c7a7b03e7b5c881615d34ce6ce12fc238aa5be26",
+      "status": "unavailable",
+      "time_sync_source": "synthetic sensor acquisition and consumer availability events"
+    },
+    "valid_endpoints": 5,
+    "rows": [
+      {
+        "source_byte_offset": 50,
+        "status": "available",
+        "reason": null
+      },
+      {
+        "source_byte_offset": 102,
+        "status": "available",
+        "reason": null
+      },
+      {
+        "source_byte_offset": 116,
+        "status": "available",
+        "reason": null
+      },
+      {
+        "source_byte_offset": 206,
+        "status": "unavailable",
+        "reason": "imu_capture_segment_discontinuity"
+      },
+      {
+        "source_byte_offset": 258,
+        "status": "available",
+        "reason": null
+      },
+      {
+        "source_byte_offset": 272,
+        "status": "available",
+        "reason": null
+      }
+    ],
+    "manifest": {
+      "path": "target/imu-capture-segments-20261216/independent-recovery.manifest.json",
+      "sha256": "947e4dbea7e6d6f35d13448d7cb18c8160bedc71d21876f58a2c407afdb237c6"
+    }
+  },
+  "omitted_timestamp": {
+    "audit": {
+      "acquisition_scope": "independent_hardware_sensor_sample",
+      "availability_scope": "navigation_input_available",
+      "bound_frames": 6,
+      "calibration_sha256": "9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4",
+      "capture_continuity": {
+        "breaks": [
+          {
+            "capture_segment_break": false,
+            "decoded_samples_without_timestamp_between": 1,
+            "first_after_byte_offset": 102,
+            "last_before_byte_offset": 36
+          },
+          {
+            "capture_segment_break": true,
+            "decoded_samples_without_timestamp_between": 0,
+            "first_after_byte_offset": 206,
+            "last_before_byte_offset": 116
+          }
+        ],
+        "provenance": "derived",
+        "segments": 3
+      },
+      "capture_sha256": "19de6b4f157b0af43ea2eff3c7a7b03e7b5c881615d34ce6ce12fc238aa5be26",
+      "capture_status": "completed",
+      "device_id": "synthetic firmware-encoder fixture",
+      "diagnostic": true,
+      "excluded_measurements": [],
+      "mounting_id": "synthetic fixed FRD mount",
+      "reason": null,
+      "replay_input_check": {
+        "capture_segment_boundaries": 2,
+        "clock": {
+          "absolute_scale": "GPST",
+          "acquisition_ticks_outside_bracket": 0,
+          "availability_ticks_outside_bracket": 0,
+          "clock_id": "synthetic device counter",
+          "condition_number": 1,
+          "covariance": null,
+          "covariance_reason": "evidence_supplies_bounds_and_no_stochastic_error_model",
+          "diagnostic": true,
+          "edge_count": 3,
+          "effective_relative_clock_bound_ms": 0.0207005,
+          "fit": {
+            "clock_rate_hz": 1000000,
+            "edge_uncertainty_ns": 100,
+            "first_gps_ns": "1391040100000000000",
+            "first_tick": "1000",
+            "holdout_count": 1,
+            "holdout_limit_ns": 20,
+            "interpolation_error_bound_ns": 500,
+            "last_gps_ns": "1391040102000000000",
+            "last_tick": "2001000",
+            "maximum_absolute_holdout_residual_ns": 0,
+            "provenance": "fitted_nuisance"
+          },
+          "interpolation_bound_source": "synthetic interpolation budget",
+          "latch_scope": "hardware_common_edge",
+          "mapped_acquisition_count": 6,
+          "pps_evidence_source": "synthetic encoder and external edge fixture",
+          "provenance": "supplied_common_edge_pairs",
+          "rank": 2,
+          "reason": null,
+          "sample_count": 6,
+          "status": "available",
+          "transfer_bound_ns": 700.5
+        },
+        "complete_timed_samples": 6,
+        "mapped_samples": 6,
+        "status": "available",
+        "supported_intervals": 3
+      },
+      "schema": "leopnt.imu-replay-preparation/v1",
+      "status": "available",
+      "time_sync_source": "synthetic sensor acquisition and consumer availability events",
+      "timing_manifest_sha256": "c23602d023da07cffbaa8202d4124dec4d1ff8995492961d92bd296e416e2e73"
+    },
+    "query_imu": {
+      "body_frame": "FRD",
+      "bracketing_gap_ms": null,
+      "complete_samples": 6,
+      "reason": "imu_capture_segment_discontinuity",
+      "relative_clock_bound_ms": 0.0207005,
+      "sample_count": 6,
+      "sensor_calibration_source": "held-out IMU calibration 9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4",
+      "source": "byte-verified bench capture 19de6b4f157b0af43ea2eff3c7a7b03e7b5c881615d34ce6ce12fc238aa5be26",
+      "status": "unavailable",
+      "time_sync_source": "synthetic sensor acquisition and consumer availability events"
+    },
+    "valid_endpoints": 0,
+    "rows": [
+      {
+        "source_byte_offset": 102,
+        "status": "unavailable",
+        "reason": "imu_capture_segment_discontinuity"
+      },
+      {
+        "source_byte_offset": 116,
+        "status": "unavailable",
+        "reason": "requires_new_initial_state_after_discontinuity"
+      },
+      {
+        "source_byte_offset": 206,
+        "status": "unavailable",
+        "reason": "requires_new_initial_state_after_discontinuity"
+      },
+      {
+        "source_byte_offset": 258,
+        "status": "unavailable",
+        "reason": "requires_new_initial_state_after_discontinuity"
+      },
+      {
+        "source_byte_offset": 272,
+        "status": "unavailable",
+        "reason": "requires_new_initial_state_after_discontinuity"
+      }
+    ],
+    "manifest": {
+      "path": "target/imu-capture-segments-20261216/omitted-timestamp.manifest.json",
+      "sha256": "409d317288eb78d7feced66473327746076fb26e8e67a765258bb880e7ef2302"
+    }
+  },
+  "duplicate_offset_rejected": "imu_replay_timestamp_frames_not_in_capture_order"
+}

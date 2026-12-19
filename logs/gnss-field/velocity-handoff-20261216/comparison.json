@@ -1,0 +1,3684 @@
+{
+  "scope": "fixed_station_formal_velocity_covariance_and_rinex_dependency_audit",
+  "runtime_wasm_sha256": "06880e144ffe96a2242cf8451b38140888909f79ea7d587a0667b2318d367729",
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "minimum_elevation_deg": 15,
+    "fallback_elevation_deg": 5,
+    "code_residual_limit_m": 20,
+    "tdcp_residual_limit_m": 0.15,
+    "tdcp_single_fault_exclusion": true,
+    "tdcp_ephemeris_overlap_limit_m": 5,
+    "doppler_residual_limit_m_s": 0.15,
+    "apply_doppler_cn0": true,
+    "correct_doppler_atmosphere": true
+  },
+  "unchanged_solutions_and_scoring": true,
+  "results": [
+    {
+      "station": "brux",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+        "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+      },
+      "modes": {
+        "doppler": {
+          "solutions": 900,
+          "with_formal_covariance": 900,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.000054443056893006616,
+                0.000006130656436207466,
+                0.00005155778292191455
+              ],
+              [
+                0.000006130656436207466,
+                0.00002035360034843663,
+                0.000006795114509367314
+              ],
+              [
+                0.00005155778292191455,
+                0.000006795114509367314,
+                0.00011836406867323837
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420800,
+              "reception_epoch": null
+            },
+            "interval_start": null,
+            "kind": "instantaneous_doppler",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+            },
+            "velocity_ecef_m_s": [
+              0.016188626186923648,
+              0.003872181634464933,
+              -0.008583575428169284
+            ]
+          },
+          "formal_95_percent_coverage": 0.8722222222222222,
+          "normalized_error_p95": 11.594350015917618
+        },
+        "tdcp": {
+          "solutions": 899,
+          "with_formal_covariance": 899,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.000003186980770486761,
+                3.590251827939911e-7,
+                0.0000030182272500080444
+              ],
+              [
+                3.590251827939911e-7,
+                0.0000011914430902140052,
+                3.9784153733407777e-7
+              ],
+              [
+                0.0000030182272500080444,
+                3.9784153733407777e-7,
+                0.000006929029130644794
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420801,
+              "reception_epoch": null
+            },
+            "interval_start": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420800,
+              "reception_epoch": null
+            },
+            "kind": "tdcp_interval_mean",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+            },
+            "velocity_ecef_m_s": [
+              -0.0024916405797049865,
+              -0.0010289323222321262,
+              0.0002874169450010795
+            ]
+          },
+          "formal_95_percent_coverage": 0.8832035595105673,
+          "normalized_error_p95": 11.15858065853406
+        }
+      }
+    },
+    {
+      "station": "brux",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/brux-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+        "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320015_15M_01S_MO.crx",
+        "sha256": "650ce21af6df2756e4aa9c601e10c7f14e3668033a20ff931fba93402bdd7458"
+      },
+      "modes": {
+        "doppler": {
+          "solutions": 900,
+          "with_formal_covariance": 900,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.00006164818892675197,
+                0.000009527985305360178,
+                0.00005721870514143511
+              ],
+              [
+                0.000009527985305360178,
+                0.000023891866548136834,
+                0.00000828836517500448
+              ],
+              [
+                0.00005721870514143511,
+                0.00000828836517500448,
+                0.0001312598080736184
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421700,
+              "reception_epoch": null
+            },
+            "interval_start": null,
+            "kind": "instantaneous_doppler",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+            },
+            "velocity_ecef_m_s": [
+              0.007879944491313604,
+              0.011088315418003807,
+              0.016080166224801944
+            ]
+          },
+          "formal_95_percent_coverage": 0.8766666666666667,
+          "normalized_error_p95": 11.09642386077466
+        },
+        "tdcp": {
+          "solutions": 899,
+          "with_formal_covariance": 899,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.000001804212162996932,
+                2.7893191905590973e-7,
+                0.0000016744218317268046
+              ],
+              [
+                2.7893191905590973e-7,
+                6.992888416604197e-7,
+                2.4256105881937467e-7
+              ],
+              [
+                0.0000016744218317268046,
+                2.4256105881937467e-7,
+                0.000003841169452692911
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421701,
+              "reception_epoch": null
+            },
+            "interval_start": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421700,
+              "reception_epoch": null
+            },
+            "kind": "tdcp_interval_mean",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C10": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+            },
+            "velocity_ecef_m_s": [
+              0.0006267411152855053,
+              -0.00026407325142670674,
+              0.002141368698363712
+            ]
+          },
+          "formal_95_percent_coverage": 0.8620689655172413,
+          "normalized_error_p95": 11.790797631158528
+        }
+      }
+    },
+    {
+      "station": "delft",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320000_15M_01S_MO.crx",
+        "sha256": "a9b63289eba6644c9f1db40fcbb751abb76eb2d57fc021499888ef78930116be"
+      },
+      "modes": {
+        "doppler": {
+          "solutions": 0,
+          "with_formal_covariance": 0,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": null,
+          "formal_95_percent_coverage": null,
+          "normalized_error_p95": null
+        },
+        "tdcp": {
+          "solutions": 899,
+          "with_formal_covariance": 899,
+          "with_clock_evidence": 899,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.0000017249028870514051,
+                1.5665755626922427e-8,
+                0.0000016058055081997804
+              ],
+              [
+                1.5665755626922427e-8,
+                6.201443559441557e-7,
+                4.8554870134837876e-8
+              ],
+              [
+                0.0000016058055081997804,
+                4.8554870134837876e-8,
+                0.000003340601467505475
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420801,
+              "reception_epoch": {
+                "gps_picoseconds": 999999998000,
+                "gps_seconds": 1399420800,
+                "source": "rinex_epoch_receiver_clock_offset"
+              }
+            },
+            "interval_start": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420800,
+              "reception_epoch": {
+                "gps_picoseconds": 999999998000,
+                "gps_seconds": 1399420799,
+                "source": "rinex_epoch_receiver_clock_offset"
+              }
+            },
+            "kind": "tdcp_interval_mean",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+            },
+            "velocity_ecef_m_s": [
+              0.0011115842126608177,
+              0.0020007727227491436,
+              -0.0009346669467184219
+            ]
+          },
+          "formal_95_percent_coverage": 0.7908787541713015,
+          "normalized_error_p95": 15.261427793433613
+        }
+      }
+    },
+    {
+      "station": "delft",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320015_15M_01S_MO.crx",
+        "sha256": "a58a0f01cd4f59397046b0e22f73526b776a10c49b50dc374beb121aac02e29f"
+      },
+      "modes": {
+        "doppler": {
+          "solutions": 0,
+          "with_formal_covariance": 0,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": null,
+          "formal_95_percent_coverage": null,
+          "normalized_error_p95": null
+        },
+        "tdcp": {
+          "solutions": 899,
+          "with_formal_covariance": 899,
+          "with_clock_evidence": 899,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.0000037240682099192012,
+                2.5322437210919347e-7,
+                0.000003384291896874879
+              ],
+              [
+                2.5322437210919347e-7,
+                0.000001394191925533414,
+                2.255291310474004e-7
+              ],
+              [
+                0.000003384291896874879,
+                2.255291310474004e-7,
+                0.000007186228461897872
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421701,
+              "reception_epoch": {
+                "gps_picoseconds": 999999998000,
+                "gps_seconds": 1399421700,
+                "source": "rinex_epoch_receiver_clock_offset"
+              }
+            },
+            "interval_start": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421700,
+              "reception_epoch": {
+                "gps_picoseconds": 999999998000,
+                "gps_seconds": 1399421699,
+                "source": "rinex_epoch_receiver_clock_offset"
+              }
+            },
+            "kind": "tdcp_interval_mean",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C19": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C36": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C46": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G13": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G14": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G15": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G18": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G20": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G22": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+            },
+            "velocity_ecef_m_s": [
+              0.0019462119472052105,
+              0.00012460832228270937,
+              0.0033979179294192185
+            ]
+          },
+          "formal_95_percent_coverage": 0.8264738598442715,
+          "normalized_error_p95": 14.95533385338669
+        }
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "0000",
+      "sourcePath": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320000_15M_01S_MO.crx",
+        "sha256": "5d5a60e59aa6ed66d969014aefbf3640b6c8ea4821d922c26ed803130f86cd62"
+      },
+      "modes": {
+        "doppler": {
+          "solutions": 900,
+          "with_formal_covariance": 900,
+          "with_clock_evidence": 0,
+          "weighted_primary": 900,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.00028010954527986283,
+                -0.0002449840429681928,
+                -0.0001441553152154318
+              ],
+              [
+                -0.0002449840429681928,
+                0.000741062164770471,
+                0.00033937857701428216
+              ],
+              [
+                -0.0001441553152154318,
+                0.00033937857701428216,
+                0.0003110801243497448
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420800,
+              "reception_epoch": null
+            },
+            "interval_start": null,
+            "kind": "instantaneous_doppler",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+            },
+            "velocity_ecef_m_s": [
+              0.0021510017268402673,
+              -0.007675244493632296,
+              0.007054671606343491
+            ]
+          },
+          "formal_95_percent_coverage": 0.9188888888888889,
+          "normalized_error_p95": 9.223684940813731
+        },
+        "tdcp": {
+          "solutions": 899,
+          "with_formal_covariance": 899,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                7.082781485959268e-7,
+                -7.142327788606324e-7,
+                -4.0915048078514107e-7
+              ],
+              [
+                -7.142327788606324e-7,
+                0.000001935707513497248,
+                9.531730077647649e-7
+              ],
+              [
+                -4.0915048078514107e-7,
+                9.531730077647649e-7,
+                0.0000010888177425353731
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420801,
+              "reception_epoch": null
+            },
+            "interval_start": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399420800,
+              "reception_epoch": null
+            },
+            "kind": "tdcp_interval_mean",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+            },
+            "velocity_ecef_m_s": [
+              0.0013137062805618344,
+              0.00293023228853425,
+              -0.00033928300986995014
+            ]
+          },
+          "formal_95_percent_coverage": 0.6729699666295884,
+          "normalized_error_p95": 19.93788441395641
+        }
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "0015",
+      "sourcePath": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "navigation": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+      },
+      "original": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320015_15M_01S_MO.crx",
+        "sha256": "c7b93932bb840a0870a6494016f5359843d27403039ed947ff01bc86b664172a"
+      },
+      "modes": {
+        "doppler": {
+          "solutions": 900,
+          "with_formal_covariance": 900,
+          "with_clock_evidence": 0,
+          "weighted_primary": 900,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                0.00019700204956407476,
+                -0.00016366198227868236,
+                -0.00010180769822117118
+              ],
+              [
+                -0.00016366198227868236,
+                0.00046541798055030147,
+                0.00022437730235374436
+              ],
+              [
+                -0.00010180769822117118,
+                0.00022437730235374436,
+                0.0002237691142787167
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421700,
+              "reception_epoch": null
+            },
+            "interval_start": null,
+            "kind": "instantaneous_doppler",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C27": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C27": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    0
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              },
+              "observation_sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+            },
+            "velocity_ecef_m_s": [
+              0.0231157131730271,
+              -0.018957263529697465,
+              0.00016601444125161936
+            ]
+          },
+          "formal_95_percent_coverage": 0.8888888888888888,
+          "normalized_error_p95": 10.886789941387004
+        },
+        "tdcp": {
+          "solutions": 899,
+          "with_formal_covariance": 899,
+          "with_clock_evidence": 0,
+          "weighted_primary": 0,
+          "sample": {
+            "availability_reason": "recorded_velocity_delivery_time_missing",
+            "available_gps": null,
+            "calibrated_covariance_ecef_m2_s2": null,
+            "coordinate_frame": "WGS84_ECEF",
+            "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+            "formal_covariance_ecef_m2_s2": [
+              [
+                5.302650853570206e-7,
+                -4.666637192663255e-7,
+                -1.985911454332917e-7
+              ],
+              [
+                -4.666637192663255e-7,
+                0.0000012545757380486926,
+                5.298699974726608e-7
+              ],
+              [
+                -1.985911454332917e-7,
+                5.298699974726608e-7,
+                6.807666274663719e-7
+              ]
+            ],
+            "interval_end": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421701,
+              "reception_epoch": null
+            },
+            "interval_start": {
+              "gps_picoseconds": 0,
+              "gps_seconds": 1399421700,
+              "reception_epoch": null
+            },
+            "kind": "tdcp_interval_mean",
+            "measurement_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C27": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+            },
+            "provenance": "derived",
+            "reference_point": "rinex_receiver_antenna",
+            "rinex_observations": {
+              "epochs_by_satellite": {
+                "C01": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C03": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C04": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C05": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C06": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C11": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C23": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C25": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C27": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C28": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C37": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C39": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C40": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C43": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C59": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "C60": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G02": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G07": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G08": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G09": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G16": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G21": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G27": [
+                  [
+                    0,
+                    1
+                  ]
+                ],
+                "G30": [
+                  [
+                    0,
+                    1
+                  ]
+                ]
+              },
+              "observation_sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+            },
+            "velocity_ecef_m_s": [
+              0.0018742690424060084,
+              -0.0006205835099032115,
+              -0.0016941697164957873
+            ]
+          },
+          "formal_95_percent_coverage": 0.6273637374860956,
+          "normalized_error_p95": 19.813743315492363
+        }
+      }
+    }
+  ],
+  "original_obs_remapping": {
+    "first_compared_tdcp_after_gap": {
+      "availability_reason": "recorded_velocity_delivery_time_missing",
+      "available_gps": null,
+      "calibrated_covariance_ecef_m2_s2": null,
+      "coordinate_frame": "WGS84_ECEF",
+      "covariance_scope": "formal_conditional_on_code_geometry_and_retained_observations",
+      "formal_covariance_ecef_m2_s2": [
+        [
+          0.00000290287582887647,
+          4.505471248320753e-7,
+          0.0000026907324548974506
+        ],
+        [
+          4.505471248320753e-7,
+          0.0000011264494411393983,
+          3.9012411009034224e-7
+        ],
+        [
+          0.0000026907324548974506,
+          3.9012411009034224e-7,
+          0.000006173531854174325
+        ]
+      ],
+      "interval_end": {
+        "gps_picoseconds": 0,
+        "gps_seconds": 1399421714,
+        "reception_epoch": null
+      },
+      "interval_start": {
+        "gps_picoseconds": 0,
+        "gps_seconds": 1399421713,
+        "reception_epoch": null
+      },
+      "kind": "tdcp_interval_mean",
+      "measurement_observations": {
+        "epochs_by_satellite": {
+          "C07": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C10": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C19": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C20": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C22": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C36": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C37": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C40": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C46": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G05": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G07": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G13": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G14": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G15": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G18": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G20": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G22": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G30": [
+            [
+              13,
+              14
+            ]
+          ]
+        },
+        "observation_sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "provenance": "derived",
+      "reference_point": "rinex_receiver_antenna",
+      "rinex_observations": {
+        "epochs_by_satellite": {
+          "C07": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C10": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C19": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C20": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C22": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C36": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C37": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C40": [
+            [
+              13,
+              14
+            ]
+          ],
+          "C46": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G05": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G07": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G13": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G14": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G15": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G18": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G20": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G22": [
+            [
+              13,
+              14
+            ]
+          ],
+          "G30": [
+            [
+              13,
+              14
+            ]
+          ]
+        },
+        "observation_sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "velocity_ecef_m_s": [
+        0.0014840225108290902,
+        0.0011775294165028624,
+        0.0018477587281820983
+      ]
+    },
+    "skipped_original_epochs": [
+      10,
+      12
+    ]
+  },
+  "stationary_inflation_holdout": {
+    "diagnostic": true,
+    "nominal95": 7.814727903,
+    "candidate_models_applied_to_navigation": 0,
+    "trials": [
+      {
+        "kind": "doppler",
+        "calibration_station": "brux",
+        "evaluation_station": "brux",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.483653706159962,
+        "scoring_epochs": 900,
+        "prior_coverage": 0.8766666666666667,
+        "adjusted_coverage": 0.9588888888888889
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "brux",
+        "evaluation_station": "brux",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.4278911303169477,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.8620689655172413,
+        "adjusted_coverage": 0.9421579532814238
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "brux",
+        "evaluation_station": "delft",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.4278911303169477,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.8264738598442715,
+        "adjusted_coverage": 0.9065628476084538
+      },
+      {
+        "kind": "doppler",
+        "calibration_station": "brux",
+        "evaluation_station": "jfng",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.483653706159962,
+        "scoring_epochs": 900,
+        "prior_coverage": 0.8888888888888888,
+        "adjusted_coverage": 0.9611111111111111
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "brux",
+        "evaluation_station": "jfng",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.4278911303169477,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.6273637374860956,
+        "adjusted_coverage": 0.7997775305895439
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "delft",
+        "evaluation_station": "brux",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.9529058443064788,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.8620689655172413,
+        "adjusted_coverage": 0.9744160177975528
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "delft",
+        "evaluation_station": "delft",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.9529058443064788,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.8264738598442715,
+        "adjusted_coverage": 0.9555061179087876
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "delft",
+        "evaluation_station": "jfng",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.9529058443064788,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.6273637374860956,
+        "adjusted_coverage": 0.9043381535038932
+      },
+      {
+        "kind": "doppler",
+        "calibration_station": "jfng",
+        "evaluation_station": "brux",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.1802950858049512,
+        "scoring_epochs": 900,
+        "prior_coverage": 0.8766666666666667,
+        "adjusted_coverage": 0.9122222222222223
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "jfng",
+        "evaluation_station": "brux",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 2.551321640552891,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.8620689655172413,
+        "adjusted_coverage": 0.985539488320356
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "jfng",
+        "evaluation_station": "delft",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 2.551321640552891,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.8264738598442715,
+        "adjusted_coverage": 0.9833147942157954
+      },
+      {
+        "kind": "doppler",
+        "calibration_station": "jfng",
+        "evaluation_station": "jfng",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 1.1802950858049512,
+        "scoring_epochs": 900,
+        "prior_coverage": 0.8888888888888888,
+        "adjusted_coverage": 0.9222222222222223
+      },
+      {
+        "kind": "tdcp",
+        "calibration_station": "jfng",
+        "evaluation_station": "jfng",
+        "calibration_window": "0000",
+        "evaluation_window": "0015",
+        "covariance_scale_fitted_nuisance": 2.551321640552891,
+        "scoring_epochs": 899,
+        "prior_coverage": 0.6273637374860956,
+        "adjusted_coverage": 0.9521690767519466
+      }
+    ]
+  }
+}

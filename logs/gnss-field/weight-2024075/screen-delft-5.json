@@ -1,0 +1,70 @@
+{
+  "plan_sha256": "3125d460fb931076a8f6d53105751a6589b122e7ed1f4230cd677cbf92ebbdbd",
+  "runtime_wasm_sha256": "fb6b269545d43ca5e44efa2cab9c4cc4876f79ae8e4900a01ff84ef524b58b69",
+  "broadcast_inputs": [
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+    }
+  ],
+  "diagnostic": true,
+  "evaluation": {
+    "station": "delft",
+    "parent_obs_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365",
+    "subset_obs_sha256": "c3586799bebdc96a2828f4fde608c319fbd58672fcf052221c77027daaed6b13",
+    "reference_file_sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448",
+    "recorded_epochs": 1440,
+    "gps_seconds_inclusive": [
+      1394539200,
+      1394582370
+    ]
+  },
+  "cutoff_deg": 5,
+  "independent_reference_scope": "Same nominal fixed reference scores both runs; elevation screen uses the baseline receiver solution.",
+  "screened_obs_sha256": "46ceb28c829d9643b8cbbf2a51849eb0c045790f1b2bf2c4282f4aa2758966fd",
+  "removed_satellite_epochs": 5745,
+  "epochs_with_observations_removed": 1434,
+  "baseline_fixes": 1438,
+  "screened_fixes": 1438,
+  "paired": {
+    "paired_epochs": 1438,
+    "baseline_p95_m": [
+      10.136584272075199,
+      52.18779670939112,
+      52.655638299695035
+    ],
+    "screened_p95_m": [
+      3.8763854324948976,
+      25.60543694264328,
+      25.78808093620759
+    ]
+  },
+  "baseline_availability": {
+    "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+    "declared_interval_s": 30,
+    "longest_closed_no_fix_gap_s": 90,
+    "longest_failed_run_epochs": 2,
+    "longest_recorded_gap_s": null,
+    "position_fix_fraction": 0.9986111111111111,
+    "position_fixes": 1438,
+    "recorded_epochs": 1440,
+    "recorded_gap_count": 0,
+    "unclosed_failed_runs": 0
+  },
+  "screened_availability": {
+    "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+    "declared_interval_s": 30,
+    "longest_closed_no_fix_gap_s": 90,
+    "longest_failed_run_epochs": 2,
+    "longest_recorded_gap_s": null,
+    "position_fix_fraction": 0.9986111111111111,
+    "position_fixes": 1438,
+    "recorded_epochs": 1440,
+    "recorded_gap_count": 0,
+    "unclosed_failed_runs": 0
+  }
+}

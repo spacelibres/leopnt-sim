@@ -1,0 +1,50 @@
+{
+  "schema": "leopnt.imu-live-bench/v1",
+  "scope": "read_only_live_bench",
+  "source": "http://192.168.4.1:12354",
+  "started_utc": "2026-12-15T06:41:09.530Z",
+  "requested_duration_s": 75,
+  "artifacts": [
+    "imu-live-bench-20261215T064109247Z.aircraft.bin",
+    "imu-live-bench-20261215T064109247Z.gnss-COM3.bin",
+    "imu-live-bench-20261215T064109247Z.aircraft-COM5.bin"
+  ],
+  "hardware_clock_alignment": null,
+  "independent_reference": null,
+  "aircraft_footer": {
+    "elapsed_bridge_us": 77596090,
+    "event": "end",
+    "incomplete_reads": 1,
+    "reason": null,
+    "snapshot_reads": 0,
+    "source_bytes": 1117981,
+    "source_sha256": "64b7b21391c484f83ce8d0ae1cbbf5951cd34c19b2383d88daba6542d38f2616",
+    "status": "completed",
+    "stream_reads": 1774
+  },
+  "processes": [
+    {
+      "label": "imu-live-bench-20261215T064109247Z.aircraft.bin",
+      "launch_utc": "2026-12-15T06:41:09.544Z",
+      "stdout": "aircraft WiFi bridge listening on http://127.0.0.1:60214  (aircraft http://192.168.4.1:12354)\n",
+      "stderr": "aircraft IMU capture completed at logs/imu/imu-live-bench-20261215T064109247Z.aircraft.bin.receipts.jsonl\n",
+      "exit_code": null,
+      "exit_signal": "SIGTERM"
+    },
+    {
+      "label": "imu-live-bench-20261215T064109247Z.gnss-COM3.bin",
+      "launch_utc": "2026-12-15T06:41:09.552Z",
+      "stdout": "{\n  \"capture\": \"logs/imu/imu-live-bench-20261215T064109247Z.gnss-COM3.bin\",\n  \"receipt_log\": \"logs/imu/imu-live-bench-20261215T064109247Z.gnss-COM3.bin.receipts.jsonl\",\n  \"recording\": {\n    \"bytes\": 64451,\n    \"event\": \"end\",\n    \"host_elapsed_ns\": \"75000446000\",\n    \"read_batches\": 4091,\n    \"reason\": null,\n    \"source_sha256\": \"df04d765a3434b00dcdde98d23e5257a05ff7f9ecd2df3db89bce0f2d16b3a14\",\n    \"status\": \"completed\"\n  }\n}\n",
+      "exit_code": 0,
+      "exit_signal": null
+    },
+    {
+      "label": "imu-live-bench-20261215T064109247Z.aircraft-COM5.bin",
+      "launch_utc": "2026-12-15T06:41:09.560Z",
+      "stdout": "{\n  \"capture\": \"logs/imu/imu-live-bench-20261215T064109247Z.aircraft-COM5.bin\",\n  \"receipt_log\": \"logs/imu/imu-live-bench-20261215T064109247Z.aircraft-COM5.bin.receipts.jsonl\",\n  \"recording\": {\n    \"bytes\": 70980,\n    \"event\": \"end\",\n    \"host_elapsed_ns\": \"75013318200\",\n    \"read_batches\": 6753,\n    \"reason\": null,\n    \"source_sha256\": \"6b18e66c2dfbf476f4fecae739b92e7c7a5a2b0ffe34f701f273514dfce8ef36\",\n    \"status\": \"completed\"\n  }\n}\n",
+      "exit_code": 0,
+      "exit_signal": null
+    }
+  ],
+  "finished_utc": "2026-12-15T06:42:27.217Z"
+}

@@ -418,18 +418,19 @@ mod browser {
     #[no_mangle]
     pub extern "C" fn inspect_ku_rover() -> i32 {
         status(REQUEST.with_borrow(|raw| {
-            let mut parts = raw.splitn(3, |&b| b == 0);
+            let mut parts = raw.splitn(4, |&b| b == 0);
             let input: Value = serde_json::from_slice(parts.next().ok_or("missing rover request")?)
                 .map_err(|e| e.to_string())?;
             let reference = parts.next().ok_or("missing reference report")?;
             let settings = parts.next().ok_or("missing rover settings")?;
             let windows = input["windows"].as_array().ok_or("missing IQ windows")?;
-            let report = starlink_downlink::iq::station_pair::rover::inspect(
+            let report = starlink_downlink::iq::station_pair::rover::inspect_with_emission_artifact(
                 reference,
                 settings,
                 &input["end"],
                 windows,
                 &input["pps"],
+                parts.next(),
             );
             writeln!(
                 Events::default(),
@@ -443,7 +444,7 @@ mod browser {
     #[no_mangle]
     pub extern "C" fn inspect_station_pair() -> i32 {
         status(REQUEST.with_borrow(|raw| {
-            let mut parts = raw.splitn(3, |&b| b == 0);
+            let mut parts = raw.splitn(5, |&b| b == 0);
             let header: Value =
                 serde_json::from_slice(parts.next().ok_or("missing pair settings")?)
                     .map_err(|e| e.to_string())?;
@@ -455,11 +456,22 @@ mod browser {
             let compare_rate = header["assume_common_emission_rate"]
                 .as_bool()
                 .unwrap_or(false);
-            let report = starlink_downlink::iq::station_pair::inspect_with_rate_diagnostic(
+            let change_settings = serde_json::from_value(header["closure_change_settings"].clone())
+                .map_err(|error| error.to_string())?;
+            let emission_files = match (parts.next(), parts.next()) {
+                (Some(manifest), Some(artifact)) => Some((manifest, artifact)),
+                (None, None) => None,
+                _ => return Err("missing independent emission artifact".into()),
+            };
+            let orbit_age_manifest = header["orbit_state_age_manifest"].as_str().map(str::as_bytes);
+            let report = starlink_downlink::iq::station_pair::inspect_with_orbit_age(
                 first,
                 second,
                 limit,
                 compare_rate,
+                emission_files,
+                change_settings,
+                orbit_age_manifest,
             );
             writeln!(
                 Events::default(),
@@ -729,6 +741,19 @@ mod browser {
                 Events::default(),
                 "{}",
                 json!({"event":"simulation","value":value})
+            )
+            .map_err(|error| error.to_string())
+        }))
+    }
+
+    #[no_mangle]
+    pub extern "C" fn inspect_gnss_serial() -> i32 {
+        status(REQUEST.with_borrow(|bytes| {
+            let value = starlink_downlink::gnss_serial::inspect(bytes);
+            writeln!(
+                Events::default(),
+                "{}",
+                json!({"event":"gnss_serial","value":value})
             )
             .map_err(|error| error.to_string())
         }))

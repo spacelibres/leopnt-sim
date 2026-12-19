@@ -1,0 +1,540 @@
+{
+  "station": "DLF100NLD",
+  "observation_day_gpst": "2024-03-15",
+  "provenance": "derived",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/delft-2024075/input/DLF100NLD_R_20240750000_01D_30S_MO.crx.gz",
+      "sha256": "aca3709e453c6310555c8ec8482c1ff25769a5894af835d181a3e54469c76ad2"
+    },
+    {
+      "path": "target/gnss-field-delft-2024075/observation.rnx",
+      "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    },
+    {
+      "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+      "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+      "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+    }
+  ],
+  "observation_header": {
+    "marker": "DLF100NLD",
+    "first_observation": "2024     3    15     0     0    0.0000000     GPS",
+    "domes": "13502M009",
+    "receiver": "6235R40294          TRIMBLE ALLOY       6.20",
+    "antenna": "10030006            LEIAR25.R3      LEIT",
+    "eccentricity": [
+      0,
+      0,
+      0
+    ]
+  },
+  "reference": {
+    "frame": "IGS20",
+    "point": "antenna reference point",
+    "coordinate_solution": 2,
+    "prediction_epoch_gpst": "2024-03-15T12:00:00",
+    "arp_ecef_m": [
+      3924697.57257538,
+      301125.34355958935,
+      5001905.377337536
+    ],
+    "latitude_deg": 51.9860217283512,
+    "longitude_deg": 4.387465383576659,
+    "ellipsoid_height_m": 75.81807592418045
+  },
+  "settings": {
+    "minimum_elevation_deg": 15,
+    "code_residual_limit_m": 20,
+    "troposphere": null,
+    "navigation_received_at": null
+  },
+  "unavailable": {
+    "troposphere": "station weather omitted on both days to isolate the broadcast ionospheric models",
+    "navigation_received_at": "files document archive records and transmission labels, no receiver ingestion timestamps",
+    "dynamic_reference": "fixed geodetic stations"
+  },
+  "modes": {
+    "neither": {
+      "coverage": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9993055555555556,
+        "position_fixes": 2878,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "accuracy": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 3.038483883127891,
+          "rmse": 1.5304332640495923,
+          "max": 4.726101441635959
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 18.342406889052658,
+          "rmse": 13.576742382767462,
+          "max": 20.848701218723992
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 18.53235822966811,
+          "rmse": 13.662728852749138,
+          "max": 21.036344850950936
+        }
+      },
+      "model_use": {}
+    },
+    "gps": {
+      "coverage": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9993055555555556,
+        "position_fixes": 2878,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "accuracy": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 2.489413321781267,
+          "rmse": 1.257348627852018,
+          "max": 4.8887227995437845
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 14.235809246281285,
+          "rmse": 10.686306760241333,
+          "max": 17.45569420639953
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 14.335651430768053,
+          "rmse": 10.760022200067278,
+          "max": 17.551559003048887
+        }
+      },
+      "model_use": {
+        "G": {
+          "applied_epochs": 2878,
+          "applied_used_satellite_epochs": 22222,
+          "source_record_epoch_counts_by_prn_and_gps_second": {
+            "13/1394495784": 2820,
+            "25/1394580642": 21,
+            "25/1394581284": 37
+          },
+          "source_record_unavailable_epochs": 0,
+          "age_s": {
+            "n": 2878,
+            "p95": 80555,
+            "rmse": 48545.34355424332,
+            "max": 84845
+          },
+          "reasons": {
+            "已应用广播电离层改正": 2878,
+            "缺少有效位置用于确定电离层视线": 2
+          }
+        }
+      }
+    },
+    "bds": {
+      "coverage": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9993055555555556,
+        "position_fixes": 2878,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "accuracy": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 2.4666632909616975,
+          "rmse": 1.4091274309395743,
+          "max": 3.918402733747952
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 13.184175744751421,
+          "rmse": 9.69610124584179,
+          "max": 16.12653749806711
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 13.346772838127437,
+          "rmse": 9.797959965535735,
+          "max": 16.41729931356093
+        }
+      },
+      "model_use": {
+        "C": {
+          "applied_epochs": 2878,
+          "applied_used_satellite_epochs": 22978,
+          "source_record_epoch_counts_by_prn_and_gps_second": {
+            "5/1394495894": 478,
+            "5/1394510324": 242,
+            "4/1394517584": 239,
+            "5/1394524754": 241,
+            "5/1394531984": 228,
+            "3/1394538824": 488,
+            "5/1394553464": 242,
+            "2/1394560784": 240,
+            "5/1394567984": 240,
+            "5/1394575184": 240
+          },
+          "source_record_unavailable_epochs": 0,
+          "age_s": {
+            "n": 2878,
+            "p95": 12375,
+            "rmse": 5927.671022548703,
+            "max": 14625
+          },
+          "reasons": {
+            "已应用广播电离层改正": 2878,
+            "缺少有效位置用于确定电离层视线": 2
+          }
+        }
+      }
+    },
+    "both": {
+      "coverage": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9993055555555556,
+        "position_fixes": 2878,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "accuracy": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 1.984194795089611,
+          "rmse": 1.136942238222175,
+          "max": 2.602322472639859
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 8.705908181147803,
+          "rmse": 6.86973490616304,
+          "max": 10.674217099592733
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 8.789354205317572,
+          "rmse": 6.963181408954424,
+          "max": 10.752773384018807
+        }
+      },
+      "model_use": {
+        "G": {
+          "applied_epochs": 2878,
+          "applied_used_satellite_epochs": 22222,
+          "source_record_epoch_counts_by_prn_and_gps_second": {
+            "13/1394495784": 2820,
+            "25/1394580642": 21,
+            "25/1394581284": 37
+          },
+          "source_record_unavailable_epochs": 0,
+          "age_s": {
+            "n": 2878,
+            "p95": 80555,
+            "rmse": 48545.34355424332,
+            "max": 84845
+          },
+          "reasons": {
+            "已应用广播电离层改正": 2878,
+            "缺少有效位置用于确定电离层视线": 2
+          }
+        },
+        "C": {
+          "applied_epochs": 2878,
+          "applied_used_satellite_epochs": 22978,
+          "source_record_epoch_counts_by_prn_and_gps_second": {
+            "5/1394495894": 478,
+            "5/1394510324": 242,
+            "4/1394517584": 239,
+            "5/1394524754": 241,
+            "5/1394531984": 228,
+            "3/1394538824": 488,
+            "5/1394553464": 242,
+            "2/1394560784": 240,
+            "5/1394567984": 240,
+            "5/1394575184": 240
+          },
+          "source_record_unavailable_epochs": 0,
+          "age_s": {
+            "n": 2878,
+            "p95": 12375,
+            "rmse": 5927.671022548703,
+            "max": 14625
+          },
+          "reasons": {
+            "已应用广播电离层改正": 2878,
+            "缺少有效位置用于确定电离层视线": 2
+          }
+        }
+      }
+    }
+  },
+  "comparisons": {
+    "neither_to_gps": {
+      "paired_epochs": 2878,
+      "changed_geometry_epochs": 0,
+      "missing_scored_fix_epochs": 2,
+      "missing_added_correction_epochs": 0,
+      "before": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 3.038483883127891,
+          "rmse": 1.5304332640495923,
+          "max": 4.726101441635959
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 18.342406889052658,
+          "rmse": 13.576742382767462,
+          "max": 20.848701218723992
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 18.53235822966811,
+          "rmse": 13.662728852749138,
+          "max": 21.036344850950936
+        }
+      },
+      "after": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 2.489413321781267,
+          "rmse": 1.257348627852018,
+          "max": 4.8887227995437845
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 14.235809246281285,
+          "rmse": 10.686306760241333,
+          "max": 17.45569420639953
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 14.335651430768053,
+          "rmse": 10.760022200067278,
+          "max": 17.551559003048887
+        }
+      }
+    },
+    "neither_to_bds": {
+      "paired_epochs": 2878,
+      "changed_geometry_epochs": 0,
+      "missing_scored_fix_epochs": 2,
+      "missing_added_correction_epochs": 0,
+      "before": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 3.038483883127891,
+          "rmse": 1.5304332640495923,
+          "max": 4.726101441635959
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 18.342406889052658,
+          "rmse": 13.576742382767462,
+          "max": 20.848701218723992
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 18.53235822966811,
+          "rmse": 13.662728852749138,
+          "max": 21.036344850950936
+        }
+      },
+      "after": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 2.4666632909616975,
+          "rmse": 1.4091274309395743,
+          "max": 3.918402733747952
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 13.184175744751421,
+          "rmse": 9.69610124584179,
+          "max": 16.12653749806711
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 13.346772838127437,
+          "rmse": 9.797959965535735,
+          "max": 16.41729931356093
+        }
+      }
+    },
+    "neither_to_both": {
+      "paired_epochs": 2878,
+      "changed_geometry_epochs": 0,
+      "missing_scored_fix_epochs": 2,
+      "missing_added_correction_epochs": 0,
+      "before": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 3.038483883127891,
+          "rmse": 1.5304332640495923,
+          "max": 4.726101441635959
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 18.342406889052658,
+          "rmse": 13.576742382767462,
+          "max": 20.848701218723992
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 18.53235822966811,
+          "rmse": 13.662728852749138,
+          "max": 21.036344850950936
+        }
+      },
+      "after": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 1.984194795089611,
+          "rmse": 1.136942238222175,
+          "max": 2.602322472639859
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 8.705908181147803,
+          "rmse": 6.86973490616304,
+          "max": 10.674217099592733
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 8.789354205317572,
+          "rmse": 6.963181408954424,
+          "max": 10.752773384018807
+        }
+      }
+    },
+    "gps_to_both": {
+      "paired_epochs": 2878,
+      "changed_geometry_epochs": 0,
+      "missing_scored_fix_epochs": 2,
+      "missing_added_correction_epochs": 0,
+      "before": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 2.489413321781267,
+          "rmse": 1.257348627852018,
+          "max": 4.8887227995437845
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 14.235809246281285,
+          "rmse": 10.686306760241333,
+          "max": 17.45569420639953
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 14.335651430768053,
+          "rmse": 10.760022200067278,
+          "max": 17.551559003048887
+        }
+      },
+      "after": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 1.984194795089611,
+          "rmse": 1.136942238222175,
+          "max": 2.602322472639859
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 8.705908181147803,
+          "rmse": 6.86973490616304,
+          "max": 10.674217099592733
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 8.789354205317572,
+          "rmse": 6.963181408954424,
+          "max": 10.752773384018807
+        }
+      }
+    },
+    "bds_to_both": {
+      "paired_epochs": 2878,
+      "changed_geometry_epochs": 0,
+      "missing_scored_fix_epochs": 2,
+      "missing_added_correction_epochs": 0,
+      "before": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 2.4666632909616975,
+          "rmse": 1.4091274309395743,
+          "max": 3.918402733747952
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 13.184175744751421,
+          "rmse": 9.69610124584179,
+          "max": 16.12653749806711
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 13.346772838127437,
+          "rmse": 9.797959965535735,
+          "max": 16.41729931356093
+        }
+      },
+      "after": {
+        "horizontal_m": {
+          "n": 2878,
+          "p95": 1.984194795089611,
+          "rmse": 1.136942238222175,
+          "max": 2.602322472639859
+        },
+        "vertical_absolute_m": {
+          "n": 2878,
+          "p95": 8.705908181147803,
+          "rmse": 6.86973490616304,
+          "max": 10.674217099592733
+        },
+        "spatial_m": {
+          "n": 2878,
+          "p95": 8.789354205317572,
+          "rmse": 6.963181408954424,
+          "max": 10.752773384018807
+        }
+      }
+    }
+  }
+}

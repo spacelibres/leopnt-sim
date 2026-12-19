@@ -1,0 +1,45 @@
+{
+  "diagnostic": true,
+  "provenance": "derived",
+  "experiment": "synthetic fixed IMU with deliberately biased initial ECEF velocity",
+  "endpoint_elapsed_ms": 200,
+  "control": {
+    "position_y_abs_m": 0.19603812005659205,
+    "velocity_y_abs_m_s": 1.959981343971912
+  },
+  "aided": {
+    "position_y_abs_m": 0.0031231081589260905,
+    "velocity_y_abs_m_s": 0.006256815242817921
+  },
+  "joint_velocity_aiding": {
+    "gnss": {
+      "applied": 1,
+      "rejections": {
+        "calibrated_velocity_covariance_unavailable_or_invalid": 1,
+        "solution_arrived_after_deadline": 1
+      }
+    },
+    "ku": {
+      "applied": 1,
+      "rejections": {}
+    }
+  },
+  "native_and_wasm_velocity_aiding_match": true,
+  "native_and_wasm_matched_position_endpoints": {
+    "control": 1,
+    "aided": 2
+  },
+  "paced_diagnostic": {
+    "latest_gnss_observation_age_ms": 100,
+    "latest_ku_observation_age_ms": 50,
+    "estimate_to_solver_completion_ms": 9.613,
+    "estimate_to_solver_completion_provenance": "measured",
+    "ku_receipt_bound_after_endpoint_ms": 6.1,
+    "solver_and_consumer_payload_match": true
+  },
+  "aided_manifest_sha256": "062f2895c59d368f99218e0cfe6fcf108e2c27d88681c4ec5be5d7e6f82475b3",
+  "control_manifest_sha256": "5fdf3f80f2bb8843611d866056ed154bae709e5df4c9e0ee6e4aed341b7ca22a",
+  "wasm_sha256": "35c2abc2b4816418d19fdafb2faa72cd1b0683e8718d9ca6f2c6e802a6df9eb7",
+  "field_measurements": "unavailable",
+  "field_reason": "synchronized calibrated raw IMU and independent moving velocity are missing"
+}

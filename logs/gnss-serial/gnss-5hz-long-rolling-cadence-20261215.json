@@ -1,0 +1,106 @@
+{
+  "schema": "leopnt.gnss-5hz-rolling-holdout/v1",
+  "scope": "actual_archived_browser_gga_callbacks",
+  "arms": [
+    {
+      "physical_baud_bits_per_s": 9600,
+      "audit": {
+        "callback_timestamp_bound_ms": 0.1,
+        "hardware_publication": null,
+        "planned_span_ns": 120000000000,
+        "push": {
+          "fresh_callbacks": 600,
+          "observed_through_ns": 120000000000,
+          "observed_through_planned_end": true,
+          "rolling_consumer_cadence": {
+            "complete_window_start_count": 119800000001,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.8619424021714363,
+            "guaranteed_exactly_one_fraction": 0.7235534183912892,
+            "longest_certain_empty_start_span_ns": 204899999,
+            "observation_interval_ns": [
+              0,
+              120000000000
+            ],
+            "possible_covered_fraction": 0.8628255443417127,
+            "rolling_window_ns": 200000000
+          }
+        },
+        "receiver_solution_completed_us": null,
+        "schema": "leopnt.gnss-browser-rolling-cadence/v1",
+        "snapshot": {
+          "fresh_callbacks": 600,
+          "observed_through_ns": 120000000000,
+          "observed_through_planned_end": true,
+          "rolling_consumer_cadence": {
+            "complete_window_start_count": 119800000001,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.8408764580564201,
+            "guaranteed_exactly_one_fraction": 0.6828789608039827,
+            "longest_certain_empty_start_span_ns": 239799999,
+            "observation_interval_ns": [
+              0,
+              120000000000
+            ],
+            "possible_covered_fraction": 0.8421819725973106,
+            "rolling_window_ns": 200000000
+          }
+        },
+        "source_sha256": "8137ccf2b10452a90f9371af94cd3c5e09edcf6c95b806e5792c3302e5840d74",
+        "timing_scope": "recorded_gnss_fix_callbacks_on_one_browser_clock"
+      }
+    },
+    {
+      "physical_baud_bits_per_s": 115200,
+      "audit": {
+        "callback_timestamp_bound_ms": 0.1,
+        "hardware_publication": null,
+        "planned_span_ns": 120000000000,
+        "push": {
+          "fresh_callbacks": 600,
+          "observed_through_ns": 120000000000,
+          "observed_through_planned_end": true,
+          "rolling_consumer_cadence": {
+            "complete_window_start_count": 119800000001,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.9826769595911296,
+            "guaranteed_exactly_one_fraction": 0.9652545872540463,
+            "longest_certain_empty_start_span_ns": 32199999,
+            "observation_interval_ns": [
+              0,
+              120000000000
+            ],
+            "possible_covered_fraction": 0.9836944927547271,
+            "rolling_window_ns": 200000000
+          }
+        },
+        "receiver_solution_completed_us": null,
+        "schema": "leopnt.gnss-browser-rolling-cadence/v1",
+        "snapshot": {
+          "fresh_callbacks": 598,
+          "observed_through_ns": 120000000000,
+          "observed_through_planned_end": true,
+          "rolling_consumer_cadence": {
+            "complete_window_start_count": 119800000001,
+            "every_complete_window_has_exactly_one_receipt": false,
+            "every_complete_window_has_receipt": false,
+            "guaranteed_covered_fraction": 0.905016691536686,
+            "guaranteed_exactly_one_fraction": 0.812521698883034,
+            "longest_certain_empty_start_span_ns": 194500000,
+            "observation_interval_ns": [
+              0,
+              120000000000
+            ],
+            "possible_covered_fraction": 0.9064924904765735,
+            "rolling_window_ns": 200000000
+          }
+        },
+        "source_sha256": "a3409e7073189eb7e8236ea216c37398824d84cac31be06bb78e1fbc045df33c",
+        "timing_scope": "recorded_gnss_fix_callbacks_on_one_browser_clock"
+      }
+    }
+  ]
+}

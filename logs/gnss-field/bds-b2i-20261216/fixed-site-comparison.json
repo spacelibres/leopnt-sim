@@ -1,0 +1,298 @@
+{
+  "provenance": "derived",
+  "current_wasm_sha256": "c78a009d0248aad485885f3e1872fa1380baa74a745aa31de9034438d9f661f5",
+  "previous_wasm_sha256": "5eb9485b731110df37515aa35982d7832988e0b4a41b7d99851c4a30dec590c1",
+  "error_order": [
+    "horizontal",
+    "vertical_absolute",
+    "spatial"
+  ],
+  "dynamic_position_errors": null,
+  "reason": "fixed-station observations and reference points",
+  "studies": [
+    {
+      "station": "BRUX00BEL",
+      "site_scope": "fixed surveyed antenna reference point",
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+        "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+      },
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "nav": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "reference": {
+        "frame": "IGS20",
+        "point": "antenna reference point",
+        "coordinate_solution": 4,
+        "prediction_epoch_gpst": "2024-05-11T12:00:00",
+        "arp_ecef_m": [
+          4027881.6122126984,
+          306998.8446511884,
+          4919499.4239774
+        ],
+        "latitude_deg": 50.798065270600624,
+        "longitude_deg": 4.358567845717076,
+        "ellipsoid_height_m": 158.60581429395825
+      },
+      "settings": {
+        "compare_dual_frequency": true,
+        "minimum_elevation_deg": 15,
+        "code_residual_limit_m": 20
+      },
+      "recorded_epochs": 900,
+      "default_comparison_identical_to_previous": true,
+      "bds_b1i_b3i": {
+        "codes": "C2I/C6I",
+        "observed_satellite_epochs": 13288,
+        "raw_satellites": [
+          "C05",
+          "C07",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C19",
+          "C20",
+          "C22",
+          "C34",
+          "C36",
+          "C37",
+          "C40",
+          "C43",
+          "C46",
+          "C48",
+          "C56"
+        ],
+        "satellite_epochs_with_broadcast_group_delay": 11488,
+        "satellite_epochs_used": 8100,
+        "satellite_epochs_missing_b2i_tgd2": 0,
+        "available_paired_primary_epochs": 900,
+        "available_ionosphere_free_epochs": 900,
+        "common_reference_epochs": 900,
+        "paired_primary_reference_p95_m": [
+          2.06265910555042,
+          12.454230725528365,
+          12.594483823195842
+        ],
+        "ionosphere_free_reference_p95_m": [
+          2.093370146397129,
+          10.203067152505433,
+          10.350087567730904
+        ]
+      },
+      "bds_b1i_b2i": {
+        "codes": "C2I/C7I",
+        "observed_satellite_epochs": 4227,
+        "raw_satellites": [
+          "C05",
+          "C07",
+          "C09",
+          "C10",
+          "C11",
+          "C12"
+        ],
+        "satellite_epochs_with_broadcast_group_delay": 4227,
+        "satellite_epochs_used": 1800,
+        "satellite_epochs_missing_b2i_tgd2": 0,
+        "available_paired_primary_epochs": 900,
+        "available_ionosphere_free_epochs": 900,
+        "common_reference_epochs": 900,
+        "paired_primary_reference_p95_m": [
+          2.240914947643953,
+          13.783508638106245,
+          13.93977346538409
+        ],
+        "ionosphere_free_reference_p95_m": [
+          1.5892472477551198,
+          9.26911783711411,
+          9.355168296231138
+        ]
+      },
+      "bds_b1i_b2i_carrier_smoothing": {
+        "settings": {
+          "bds_dual_secondary": "b2i",
+          "dual_carrier_smoothing_window_s": 120,
+          "dual_phase_doppler_limit_m": 2,
+          "observation_archive_name": "BRUX00BEL_S_20241320000_15M_01S_MO.crx"
+        },
+        "b2i_smoothed_satellite_epochs": 1798,
+        "available_epochs": 899,
+        "common_reference_epochs": 899,
+        "provenance": "derived",
+        "raw_3d_rmse_m": 8.007268649135431,
+        "raw_p95_m": [
+          1.607203392720719,
+          9.313895528312916,
+          9.359834741364182
+        ],
+        "reason": "已评分同星及星历、同参考历元的原始和平滑双频位置",
+        "same_geometry_epochs": 899,
+        "smoothed_3d_rmse_m": 8.006000866295151,
+        "smoothed_p95_m": [
+          1.1491598746600014,
+          8.63934860677381,
+          8.665759671375277
+        ],
+        "status": "available",
+        "total_epochs": 900,
+        "window_s": 120
+      }
+    },
+    {
+      "station": "JFNG00CHN",
+      "site_scope": "fixed surveyed antenna reference point",
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/JFNG00CHN_R_20241320000_15M_01S_MO.crx",
+        "sha256": "5d5a60e59aa6ed66d969014aefbf3640b6c8ea4821d922c26ed803130f86cd62"
+      },
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "nav": [
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "reference": {
+        "frame": "IGS20",
+        "point": "antenna reference point",
+        "coordinate_solution": 1,
+        "prediction_epoch_gpst": "2024-05-11T12:00:00",
+        "arp_ecef_m": [
+          -2279829.2265683534,
+          5004706.430950777,
+          3219777.346418448
+        ],
+        "latitude_deg": 30.515564197897593,
+        "longitude_deg": 114.49102317448279,
+        "ellipsoid_height_m": 71.31201052758843
+      },
+      "settings": {
+        "compare_dual_frequency": true,
+        "minimum_elevation_deg": 15,
+        "code_residual_limit_m": 20
+      },
+      "recorded_epochs": 900,
+      "default_comparison_identical_to_previous": true,
+      "bds_b1i_b3i": {
+        "codes": "C2I/C6I",
+        "observed_satellite_epochs": 18900,
+        "raw_satellites": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C11",
+          "C16",
+          "C23",
+          "C25",
+          "C27",
+          "C28",
+          "C34",
+          "C37",
+          "C39",
+          "C40",
+          "C43",
+          "C56",
+          "C59",
+          "C60",
+          "C62"
+        ],
+        "satellite_epochs_with_broadcast_group_delay": 17100,
+        "satellite_epochs_used": 15467,
+        "satellite_epochs_missing_b2i_tgd2": 0,
+        "available_paired_primary_epochs": 900,
+        "available_ionosphere_free_epochs": 900,
+        "common_reference_epochs": 900,
+        "paired_primary_reference_p95_m": [
+          2.8892779004282936,
+          17.496286997322006,
+          17.72717604192493
+        ],
+        "ionosphere_free_reference_p95_m": [
+          1.133161322229365,
+          10.646904609297803,
+          10.664959712610532
+        ]
+      },
+      "bds_b1i_b2i": {
+        "codes": "C2I/C7I",
+        "observed_satellite_epochs": 7200,
+        "raw_satellites": [
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C11",
+          "C16"
+        ],
+        "satellite_epochs_with_broadcast_group_delay": 7200,
+        "satellite_epochs_used": 7200,
+        "satellite_epochs_missing_b2i_tgd2": 0,
+        "available_paired_primary_epochs": 900,
+        "available_ionosphere_free_epochs": 900,
+        "common_reference_epochs": 900,
+        "paired_primary_reference_p95_m": [
+          4.379952018922204,
+          18.903834882440865,
+          19.33580155577667
+        ],
+        "ionosphere_free_reference_p95_m": [
+          1.6191578787356384,
+          11.087869197477827,
+          11.110877163120357
+        ]
+      },
+      "bds_b1i_b2i_carrier_smoothing": {
+        "settings": {
+          "bds_dual_secondary": "b2i",
+          "dual_carrier_smoothing_window_s": 120,
+          "dual_phase_doppler_limit_m": 2,
+          "observation_archive_name": "JFNG00CHN_R_20241320000_15M_01S_MO.crx"
+        },
+        "b2i_smoothed_satellite_epochs": 7038,
+        "available_epochs": 899,
+        "common_reference_epochs": 899,
+        "provenance": "derived",
+        "raw_3d_rmse_m": 9.49603313771769,
+        "raw_p95_m": [
+          1.6221713135107596,
+          11.088183347571983,
+          11.119266160794416
+        ],
+        "reason": "已评分同星及星历、同参考历元的原始和平滑双频位置",
+        "same_geometry_epochs": 899,
+        "smoothed_3d_rmse_m": 9.513705134945948,
+        "smoothed_p95_m": [
+          0.9789870173090515,
+          10.546089630191677,
+          10.578582209925946
+        ],
+        "status": "available",
+        "total_epochs": 900,
+        "window_s": 120
+      }
+    }
+  ]
+}

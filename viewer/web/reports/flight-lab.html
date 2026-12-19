@@ -46,7 +46,7 @@
             可同时选择 SigMF 元数据及 IQ、硬件 PPS 日志（.adc-pps.json）、固定测站（.ku-site.json）、硬件锁定日志、飞行姿态、天线文件和
             OCM。文件在本机处理。
           </p>
-          <p class="note">移动端差分导入移动端 IQ、对应 PPS 日志、.ku-rover.json 和参考站的 .ku-site-report.json。</p>
+          <p class="note">移动端差分导入移动端 IQ、对应 PPS 日志、.ku-rover.json 和参考站的 .ku-site-report.json。实测差分还须导入逐帧绑定两站 IQ 样点的同发佐证（.ku-emission-evidence）。</p>
           <label class="iq-file"
             >选择本地文件<input type="file" id="iq-files" multiple
           /></label>
@@ -205,6 +205,7 @@
             <details id="ku-reference">
               <summary>与独立 RTK 轨迹对照</summary>
               <label class="iq-file">Ku 节拍发布日志 <input id="ku-reference-replay" type="file" accept=".json" /></label>
+              <label class="iq-file">候选 Ku 回放日志（可选）<input id="ku-reference-candidate" type="file" accept=".json" /></label>
               <label class="iq-file">参考 RTKLIB POS（GPST／ECEF）<input id="ku-reference-pos" type="file" accept=".pos,.txt" /></label>
               <label>最大配对历元差（ms）<input id="ku-reference-skew" type="number" min="0" step="any" required /></label>
               <label>天线速度上限（m/s）<input id="ku-reference-speed" type="number" min="0" step="any" required /></label>
@@ -229,18 +230,49 @@
             <summary>双测站定时对照</summary>
             <label class="iq-file">参考站核对报告<input id="ku-pair-first" type="file" accept=".json" /></label>
             <label class="iq-file">第二站核对报告<input id="ku-pair-second" type="file" accept=".json" /></label>
+            <details>
+              <summary>同次播发证据</summary>
+              <label class="iq-file">逐帧同发清单<input id="ku-pair-emission" type="file" accept=".json" /></label>
+              <label class="iq-file">原始佐证文件<input id="ku-pair-emission-artifact" type="file" /></label>
+            </details>
+            <label class="iq-file">独立轨道与发射证据（可选）<input id="ku-pair-orbit-age" type="file" accept=".json" /></label>
             <label>额外关联容差（ns） <input id="ku-pair-margin" type="number" min="0" step="any" value="0" /></label>
             <label><input type="checkbox" id="ku-pair-rate" /> 按同一次播发假设检查测距率</label>
+            <label>闭合变化最大比较间隔（s，可选） <input id="ku-pair-change-interval" type="number" min="0" step="any" /></label>
+            <label>闭合变化告警门限（ns，可选） <input id="ku-pair-change-alert" type="number" min="0" step="any" /></label>
             <button id="ku-pair-run" type="button">核对双站时差</button>
             <p id="ku-pair-status" role="status"></p>
+            <p id="ku-pair-timing-calibration" hidden></p>
+            <p id="ku-pair-orbit-age-summary" hidden></p>
+            <p id="ku-pair-orbit-geometry-summary" hidden></p>
+            <p id="ku-pair-emission-timing-summary" hidden></p>
             <details id="ku-pair-tracks" hidden>
               <summary>按卫星和采集通路统计闭合差</summary>
               <table>
                 <thead><tr><th scope="col">卫星</th><th scope="col">频点（GHz）</th>
                   <th scope="col">参考站段／通道</th><th scope="col">第二站段／通道</th>
-                  <th scope="col">候选对</th><th scope="col">相邻对</th>
+                  <th scope="col">候选对</th><th scope="col">相邻对</th><th scope="col">有同发证据</th>
+                  <th scope="col">两站 PPS 和回环留出齐全（候选／同发）</th>
                   <th scope="col">中位数（ns）</th><th scope="col">中位绝对偏差（ns）</th>
-                  <th scope="col">绝对值 P95（m）</th></tr></thead>
+                  <th scope="col">候选绝对值 P95（m）</th><th scope="col">同发绝对值 P95（m）</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </details>
+            <details id="ku-pair-elevation" hidden>
+              <summary>按两站较低仰角统计闭合差</summary>
+              <table>
+                <thead><tr><th scope="col">仰角</th><th scope="col">候选对</th><th scope="col">候选中位数／绝对值 P95（ns）</th>
+                  <th scope="col">同发对</th><th scope="col">同发中位数／绝对值 P95（ns）</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <p id="ku-pair-elevation-missing" hidden></p>
+            </details>
+            <details id="ku-pair-closure-changes" hidden>
+              <summary>闭合变化与告警</summary>
+              <table>
+                <thead><tr><th scope="col">卫星／GHz</th><th scope="col">参考站、第二站段／通道</th><th scope="col">范围</th>
+                  <th scope="col">可比较区间</th><th scope="col">跨长间隔</th><th scope="col">中位斜率（ns/s）</th>
+                  <th scope="col">变化超限</th></tr></thead>
                 <tbody></tbody>
               </table>
             </details>
@@ -1029,6 +1061,12 @@
                   <input id="usb-hybrid-file" type="file" accept=".rnx,.nav,.gz" multiple>
                 </label>
               </div>
+              <div class="passive-flight-actions">
+                <label>虚拟 IQ 传播注入（诊断 JSON） <input id="usb-hybrid-iq-atmosphere-inject" type="file" accept=".json,application/json"></label>
+                <label><input id="usb-hybrid-iq-atmosphere-gps" type="checkbox">虚拟接收端 GPS 电离层改正</label>
+                <label><input id="usb-hybrid-iq-atmosphere-bds" type="checkbox">虚拟接收端北斗电离层改正</label>
+                <label>虚拟接收端气象（JSON） <input id="usb-hybrid-iq-atmosphere-weather" type="file" accept=".json,application/json"></label>
+              </div>
             </details>
             <p id="usb-hybrid-source" role="status"></p>
             <details id="usb-hybrid-log-info" class="signal-settings" hidden>
@@ -1038,18 +1076,65 @@
             </details>
             <details id="signal-rinex-tools">
               <summary title="导入已有的 RINEX 观测和星历，离线计算伪距位置与测速结果">实测 RINEX 检视</summary>
+              <details class="signal-settings">
+                <summary>接收机串口预检</summary>
+                <label>原始串口录波 <input id="usb-hybrid-serial-observation-file" type="file"></label>
+                <p id="usb-hybrid-serial-observation-status" role="status"></p>
+                <button id="usb-hybrid-serial-observation-export" type="button" hidden>导出预检结果</button>
+              </details>
               <label>RINEX 3／4 观测文件 <input id="usb-hybrid-observation-file" type="file"></label>
+              <label>裁剪前的原始 OBS（可选，用于融合去重） <input id="usb-hybrid-observation-original" type="file"></label>
               <p id="usb-hybrid-observation-status" role="status"></p>
               <div class="passive-flight-actions">
                 <label>RINEX 3／4 广播星历 <input id="usb-hybrid-observation-navigation" type="file" multiple></label>
-                <label>RTK 参考轨迹（GPST／ECEF） <input id="usb-hybrid-observation-rtk" type="file"></label>
+                <label>星历收件清单（可选） <input id="usb-hybrid-observation-navigation-receipts" type="file" accept=".json,application/json"></label>
+                <label>位置参考轨迹（GPST／ECEF，RTKLIB POS 或 JSON） <input id="usb-hybrid-observation-rtk" type="file" accept=".pos,.txt,.csv,.json,.gz"></label>
+                <label>独立瞬时速度参考（GPST／ECEF JSON） <input id="usb-hybrid-observation-velocity-reference" type="file" accept=".json,application/json"></label>
+                <label>参考误差预算（可选） <input id="usb-hybrid-observation-reference-budget" type="file" accept=".json,application/json"></label>
                 <label><input id="usb-hybrid-observation-ionosphere" type="checkbox">GPS 广播电离层改正</label>
+                <label><input id="usb-hybrid-observation-bds-ionosphere" type="checkbox">北斗 B1I 广播电离层改正</label>
+                <label>接收端气象记录 <input id="usb-hybrid-observation-weather" type="file" accept=".json,application/json"></label>
+                <label>对流层映射 <select id="usb-hybrid-observation-troposphere-mapping"><option value="">Black–Eisner</option><option value="chao">Chao（干湿分开）</option></select></label>
+                <label><input id="usb-hybrid-observation-compare-atmosphere" type="checkbox">四组大气改正对照</label>
+                <label><input id="usb-hybrid-observation-compare-dual-frequency" type="checkbox">双频无电离层伪距对照</label>
+                <label><input id="usb-hybrid-observation-gps-dual-civil" type="checkbox" disabled>GPS 使用民用 L1 C/A／L2C（需 CNAV 星历）</label>
+                <label>北斗双频组合 <select id="usb-hybrid-observation-bds-dual-secondary" disabled><option value="">按 OBS 信号码选择</option><option value="b3i">B1I/B3I</option><option value="b2i">B1I/B2I</option></select></label>
+                <label>双频码与载波诊断的多普勒门限（m，可选） <input id="usb-hybrid-observation-dual-phase-doppler-limit" type="number" min="0" step="any" disabled></label>
+                <label><input id="usb-hybrid-observation-dual-phase-doppler-common-mode" type="checkbox" disabled>复核多星共模相位变化</label>
+                <label>双频载波平滑窗口（s，可选） <input id="usb-hybrid-observation-dual-smoothing-window" type="number" min="0" step="any" disabled></label>
+                <label>双频平滑启动码与载波差值门限（m，可选） <input id="usb-hybrid-observation-dual-smoothing-startup-limit" type="number" min="0" step="any" disabled></label>
+                <label>双频平滑码突变门限（m，可选） <input id="usb-hybrid-observation-dual-smoothing-code-limit" type="number" min="0" step="any" disabled></label>
+                <label><input id="usb-hybrid-observation-doppler-atmosphere" type="checkbox">对照多普勒大气变化率</label>
+                <label>多普勒残差 σ 门限（m/s，可选） <input id="usb-hybrid-observation-doppler-limit" type="number" min="0" step="any"></label>
+                <label><input id="usb-hybrid-observation-compare-doppler-cn0" type="checkbox">多普勒载噪比加权对照</label>
+                <label><input id="usb-hybrid-observation-apply-doppler-cn0" type="checkbox">主测速采用通过复核的载噪比权重</label>
+                <label><input id="usb-hybrid-observation-compare-dual-doppler" type="checkbox">双频无电离层多普勒测速对照</label>
+                <label>最低卫星仰角（°，可选） <input id="usb-hybrid-observation-minimum-elevation" type="number" min="0" max="90" step="any"></label>
+                <label>几何不足时的回退仰角（°，可选） <input id="usb-hybrid-observation-fallback-elevation" type="number" min="0" max="90" step="any"></label>
+                <label>同参考时刻星历位置差门限（m，可选） <input id="usb-hybrid-observation-same-toe-orbit-limit" type="number" min="0" step="any"></label>
+                <label>提前切换星历位置差门限（m，可选） <input id="usb-hybrid-observation-pre-toe-orbit-limit" type="number" min="0" step="any"></label>
                 <label>伪距残差 σ 门限（m，可选） <input id="usb-hybrid-observation-code-limit" type="number" min="0" step="any"></label>
+                <label><input id="usb-hybrid-observation-code-double-exclusion" type="checkbox">单星无法隔离时检验双星剔除</label>
+                <label><input id="usb-hybrid-observation-code-solution-separation" type="checkbox">逐星移除后比较单频位置</label>
+                <label>测距权重标定 <input id="usb-hybrid-observation-weight-calibration" type="file" accept=".json,application/json"></label>
+                <label><input id="usb-hybrid-observation-apply-dual-code-weights" type="checkbox">增加加权双频位置，沿用残差检验设置</label>
+                <label>标准化残差 σ 门限 <input id="usb-hybrid-observation-standardized-limit" type="number" min="0" step="any"></label>
                 <label>相位差分残差 σ 门限（m，可选） <input id="usb-hybrid-observation-tdcp-limit" type="number" min="0" step="any"></label>
                 <label>相位与多普勒测距差门限（m，可选） <input id="usb-hybrid-observation-tdcp-doppler-limit" type="number" min="0" step="any"></label>
+                <label>相位差分星历重叠差门限（m，可选） <input id="usb-hybrid-observation-tdcp-ephemeris-overlap" type="number" min="0" step="any"></label>
+                <label><input id="usb-hybrid-observation-tdcp-fault-exclusion" type="checkbox">相位差分残差超限时尝试单星剔除</label>
+                <label><input id="usb-hybrid-observation-velocity-export" type="checkbox">导出速度时标、形式协方差及原始观测编号</label>
                 <label>载波相位平滑窗口（s，可选） <input id="usb-hybrid-observation-smoothing-window" type="number" min="0" step="any"></label>
                 <button id="usb-hybrid-observation-solve" type="button">实测伪距定位</button>
               </div>
+              <details>
+                <summary>生成测距权重与留出对照</summary>
+                <div class="passive-flight-actions">
+                  <label>标定分箱与样本门槛 <input id="usb-hybrid-observation-weight-training" type="file" accept=".json,application/json"></label>
+                  <label><input id="usb-hybrid-observation-compare-weights" type="checkbox">用本次录波做独立留出对照</label>
+                </div>
+                <p>对照双频权重时，同时勾选双频无电离层伪距对照。</p>
+              </details>
               <details>
                 <summary>静止天线独立参考坐标（可选）</summary>
                 <div class="passive-flight-actions">
@@ -1058,20 +1143,72 @@
                   <label>椭球高（m） <input id="usb-hybrid-reference-height" type="number" step="any"></label>
                 </div>
               </details>
+              <details>
+                <summary>预设验收约定</summary>
+                <p>先导出本批输入摘要。查看留出结果前，独立保存含输入摘要和 GPST 采样计划的 v2 约定文件及其 SHA-256。</p>
+                <div class="passive-flight-actions">
+                  <button id="usb-hybrid-observation-acceptance-inputs" type="button">导出验收输入摘要</button>
+                  <label>验收约定 <input id="usb-hybrid-observation-acceptance-plan" type="file" accept=".json,application/json"></label>
+                  <label>事先记录的约定 SHA-256 <input id="usb-hybrid-observation-acceptance-digest" type="text" maxlength="64" spellcheck="false" autocomplete="off"></label>
+                  <label>事先记录的来源 <input id="usb-hybrid-observation-acceptance-source" type="text" autocomplete="off"></label>
+                </div>
+              </details>
               <p id="usb-hybrid-observation-solve-status" role="status"></p>
               <div id="usb-hybrid-observation-report" hidden>
                 <div class="passive-flight-actions">
                   <label>历元序号 <input id="usb-hybrid-observation-epoch" type="number" min="1" step="1" value="1"></label>
                   <button id="usb-hybrid-observation-export" type="button">导出定位与观测</button>
+                  <button id="usb-hybrid-observation-export-weights" type="button" hidden>导出标定权重</button>
                 </div>
                 <p id="usb-hybrid-observation-fix"></p>
                 <p id="usb-hybrid-observation-velocity"></p>
                 <p id="usb-hybrid-observation-tdcp"></p>
                 <p id="usb-hybrid-observation-smoothing"></p>
                 <p id="usb-hybrid-observation-ionosphere-status"></p>
+                <p id="usb-hybrid-observation-troposphere-status"></p>
                 <p id="usb-hybrid-observation-code-quality"></p>
+                <p id="usb-hybrid-observation-weight-result" hidden></p>
+                <p id="usb-hybrid-observation-dual-frequency-result" hidden></p>
+                <p id="usb-hybrid-observation-dual-smoothing-result" hidden></p>
+                <details id="usb-hybrid-observation-acceptance-result" open hidden>
+                  <summary>预设指标评分</summary>
+                  <p id="usb-hybrid-observation-acceptance-status"></p>
+                  <p id="usb-hybrid-observation-acceptance-record"></p>
+                  <p id="usb-hybrid-observation-acceptance-coverage"></p>
+                  <div id="usb-hybrid-observation-acceptance-table" class="usb-sky-table"><table>
+                    <thead><tr><th>指标</th><th>门槛</th><th>本批数值或范围</th><th>判定</th></tr></thead>
+                    <tbody id="usb-hybrid-observation-acceptance-criteria"></tbody>
+                  </table></div>
+                </details>
+                <details id="usb-hybrid-observation-validation" hidden>
+                  <summary>实测验收统计</summary>
+                  <p id="usb-hybrid-observation-validation-coverage"></p>
+                  <p id="usb-hybrid-observation-validation-reference"></p>
+                  <p id="usb-hybrid-observation-validation-reference-digest" style="overflow-wrap: anywhere" hidden></p>
+                  <p id="usb-hybrid-observation-validation-reference-budget" hidden></p>
+                  <p id="usb-hybrid-observation-validation-velocity" hidden></p>
+                  <div class="usb-sky-table"><table>
+                    <thead><tr><th>仰角（°）</th><th>有残差的星×历元</th><th>参与历元</th><th>解后残差绝对值 P50（m）</th><th>解后残差绝对值 P95（m）</th><th>带符号均值（m）</th></tr></thead>
+                    <tbody id="usb-hybrid-observation-validation-residuals"></tbody>
+                  </table></div>
+                </details>
+                <details id="usb-hybrid-observation-code-multipath" hidden>
+                  <summary>双频码与载波变化</summary>
+                  <p id="usb-hybrid-observation-code-multipath-status"></p>
+                  <div class="usb-sky-table"><table>
+                    <thead><tr><th>卫星</th><th>码组合</th><th>有效历元差分</th><th>第一频变化 RMS（m）</th><th>第二频变化 RMS（m）</th></tr></thead>
+                    <tbody id="usb-hybrid-observation-code-multipath-rows"></tbody>
+                  </table></div>
+                </details>
+                <div id="usb-hybrid-observation-atmosphere-result" class="usb-sky-table" hidden>
+                  <p id="usb-hybrid-observation-atmosphere-paired"></p>
+                  <table>
+                    <thead><tr><th>改正</th><th>有效解</th><th>电离层（历元 / 星×历元）</th><th>对流层（历元 / 星×历元）</th><th>水平 P50 / P95（m）</th><th>垂直 P50 / P95（m）</th><th>三维 P50 / P95（m）</th><th>0–15° 解后残差绝对值 P95（m）</th><th>最长闭合断解（s）</th><th id="usb-hybrid-observation-atmosphere-gain-header" hidden>三维 P95 改善范围（m）</th></tr></thead>
+                    <tbody id="usb-hybrid-observation-atmosphere-runs"></tbody>
+                  </table>
+                </div>
                 <div class="usb-sky-table"><table>
-                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>电离层改正（m）</th><th>残差（m）</th><th>定位状态</th><th>多普勒（Hz）</th><th>测速状态</th><th>载波相位（周）</th><th>LLI</th><th>相位与多普勒测距差（m）</th><th>相位差分残差（m）／状态</th><th>平滑伪距（m）</th><th>平滑采样数</th></tr></thead>
+                  <thead><tr><th>卫星</th><th>信号</th><th>实测伪距（m）</th><th>钟差修正后（m）</th><th>电离层改正（m）</th><th>对流层静力（m）</th><th>对流层湿项（m）</th><th>剩余湿延迟范围（m）</th><th>残差（m）</th><th>标准化残差</th><th>定位状态</th><th>多普勒（Hz）</th><th>测速状态</th><th>载波相位（周）</th><th>LLI</th><th>相位与多普勒测距差（m）</th><th>相位差分残差（m）／状态</th><th>平滑伪距（m）</th><th>平滑采样数</th></tr></thead>
                   <tbody id="usb-hybrid-observation-ranges"></tbody>
                 </table></div>
               </div>
@@ -1246,6 +1383,39 @@
           <p id="gnss-ku-log-note" class="note" hidden>这份旧日志保存了三维误差。仿真天线坐标、水平误差和高度差从新版试验开始记录。</p>
           <p id="gnss-ku-result" class="note"></p>
         </section>
+        <details id="satellite-position-replay">
+          <summary>卫星定位回放对照</summary>
+          <div class="passive-flight-actions">
+            <label>已对时的 GNSS／Ku 回放清单
+              <input type="file" id="satellite-replay-manifest" accept=".json,application/json">
+            </label>
+            <button type="button" id="satellite-replay-run">比较定位轨迹</button>
+            <a id="satellite-replay-export" download="satellite-position-replay.json" hidden>下载逐窗结果</a>
+          </div>
+          <p id="satellite-replay-status" class="note" role="status"></p>
+          <table id="satellite-replay-branches" class="position-coordinates" aria-label="三路卫星定位回放结果" hidden>
+            <thead><tr><th scope="col">指标</th><th scope="col">GNSS</th><th scope="col">Ku</th><th scope="col">GNSS＋Ku</th></tr></thead>
+            <tbody>
+              <tr data-satellite-metric="admitted"><th scope="row">截止可解／计划窗</th><td></td><td></td><td></td></tr>
+              <tr data-satellite-metric="scored"><th scope="row">独立参考评分窗</th><td></td><td></td><td></td></tr>
+              <tr data-satellite-metric="horizontal"><th scope="row">水平误差 P95</th><td></td><td></td><td></td></tr>
+              <tr data-satellite-metric="vertical"><th scope="row">垂直误差 P95</th><td></td><td></td><td></td></tr>
+              <tr data-satellite-metric="spatial"><th scope="row">三维误差 P95</th><td></td><td></td><td></td></tr>
+              <tr data-satellite-metric="outage"><th scope="row">最长连续无解</th><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+          <p id="satellite-replay-paired" class="note" hidden></p>
+          <section id="satellite-replay-inertial" aria-labelledby="satellite-replay-inertial-title" hidden>
+            <h4 id="satellite-replay-inertial-title">惯性辅助对照</h4>
+            <p id="satellite-replay-inertial-status" class="note" role="status"></p>
+            <table class="position-coordinates" aria-label="转弯、卫星断测与恢复的定位对照">
+              <thead><tr><th scope="col">阶段</th><th scope="col">可解窗（卫星／惯性）</th>
+                <th scope="col">共同评分窗</th><th scope="col">三维 P95 改善</th></tr></thead>
+              <tbody id="satellite-replay-inertial-rows"></tbody>
+            </table>
+            <ul id="satellite-replay-inertial-events" class="note" hidden></ul>
+          </section>
+        </details>
         <details id="passive-flight-tools" open hidden>
           <summary id="passive-flight-summary" title="用仿真的 Ku 卫星信号生成 IQ，并从伪距解算位置">Ku 仿真定位</summary>
           <div class="passive-flight-actions">
@@ -1507,6 +1677,6 @@
         </figure>
       </details>
     </dialog>
-    <script type="module" src="flight-lab.mjs?v=1.1.0&amp;layout=modes&amp;ku-position=7"></script>
+    <script type="module" src="flight-lab.mjs?v=1.1.0&amp;layout=modes&amp;ku-position=7&amp;atmosphere=1&amp;weights=1&amp;station-evidence=3&amp;dual-code=7&amp;rinex-validation=8&amp;iq-atmosphere=1&amp;ku-reference=1&amp;satellite-replay=6&amp;serial-evidence=3&amp;nav-sol=2&amp;code-separation=1&amp;tdcp-overlap=2&amp;velocity-handoff=1"></script>
   </body>
 </html>

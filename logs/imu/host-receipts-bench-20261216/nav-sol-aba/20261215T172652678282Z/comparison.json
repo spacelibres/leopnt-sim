@@ -1,0 +1,87 @@
+{
+  "provenance": "derived",
+  "session_sha256": "b022bf40cddf131ee25a595558727618ca925b379fed83f5d66e1d285d00cd37",
+  "scope": "actual receiver qualification and USB attitude receipts, before any fusion",
+  "rolling_definition": "Union of the 200 ms periods following each receipt, clipped to the conservative common host interval",
+  "fixed_epoch_definition": "Complete 200 ms windows starting at the conservative common host interval boundary",
+  "results": [
+    {
+      "stage": "a1",
+      "receiver_format": "nmea",
+      "frame_audit": "logs/imu/host-receipts-bench-20261216/nav-sol-aba/20261215T172652678282Z/a1-frame-audit.json",
+      "frame_audit_sha256": "389324e7b42d167488bf666628504cc25d924bd21667dc6621eff2fed908fa7a",
+      "common_host_receipt_duration_ms": 24984.5145,
+      "receiver_capture_byte_rate_Bps": 904.7458031308954,
+      "decoded_receiver_position_frames_total": 126,
+      "qualified_fixes_total": 126,
+      "qualified_fixes_with_position_and_eligibility_inside_common_interval": 126,
+      "complete_200ms_windows": 124,
+      "windows_with_qualifying_fix": 99,
+      "eligible_fix_rolling_200ms_coverage": 0.8277039924069767,
+      "position_receipt_rolling_200ms_coverage_for_same_fixes": 0.8860154917158787,
+      "receiver_epoch_intervals": 125,
+      "receiver_epoch_interval_ms_range": [
+        200.0,
+        200.0
+      ],
+      "adjacent_host_evidence_ready_interval_p95_ms": 309.0302,
+      "position_to_evidence_wait_p95_ms": 166.9719,
+      "eligible_fixes_with_preceding_attitude": 126,
+      "preceding_attitude_receipt_age_upper_p95_ms": 26.0202
+    },
+    {
+      "stage": "b",
+      "receiver_format": "casic-nav-sol",
+      "frame_audit": "logs/imu/host-receipts-bench-20261216/nav-sol-aba/20261215T172652678282Z/b-frame-audit.json",
+      "frame_audit_sha256": "68f64b69cdab6927f9464b13cbc9ba1358f5670bd924d0d3190ab55ebbdd9158",
+      "common_host_receipt_duration_ms": 24991.6173,
+      "receiver_capture_byte_rate_Bps": 409.0384670039305,
+      "decoded_receiver_position_frames_total": 124,
+      "qualified_fixes_total": 124,
+      "qualified_fixes_with_position_and_eligibility_inside_common_interval": 124,
+      "complete_200ms_windows": 124,
+      "windows_with_qualifying_fix": 114,
+      "eligible_fix_rolling_200ms_coverage": 0.9869653333720023,
+      "position_receipt_rolling_200ms_coverage_for_same_fixes": 0.9869653333720023,
+      "receiver_epoch_intervals": 123,
+      "receiver_epoch_interval_ms_range": [
+        199.999957,
+        200.000187
+      ],
+      "adjacent_host_evidence_ready_interval_p95_ms": 204.8765,
+      "position_to_evidence_wait_p95_ms": 0.0,
+      "eligible_fixes_with_preceding_attitude": 124,
+      "preceding_attitude_receipt_age_upper_p95_ms": 26.9888
+    },
+    {
+      "stage": "a2",
+      "receiver_format": "nmea",
+      "frame_audit": "logs/imu/host-receipts-bench-20261216/nav-sol-aba/20261215T172652678282Z/a2-frame-audit.json",
+      "frame_audit_sha256": "6e4d39e1bb7d010fe1b65d9b0f71082157ca8ab6983665390560d9ac266b6009",
+      "common_host_receipt_duration_ms": 24984.9528,
+      "receiver_capture_byte_rate_Bps": 907.9182777327726,
+      "decoded_receiver_position_frames_total": 126,
+      "qualified_fixes_total": 126,
+      "qualified_fixes_with_position_and_eligibility_inside_common_interval": 126,
+      "complete_200ms_windows": 124,
+      "windows_with_qualifying_fix": 110,
+      "eligible_fix_rolling_200ms_coverage": 0.8188078946460927,
+      "position_receipt_rolling_200ms_coverage_for_same_fixes": 0.887768685318469,
+      "receiver_epoch_intervals": 125,
+      "receiver_epoch_interval_ms_range": [
+        200.0,
+        200.0
+      ],
+      "adjacent_host_evidence_ready_interval_p95_ms": 341.4497,
+      "position_to_evidence_wait_p95_ms": 199.9948,
+      "eligible_fixes_with_preceding_attitude": 126,
+      "preceding_attitude_receipt_age_upper_p95_ms": 24.4652
+    }
+  ],
+  "independent_restoration_readback": {
+    "settings_equal": true,
+    "readback_sha256": "a70d522b86784e68c044ae633fad466bfbbf47915a3e01e5d4a6ce61de5d0377"
+  },
+  "hardware_sample_alignment": null,
+  "fusion_publication": null
+}

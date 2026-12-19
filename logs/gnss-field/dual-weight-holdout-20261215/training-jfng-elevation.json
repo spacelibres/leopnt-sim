@@ -1,0 +1,382 @@
+{
+  "station": "JFNG00CHN",
+  "day": "2024-03-15",
+  "profile": "elevation",
+  "source": [
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024075.json",
+      "sha256": "ab5fbeb94b9f59cc87b48e3a7b72f2260dac6d4f9ca1cbb5d2299d7b161e37c3"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN_R_20240750000_01D_30S_MO.crx.gz",
+      "sha256": "23d2f8d2207608686008cade7a77e5e8c20f29d816e52f3c669949f92dc58175"
+    },
+    {
+      "path": "target/gnss-field-jfng-2024075/observation.rnx",
+      "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+      "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+      "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+    }
+  ],
+  "config": {
+    "source": "JFNG00CHN 2024-03-15 independent fixed ARP, elevation",
+    "minimum_samples": 100,
+    "minimum_epochs": 30,
+    "bins": [
+      {
+        "system": "GPS",
+        "ionosphere_free_pair": "C1W/C2W",
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      },
+      {
+        "system": "GPS",
+        "ionosphere_free_pair": "C1W/C2W",
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      },
+      {
+        "system": "GPS",
+        "ionosphere_free_pair": "C1P/C2P",
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      },
+      {
+        "system": "GPS",
+        "ionosphere_free_pair": "C1P/C2P",
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      },
+      {
+        "system": "GPS",
+        "ionosphere_free_pair": "C1Y/C2Y",
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      },
+      {
+        "system": "GPS",
+        "ionosphere_free_pair": "C1Y/C2Y",
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      },
+      {
+        "system": "BDS",
+        "ionosphere_free_pair": "C2I/C6I",
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      },
+      {
+        "system": "BDS",
+        "ionosphere_free_pair": "C2I/C6I",
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "cn0_db_hz": [
+          0,
+          80
+        ]
+      }
+    ]
+  },
+  "fit": {
+    "bins": [
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "epochs": 0,
+        "ionosphere_free_pair": "C1W/C2W",
+        "reason": "该区间缺少足量的独立参考同历元选星样本",
+        "samples": 0,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": null,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "epochs": 0,
+        "ionosphere_free_pair": "C1W/C2W",
+        "reason": "该区间缺少足量的独立参考同历元选星样本",
+        "samples": 0,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": null,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "epochs": 0,
+        "ionosphere_free_pair": "C1P/C2P",
+        "reason": "该区间缺少足量的独立参考同历元选星样本",
+        "samples": 0,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": null,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "epochs": 0,
+        "ionosphere_free_pair": "C1P/C2P",
+        "reason": "该区间缺少足量的独立参考同历元选星样本",
+        "samples": 0,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": null,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "epochs": 0,
+        "ionosphere_free_pair": "C1Y/C2Y",
+        "reason": "该区间缺少足量的独立参考同历元选星样本",
+        "samples": 0,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": null,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "epochs": 0,
+        "ionosphere_free_pair": "C1Y/C2Y",
+        "reason": "该区间缺少足量的独立参考同历元选星样本",
+        "samples": 0,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": null,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "epochs": 2880,
+        "ionosphere_free_pair": "C2I/C6I",
+        "reason": null,
+        "samples": 12740,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": 3.6215463445645595,
+        "system": "BDS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "epochs": 2880,
+        "ionosphere_free_pair": "C2I/C6I",
+        "reason": null,
+        "samples": 39039,
+        "secondary_cn0_db_hz": [
+          0,
+          80
+        ],
+        "sigma_m": 8438.529782010814,
+        "system": "BDS"
+      }
+    ],
+    "calibration": {
+      "bins": [
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            15,
+            30
+          ],
+          "ionosphere_free_pair": "C2I/C6I",
+          "secondary_cn0_db_hz": [
+            0,
+            80
+          ],
+          "sigma_m": 3.6215463445645595,
+          "system": "BDS"
+        },
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            30,
+            90
+          ],
+          "ionosphere_free_pair": "C2I/C6I",
+          "secondary_cn0_db_hz": [
+            0,
+            80
+          ],
+          "sigma_m": 8438.529782010814,
+          "system": "BDS"
+        }
+      ],
+      "source": "JFNG00CHN 2024-03-15 independent fixed ARP, elevation",
+      "training_gps_seconds": [
+        1394496000,
+        1394582370
+      ],
+      "training_observation_sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    },
+    "method": "reference_range_rms_with_leave_one_out_constellation_clock",
+    "provenance": "fitted_nuisance",
+    "reason": "已生成有足量参考样本的区间权重，待独立留出对照",
+    "status": "available"
+  }
+}

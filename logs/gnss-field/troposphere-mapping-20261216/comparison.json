@@ -1,0 +1,647 @@
+{
+  "scope": "two approved Delft static archive days with matched meteorological records",
+  "station": "DLF100NLD",
+  "runtime_wasm_sha256": "47ef9d9416cf55153a098f2cb5506976534ff9c3cfc70b629c2eeb7ba1a6b816",
+  "previous_wasm_sha256": "8c56f2c9cb698d1eb9afb9bf1a9706d87f406cd89fb79dfb6a7ab42d741ac7a8",
+  "common_settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "code_residual_limit_m": 20,
+    "same_toe_orbit_limit_m": 1000,
+    "pre_toe_orbit_limit_m": 1000
+  },
+  "gps_l5_archive_health_preflight": [
+    {
+      "navigation": {
+        "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+        "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+      },
+      "health_codes": {
+        "1": 337,
+        "7": 14
+      },
+      "all_records_report_l5_unhealthy": true
+    },
+    {
+      "navigation": {
+        "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+        "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+      },
+      "health_codes": {
+        "1": 319,
+        "7": 13
+      },
+      "all_records_report_l5_unhealthy": true
+    }
+  ],
+  "provenance": {
+    "weather": "existing official station meteorology corrected to surveyed antenna height",
+    "mapping": "documented analytical model",
+    "error_and_coverage": "derived",
+    "receiver_clock_bias": "fitted_nuisance"
+  },
+  "dynamic_performance": null,
+  "results": [
+    {
+      "date_gpst": "2024-03-15",
+      "inputs": [
+        {
+          "path": "logs/gnss-field/delft-2024075/static-comparison.json",
+          "sha256": "059ee63d8fcb24185389a82e5805903ee34f5669d901874992343f765babafa8"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+          "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/DLF100NLD_R_20240750000_01D_30S_MO.crx.gz",
+          "bytes": 3461429,
+          "sha256": "aca3709e453c6310555c8ec8482c1ff25769a5894af835d181a3e54469c76ad2"
+        },
+        {
+          "path": "target/gnss-field-delft-2024075/observation.rnx",
+          "bytes": 30728891,
+          "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/DLF100NLD.log",
+          "bytes": 24745,
+          "sha256": "5a0f8723fc3ce6c119111ebfd8a870e217fc60e5b05fae811a6f63fa8ddb9f42"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EUR0EXPSNX_1996001_2024006_00U_SOL_IGS20.SSC",
+          "bytes": 335714,
+          "sha256": "5928a18c6d17cce22c059305b0db1477cb3fed4f3d7b2453704af156149f7dd3"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EUR0EXPSNX_1996001_2024006_00U_SOL.CRD",
+          "bytes": 25661,
+          "sha256": "ce04905f168fc56f987537c269c7e2ef404a73ecc17ee63a2798452ac5c46d4f"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+          "bytes": 111042,
+          "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/NOAA-Rotterdam-2024.gz",
+          "bytes": 1190117,
+          "sha256": "4f12e0a3dbc5a7e9819e010271b7ee0724328e2bcc74fc867a9e030be82d635f"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+          "bytes": 1275606,
+          "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+          "bytes": 1274579,
+          "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+        }
+      ],
+      "reference": {
+        "latitude_deg": 51.9860217283512,
+        "longitude_deg": 4.387465383576659,
+        "ellipsoid_height_m": 75.81807592418045
+      },
+      "profiles": [
+        {
+          "weather_mode": "pressure_only",
+          "minimum_elevation_deg": 10,
+          "default_result_compared_with_previous_wasm": false,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.766187991846597,
+              "absolute_vertical_p95_m": 9.989284608629067,
+              "spatial_p95_m": 10.484603235838147,
+              "spatial_rmse_m": 6.313286304481119
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.768215809745868,
+              "absolute_vertical_p95_m": 10.039305037837398,
+              "spatial_p95_m": 10.544811835890789,
+              "spatial_rmse_m": 6.3591423374905
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.766187991846597,
+              "absolute_vertical_p95_m": 9.989284608629067,
+              "spatial_p95_m": 10.484603235838147,
+              "spatial_rmse_m": 6.313286304481119
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.768215809745868,
+              "absolute_vertical_p95_m": 10.039305037837398,
+              "spatial_p95_m": 10.544811835890789,
+              "spatial_rmse_m": 6.3591423374905
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.06981647711857164,
+            "wet": null
+          }
+        },
+        {
+          "weather_mode": "pressure_and_wet",
+          "minimum_elevation_deg": 10,
+          "default_result_compared_with_previous_wasm": false,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.7046285798985434,
+              "absolute_vertical_p95_m": 9.46599896907537,
+              "spatial_p95_m": 9.997513328344176,
+              "spatial_rmse_m": 5.87701121461881
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.713366688617421,
+              "absolute_vertical_p95_m": 9.5075702866861,
+              "spatial_p95_m": 10.038515845731588,
+              "spatial_rmse_m": 5.914678117996763
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.7046285798985434,
+              "absolute_vertical_p95_m": 9.46599896907537,
+              "spatial_p95_m": 9.997513328344176,
+              "spatial_rmse_m": 5.87701121461881
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 3.713366688617421,
+              "absolute_vertical_p95_m": 9.5075702866861,
+              "spatial_p95_m": 10.038515845731588,
+              "spatial_rmse_m": 5.914678117996763
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.06981652758246959,
+            "wet": 0.015359125078167724
+          }
+        },
+        {
+          "weather_mode": "pressure_only",
+          "minimum_elevation_deg": 15,
+          "default_result_compared_with_previous_wasm": false,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.1042260687807186,
+              "absolute_vertical_p95_m": 7.332853391619797,
+              "spatial_p95_m": 7.5345932796701325,
+              "spatial_rmse_m": 4.196958659830998
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.104232575662343,
+              "absolute_vertical_p95_m": 7.361222750108858,
+              "spatial_p95_m": 7.561189341147919,
+              "spatial_rmse_m": 4.221190229943486
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.1042260687807186,
+              "absolute_vertical_p95_m": 7.332853391619797,
+              "spatial_p95_m": 7.5345932796701325,
+              "spatial_rmse_m": 4.196958659830998
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.104232575662343,
+              "absolute_vertical_p95_m": 7.361222750108858,
+              "spatial_p95_m": 7.561189341147919,
+              "spatial_rmse_m": 4.221190229943486
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.03308837818851984,
+            "wet": null
+          }
+        },
+        {
+          "weather_mode": "pressure_and_wet",
+          "minimum_elevation_deg": 15,
+          "default_result_compared_with_previous_wasm": true,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.099248811212764,
+              "absolute_vertical_p95_m": 6.970798863204727,
+              "spatial_p95_m": 7.175275035527943,
+              "spatial_rmse_m": 3.8933809271184368
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.1027939741957367,
+              "absolute_vertical_p95_m": 6.995392474631067,
+              "spatial_p95_m": 7.20316228591804,
+              "spatial_rmse_m": 3.9142678747663173
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.099248811212764,
+              "absolute_vertical_p95_m": 6.970798863204727,
+              "spatial_p95_m": 7.175275035527943,
+              "spatial_rmse_m": 3.8933809271184368
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.1027939741957367,
+              "absolute_vertical_p95_m": 6.995392474631067,
+              "spatial_p95_m": 7.20316228591804,
+              "spatial_rmse_m": 3.9142678747663173
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.033088383374398234,
+            "wet": 0.004511215017676373
+          }
+        }
+      ]
+    },
+    {
+      "date_gpst": "2024-05-11",
+      "inputs": [
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132-weather.json",
+          "sha256": "68a837229341e8f663ca7072d40d1a52dc9a54cea24685f9dc610556ff922a95"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/DLF100NLD_R_20241320000_01D_30S_MO.crx.gz",
+          "sha256": "f3a918bbbbeb28015d05577042541091123992550b919cd8d4c4f2076c7e6ee4"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+          "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+          "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+          "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/NOAA-Rotterdam-2024.gz",
+          "sha256": "4f12e0a3dbc5a7e9819e010271b7ee0724328e2bcc74fc867a9e030be82d635f"
+        },
+        {
+          "path": "viewer/web/reports/egm2008/index.json",
+          "sha256": "544c2b151ff1966b554782efe52c19e39730ed874034b49c2517925371188f14"
+        }
+      ],
+      "reference": {
+        "latitude_deg": 51.98602175032004,
+        "longitude_deg": 4.387465424364923,
+        "ellipsoid_height_m": 75.81794587615877
+      },
+      "profiles": [
+        {
+          "weather_mode": "pressure_only",
+          "minimum_elevation_deg": 10,
+          "default_result_compared_with_previous_wasm": false,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.3059768765448427,
+              "absolute_vertical_p95_m": 6.500753627032191,
+              "spatial_p95_m": 6.839581933222782,
+              "spatial_rmse_m": 4.189370895607512
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.300405965591474,
+              "absolute_vertical_p95_m": 6.445702935801991,
+              "spatial_p95_m": 6.786159420955434,
+              "spatial_rmse_m": 4.15094303462123
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.3059768765448427,
+              "absolute_vertical_p95_m": 6.500753627032191,
+              "spatial_p95_m": 6.839581933222782,
+              "spatial_rmse_m": 4.189370895607512
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.300405965591474,
+              "absolute_vertical_p95_m": 6.445702935801991,
+              "spatial_p95_m": 6.786159420955434,
+              "spatial_rmse_m": 4.15094303462123
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.0708186078392199,
+            "wet": null
+          }
+        },
+        {
+          "weather_mode": "pressure_and_wet",
+          "minimum_elevation_deg": 10,
+          "default_result_compared_with_previous_wasm": false,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.3096839909281957,
+              "absolute_vertical_p95_m": 7.1573165442398015,
+              "spatial_p95_m": 7.436318253866345,
+              "spatial_rmse_m": 4.6520237078211695
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.3070730493975566,
+              "absolute_vertical_p95_m": 7.11233526790139,
+              "spatial_p95_m": 7.394300896833711,
+              "spatial_rmse_m": 4.617595895490947
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.3096839909281957,
+              "absolute_vertical_p95_m": 7.1573165442398015,
+              "spatial_p95_m": 7.436318253866345,
+              "spatial_rmse_m": 4.6520237078211695
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 2.3070730493975566,
+              "absolute_vertical_p95_m": 7.11233526790139,
+              "spatial_p95_m": 7.394300896833711,
+              "spatial_rmse_m": 4.617595895490947
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.07081865026452228,
+            "wet": 0.018117018533356233
+          }
+        },
+        {
+          "weather_mode": "pressure_only",
+          "minimum_elevation_deg": 15,
+          "default_result_compared_with_previous_wasm": false,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 0
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9474033486337619,
+              "absolute_vertical_p95_m": 6.520899655264797,
+              "spatial_p95_m": 6.79366625009392,
+              "spatial_rmse_m": 4.145433495085526
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9467065505627887,
+              "absolute_vertical_p95_m": 6.490814000095125,
+              "spatial_p95_m": 6.758623706090387,
+              "spatial_rmse_m": 4.123821591223971
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9474033486337619,
+              "absolute_vertical_p95_m": 6.520899655264797,
+              "spatial_p95_m": 6.79366625009392,
+              "spatial_rmse_m": 4.145433495085526
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9467065505627887,
+              "absolute_vertical_p95_m": 6.490814000095125,
+              "spatial_p95_m": 6.758623706090387,
+              "spatial_rmse_m": 4.123821591223971
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.03361607799176447,
+            "wet": null
+          }
+        },
+        {
+          "weather_mode": "pressure_and_wet",
+          "minimum_elevation_deg": 15,
+          "default_result_compared_with_previous_wasm": true,
+          "availability": {
+            "black_eisner": 2880,
+            "chao": 2880
+          },
+          "applied": {
+            "black_eisner": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_black_eisner",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            },
+            "chao": {
+              "hydrostatic_epochs": 2880,
+              "model": "saastamoinen_chao",
+              "remaining_wet_bounded_epochs": 0,
+              "wet_epochs": 2880
+            }
+          },
+          "all_position_errors": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9483568817305679,
+              "absolute_vertical_p95_m": 6.983943051098063,
+              "spatial_p95_m": 7.2387102078055,
+              "spatial_rmse_m": 4.481110252694284
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9470413255172905,
+              "absolute_vertical_p95_m": 6.9586619180738545,
+              "spatial_p95_m": 7.214917019791688,
+              "spatial_rmse_m": 4.4610329446857495
+            }
+          },
+          "excluded_different_geometry_or_correction_support_epochs": 0,
+          "same_geometry": {
+            "black_eisner": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9483568817305679,
+              "absolute_vertical_p95_m": 6.983943051098063,
+              "spatial_p95_m": 7.2387102078055,
+              "spatial_rmse_m": 4.481110252694284
+            },
+            "chao": {
+              "epochs": 2880,
+              "horizontal_p95_m": 1.9470413255172905,
+              "absolute_vertical_p95_m": 6.9586619180738545,
+              "spatial_p95_m": 7.214917019791688,
+              "spatial_rmse_m": 4.4610329446857495
+            }
+          },
+          "maximum_absolute_slant_delay_difference_m": {
+            "hydrostatic": 0.033616087745672374,
+            "wet": 0.005332320889855802
+          }
+        }
+      ]
+    }
+  ]
+}

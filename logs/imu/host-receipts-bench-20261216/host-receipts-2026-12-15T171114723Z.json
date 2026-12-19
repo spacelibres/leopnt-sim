@@ -1,0 +1,377 @@
+{
+  "scope": "live serial GNSS and USB attitude with archived aircraft bytes replayed over local HTTP",
+  "capture_session": "95123ee6-4e21-4591-83f1-c04ccf5cac08",
+  "paths": {
+    "gnss": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-COM3.bin",
+    "attitude": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-COM5.bin",
+    "http": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-replayed-http.bin"
+  },
+  "aircraft_http_replay_source": "logs/imu/imu-live-bench-20261215T064109247Z.aircraft.bin",
+  "aircraft_http_replay_source_sha256": "64b7b21391c484f83ce8d0ae1cbbf5951cd34c19b2383d88daba6542d38f2616",
+  "aircraft_http_replay_recorded_bytes_verified": true,
+  "aircraft_http_replay_record_count": 479,
+  "serial_pair": {
+    "capture_session": "95123ee6-4e21-4591-83f1-c04ccf5cac08",
+    "clock_source": "windows_query_performance_counter",
+    "cross_thread_ordering_ambiguity_ticks": 1,
+    "inputs": [
+      {
+        "capture": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-COM3.bin",
+        "capture_bytes": 13118,
+        "capture_sha256": "88b6ab57a3fd3d5ef7202cee2b35cf7c94d5eb27623ecf149a101c1d46b06bb9",
+        "end_tick": "832355238219",
+        "port": "COM3",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "ba7dc400fab135cd4d37076754ea4c353db2be808e25e5406a664264ac46353e",
+        "source": null,
+        "start_tick": "832204940345"
+      },
+      {
+        "capture": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-COM5.bin",
+        "capture_bytes": 13359,
+        "capture_sha256": "b78a388f4cfc82c8a737ce3fac9a70ae69d4aa397207823be8d5206261c49746",
+        "end_tick": "832354762127",
+        "port": "COM5",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "b9271fabb3028329e59da80acef6074a66b7706568f6d116994a563fa4b2a65a",
+        "source": null,
+        "start_tick": "832204723151"
+      }
+    ],
+    "provenance": "derived",
+    "schema": "leopnt.same_host_receipt_comparison/v1",
+    "sensor_clock_alignment": null,
+    "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+    "shared_receipt_interval": {
+      "duration_ms": 14982.178,
+      "end_tick": "832354762126",
+      "read_batches_strictly_inside": [
+        842,
+        1269
+      ],
+      "start_tick": "832204940346"
+    },
+    "ticks_per_second": "10000000",
+    "unavailable_reason": null
+  },
+  "gnss_to_http_replay": {
+    "capture_session": "95123ee6-4e21-4591-83f1-c04ccf5cac08",
+    "clock_source": "windows_query_performance_counter",
+    "cross_thread_ordering_ambiguity_ticks": 1,
+    "inputs": [
+      {
+        "capture": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-COM3.bin",
+        "capture_bytes": 13118,
+        "capture_sha256": "88b6ab57a3fd3d5ef7202cee2b35cf7c94d5eb27623ecf149a101c1d46b06bb9",
+        "end_tick": "832355238219",
+        "port": "COM3",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "ba7dc400fab135cd4d37076754ea4c353db2be808e25e5406a664264ac46353e",
+        "source": null,
+        "start_tick": "832204940345"
+      },
+      {
+        "capture": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-replayed-http.bin",
+        "capture_bytes": 301687,
+        "capture_sha256": "0f673698102cf5671a888aeada812b002e50c776cbbdf26d86936aee25191e58",
+        "end_tick": "832354288521",
+        "port": null,
+        "receipt_scope": "host_firmware_http_body_read_completion",
+        "receipts_sha256": "573cac539805850a729cea0d3f5a2cb001a11df7b5580847db55a87e08646d6a",
+        "source": "http://127.0.0.1:61575",
+        "start_tick": "832204197647"
+      }
+    ],
+    "provenance": "derived",
+    "schema": "leopnt.same_host_receipt_comparison/v1",
+    "sensor_clock_alignment": null,
+    "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+    "shared_receipt_interval": {
+      "duration_ms": 14934.8174,
+      "end_tick": "832354288520",
+      "read_batches_strictly_inside": [
+        840,
+        478
+      ],
+      "start_tick": "832204940346"
+    },
+    "ticks_per_second": "10000000",
+    "unavailable_reason": null
+  },
+  "attitude_to_http_replay": {
+    "capture_session": "95123ee6-4e21-4591-83f1-c04ccf5cac08",
+    "clock_source": "windows_query_performance_counter",
+    "cross_thread_ordering_ambiguity_ticks": 1,
+    "inputs": [
+      {
+        "capture": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-COM5.bin",
+        "capture_bytes": 13359,
+        "capture_sha256": "b78a388f4cfc82c8a737ce3fac9a70ae69d4aa397207823be8d5206261c49746",
+        "end_tick": "832354762127",
+        "port": "COM5",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "b9271fabb3028329e59da80acef6074a66b7706568f6d116994a563fa4b2a65a",
+        "source": null,
+        "start_tick": "832204723151"
+      },
+      {
+        "capture": "logs/imu/host-receipts-bench-20261216/host-receipts-2026-12-15T171114723Z-replayed-http.bin",
+        "capture_bytes": 301687,
+        "capture_sha256": "0f673698102cf5671a888aeada812b002e50c776cbbdf26d86936aee25191e58",
+        "end_tick": "832354288521",
+        "port": null,
+        "receipt_scope": "host_firmware_http_body_read_completion",
+        "receipts_sha256": "573cac539805850a729cea0d3f5a2cb001a11df7b5580847db55a87e08646d6a",
+        "source": "http://127.0.0.1:61575",
+        "start_tick": "832204197647"
+      }
+    ],
+    "provenance": "derived",
+    "schema": "leopnt.same_host_receipt_comparison/v1",
+    "sensor_clock_alignment": null,
+    "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+    "shared_receipt_interval": {
+      "duration_ms": 14956.5368,
+      "end_tick": "832354288520",
+      "read_batches_strictly_inside": [
+        1266,
+        479
+      ],
+      "start_tick": "832204723152"
+    },
+    "ticks_per_second": "10000000",
+    "unavailable_reason": null
+  },
+  "gnss_fields": {
+    "casic": {
+      "bad_checksum_candidates": 0,
+      "command_acknowledgments": {},
+      "distinct_receiver_epochs_with_valid_pseudorange": 0,
+      "first_receiver_epoch": null,
+      "gap_reason": "fewer_than_two_timed_code_epochs",
+      "invalid_length_candidates": 0,
+      "last_receiver_epoch": null,
+      "malformed_raw_frames": 0,
+      "max_gap_between_code_epochs_s": null,
+      "measurements": {
+        "finite_dopplers_with_valid_tracking": 0,
+        "signal_records": 0,
+        "valid_carrier_phases": 0,
+        "valid_pseudoranges": 0
+      },
+      "raw_frames_with_clock_reset": 0,
+      "raw_frames_with_invalid_receiver_time": 0,
+      "raw_measurement_frames": 0,
+      "truncated_candidates": 0,
+      "unsupported_raw_frames": 0,
+      "valid_frames": {}
+    },
+    "casic_navigation_solutions": {
+      "hardware_solution_completed_epoch": null,
+      "hardware_time_alignment_verified": null,
+      "malformed_payloads": 0,
+      "reason": "no_checksum_valid_navigation_solution_payload",
+      "records": [],
+      "source": "CASIC NAV-SOL",
+      "standalone_3d_with_gps_epoch": 0
+    },
+    "casic_reported_navigation_periods": [],
+    "casic_reported_raw_output_rates": [],
+    "casic_timing": {
+      "adjacent_gps_pulse_predictions": {
+        "intervals": [],
+        "provenance": "derived",
+        "reason": "no_contiguous_gps_pulse_predictions",
+        "repeated_prediction_count": 0,
+        "reversed_prediction_count": 0
+      },
+      "hardware_pps_edge": null,
+      "hardware_pps_edge_reason": "serial_messages_do_not_capture_the_pps_pin_edge",
+      "malformed_timing_payloads": 0,
+      "nav_timeutc": [],
+      "provenance": "decoded",
+      "same_receiver_uptime_comparison": {
+        "pairs": [],
+        "provenance": "derived",
+        "reason": "no_unique_supported_gps_pulse_and_utc_pair"
+      },
+      "supported_next_pulse_packet_count": 0,
+      "tim_tp": [],
+      "valid_satellite_utc_packet_count": 0
+    },
+    "hardware_time_alignment_reason": "serial_inspection_does_not_measure_a_hardware_clock_transform",
+    "hardware_time_alignment_verified": null,
+    "nmea": {
+      "reported_firmware": [],
+      "valid_sentences": {
+        "BDGSV": 60,
+        "GNGGA": 15,
+        "GNGLL": 15,
+        "GNGSA": 30,
+        "GNRMC": 15,
+        "GNVTG": 15,
+        "GNZDA": 15,
+        "GPGSV": 45,
+        "GPTXT": 15
+      }
+    },
+    "reason": "no_raw_measurement_frames",
+    "receiver_position_quality": {
+      "fusion_covariance_ecef_m2": null,
+      "fusion_covariance_reason": "receiver_marginal_variances_do_not_establish_calibrated_covariance",
+      "gst": [],
+      "independent_accuracy": null,
+      "independent_accuracy_reason": "independent_reference_not_part_of_serial_capture",
+      "invalid_gst": 0,
+      "invalid_nav_pv": 0,
+      "matching_and_comparison_provenance": "derived",
+      "nav_pv": [],
+      "nav_sol_gst_pairs": 0,
+      "nav_sol_nav_pv_pairs": 0,
+      "p95_abs_reported_variance_difference_m2": {
+        "nav_pv_horizontal_minus_gst": null,
+        "nav_pv_vertical_minus_gst": null,
+        "nav_sol_total_minus_gst": null,
+        "nav_sol_total_minus_nav_pv_total": null
+      },
+      "pairs": [],
+      "receiver_reports_provenance": "decoded",
+      "schema": "leopnt.gnss-receiver-position-quality/v1",
+      "unpaired_gst": 0,
+      "unpaired_nav_pv": 0
+    },
+    "schema": "leopnt.gnss-serial-evidence/v1",
+    "scope": "raw_receiver_observation_preflight",
+    "source_bytes": 13118,
+    "source_sha256": "88b6ab57a3fd3d5ef7202cee2b35cf7c94d5eb27623ecf149a101c1d46b06bb9",
+    "status": "unavailable",
+    "time_scope": "receiver_local_time_near_gpst",
+    "ubx": {
+      "bad_checksum_candidates": 0,
+      "command_acknowledgments": {},
+      "distinct_receiver_epochs_with_valid_pseudorange": 0,
+      "first_receiver_epoch": null,
+      "gap_reason": "fewer_than_two_timed_code_epochs",
+      "invalid_length_candidates": 0,
+      "last_receiver_epoch": null,
+      "malformed_raw_frames": 0,
+      "max_gap_between_code_epochs_s": null,
+      "measurements": {
+        "finite_dopplers_with_valid_tracking": 0,
+        "signal_records": 0,
+        "valid_carrier_phases": 0,
+        "valid_pseudoranges": 0
+      },
+      "raw_frames_with_clock_reset": 0,
+      "raw_frames_with_invalid_receiver_time": 0,
+      "raw_measurement_frames": 0,
+      "truncated_candidates": 0,
+      "unsupported_raw_frames": 0,
+      "valid_frames": {}
+    }
+  },
+  "attitude_fields": {
+    "additional_quaternions_in_same_read": 0,
+    "attitude_read_interval_max_ms": 93.5861,
+    "attitude_read_interval_p50_ms": 23.9948,
+    "attitude_read_interval_p95_ms": 28.0214,
+    "attitude_read_interval_samples": 611,
+    "baud_bits_per_s": 115200,
+    "body_frame_alignment": null,
+    "byte_coverage_verified": true,
+    "device_acquisition_time": null,
+    "device_acquisition_time_reason": "the_7e23_attitude_message_carries_only_the_quaternion",
+    "gnss_attitude_time_alignment": null,
+    "host_recording_elapsed_ns": "15003942600",
+    "host_start_unix_ns": "1797354674851030800",
+    "port": "COM5",
+    "read_batches": 1271,
+    "read_batches_with_quaternions": 612,
+    "reason": null,
+    "recording_status": "completed",
+    "schema": "leopnt.attitude-serial-preflight/v1",
+    "source_bytes": 13359,
+    "source_sha256": "b78a388f4cfc82c8a737ce3fac9a70ae69d4aa397207823be8d5206261c49746",
+    "status": "available",
+    "timing_scope": "host_read_completion",
+    "valid_quaternion_frames": 612
+  },
+  "http_replay_fields": {
+    "byte_coverage_verified": true,
+    "capture_reads": {
+      "incomplete": 0,
+      "snapshots": 0,
+      "stream": 479
+    },
+    "capture_status": "completed",
+    "data_provenance": "decoded_and_derived",
+    "device_loop_tag_interval_p50_ms": 10.000000000218279,
+    "device_loop_tag_interval_p95_ms": 20.000000000436557,
+    "device_loop_tag_interval_samples": 476,
+    "dynamic_replay_ready": false,
+    "dynamic_replay_reason": "firmware telemetry omits sensor sample timestamps and independent clock or calibration evidence",
+    "gnss_imu_time_alignment": null,
+    "gyro_internal_consistency_samples": 479,
+    "imu_sample_acquisition_timestamps": null,
+    "independent_imu_calibration": null,
+    "malformed_lines": 0,
+    "raw_axes": {
+      "accelerometer": [
+        "rax",
+        "ray",
+        "raz"
+      ],
+      "accelerometer_unit": "m/s^2",
+      "frame": "imu_sensor_axes_before_firmware_corrections",
+      "gyroscope": [
+        "rgx",
+        "rgy",
+        "rgz"
+      ],
+      "gyroscope_unit": "rad/s"
+    },
+    "raw_minus_firmware_bias_vs_body_gyro_norm_p95_rad_s": 0.000010095587312293312,
+    "reason": null,
+    "repeated_snapshot_rows": 0,
+    "reported_firmware_loop_period_p50_ms": 4.88,
+    "same_loop_tag_changed_rows": 2,
+    "schema": "leopnt.aircraft-imu-capture-audit/v1",
+    "scope": "native_aircraft_telemetry_capture",
+    "six_axis_rows_reporting_armed": 0,
+    "six_axis_rows_reporting_not_landed": 0,
+    "six_axis_rows_with_device_loop_and_counter": 479,
+    "six_axis_snapshot_rows": 479,
+    "source_bytes": 301687,
+    "source_sha256": "0f673698102cf5671a888aeada812b002e50c776cbbdf26d86936aee25191e58",
+    "status": "available",
+    "stream_receipt_timing": {
+      "across_connection_interval_samples": 0,
+      "across_connection_max_ms": null,
+      "connections_with_complete_records": 1,
+      "first_record_after_start_ms": 54.614,
+      "last_record_before_deadline_ms": 20.645,
+      "long_receipt_gaps": {
+        "count": 0,
+        "count_with_comparable_loop_tags": 0,
+        "device_time_scope": "reported_firmware_loop_snapshot_tag_not_sensor_acquisition_or_socket_send_time",
+        "records": [],
+        "strict_threshold_ms": 200
+      },
+      "timing_scope": "host_read_completion_for_complete_stream_records",
+      "within_connection_interval_samples": 478,
+      "within_connection_max_ms": 32.815,
+      "within_connection_p50_ms": 31.156,
+      "within_connection_p95_ms": 32.199,
+      "within_connection_send_counter_pairs": 478,
+      "within_connection_send_counter_pairs_with_step_other_than_one": 0
+    },
+    "telemetry_records_inspected": 479,
+    "time_or_counter_decreases": 0,
+    "transmitted_frame_counter_step_p50": 1,
+    "transmitted_frame_counter_step_p95": 1,
+    "with_aircraft_and_dated_gnss_fields": 0,
+    "with_six_axis_and_dated_gnss_fields": 0
+  },
+  "hardware_sample_alignment": null,
+  "hardware_fusion_publication": null
+}

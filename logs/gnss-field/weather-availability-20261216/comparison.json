@@ -1,0 +1,246 @@
+{
+  "schema": "leopnt.weather_availability_replay/v1",
+  "diagnostic": true,
+  "station": "DLF100NLD",
+  "runtime_wasm_sha256": "fb2bb082ba193cb796c655186ede5b684438addfe1c3733da6bf7bbf875324cb",
+  "previous_wasm_sha256": "47098027c9f3a51e19d8f679b53cdf6da4d23f8bc106254fc1b76247bc452b69",
+  "weather_source": "previously verified KNMI Rotterdam Airport observations from NOAA ISD archive",
+  "timing_scope": "archived observation validity with scenario arrival times",
+  "actual_live_weather_receipt_times": null,
+  "dynamic_accuracy": null,
+  "results": [
+    {
+      "date_gpst": "2024-03-15",
+      "source_archives": [
+        {
+          "path": "logs/gnss-field/delft-2024075/static-comparison.json",
+          "sha256": "059ee63d8fcb24185389a82e5805903ee34f5669d901874992343f765babafa8"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+          "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/DLF100NLD_R_20240750000_01D_30S_MO.crx.gz",
+          "bytes": 3461429,
+          "sha256": "aca3709e453c6310555c8ec8482c1ff25769a5894af835d181a3e54469c76ad2"
+        },
+        {
+          "path": "target/gnss-field-delft-2024075/observation.rnx",
+          "bytes": 30728891,
+          "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/DLF100NLD.log",
+          "bytes": 24745,
+          "sha256": "5a0f8723fc3ce6c119111ebfd8a870e217fc60e5b05fae811a6f63fa8ddb9f42"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EUR0EXPSNX_1996001_2024006_00U_SOL_IGS20.SSC",
+          "bytes": 335714,
+          "sha256": "5928a18c6d17cce22c059305b0db1477cb3fed4f3d7b2453704af156149f7dd3"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EUR0EXPSNX_1996001_2024006_00U_SOL.CRD",
+          "bytes": 25661,
+          "sha256": "ce04905f168fc56f987537c269c7e2ef404a73ecc17ee63a2798452ac5c46d4f"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+          "bytes": 111042,
+          "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/NOAA-Rotterdam-2024.gz",
+          "bytes": 1190117,
+          "sha256": "4f12e0a3dbc5a7e9819e010271b7ee0724328e2bcc74fc867a9e030be82d635f"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+          "bytes": 1275606,
+          "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+          "bytes": 1274579,
+          "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+        }
+      ],
+      "delay_scenario": {
+        "ordinary_records_added_delay_seconds": 900,
+        "expired_record_index": 12,
+        "expired_record_original": {
+          "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T11:00:00Z",
+          "available_gps_s": 1394535618,
+          "valid_from_gps_s": 1394535618,
+          "valid_until_gps_s": 1394539218,
+          "pressure_hpa": 1002.9649075787887,
+          "temperature_k": 286.84999999999997,
+          "vapor_pressure_hpa": 12.218882595409179
+        },
+        "expired_record_scenario_arrival_gps_s": 1394539218
+      },
+      "previous_build_rejected_late_input": true,
+      "default_position_and_geometry_identical_to_previous": true,
+      "epochs_with_selected_weather": 2070,
+      "epochs_without_selected_weather": 810,
+      "common_geometry_position_agreement": {
+        "original_weather": {
+          "common_geometry_epochs": 2070,
+          "different_geometry_epochs": 0,
+          "max_position_difference_m": 1.1339593363819569e-8
+        },
+        "no_weather": {
+          "common_geometry_epochs": 810,
+          "different_geometry_epochs": 0,
+          "max_position_difference_m": 1.5866686624848117e-8
+        }
+      },
+      "troposphere": {
+        "hydrostatic_epochs": 2070,
+        "model": "saastamoinen_black_eisner",
+        "records_expired_at_arrival": 1,
+        "remaining_wet_bounded_epochs": 0,
+        "weather_selection_rejections": {
+          "覆盖本历元的气象记录尚未到达": 810
+        },
+        "wet_epochs": 2070
+      },
+      "position_metrics": {
+        "no_weather": {
+          "available_epochs": 2880,
+          "scored_epochs": 2880,
+          "horizontal_p95_m": 2.485606445374231,
+          "absolute_vertical_p95_m": 14.233935352892004,
+          "spatial_p95_m": 14.328860311693477
+        },
+        "archive_weather": {
+          "available_epochs": 2880,
+          "scored_epochs": 2880,
+          "horizontal_p95_m": 2.099248811212764,
+          "absolute_vertical_p95_m": 6.970798863204727,
+          "spatial_p95_m": 7.175275035527943
+        },
+        "diagnostic_delayed_arrival": {
+          "available_epochs": 2880,
+          "scored_epochs": 2880,
+          "horizontal_p95_m": 2.229176581155408,
+          "absolute_vertical_p95_m": 13.572644995295267,
+          "spatial_p95_m": 13.69605710191752
+        }
+      }
+    },
+    {
+      "date_gpst": "2024-05-11",
+      "source_archives": [
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132-weather.json",
+          "sha256": "68a837229341e8f663ca7072d40d1a52dc9a54cea24685f9dc610556ff922a95"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/DLF100NLD_R_20241320000_01D_30S_MO.crx.gz",
+          "sha256": "f3a918bbbbeb28015d05577042541091123992550b919cd8d4c4f2076c7e6ee4"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+          "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+          "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+        },
+        {
+          "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+          "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        {
+          "path": "logs/gnss-field/delft-2024075/input/NOAA-Rotterdam-2024.gz",
+          "sha256": "4f12e0a3dbc5a7e9819e010271b7ee0724328e2bcc74fc867a9e030be82d635f"
+        },
+        {
+          "path": "viewer/web/reports/egm2008/index.json",
+          "sha256": "544c2b151ff1966b554782efe52c19e39730ed874034b49c2517925371188f14"
+        }
+      ],
+      "delay_scenario": {
+        "ordinary_records_added_delay_seconds": 900,
+        "expired_record_index": 12,
+        "expired_record_original": {
+          "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-05-11T11:00:00Z",
+          "available_gps_s": 1399460418,
+          "valid_from_gps_s": 1399460418,
+          "valid_until_gps_s": 1399464018,
+          "pressure_hpa": 1018.7948322308622,
+          "temperature_k": 293.04999999999995,
+          "vapor_pressure_hpa": 15.498444438342327
+        },
+        "expired_record_scenario_arrival_gps_s": 1399464018
+      },
+      "previous_build_rejected_late_input": true,
+      "default_position_and_geometry_identical_to_previous": true,
+      "epochs_with_selected_weather": 2070,
+      "epochs_without_selected_weather": 810,
+      "common_geometry_position_agreement": {
+        "original_weather": {
+          "common_geometry_epochs": 2070,
+          "different_geometry_epochs": 0,
+          "max_position_difference_m": 1.278874105295116e-8
+        },
+        "no_weather": {
+          "common_geometry_epochs": 810,
+          "different_geometry_epochs": 0,
+          "max_position_difference_m": 1.2121177620138314e-8
+        }
+      },
+      "troposphere": {
+        "hydrostatic_epochs": 2070,
+        "model": "saastamoinen_black_eisner",
+        "records_expired_at_arrival": 1,
+        "remaining_wet_bounded_epochs": 0,
+        "weather_selection_rejections": {
+          "覆盖本历元的气象记录尚未到达": 810
+        },
+        "wet_epochs": 2070
+      },
+      "position_metrics": {
+        "no_weather": {
+          "available_epochs": 2880,
+          "scored_epochs": 2880,
+          "horizontal_p95_m": 2.190911072290218,
+          "absolute_vertical_p95_m": 8.732434747532587,
+          "spatial_p95_m": 8.792696054864166
+        },
+        "archive_weather": {
+          "available_epochs": 2880,
+          "scored_epochs": 2880,
+          "horizontal_p95_m": 1.9483568817305679,
+          "absolute_vertical_p95_m": 6.983943051098063,
+          "spatial_p95_m": 7.2387102078055
+        },
+        "diagnostic_delayed_arrival": {
+          "available_epochs": 2880,
+          "scored_epochs": 2880,
+          "horizontal_p95_m": 2.0658201137468675,
+          "absolute_vertical_p95_m": 7.54329319685335,
+          "spatial_p95_m": 7.6709772014062
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "mode": "dual",
+  "runtime_wasm_sha256": "fb6b269545d43ca5e44efa2cab9c4cc4876f79ae8e4900a01ff84ef524b58b69",
+  "navigation_inputs": [
+    {
+      "path": "target/gnss-field-brux-2024075/navigation-074.rnx",
+      "bytes": 8069751,
+      "sha256": "de342e84e5bbc87730e3ec23411edfa8ac26c6e002fd4c2f7162c898ca24cd01"
+    },
+    {
+      "path": "target/gnss-field-brux-2024075/navigation.rnx",
+      "bytes": 8092998,
+      "sha256": "8678ac3ca77273b0180538bd5f4f13af47b7163a8e68b2499d96ad77c11d5fc2"
+    }
+  ],
+  "observation_file": {
+    "path": "target/gnss-field-brux-2024075/observation.rnx",
+    "bytes": 46930622,
+    "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+  },
+  "reference_arp": {
+    "latitude_deg": 50.798065248006665,
+    "longitude_deg": 4.358567806121301,
+    "ellipsoid_height_m": 158.60574382916093
+  },
+  "available_epochs": 2878,
+  "compared_epochs": 2878,
+  "reference_p95_3d_m": 46.76383998761807,
+  "navigation_availability": "archive_reconstruction",
+  "field_validation": {
+    "availability": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 90,
+      "longest_failed_run_epochs": 2,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9993055555555556,
+      "position_fixes": 2878,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "doppler_static_reference_epochs": 2878,
+    "doppler_static_reference_speed_p95_m_s": 0.08329160358184187,
+    "matched_reference_epochs": 2880,
+    "matched_reference_fraction": 1,
+    "position_errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2878,
+      "mean_signed_up_m": 33.861025529282934,
+      "p50_m": [
+        3.429055353022417,
+        33.45542822139038,
+        33.65543211027902
+      ],
+      "p95_m": [
+        8.138794259932643,
+        46.38222245520369,
+        46.76383998761807
+      ],
+      "p99_m": [
+        10.81582841262999,
+        51.72231305885755,
+        52.345994075764274
+      ],
+      "rmse_m": [
+        4.451645632772195,
+        34.58633594066857,
+        34.87164726021072
+      ]
+    },
+    "postfit_code_residual_bands": [
+      {
+        "contributing_epochs": 2878,
+        "elevation_range_deg": [
+          0,
+          15
+        ],
+        "mean_signed_m": 2.710582457434148,
+        "p50_abs_m": 4.442679461340106,
+        "p95_abs_m": 24.26668706137154,
+        "satellite_epochs": 25287
+      },
+      {
+        "contributing_epochs": 2878,
+        "elevation_range_deg": [
+          15,
+          30
+        ],
+        "mean_signed_m": -5.470655186016298,
+        "p50_abs_m": 5.163741530229643,
+        "p95_abs_m": 11.564358954741195,
+        "satellite_epochs": 18994
+      },
+      {
+        "contributing_epochs": 2878,
+        "elevation_range_deg": [
+          30,
+          90
+        ],
+        "mean_signed_m": 1.2308694897015255,
+        "p50_abs_m": 3.219549634059277,
+        "p95_abs_m": 9.139774480977877,
+        "satellite_epochs": 28600
+      }
+    ],
+    "provenance": "derived",
+    "reference_binding": {
+      "coordinates": {
+        "ellipsoid_height_m": 158.60574382916093,
+        "latitude_deg": 50.798065248006665,
+        "longitude_deg": 4.358567806121301
+      },
+      "kind": "surveyed_static"
+    },
+    "reference_reason": "位置误差按已配对的参考计算",
+    "reference_source": "surveyed_static",
+    "scored_reference_fraction": 0.9993055555555556
+  },
+  "gps_ionosphere": null,
+  "bds_ionosphere": null,
+  "troposphere": null,
+  "atmosphere_comparison": null,
+  "dual_frequency_comparison": {
+    "common_reference_epochs": 2878,
+    "ionosphere_free_available_epochs": 2878,
+    "ionosphere_free_reference_p95_m": [
+      6.900541083359688,
+      36.753808686173585,
+      37.19930372155339
+    ],
+    "mono_available_epochs": 2878,
+    "mono_reference_p95_m": [
+      7.439261242955687,
+      44.675299313106336,
+      45.08002659036418
+    ],
+    "paired_code_epochs": 2880,
+    "provenance": "derived",
+    "reason": "已用相同卫星及星历和同历元独立参考评分",
+    "reference_p95_order": [
+      "horizontal",
+      "vertical",
+      "spatial"
+    ],
+    "same_geometry_epochs": 2878,
+    "status": "available",
+    "total_epochs": 2880
+  },
+  "epoch_trace": {
+    "path": "target/gnss-field-brux-2024075/dual-epochs.json",
+    "bytes": 6045733,
+    "sha256": "8782e0a871008127c5931c5f1c8c5b80d101b26294b38d457e0f126f4e36db4d"
+  }
+}

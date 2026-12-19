@@ -1,0 +1,346 @@
+{
+  "accelerometer": {
+    "coefficient_covariance_by_frd_axis": [
+      [
+        [
+          3.286920438420883e-32,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          9.860761315262645e-36,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          9.860761315262645e-36,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          9.860761315262645e-36
+        ]
+      ],
+      [
+        [
+          1.3147681753683532e-31,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          3.944304526105058e-35,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          3.944304526105058e-35,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3.944304526105058e-35
+        ]
+      ],
+      [
+        [
+          8.217301096052208e-32,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          2.4651903288156614e-35,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2.4651903288156614e-35,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          2.4651903288156614e-35
+        ]
+      ]
+    ],
+    "holdout": {
+      "maximum_accepted_error": 0.05,
+      "maximum_error_upper_bound": 0.010000000000001048,
+      "maximum_vector_residual": 1.047382306668854e-15,
+      "p95_vector_residual": 1.047382306668854e-15,
+      "reference_error_bound": 0.01
+    },
+    "holdout_reference_geometry": {
+      "normalized_condition_number": 3.8058203314594867,
+      "rank": 4
+    },
+    "holdout_windows": 4,
+    "output_unit": "m/s^2",
+    "reason": null,
+    "status": "available",
+    "training_count_geometry": {
+      "normalized_condition_number": 1.732050807568877,
+      "rank": 4
+    },
+    "training_count_ranges": [
+      [
+        -100,
+        100
+      ],
+      [
+        -100,
+        100
+      ],
+      [
+        -100,
+        100
+      ]
+    ],
+    "training_reference_geometry": {
+      "normalized_condition_number": 3.749219705157066,
+      "rank": 4
+    },
+    "training_windows": 6,
+    "transform": {
+      "bias_counts": [
+        66.66666666666669,
+        -65.00000000000003,
+        -300.0000000000002
+      ],
+      "coefficient_order": [
+        "offset",
+        "sensor_x",
+        "sensor_y",
+        "sensor_z"
+      ],
+      "matrix_frd_per_count": [
+        [
+          0,
+          0.019999999999999997,
+          -0.001
+        ],
+        [
+          -0.029999999999999995,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0.009999999999999998
+        ]
+      ],
+      "offset_frd": [
+        1.0000000000000002,
+        2.0000000000000004,
+        3.0000000000000004
+      ],
+      "provenance": "fitted_nuisance"
+    }
+  },
+  "body_frame": "FRD",
+  "device_id": "synthetic firmware-encoder fixture",
+  "device_settings": {
+    "accelerometer_config": 8,
+    "fifo": {
+      "accelerometer_filter": 3,
+      "fifo_config": 67,
+      "fifo_sources": 248,
+      "sample_divider": 9,
+      "wire_version": 2
+    },
+    "gyroscope_config": 24,
+    "who_am_i": 112
+  },
+  "diagnostic": true,
+  "fit_capture_sha256": "4f1929c999dc29ad535762f593155f89ec2b60732754579dabf5559820211b4f",
+  "fit_temperature_counts_range": [
+    1200,
+    1260
+  ],
+  "gyroscope": {
+    "coefficient_covariance_by_frd_axis": [
+      [
+        [
+          1.2839532962581574e-34,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          9.629649721936177e-39,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          9.629649721936177e-39,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          9.629649721936177e-39
+        ]
+      ],
+      [
+        [
+          2.0543252740130518e-33,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1.5407439555097883e-37,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1.5407439555097883e-37,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1.5407439555097883e-37
+        ]
+      ],
+      [
+        [
+          2.0543252740130518e-33,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1.5407439555097883e-37,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1.5407439555097883e-37,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1.5407439555097883e-37
+        ]
+      ]
+    ],
+    "holdout": {
+      "maximum_accepted_error": 0.005,
+      "maximum_error_upper_bound": 0.001000000000000101,
+      "maximum_vector_residual": 1.0103182026100663e-16,
+      "p95_vector_residual": 1.0103182026100663e-16,
+      "reference_error_bound": 0.001
+    },
+    "holdout_reference_geometry": {
+      "normalized_condition_number": 3.840631773798093,
+      "rank": 4
+    },
+    "holdout_windows": 4,
+    "output_unit": "rad/s",
+    "reason": null,
+    "status": "available",
+    "training_count_geometry": {
+      "normalized_condition_number": 1.732050807568877,
+      "rank": 4
+    },
+    "training_count_ranges": [
+      [
+        -200,
+        200
+      ],
+      [
+        -200,
+        200
+      ],
+      [
+        -200,
+        200
+      ]
+    ],
+    "training_reference_geometry": {
+      "normalized_condition_number": 3.7416573867739413,
+      "rank": 4
+    },
+    "training_windows": 6,
+    "transform": {
+      "bias_counts": [
+        -200.00000000000009,
+        200.00000000000009,
+        -200.00000000000014
+      ],
+      "coefficient_order": [
+        "offset",
+        "sensor_x",
+        "sensor_y",
+        "sensor_z"
+      ],
+      "matrix_frd_per_count": [
+        [
+          0.0004999999999999999,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0.0009999999999999998
+        ],
+        [
+          0,
+          -0.0014999999999999996,
+          0
+        ]
+      ],
+      "offset_frd": [
+        0.1,
+        0.20000000000000007,
+        0.30000000000000004
+      ],
+      "provenance": "fitted_nuisance"
+    }
+  },
+  "holdout_capture_sha256": "a3e6508d4afdd71a341c258ed958616b991616a0ef48a917b29b1b21f285f3f6",
+  "holdout_temperature_counts_range": [
+    1220,
+    1240
+  ],
+  "mounting_id": "synthetic fixed FRD mount",
+  "plan_sha256": "435d74e48d729fd7fd634b30cae1973f16660c5be550bc4c2f42ae45c92d880e",
+  "reason": null,
+  "reference_scope": "independent_fixture_vectors_at_selected_capture_windows",
+  "reference_source": "independent synthetic signed vector fixture",
+  "schema": "leopnt.imu-calibration-audit/v1",
+  "status": "available"
+}

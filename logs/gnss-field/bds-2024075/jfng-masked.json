@@ -1,0 +1,360 @@
+{
+  "station": "jfng",
+  "observation_day_gpst": "2024-03-15",
+  "profile": "masked",
+  "provenance": "derived",
+  "runtime_wasm_sha256": "878e9e3120637634c3241364a131777107c171f8b39065c2d7d7c8f5de65c0b5",
+  "observation_and_reference": [
+    {
+      "path": "target/gnss-field-jfng-2024075/observation.rnx",
+      "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+      "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+    }
+  ],
+  "nav_inputs": [
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    }
+  ],
+  "recorded_epochs": 2880,
+  "gps_ionosphere": true,
+  "minimum_elevation_deg": 15,
+  "weather": false,
+  "broadcast_records_decoded": [
+    {
+      "source_file_index": 0,
+      "record_line": 604,
+      "prn": 59,
+      "broadcast_time_bdt": "2024 03 14 01 06 30",
+      "broadcast_time_gps_s": 1394413604
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 608,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 14 03 50 00",
+      "broadcast_time_gps_s": 1394423414
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 612,
+      "prn": 25,
+      "broadcast_time_bdt": "2024 03 14 06 00 00",
+      "broadcast_time_gps_s": 1394431214
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 616,
+      "prn": 37,
+      "broadcast_time_bdt": "2024 03 14 08 00 00",
+      "broadcast_time_gps_s": 1394438414
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 620,
+      "prn": 2,
+      "broadcast_time_bdt": "2024 03 14 09 56 30",
+      "broadcast_time_gps_s": 1394445404
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 624,
+      "prn": 2,
+      "broadcast_time_bdt": "2024 03 14 10 33 00",
+      "broadcast_time_gps_s": 1394447594
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 628,
+      "prn": 3,
+      "broadcast_time_bdt": "2024 03 14 12 07 00",
+      "broadcast_time_gps_s": 1394453234
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 632,
+      "prn": 3,
+      "broadcast_time_bdt": "2024 03 14 12 39 00",
+      "broadcast_time_gps_s": 1394455154
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 636,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 14 13 59 30",
+      "broadcast_time_gps_s": 1394459984
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 640,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 14 15 58 30",
+      "broadcast_time_gps_s": 1394467124
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 644,
+      "prn": 2,
+      "broadcast_time_bdt": "2024 03 14 19 59 30",
+      "broadcast_time_gps_s": 1394481584
+    },
+    {
+      "source_file_index": 0,
+      "record_line": 648,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 14 23 58 00",
+      "broadcast_time_gps_s": 1394495894
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 634,
+      "prn": 35,
+      "broadcast_time_bdt": "2024 03 15 02 00 00",
+      "broadcast_time_gps_s": 1394503214
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 638,
+      "prn": 42,
+      "broadcast_time_bdt": "2024 03 15 02 27 00",
+      "broadcast_time_gps_s": 1394504834
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 642,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 15 03 58 30",
+      "broadcast_time_gps_s": 1394510324
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 646,
+      "prn": 4,
+      "broadcast_time_bdt": "2024 03 15 05 59 30",
+      "broadcast_time_gps_s": 1394517584
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 650,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 15 07 59 00",
+      "broadcast_time_gps_s": 1394524754
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 654,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 15 09 59 30",
+      "broadcast_time_gps_s": 1394531984
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 658,
+      "prn": 3,
+      "broadcast_time_bdt": "2024 03 15 11 53 30",
+      "broadcast_time_gps_s": 1394538824
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 662,
+      "prn": 41,
+      "broadcast_time_bdt": "2024 03 15 14 00 00",
+      "broadcast_time_gps_s": 1394546414
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 666,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 15 15 57 30",
+      "broadcast_time_gps_s": 1394553464
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 670,
+      "prn": 2,
+      "broadcast_time_bdt": "2024 03 15 17 59 30",
+      "broadcast_time_gps_s": 1394560784
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 674,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 15 19 59 30",
+      "broadcast_time_gps_s": 1394567984
+    },
+    {
+      "source_file_index": 1,
+      "record_line": 678,
+      "prn": 5,
+      "broadcast_time_bdt": "2024 03 15 21 59 30",
+      "broadcast_time_gps_s": 1394575184
+    }
+  ],
+  "baseline": {
+    "counts": {
+      "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": null,
+      "longest_failed_run_epochs": 0,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 1,
+      "position_fixes": 2880,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "nominal_errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2880,
+      "mean_signed_up_m": 66.89038773167674,
+      "p50_m": [
+        1.8064929048539045,
+        15.25593714702491,
+        15.447022319476398
+      ],
+      "p95_m": [
+        8.317507555262765,
+        34.147511627207294,
+        34.672624575386024
+      ],
+      "p99_m": [
+        9.571226910023844,
+        39.77644850409186,
+        40.54766851225136
+      ],
+      "rmse_m": [
+        2704.280251447733,
+        1895.602559877631,
+        3302.4900822538198
+      ]
+    },
+    "gps_ionosphere": {
+      "applied_epochs": 2880,
+      "baseline_rmse_3d_m": 3302.5232437098243,
+      "corrected_rmse_3d_m": 3302.490082253819,
+      "paired_reference_epochs": 2880
+    },
+    "bds_ionosphere": null,
+    "troposphere": null,
+    "navigation_availability": "archive_reconstruction"
+  },
+  "corrected": {
+    "counts": {
+      "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": null,
+      "longest_failed_run_epochs": 0,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 1,
+      "position_fixes": 2880,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "nominal_errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2880,
+      "mean_signed_up_m": 59.08822460047361,
+      "p50_m": [
+        1.9310179035537978,
+        8.297988636804135,
+        8.496824637490493
+      ],
+      "p95_m": [
+        6.936255268855376,
+        17.899309424450024,
+        18.92777563517669
+      ],
+      "p99_m": [
+        9.349386258673583,
+        20.977358300498807,
+        22.421805965912274
+      ],
+      "rmse_m": [
+        2704.2779014484345,
+        1895.489814108328,
+        3302.423444025731
+      ]
+    },
+    "gps_ionosphere": {
+      "applied_epochs": 2880,
+      "baseline_rmse_3d_m": 3302.523243710144,
+      "corrected_rmse_3d_m": 3302.4900822538693,
+      "paired_reference_epochs": 2880
+    },
+    "bds_ionosphere": {
+      "applied_epochs": 2880,
+      "baseline_rmse_3d_m": 3302.4900822538693,
+      "corrected_rmse_3d_m": 3302.4234440257314,
+      "paired_reference_epochs": 2880
+    },
+    "troposphere": null,
+    "navigation_availability": "archive_reconstruction"
+  },
+  "bds_applied_epochs": 2880,
+  "bds_applied_satellite_epochs": 51779,
+  "unmatched_geometry_epochs": 0,
+  "epochs_paired_for_position": 2880,
+  "used_model_records": {
+    "5/1394495894": 478,
+    "5/1394510324": 242,
+    "4/1394517584": 239,
+    "5/1394524754": 241,
+    "5/1394531984": 228,
+    "3/1394538824": 488,
+    "5/1394553464": 244,
+    "2/1394560784": 240,
+    "5/1394567984": 240,
+    "5/1394575184": 240
+  },
+  "applied_age_p95_s": 12376,
+  "applied_age_max_s": 14626,
+  "bds_status_epochs": {
+    "已应用广播电离层改正": 2880
+  },
+  "position_axes": [
+    "horizontal",
+    "absolute_up",
+    "spatial"
+  ],
+  "baseline_p95_m": [
+    8.317507555262765,
+    34.147511627207294,
+    34.672624575386024
+  ],
+  "corrected_p95_m": [
+    6.936255268855376,
+    17.899309424450024,
+    18.92777563517669
+  ],
+  "bds_residuals": {
+    "common_satellite_epochs": 51779,
+    "p95_abs_m": [
+      4.000976970967123,
+      3.127186103956774
+    ]
+  },
+  "bds_residuals_0_15_deg": {
+    "common_satellite_epochs": 0,
+    "p95_abs_m": [
+      null,
+      null
+    ]
+  }
+}

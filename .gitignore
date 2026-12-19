@@ -23,11 +23,54 @@ Starlink_Downlink_IQ.csv
 /target/
 
 # Local flight trial diagnostics
-/logs/gnss-5hz/
+/logs/gnss-5hz/*
+!/logs/gnss-5hz/fusion-*/
+/logs/gnss-5hz/fusion-*/*
+!/logs/gnss-5hz/fusion-*/README.md
 /logs/gnss-ku/
-/logs/gnss-serial/
-/logs/ku-paced/
+
+# Raw RINEX/IGS observation inputs under field-trial logs are reproducible
+# from public IGS/MGEX archives; keep the derived diagnostics only.
+/logs/gnss-field/*/input/
+
+# Raw serial capture dumps (binary evidence); the receipts/audit JSON next to
+# them stays committed.
+/logs/imu/**/*.bin
+
+# Git for Windows refuses to track COM1-9 device-name components; the copies
+# prefixed with dev- are committed instead, originals stay local-only.
+/logs/imu/**/COM[0-9].*
+/logs/gnss-serial/*
+!/logs/gnss-serial/nav-sol-rolling-stages-20261216/
+/logs/gnss-serial/nav-sol-rolling-stages-20261216/*
+!/logs/gnss-serial/nav-sol-rolling-stages-20261216/README.md
+!/logs/gnss-serial/nav-sol-rolling-stages-20261216/comparison.json
+!/logs/gnss-serial/nav-sol-rolling-stages-20261216/replay.mjs
+!/logs/gnss-serial/nav-sol-baud-20261216/
+/logs/gnss-serial/nav-sol-baud-20261216/*
+!/logs/gnss-serial/nav-sol-baud-20261216/README.md
+!/logs/gnss-serial/nav-sol-baud-20261216/comparison.json
+!/logs/gnss-serial/nav-sol-baud-20261216/bench.py
+!/logs/gnss-serial/nav-sol-baud-20261216/verify.py
+!/logs/gnss-serial/gnss-sse-fanout-20261216/
+/logs/gnss-serial/gnss-sse-fanout-20261216/*
+!/logs/gnss-serial/gnss-sse-fanout-20261216/README.md
+!/logs/gnss-serial/casic-rxm2-readiness-20261216/
+/logs/gnss-serial/casic-rxm2-readiness-20261216/*
+!/logs/gnss-serial/casic-rxm2-readiness-20261216/README.md
+!/logs/gnss-serial/live-5hz-fanout-20261216/
+/logs/gnss-serial/live-5hz-fanout-20261216/*
+!/logs/gnss-serial/live-5hz-fanout-20261216/README.md
+!/logs/gnss-serial/gnss-5hz-long-rolling-cadence-20261215.json
+!/logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.audit.json
+!/logs/gnss-serial/gnss-fast-native-browser-20261215T091119251Z-COM3.audit.json
+!/logs/gnss-serial/gnss-rinex-export-com3-20261215.json
+/logs/ku-paced/*
+!/logs/ku-paced/emission-sample-binding-20261216/
+/logs/ku-paced/emission-sample-binding-20261216/*
+!/logs/ku-paced/emission-sample-binding-20261216/README.md
 /logs/ui-v078/
+/logs/imu/host-attitude-readiness-20261216/live/
 
 # Python caches from the flight data tools
 __pycache__/

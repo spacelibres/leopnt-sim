@@ -1,0 +1,135 @@
+{
+  "provenance": "derived",
+  "station": "BRUX00BEL",
+  "observation_day_gpst": "2024-03-15",
+  "recorded_epochs": 2880,
+  "p95_axis_order": [
+    "horizontal",
+    "absolute_up",
+    "spatial"
+  ],
+  "runtime_wasm_sha256": "fb6b269545d43ca5e44efa2cab9c4cc4876f79ae8e4900a01ff84ef524b58b69",
+  "original_inputs": [
+    {
+      "file": "BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+      "bytes": 1275606,
+      "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+    },
+    {
+      "file": "BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+      "bytes": 1274579,
+      "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+    },
+    {
+      "file": "BRUX00BEL.log",
+      "bytes": 34725,
+      "sha256": "7b9a1d6299add60fb30ad046c5a1533e35a39fded8d7f0ad4caa22b3e99835bd"
+    },
+    {
+      "file": "BRUX00BEL_R_20240750000_01D_30S_MO.crx.gz",
+      "bytes": 5155507,
+      "sha256": "1295c89eab89ccddeb3f63f272b48b5cc1e7dca8323697b04d7787814d2724fb"
+    },
+    {
+      "file": "EPN_discontinuities.snx",
+      "bytes": 111042,
+      "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+    },
+    {
+      "file": "EUR0EXPSNX_1996001_2024006_00U_SOL.CRD",
+      "bytes": 25661,
+      "sha256": "ce04905f168fc56f987537c269c7e2ef404a73ecc17ee63a2798452ac5c46d4f"
+    },
+    {
+      "file": "EUR0EXPSNX_1996001_2024006_00U_SOL_IGS20.SSC",
+      "bytes": 335714,
+      "sha256": "5928a18c6d17cce22c059305b0db1477cb3fed4f3d7b2453704af156149f7dd3"
+    },
+    {
+      "file": "RMI-10min-schema.xml",
+      "bytes": 3066,
+      "sha256": "9471f3b3deede3d85381046b5daddafe4032ffc4ddbf450c391f62fea073fb20"
+    },
+    {
+      "file": "RMI-Uccle-10min.geojson",
+      "bytes": 178517,
+      "sha256": "44cea09b4370d82b93f2931d75df2514734253ea96a207cb3c16de81f419ed2c"
+    },
+    {
+      "file": "RMI-stations.geojson",
+      "bytes": 4495,
+      "sha256": "a7d37a6072a0bddee976e2b67f100c4f6f49ae116514bc336db8c7448ed9e143"
+    }
+  ],
+  "gps_broadcast_ionosphere": {
+    "compared_epochs": 2784,
+    "comparison": "同 RINEX 历元、同参解卫星、同星历参考历元、同信号代码，且实际应用 GPS 广播改正",
+    "baseline_p95_m": [
+      8.247333489097988,
+      46.42221547973071,
+      46.800575204466085
+    ],
+    "corrected_p95_m": [
+      7.425808171020621,
+      42.50700190066128,
+      42.949407731447046
+    ],
+    "spatial_p95_relative_reduction": 0.08228889188207089,
+    "daily_baseline_p95_m": [
+      8.138794259932643,
+      46.38222245520369,
+      46.76383998761807
+    ],
+    "daily_corrected_p95_m": [
+      7.35063723233018,
+      42.501307814303914,
+      42.90537685243308
+    ],
+    "baseline_fixes": 2878,
+    "corrected_fixes": 2878,
+    "applied_satellite_epochs": 31219,
+    "navigation_time_scope": "archive_reconstruction"
+  },
+  "dual_frequency_code": {
+    "common_reference_epochs": 2878,
+    "ionosphere_free_available_epochs": 2878,
+    "ionosphere_free_reference_p95_m": [
+      6.900541083359688,
+      36.753808686173585,
+      37.19930372155339
+    ],
+    "mono_available_epochs": 2878,
+    "mono_reference_p95_m": [
+      7.439261242955687,
+      44.675299313106336,
+      45.08002659036418
+    ],
+    "paired_code_epochs": 2880,
+    "provenance": "derived",
+    "reason": "已用相同卫星及星历和同历元独立参考评分",
+    "reference_p95_order": [
+      "horizontal",
+      "vertical",
+      "spatial"
+    ],
+    "same_geometry_epochs": 2878,
+    "status": "available",
+    "total_epochs": 2880,
+    "spatial_p95_relative_reduction": 0.17481628705372776
+  },
+  "bds_broadcast_ionosphere": {
+    "status": "unavailable",
+    "applied_epochs": 0,
+    "p95_m": null,
+    "reason": "DLR RINEX 3.04 的 BDSA/B 记录缺少可核验的北斗时段和发送星标识"
+  },
+  "troposphere": {
+    "status": "unavailable",
+    "weather_records": 148,
+    "hydrostatic_applied_epochs": 0,
+    "wet_applied_epochs": 0,
+    "paired_four_run_epochs": 0,
+    "p95_m": null,
+    "reason": "缺少可与气象资料对齐的 RINEX 接收时标"
+  }
+}

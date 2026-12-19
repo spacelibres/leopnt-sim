@@ -1,0 +1,362 @@
+{
+  "runtime_wasm_sha256": "3a42f9087bfac6cacc0cd0ada603472c051a6023f316760da55a9a55c3b91fbf",
+  "scope": "archived fixed-station RINEX input checks",
+  "result": [
+    {
+      "station": "brux",
+      "window": "0000",
+      "source": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "summary": {
+        "bds": {
+          "carrier_phase": 13321,
+          "cn0": 0,
+          "doppler": 13370,
+          "dual_code_pairs": 13288,
+          "pseudoranges": 13370
+        },
+        "clock_referenced_epochs": 0,
+        "cn0_unit_declared": false,
+        "declared_interval_s": null,
+        "dual_signal_coverage": {
+          "C1C/C2L": {
+            "code_satellite_epochs": 6938,
+            "complete_satellite_epochs": 6938,
+            "doppler_satellite_epochs": 6938,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 6938
+          },
+          "C1W/C2W": {
+            "code_satellite_epochs": 9642,
+            "complete_satellite_epochs": 9642,
+            "doppler_satellite_epochs": 9642,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 9642
+          },
+          "C2I/C6I": {
+            "code_satellite_epochs": 13288,
+            "complete_satellite_epochs": 13241,
+            "doppler_satellite_epochs": 13288,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 13241
+          },
+          "C2I/C7I": {
+            "code_satellite_epochs": 4227,
+            "complete_satellite_epochs": 4194,
+            "doppler_satellite_epochs": 4227,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 4194
+          }
+        },
+        "epochs": 900,
+        "first_epoch": "2024-05-11T00:00:00.0000000",
+        "gps": {
+          "carrier_phase": 9661,
+          "cn0": 0,
+          "doppler": 9661,
+          "dual_code_pairs": 9642,
+          "pseudoranges": 9661
+        },
+        "last_epoch": "2024-05-11T00:14:59.0000000",
+        "major_version": 3,
+        "median_interval_s": 1,
+        "receiver_clock_offset_applied": false,
+        "time_scale": "GPS"
+      }
+    },
+    {
+      "station": "brux",
+      "window": "0015",
+      "source": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+        "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "summary": {
+        "bds": {
+          "carrier_phase": 12585,
+          "cn0": 0,
+          "doppler": 12590,
+          "dual_code_pairs": 12588,
+          "pseudoranges": 12590
+        },
+        "clock_referenced_epochs": 0,
+        "cn0_unit_declared": false,
+        "declared_interval_s": null,
+        "dual_signal_coverage": {
+          "C1C/C2L": {
+            "code_satellite_epochs": 7790,
+            "complete_satellite_epochs": 7787,
+            "doppler_satellite_epochs": 7790,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 7787
+          },
+          "C1W/C2W": {
+            "code_satellite_epochs": 10469,
+            "complete_satellite_epochs": 10469,
+            "doppler_satellite_epochs": 10469,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 10469
+          },
+          "C2I/C6I": {
+            "code_satellite_epochs": 12588,
+            "complete_satellite_epochs": 12585,
+            "doppler_satellite_epochs": 12588,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 12585
+          },
+          "C2I/C7I": {
+            "code_satellite_epochs": 3600,
+            "complete_satellite_epochs": 3600,
+            "doppler_satellite_epochs": 3600,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 3600
+          }
+        },
+        "epochs": 900,
+        "first_epoch": "2024-05-11T00:15:00.0000000",
+        "gps": {
+          "carrier_phase": 10487,
+          "cn0": 0,
+          "doppler": 10490,
+          "dual_code_pairs": 10469,
+          "pseudoranges": 10490
+        },
+        "last_epoch": "2024-05-11T00:29:59.0000000",
+        "major_version": 3,
+        "median_interval_s": 1,
+        "receiver_clock_offset_applied": false,
+        "time_scale": "GPS"
+      }
+    },
+    {
+      "station": "delft",
+      "window": "0000",
+      "source": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "summary": {
+        "bds": {
+          "carrier_phase": 11700,
+          "cn0": 11700,
+          "doppler": 0,
+          "dual_code_pairs": 11700,
+          "pseudoranges": 11700
+        },
+        "clock_referenced_epochs": 900,
+        "cn0_unit_declared": true,
+        "declared_interval_s": 1,
+        "dual_signal_coverage": {
+          "C1C/C2X": {
+            "code_satellite_epochs": 8760,
+            "complete_satellite_epochs": 0,
+            "doppler_satellite_epochs": 0,
+            "epochs_with_complete_satellite": 0,
+            "phase_satellite_epochs": 8750
+          },
+          "C2I/C6I": {
+            "code_satellite_epochs": 11700,
+            "complete_satellite_epochs": 0,
+            "doppler_satellite_epochs": 0,
+            "epochs_with_complete_satellite": 0,
+            "phase_satellite_epochs": 11700
+          },
+          "C2I/C7I": {
+            "code_satellite_epochs": 2700,
+            "complete_satellite_epochs": 0,
+            "doppler_satellite_epochs": 0,
+            "epochs_with_complete_satellite": 0,
+            "phase_satellite_epochs": 2700
+          }
+        },
+        "epochs": 900,
+        "first_epoch": "2024-05-11T00:00:00.0000000",
+        "gps": {
+          "carrier_phase": 11465,
+          "cn0": 11475,
+          "doppler": 0,
+          "dual_code_pairs": 0,
+          "pseudoranges": 11475
+        },
+        "last_epoch": "2024-05-11T00:14:59.0000000",
+        "major_version": 3,
+        "median_interval_s": 1,
+        "receiver_clock_offset_applied": false,
+        "time_scale": "GPS"
+      }
+    },
+    {
+      "station": "delft",
+      "window": "0015",
+      "source": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "summary": {
+        "bds": {
+          "carrier_phase": 11222,
+          "cn0": 11222,
+          "doppler": 0,
+          "dual_code_pairs": 11222,
+          "pseudoranges": 11222
+        },
+        "clock_referenced_epochs": 900,
+        "cn0_unit_declared": true,
+        "declared_interval_s": 1,
+        "dual_signal_coverage": {
+          "C1C/C2X": {
+            "code_satellite_epochs": 8280,
+            "complete_satellite_epochs": 0,
+            "doppler_satellite_epochs": 0,
+            "epochs_with_complete_satellite": 0,
+            "phase_satellite_epochs": 8268
+          },
+          "C2I/C6I": {
+            "code_satellite_epochs": 11222,
+            "complete_satellite_epochs": 0,
+            "doppler_satellite_epochs": 0,
+            "epochs_with_complete_satellite": 0,
+            "phase_satellite_epochs": 11222
+          },
+          "C2I/C7I": {
+            "code_satellite_epochs": 2222,
+            "complete_satellite_epochs": 0,
+            "doppler_satellite_epochs": 0,
+            "epochs_with_complete_satellite": 0,
+            "phase_satellite_epochs": 2222
+          }
+        },
+        "epochs": 900,
+        "first_epoch": "2024-05-11T00:15:00.0000000",
+        "gps": {
+          "carrier_phase": 10968,
+          "cn0": 10980,
+          "doppler": 0,
+          "dual_code_pairs": 0,
+          "pseudoranges": 10980
+        },
+        "last_epoch": "2024-05-11T00:29:59.0000000",
+        "major_version": 3,
+        "median_interval_s": 1,
+        "receiver_clock_offset_applied": false,
+        "time_scale": "GPS"
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "0000",
+      "source": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "f38e1e13cbd38a812d823750b44de62194989b7c3b67157e46bdbe8b81e4d984"
+      },
+      "summary": {
+        "bds": {
+          "carrier_phase": 18864,
+          "cn0": 18900,
+          "doppler": 18900,
+          "dual_code_pairs": 18900,
+          "pseudoranges": 18900
+        },
+        "clock_referenced_epochs": 0,
+        "cn0_unit_declared": true,
+        "declared_interval_s": 1,
+        "dual_signal_coverage": {
+          "C1C/C2X": {
+            "code_satellite_epochs": 6135,
+            "complete_satellite_epochs": 6026,
+            "doppler_satellite_epochs": 6135,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 6026
+          },
+          "C2I/C6I": {
+            "code_satellite_epochs": 18900,
+            "complete_satellite_epochs": 18864,
+            "doppler_satellite_epochs": 18900,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 18864
+          },
+          "C2I/C7I": {
+            "code_satellite_epochs": 7200,
+            "complete_satellite_epochs": 7163,
+            "doppler_satellite_epochs": 7200,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 7163
+          }
+        },
+        "epochs": 900,
+        "first_epoch": "2024-05-11T00:00:00.0000000",
+        "gps": {
+          "carrier_phase": 8726,
+          "cn0": 8835,
+          "doppler": 8835,
+          "dual_code_pairs": 0,
+          "pseudoranges": 8835
+        },
+        "last_epoch": "2024-05-11T00:14:59.0000000",
+        "major_version": 3,
+        "median_interval_s": 1,
+        "receiver_clock_offset_applied": false,
+        "time_scale": "GPS"
+      }
+    },
+    {
+      "station": "jfng",
+      "window": "0015",
+      "source": {
+        "path": "target/gnss-velocity-1hz-2024132/JFNG00CHN_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "70b648c401fda7fa9e45ad95c787bef76120230c452bba91a94bcd182d0748c6"
+      },
+      "summary": {
+        "bds": {
+          "carrier_phase": 18521,
+          "cn0": 18632,
+          "doppler": 18632,
+          "dual_code_pairs": 18626,
+          "pseudoranges": 18632
+        },
+        "clock_referenced_epochs": 0,
+        "cn0_unit_declared": true,
+        "declared_interval_s": 1,
+        "dual_signal_coverage": {
+          "C1C/C2X": {
+            "code_satellite_epochs": 5863,
+            "complete_satellite_epochs": 5753,
+            "doppler_satellite_epochs": 5863,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 5753
+          },
+          "C2I/C6I": {
+            "code_satellite_epochs": 18626,
+            "complete_satellite_epochs": 18515,
+            "doppler_satellite_epochs": 18626,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 18515
+          },
+          "C2I/C7I": {
+            "code_satellite_epochs": 7155,
+            "complete_satellite_epochs": 7079,
+            "doppler_satellite_epochs": 7155,
+            "epochs_with_complete_satellite": 900,
+            "phase_satellite_epochs": 7079
+          }
+        },
+        "epochs": 900,
+        "first_epoch": "2024-05-11T00:15:00.0000000",
+        "gps": {
+          "carrier_phase": 8449,
+          "cn0": 8564,
+          "doppler": 8564,
+          "dual_code_pairs": 0,
+          "pseudoranges": 8564
+        },
+        "last_epoch": "2024-05-11T00:29:59.0000000",
+        "major_version": 3,
+        "median_interval_s": 1,
+        "receiver_clock_offset_applied": false,
+        "time_scale": "GPS"
+      }
+    }
+  ]
+}

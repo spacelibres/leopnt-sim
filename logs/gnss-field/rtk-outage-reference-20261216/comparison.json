@@ -1,0 +1,314 @@
+{
+  "diagnostic": true,
+  "original_observation": {
+    "path": "logs/gnss-field/delft-2024075/input/DLF100NLD_R_20240750000_01D_30S_MO.crx.gz",
+    "sha256": "aca3709e453c6310555c8ec8482c1ff25769a5894af835d181a3e54469c76ad2"
+  },
+  "observation": {
+    "path": "target/gnss-field-delft-2024075/observation.rnx",
+    "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+  },
+  "station_reference": {
+    "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+    "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+  },
+  "navigation": [
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+    }
+  ],
+  "position_solutions_identical": true,
+  "simulated_reference_outage_epochs": 100,
+  "simulated_quality_conflict_epochs": 20,
+  "results": {
+    "original_clean": {
+      "runtime_wasm_sha256": "3a42f9087bfac6cacc0cd0ada603472c051a6023f316760da55a9a55c3b91fbf",
+      "reference_sha256": "12f3e09efea17101483773f207625a846f36b6bcb0d3ed8ee40f5988db45baba",
+      "position_fixes": 2878,
+      "position_comparisons": 2878,
+      "fixed_rtk": {
+        "epochs_without_clock_reference": 0,
+        "fixed_epochs": 2880,
+        "matched_observation_epochs": 2880,
+        "nonfixed_rows": 0
+      },
+      "pairing": {
+        "ambiguous_observation_epochs": 0,
+        "exact_matches": 137,
+        "maximum_separation_picoseconds": 2000,
+        "no_reference_in_window_epochs": 0,
+        "nonexact_matches": 2743,
+        "relative_clock_bound_picoseconds": 5000,
+        "tolerance_picoseconds": 10000
+      },
+      "acceptance_status": "criteria_met",
+      "scheduled_coverage": {
+        "ambiguous_observation_slots": 0,
+        "empty_observation_slots": 0,
+        "fix_fraction": 0.9993055555555556,
+        "longest_unserved_run_epochs": 2,
+        "longest_unserved_s": 60,
+        "observations_outside_schedule": 0,
+        "observations_without_reference_time": 0,
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2878,
+          "mean_signed_up_m": 13.211180504030706,
+          "p50_m": [
+            1.1004708187615024,
+            12.531414892704687,
+            12.562048590905716
+          ],
+          "p95_m": [
+            3.0384838828269314,
+            18.34240688934134,
+            18.53235822991454
+          ],
+          "p99_m": [
+            3.7004340394410766,
+            20.12829437049804,
+            20.372342803285164
+          ],
+          "rmse_m": [
+            1.530433263813201,
+            13.57674238304479,
+            13.662728852998248
+          ]
+        },
+        "position_fixes": 2878,
+        "schedule": {
+          "epoch_count": 2880,
+          "first_gps_picoseconds": 0,
+          "first_gps_seconds": 1394496000,
+          "interval_picoseconds": 30000000000000,
+          "tolerance_picoseconds": 10000
+        },
+        "scored_reference_fraction": 0.9993055555555556,
+        "unique_observation_slots": 2880
+      }
+    },
+    "original_with_outages": {
+      "runtime_wasm_sha256": "3a42f9087bfac6cacc0cd0ada603472c051a6023f316760da55a9a55c3b91fbf",
+      "reference_sha256": "78e2cf710f482a63fa5b297994c85b1e83a315728eefcb4ad25c5fc0179e012a",
+      "position_fixes": 2878,
+      "position_comparisons": 2878,
+      "fixed_rtk": {
+        "epochs_without_clock_reference": 0,
+        "fixed_epochs": 2880,
+        "matched_observation_epochs": 2880,
+        "nonfixed_rows": 120
+      },
+      "pairing": {
+        "ambiguous_observation_epochs": 0,
+        "exact_matches": 134,
+        "maximum_separation_picoseconds": 7000,
+        "no_reference_in_window_epochs": 0,
+        "nonexact_matches": 2746,
+        "relative_clock_bound_picoseconds": 5000,
+        "tolerance_picoseconds": 10000
+      },
+      "acceptance_status": "criteria_met",
+      "scheduled_coverage": {
+        "ambiguous_observation_slots": 0,
+        "empty_observation_slots": 0,
+        "fix_fraction": 0.9993055555555556,
+        "longest_unserved_run_epochs": 2,
+        "longest_unserved_s": 60,
+        "observations_outside_schedule": 0,
+        "observations_without_reference_time": 0,
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2878,
+          "mean_signed_up_m": 13.211180504030706,
+          "p50_m": [
+            1.1004708187615024,
+            12.531414892704687,
+            12.562048590905716
+          ],
+          "p95_m": [
+            3.0384838828269314,
+            18.34240688934134,
+            18.53235822991454
+          ],
+          "p99_m": [
+            3.7004340394410766,
+            20.12829437049804,
+            20.372342803285164
+          ],
+          "rmse_m": [
+            1.530433263813201,
+            13.57674238304479,
+            13.662728852998248
+          ]
+        },
+        "position_fixes": 2878,
+        "schedule": {
+          "epoch_count": 2880,
+          "first_gps_picoseconds": 0,
+          "first_gps_seconds": 1394496000,
+          "interval_picoseconds": 30000000000000,
+          "tolerance_picoseconds": 10000
+        },
+        "scored_reference_fraction": 0.9993055555555556,
+        "unique_observation_slots": 2880
+      }
+    },
+    "revised_clean": {
+      "runtime_wasm_sha256": "ae6304744bbdb9380c05fde9900767e54a289f2cad69c703a92f04df1d32ec80",
+      "reference_sha256": "12f3e09efea17101483773f207625a846f36b6bcb0d3ed8ee40f5988db45baba",
+      "position_fixes": 2878,
+      "position_comparisons": 2878,
+      "fixed_rtk": {
+        "conflicting_quality_epochs": 0,
+        "epochs_without_clock_reference": 0,
+        "fixed_epochs": 2880,
+        "matched_observation_epochs": 2880,
+        "nonfixed_rows": 0
+      },
+      "pairing": {
+        "ambiguous_observation_epochs": 0,
+        "exact_matches": 137,
+        "maximum_separation_picoseconds": 2000,
+        "no_reference_in_window_epochs": 0,
+        "nonexact_matches": 2743,
+        "relative_clock_bound_picoseconds": 5000,
+        "tolerance_picoseconds": 10000,
+        "unusable_reference_in_window_epochs": 0
+      },
+      "acceptance_status": "criteria_met",
+      "scheduled_coverage": {
+        "ambiguous_observation_slots": 0,
+        "empty_observation_slots": 0,
+        "fix_fraction": 0.9993055555555556,
+        "longest_unserved_run_epochs": 2,
+        "longest_unserved_s": 60,
+        "observations_outside_schedule": 0,
+        "observations_without_reference_time": 0,
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2878,
+          "mean_signed_up_m": 13.211180504030706,
+          "p50_m": [
+            1.1004708187615024,
+            12.531414892704687,
+            12.562048590905716
+          ],
+          "p95_m": [
+            3.0384838828269314,
+            18.34240688934134,
+            18.53235822991454
+          ],
+          "p99_m": [
+            3.7004340394410766,
+            20.12829437049804,
+            20.372342803285164
+          ],
+          "rmse_m": [
+            1.530433263813201,
+            13.57674238304479,
+            13.662728852998248
+          ]
+        },
+        "position_fixes": 2878,
+        "schedule": {
+          "epoch_count": 2880,
+          "first_gps_picoseconds": 0,
+          "first_gps_seconds": 1394496000,
+          "interval_picoseconds": 30000000000000,
+          "tolerance_picoseconds": 10000
+        },
+        "scored_reference_fraction": 0.9993055555555556,
+        "unique_observation_slots": 2880
+      }
+    },
+    "revised_with_outages": {
+      "runtime_wasm_sha256": "ae6304744bbdb9380c05fde9900767e54a289f2cad69c703a92f04df1d32ec80",
+      "reference_sha256": "78e2cf710f482a63fa5b297994c85b1e83a315728eefcb4ad25c5fc0179e012a",
+      "position_fixes": 2878,
+      "position_comparisons": 2758,
+      "fixed_rtk": {
+        "conflicting_quality_epochs": 20,
+        "epochs_without_clock_reference": 0,
+        "fixed_epochs": 2860,
+        "matched_observation_epochs": 2760,
+        "nonfixed_rows": 120
+      },
+      "pairing": {
+        "ambiguous_observation_epochs": 100,
+        "exact_matches": 134,
+        "maximum_separation_picoseconds": 2000,
+        "no_reference_in_window_epochs": 0,
+        "nonexact_matches": 2626,
+        "relative_clock_bound_picoseconds": 5000,
+        "tolerance_picoseconds": 10000,
+        "unusable_reference_in_window_epochs": 20
+      },
+      "acceptance_status": "insufficient_coverage",
+      "scheduled_coverage": {
+        "ambiguous_observation_slots": 0,
+        "empty_observation_slots": 0,
+        "fix_fraction": 0.9993055555555556,
+        "longest_unserved_run_epochs": 2,
+        "longest_unserved_s": 60,
+        "observations_outside_schedule": 0,
+        "observations_without_reference_time": 0,
+        "position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2758,
+          "mean_signed_up_m": 13.358286231013938,
+          "p50_m": [
+            1.1176135241975023,
+            12.790871797817676,
+            12.854399625328965
+          ],
+          "p95_m": [
+            3.0640012172786,
+            18.37858097561111,
+            18.582221876549212
+          ],
+          "p99_m": [
+            3.7207655452351323,
+            20.214662674105945,
+            20.377000027214265
+          ],
+          "rmse_m": [
+            1.5496486347968392,
+            13.71514112875998,
+            13.80240946621754
+          ]
+        },
+        "position_fixes": 2878,
+        "schedule": {
+          "epoch_count": 2880,
+          "first_gps_picoseconds": 0,
+          "first_gps_seconds": 1394496000,
+          "interval_picoseconds": 30000000000000,
+          "tolerance_picoseconds": 10000
+        },
+        "scored_reference_fraction": 0.9576388888888889,
+        "unique_observation_slots": 2880
+      }
+    }
+  }
+}

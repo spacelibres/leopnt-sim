@@ -1,0 +1,124 @@
+{
+  "station": "DLF100NLD",
+  "observation_day_gpst": "2024-03-15",
+  "provenance": "derived",
+  "runtime_wasm_sha256": "6a09d4cb8a8b8c5bff41b1f1872a966cce70520ca75341e4a6fbca72526dc22b",
+  "files": [
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024075-elevation-fallback.json",
+      "sha256": "347c94e31349a67896fb381cceac4ee16665e81d7ba0f1fb9c6aad9d39246c34"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024075.json",
+      "sha256": "60d403333da09ee92f676a5dc6f7ebfdb32805d96c28cfeae06aa49e305cbf3a"
+    },
+    {
+      "path": "target/gnss-field-delft-2024075/observation.rnx",
+      "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    }
+  ],
+  "settings": {
+    "minimum_elevation_deg": 15,
+    "code_residual_limit_m": 20,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "fallback_elevation_deg": 5,
+    "navigation_received_at": null
+  },
+  "original": {
+    "coverage": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 90,
+      "longest_failed_run_epochs": 2,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9993055555555556,
+      "position_fixes": 2878,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2878,
+      "mean_signed_up_m": 6.75189689280972,
+      "p50_m": [
+        0.9811265884724262,
+        6.823459434900216,
+        6.9372546700855855
+      ],
+      "p95_m": [
+        1.984194795089611,
+        8.705908181147803,
+        8.789354205317572
+      ],
+      "p99_m": [
+        2.3363378827895764,
+        9.297152281391872,
+        9.356182140934038
+      ],
+      "rmse_m": [
+        1.136942238222175,
+        6.86973490616304,
+        6.963181408954424
+      ]
+    }
+  },
+  "with_fallback": {
+    "coverage": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 90,
+      "longest_failed_run_epochs": 2,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9993055555555556,
+      "position_fixes": 2878,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2878,
+      "mean_signed_up_m": 6.75189689280972,
+      "p50_m": [
+        0.9811265884724262,
+        6.823459434900216,
+        6.9372546700855855
+      ],
+      "p95_m": [
+        1.984194795089611,
+        8.705908181147803,
+        8.789354205317572
+      ],
+      "p99_m": [
+        2.3363378827895764,
+        9.297152281391872,
+        9.356182140934038
+      ],
+      "rmse_m": [
+        1.136942238222175,
+        6.86973490616304,
+        6.963181408954424
+      ]
+    }
+  },
+  "recovered": [],
+  "max_spatial_change_in_preexisting_fixes_m": 0
+}

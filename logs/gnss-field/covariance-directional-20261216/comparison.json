@@ -1,0 +1,1188 @@
+{
+  "schema": "leopnt.covariance_directional_comparison/v1",
+  "diagnostic": true,
+  "provenance": "derived",
+  "reference_scope": "nominal_surveyed_fixed_station_antenna",
+  "nominal_coverage_probability": 0.95,
+  "squared_normalized_error_threshold": 7.815,
+  "covariance_scale_provenance": "fitted_nuisance",
+  "position_changes": null,
+  "empirical_dynamic_covariance": null,
+  "independent_epoch_confidence_intervals": null,
+  "raw_observation_evidence": {
+    "schema": "leopnt.covariance_directional_input/v1",
+    "diagnostic": true,
+    "runtime_wasm_sha256": "4aa74ef1512b0dd7ba0cfed0f9f3a3ee3e225048831c5e09b918d6413d65fe49",
+    "settings": {
+      "minimum_elevation_deg": 15,
+      "fallback_elevation_deg": 5,
+      "code_residual_limit_m": 20,
+      "gps_ionosphere": true,
+      "bds_ionosphere": true
+    },
+    "ledger": [
+      {
+        "site": "brux",
+        "station": "BRUX00BEL",
+        "date_gpst": "2024-03-15",
+        "recorded_epochs": 2880,
+        "selected_epochs": 2878,
+        "source_index": {
+          "path": "logs\\gnss-field\\storm-2024132\\brux-2024075.json",
+          "sha256": "ac9019da2d6533706cc8c84762b733a5093a5f9413006e8077bc724f016f37b4"
+        },
+        "original_inputs": [
+          {
+            "path": "logs/gnss-field/brux-2024075/input/BRUX00BEL_R_20240750000_01D_30S_MO.crx.gz",
+            "sha256": "1295c89eab89ccddeb3f63f272b48b5cc1e7dca8323697b04d7787814d2724fb"
+          },
+          {
+            "path": "target/gnss-field-brux-2024075/observation.rnx",
+            "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+          },
+          {
+            "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+            "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+          },
+          {
+            "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+            "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+          },
+          {
+            "path": "logs/gnss-field/brux-2024075/reference-and-weather.json",
+            "sha256": "0286aba57e4904f02bf6b9c5c69476d8a668c7c3d26c3bb57df2a3d0aa7b7562"
+          },
+          {
+            "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+            "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+          }
+        ],
+        "formal_static_audit": {
+          "inside_nominal_95_percent_ellipsoid": 76,
+          "invalid_normalized_error_epochs": 0,
+          "mean_normalized_squared_error": 45.41956606192508,
+          "missing_covariance_epochs": 0,
+          "nominal_95_percent_coverage": 0.02640722724113968,
+          "nominal_95_percent_threshold": 7.815,
+          "normalized_squared_error_p95": 107.75953470866001,
+          "position_reference_epochs": 2878,
+          "provenance": "derived",
+          "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+          "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+          "scored_epochs": 2878
+        },
+        "extracted": {
+          "path": "brux-075.csv",
+          "sha256": "cf39864ed5728f95b7b7ad09dbef9285048ee6802b40e8a6647b9c01b7c05fb4"
+        }
+      },
+      {
+        "site": "brux",
+        "station": "BRUX00BEL",
+        "date_gpst": "2024-05-11",
+        "recorded_epochs": 2880,
+        "selected_epochs": 2879,
+        "source_index": {
+          "path": "logs\\gnss-field\\storm-2024132\\brux-2024132.json",
+          "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+        },
+        "original_inputs": [
+          {
+            "path": "logs/gnss-field/storm-2024132/input/BRUX00BEL_R_20241320000_01D_30S_MO.crx.gz",
+            "sha256": "1814d644e97218197c0a83fa0f47fd8dd486dfa9c5aee47026536aae04267342"
+          },
+          {
+            "path": "target/gnss-field-storm-2024132/BRUX00BEL.rnx",
+            "sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459"
+          },
+          {
+            "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+            "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+          },
+          {
+            "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+            "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+          },
+          {
+            "path": "logs/gnss-field/brux-2024075/reference-and-weather.json",
+            "sha256": "0286aba57e4904f02bf6b9c5c69476d8a668c7c3d26c3bb57df2a3d0aa7b7562"
+          },
+          {
+            "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+            "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+          }
+        ],
+        "formal_static_audit": {
+          "inside_nominal_95_percent_ellipsoid": 618,
+          "invalid_normalized_error_epochs": 0,
+          "mean_normalized_squared_error": 25.067101515708544,
+          "missing_covariance_epochs": 0,
+          "nominal_95_percent_coverage": 0.21465786731503994,
+          "nominal_95_percent_threshold": 7.815,
+          "normalized_squared_error_p95": 80.58517122288293,
+          "position_reference_epochs": 2879,
+          "provenance": "derived",
+          "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+          "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+          "scored_epochs": 2879
+        },
+        "extracted": {
+          "path": "brux-132.csv",
+          "sha256": "9f4be65606b1f05555dfa916d66b46c65d1b2aa70fee05a16336f37d45779cc5"
+        }
+      },
+      {
+        "site": "delft",
+        "station": "DLF100NLD",
+        "date_gpst": "2024-03-15",
+        "recorded_epochs": 2880,
+        "selected_epochs": 2878,
+        "source_index": {
+          "path": "logs\\gnss-field\\storm-2024132\\delft-2024075.json",
+          "sha256": "60d403333da09ee92f676a5dc6f7ebfdb32805d96c28cfeae06aa49e305cbf3a"
+        },
+        "original_inputs": [
+          {
+            "path": "logs/gnss-field/delft-2024075/input/DLF100NLD_R_20240750000_01D_30S_MO.crx.gz",
+            "sha256": "aca3709e453c6310555c8ec8482c1ff25769a5894af835d181a3e54469c76ad2"
+          },
+          {
+            "path": "target/gnss-field-delft-2024075/observation.rnx",
+            "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+          },
+          {
+            "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+            "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+          },
+          {
+            "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+            "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+          },
+          {
+            "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+            "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+          },
+          {
+            "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+            "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+          }
+        ],
+        "formal_static_audit": {
+          "inside_nominal_95_percent_ellipsoid": 2,
+          "invalid_normalized_error_epochs": 0,
+          "mean_normalized_squared_error": 58.329832803329836,
+          "missing_covariance_epochs": 0,
+          "nominal_95_percent_coverage": 0.0006949270326615705,
+          "nominal_95_percent_threshold": 7.815,
+          "normalized_squared_error_p95": 118.1589376925884,
+          "position_reference_epochs": 2878,
+          "provenance": "derived",
+          "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+          "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+          "scored_epochs": 2878
+        },
+        "extracted": {
+          "path": "delft-075.csv",
+          "sha256": "c768d037565d2f56fb4e39181a5ac754f286480ea38d6d318b2193ae743ff630"
+        }
+      },
+      {
+        "site": "delft",
+        "station": "DLF100NLD",
+        "date_gpst": "2024-05-11",
+        "recorded_epochs": 2880,
+        "selected_epochs": 2879,
+        "source_index": {
+          "path": "logs\\gnss-field\\storm-2024132\\delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        "original_inputs": [
+          {
+            "path": "logs/gnss-field/storm-2024132/input/DLF100NLD_R_20241320000_01D_30S_MO.crx.gz",
+            "sha256": "f3a918bbbbeb28015d05577042541091123992550b919cd8d4c4f2076c7e6ee4"
+          },
+          {
+            "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+            "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+          },
+          {
+            "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+            "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+          },
+          {
+            "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+            "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+          },
+          {
+            "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+            "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+          },
+          {
+            "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+            "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+          }
+        ],
+        "formal_static_audit": {
+          "inside_nominal_95_percent_ellipsoid": 326,
+          "invalid_normalized_error_epochs": 0,
+          "mean_normalized_squared_error": 32.173025400684594,
+          "missing_covariance_epochs": 0,
+          "nominal_95_percent_coverage": 0.11323376172282042,
+          "nominal_95_percent_threshold": 7.815,
+          "normalized_squared_error_p95": 86.12560963575673,
+          "position_reference_epochs": 2879,
+          "provenance": "derived",
+          "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+          "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+          "scored_epochs": 2879
+        },
+        "extracted": {
+          "path": "delft-132.csv",
+          "sha256": "a68beb8fe7a16c903da71ed08c957de57d137710147ba24494822ce4e2359d4b"
+        }
+      },
+      {
+        "site": "jfng",
+        "station": "JFNG00CHN",
+        "date_gpst": "2024-03-15",
+        "recorded_epochs": 2880,
+        "selected_epochs": 2880,
+        "source_index": {
+          "path": "logs\\gnss-field\\storm-2024132\\jfng-2024075.json",
+          "sha256": "ab5fbeb94b9f59cc87b48e3a7b72f2260dac6d4f9ca1cbb5d2299d7b161e37c3"
+        },
+        "original_inputs": [
+          {
+            "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN_R_20240750000_01D_30S_MO.crx.gz",
+            "sha256": "23d2f8d2207608686008cade7a77e5e8c20f29d816e52f3c669949f92dc58175"
+          },
+          {
+            "path": "target/gnss-field-jfng-2024075/observation.rnx",
+            "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+          },
+          {
+            "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+            "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+          },
+          {
+            "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+            "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+          },
+          {
+            "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+            "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+          },
+          {
+            "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+            "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+          }
+        ],
+        "formal_static_audit": {
+          "inside_nominal_95_percent_ellipsoid": 3,
+          "invalid_normalized_error_epochs": 0,
+          "mean_normalized_squared_error": 66.12142732357628,
+          "missing_covariance_epochs": 0,
+          "nominal_95_percent_coverage": 0.0010416666666666667,
+          "nominal_95_percent_threshold": 7.815,
+          "normalized_squared_error_p95": 131.34832156462792,
+          "position_reference_epochs": 2880,
+          "provenance": "derived",
+          "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+          "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+          "scored_epochs": 2880
+        },
+        "extracted": {
+          "path": "jfng-075.csv",
+          "sha256": "fd801b7a403d8824de975d2cc05004f261a0bac3629ffde393860a60f2a0acdd"
+        }
+      },
+      {
+        "site": "jfng",
+        "station": "JFNG00CHN",
+        "date_gpst": "2024-05-11",
+        "recorded_epochs": 2880,
+        "selected_epochs": 2878,
+        "source_index": {
+          "path": "logs\\gnss-field\\storm-2024132\\jfng-2024132.json",
+          "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+        },
+        "original_inputs": [
+          {
+            "path": "logs/gnss-field/storm-2024132/input/JFNG00CHN_R_20241320000_01D_30S_MO.crx.gz",
+            "sha256": "d35ee2d7dc173efc0d29ddfd87c10226a36c310d330ed79faf6ef481e37f760d"
+          },
+          {
+            "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+            "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+          },
+          {
+            "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+            "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+          },
+          {
+            "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+            "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+          },
+          {
+            "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+            "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+          },
+          {
+            "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+            "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+          }
+        ],
+        "formal_static_audit": {
+          "inside_nominal_95_percent_ellipsoid": 157,
+          "invalid_normalized_error_epochs": 0,
+          "mean_normalized_squared_error": 77.45303544774417,
+          "missing_covariance_epochs": 0,
+          "nominal_95_percent_coverage": 0.05455177206393329,
+          "nominal_95_percent_threshold": 7.815,
+          "normalized_squared_error_p95": 162.96880285839947,
+          "position_reference_epochs": 2878,
+          "provenance": "derived",
+          "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+          "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+          "scored_epochs": 2878
+        },
+        "extracted": {
+          "path": "jfng-132.csv",
+          "sha256": "c40197959cf64ebc2f302c124934cec99e10f4cf12d5e5e02e5b430b5c8c7155"
+        }
+      }
+    ]
+  },
+  "scores": {
+    "path": "scores.csv",
+    "sha256": "c4915173092aa1c766fb26795d4d08eac8ecda8461aa28211683606a063390e1"
+  },
+  "summary": {
+    "paired_folds": 12,
+    "smaller_directional_volume_folds": 11,
+    "absolute_coverage_error_reduced_folds": 6,
+    "scalar_folds_reaching_nominal_coverage": 7,
+    "directional_folds_reaching_nominal_coverage": 7,
+    "directional_equal_volume_folds_reaching_nominal_coverage": 9,
+    "worst_directional_minus_scalar_coverage_percentage_points": -45.20500347463516,
+    "worst_equal_volume_minus_scalar_coverage_percentage_points": -16.886726893676162
+  },
+  "folds": [
+    {
+      "site": "BRUX00BEL",
+      "held_out_date_gpst": "2024-03-15",
+      "training_scope": "same_station",
+      "training_sets": [
+        {
+          "site": "BRUX00BEL",
+          "date_gpst": "2024-05-11"
+        }
+      ],
+      "scored_epochs": 2878,
+      "formal": {
+        "covered_epochs": 76,
+        "coverage": 0.02640722724113968,
+        "training_coverage": 0.21465786731503994,
+        "p95_squared_normalized_error": 107.75953470865998,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2582,
+        "coverage": 0.8971507991660875,
+        "training_coverage": 0.9503299756860021,
+        "p95_squared_normalized_error": 10.450319220877248,
+        "ellipsoid_volume_relative_to_formal": 33.11229068573801,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 10.311602203823794
+      },
+      "directional_enu": {
+        "covered_epochs": 2592,
+        "coverage": 0.9006254343293955,
+        "training_coverage": 0.9499826328586315,
+        "p95_squared_normalized_error": 14.042609459032814,
+        "ellipsoid_volume_relative_to_formal": 13.363373596353867,
+        "relative_enu_sigma_factors": [
+          1,
+          1.381750581220859,
+          3.055937775869152
+        ],
+        "common_variance_multiplier": 2.155565867268976
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2741,
+        "coverage": 0.9523974982626824,
+        "training_coverage": 0.9975686002084057,
+        "p95_squared_normalized_error": 7.668888211507669,
+        "ellipsoid_volume_relative_to_formal": 33.11229068573801,
+        "relative_enu_sigma_factors": [
+          1,
+          1.381750581220859,
+          3.055937775869152
+        ],
+        "common_variance_multiplier": 3.947087087781228
+      },
+      "directional_minus_scalar_coverage_percentage_points": 0.34746351633078526,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.40357744268383355
+    },
+    {
+      "site": "BRUX00BEL",
+      "held_out_date_gpst": "2024-03-15",
+      "training_scope": "other_two_stations",
+      "training_sets": [
+        {
+          "site": "DLF100NLD",
+          "date_gpst": "2024-05-11"
+        },
+        {
+          "site": "JFNG00CHN",
+          "date_gpst": "2024-05-11"
+        }
+      ],
+      "scored_epochs": 2878,
+      "formal": {
+        "covered_epochs": 76,
+        "coverage": 0.02640722724113968,
+        "training_coverage": 0.08389786347055758,
+        "p95_squared_normalized_error": 107.75953470865998,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2830,
+        "coverage": 0.9833217512161223,
+        "training_coverage": 0.9499739447628973,
+        "p95_squared_normalized_error": 5.833326288192118,
+        "ellipsoid_volume_relative_to_formal": 79.39792580772162,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 18.47308540356949
+      },
+      "directional_enu": {
+        "covered_epochs": 2830,
+        "coverage": 0.9833217512161223,
+        "training_coverage": 0.9501476463435817,
+        "p95_squared_normalized_error": 5.871068526776107,
+        "ellipsoid_volume_relative_to_formal": 78.33167030212107,
+        "relative_enu_sigma_factors": [
+          1,
+          1.1768053557253348,
+          1.1042154308861425
+        ],
+        "common_variance_multiplier": 15.373967528067457
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2830,
+        "coverage": 0.9833217512161223,
+        "training_coverage": 0.9529268716345318,
+        "p95_squared_normalized_error": 5.818387429685245,
+        "ellipsoid_volume_relative_to_formal": 79.39792580772165,
+        "relative_enu_sigma_factors": [
+          1,
+          1.1768053557253348,
+          1.1042154308861425
+        ],
+        "common_variance_multiplier": 15.513167175015287
+      },
+      "directional_minus_scalar_coverage_percentage_points": 0,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.986570738533111
+    },
+    {
+      "site": "BRUX00BEL",
+      "held_out_date_gpst": "2024-05-11",
+      "training_scope": "same_station",
+      "training_sets": [
+        {
+          "site": "BRUX00BEL",
+          "date_gpst": "2024-03-15"
+        }
+      ],
+      "scored_epochs": 2879,
+      "formal": {
+        "covered_epochs": 618,
+        "coverage": 0.21465786731503994,
+        "training_coverage": 0.02640722724113968,
+        "p95_squared_normalized_error": 80.58517122288295,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2825,
+        "coverage": 0.9812434873219869,
+        "training_coverage": 0.9503127171646977,
+        "p95_squared_normalized_error": 5.84424491818281,
+        "ellipsoid_volume_relative_to_formal": 51.202372842746094,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 13.788808024140753
+      },
+      "directional_enu": {
+        "covered_epochs": 2868,
+        "coverage": 0.9961792288989232,
+        "training_coverage": 0.9503127171646977,
+        "p95_squared_normalized_error": 4.946123262325146,
+        "ellipsoid_volume_relative_to_formal": 27.436235368034048,
+        "relative_enu_sigma_factors": [
+          1.144601323753934,
+          1,
+          2.9453271267838126
+        ],
+        "common_variance_multiplier": 4.045987088243656
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2878,
+        "coverage": 0.9996526571726294,
+        "training_coverage": 0.9920083391243919,
+        "p95_squared_normalized_error": 3.263031177114684,
+        "ellipsoid_volume_relative_to_formal": 51.2023728427461,
+        "relative_enu_sigma_factors": [
+          1.144601323753934,
+          1,
+          2.9453271267838126
+        ],
+        "common_variance_multiplier": 6.132932776304203
+      },
+      "directional_minus_scalar_coverage_percentage_points": 1.4935741576936437,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.5358391387894629
+    },
+    {
+      "site": "BRUX00BEL",
+      "held_out_date_gpst": "2024-05-11",
+      "training_scope": "other_two_stations",
+      "training_sets": [
+        {
+          "site": "DLF100NLD",
+          "date_gpst": "2024-03-15"
+        },
+        {
+          "site": "JFNG00CHN",
+          "date_gpst": "2024-03-15"
+        }
+      ],
+      "scored_epochs": 2879,
+      "formal": {
+        "covered_epochs": 618,
+        "coverage": 0.21465786731503994,
+        "training_coverage": 0.0008683570684265369,
+        "p95_squared_normalized_error": 80.58517122288295,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2865,
+        "coverage": 0.9951372004168114,
+        "training_coverage": 0.9501563042723168,
+        "p95_squared_normalized_error": 4.952367460443422,
+        "ellipsoid_volume_relative_to_formal": 65.63921936380433,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 16.272050058189254
+      },
+      "directional_enu": {
+        "covered_epochs": 2868,
+        "coverage": 0.9961792288989232,
+        "training_coverage": 0.9501563042723168,
+        "p95_squared_normalized_error": 4.425993389707847,
+        "ellipsoid_volume_relative_to_formal": 32.10801095255135,
+        "relative_enu_sigma_factors": [
+          1,
+          1.4710915255334955,
+          3.0972878343049666
+        ],
+        "common_variance_multiplier": 3.6755987463842414
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2879,
+        "coverage": 1,
+        "training_coverage": 0.9862799583188607,
+        "p95_squared_normalized_error": 2.747751314606366,
+        "ellipsoid_volume_relative_to_formal": 65.63921936380434,
+        "relative_enu_sigma_factors": [
+          1,
+          1.4710915255334955,
+          3.0972878343049666
+        ],
+        "common_variance_multiplier": 5.920541523622427
+      },
+      "directional_minus_scalar_coverage_percentage_points": 0.10420284821118445,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.4891589397886226
+    },
+    {
+      "site": "DLF100NLD",
+      "held_out_date_gpst": "2024-03-15",
+      "training_scope": "same_station",
+      "training_sets": [
+        {
+          "site": "DLF100NLD",
+          "date_gpst": "2024-05-11"
+        }
+      ],
+      "scored_epochs": 2878,
+      "formal": {
+        "covered_epochs": 2,
+        "coverage": 0.0006949270326615705,
+        "training_coverage": 0.11323376172282042,
+        "p95_squared_normalized_error": 118.15893769258837,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2431,
+        "coverage": 0.844683808200139,
+        "training_coverage": 0.9503299756860021,
+        "p95_squared_normalized_error": 10.72169012182186,
+        "ellipsoid_volume_relative_to_formal": 36.58516264139473,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 11.020551456910646
+      },
+      "directional_enu": {
+        "covered_epochs": 2623,
+        "coverage": 0.9113968033356498,
+        "training_coverage": 0.9503299756860021,
+        "p95_squared_normalized_error": 9.333150999701955,
+        "ellipsoid_volume_relative_to_formal": 20.38581601612463,
+        "relative_enu_sigma_factors": [
+          1,
+          1.4634599491968283,
+          2.5876708747767245
+        ],
+        "common_variance_multiplier": 3.071558662046669
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2810,
+        "coverage": 0.9763724808895066,
+        "training_coverage": 0.9857589440778048,
+        "p95_squared_normalized_error": 6.319902318452917,
+        "ellipsoid_volume_relative_to_formal": 36.58516264139473,
+        "relative_enu_sigma_factors": [
+          1,
+          1.4634599491968283,
+          2.5876708747767245
+        ],
+        "common_variance_multiplier": 4.5360385893340345
+      },
+      "directional_minus_scalar_coverage_percentage_points": 6.6712995135510775,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.5572153994761485
+    },
+    {
+      "site": "DLF100NLD",
+      "held_out_date_gpst": "2024-03-15",
+      "training_scope": "other_two_stations",
+      "training_sets": [
+        {
+          "site": "BRUX00BEL",
+          "date_gpst": "2024-05-11"
+        },
+        {
+          "site": "JFNG00CHN",
+          "date_gpst": "2024-05-11"
+        }
+      ],
+      "scored_epochs": 2878,
+      "formal": {
+        "covered_epochs": 2,
+        "coverage": 0.0006949270326615705,
+        "training_coverage": 0.1346187250303978,
+        "p95_squared_normalized_error": 118.15893769258837,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2803,
+        "coverage": 0.9739402362751911,
+        "training_coverage": 0.9501476463435817,
+        "p95_squared_normalized_error": 6.461095892603501,
+        "ellipsoid_volume_relative_to_formal": 78.20609238982378,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 18.287754841690823
+      },
+      "directional_enu": {
+        "covered_epochs": 2803,
+        "coverage": 0.9739402362751911,
+        "training_coverage": 0.9501476463435817,
+        "p95_squared_normalized_error": 6.494692555644325,
+        "ellipsoid_volume_relative_to_formal": 76.7685307495024,
+        "relative_enu_sigma_factors": [
+          1,
+          1.1768053557253348,
+          1.0975255144410472
+        ],
+        "common_variance_multiplier": 15.230329937034837
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2806,
+        "coverage": 0.9749826268241835,
+        "training_coverage": 0.9524057668924787,
+        "p95_squared_normalized_error": 6.414857678758842,
+        "ellipsoid_volume_relative_to_formal": 78.20609238982378,
+        "relative_enu_sigma_factors": [
+          1,
+          1.1768053557253348,
+          1.0975255144410472
+        ],
+        "common_variance_multiplier": 15.41987607762571
+      },
+      "directional_minus_scalar_coverage_percentage_points": 0,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.9816182908979041
+    },
+    {
+      "site": "DLF100NLD",
+      "held_out_date_gpst": "2024-05-11",
+      "training_scope": "same_station",
+      "training_sets": [
+        {
+          "site": "DLF100NLD",
+          "date_gpst": "2024-03-15"
+        }
+      ],
+      "scored_epochs": 2879,
+      "formal": {
+        "covered_epochs": 326,
+        "coverage": 0.11323376172282042,
+        "training_coverage": 0.0006949270326615705,
+        "p95_squared_normalized_error": 86.1256096357567,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2831,
+        "coverage": 0.9833275442862105,
+        "training_coverage": 0.9503127171646977,
+        "p95_squared_normalized_error": 5.696324395320437,
+        "ellipsoid_volume_relative_to_formal": 58.790397035346714,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 15.119505782800815
+      },
+      "directional_enu": {
+        "covered_epochs": 2740,
+        "coverage": 0.9517193469954845,
+        "training_coverage": 0.9499652536483669,
+        "p95_squared_normalized_error": 7.750943080654502,
+        "ellipsoid_volume_relative_to_formal": 22.8554285224687,
+        "relative_enu_sigma_factors": [
+          1,
+          1.3402691525964892,
+          3.397011084277324
+        ],
+        "common_variance_multiplier": 2.9317949218130956
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2863,
+        "coverage": 0.9944425147620701,
+        "training_coverage": 0.9913134120917304,
+        "p95_squared_normalized_error": 4.128667080339212,
+        "ellipsoid_volume_relative_to_formal": 58.790397035346714,
+        "relative_enu_sigma_factors": [
+          1,
+          1.3402691525964892,
+          3.397011084277324
+        ],
+        "common_variance_multiplier": 5.503998050929842
+      },
+      "directional_minus_scalar_coverage_percentage_points": -3.160819729072595,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.3887612548138987
+    },
+    {
+      "site": "DLF100NLD",
+      "held_out_date_gpst": "2024-05-11",
+      "training_scope": "other_two_stations",
+      "training_sets": [
+        {
+          "site": "BRUX00BEL",
+          "date_gpst": "2024-03-15"
+        },
+        {
+          "site": "JFNG00CHN",
+          "date_gpst": "2024-03-15"
+        }
+      ],
+      "scored_epochs": 2879,
+      "formal": {
+        "covered_epochs": 326,
+        "coverage": 0.11323376172282042,
+        "training_coverage": 0.013720041681139284,
+        "p95_squared_normalized_error": 86.1256096357567,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2840,
+        "coverage": 0.986453629732546,
+        "training_coverage": 0.9501563042723168,
+        "p95_squared_normalized_error": 5.366647675967906,
+        "ellipsoid_volume_relative_to_formal": 64.29006085332965,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 16.048307031861086
+      },
+      "directional_enu": {
+        "covered_epochs": 2831,
+        "coverage": 0.9833275442862105,
+        "training_coverage": 0.9499826328586315,
+        "p95_squared_normalized_error": 5.453443429124897,
+        "ellipsoid_volume_relative_to_formal": 35.02224377125264,
+        "relative_enu_sigma_factors": [
+          1,
+          1.2952388635073333,
+          2.752158312565863
+        ],
+        "common_variance_multiplier": 4.587194184077691
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2867,
+        "coverage": 0.9958318860715526,
+        "training_coverage": 0.9869746439736019,
+        "p95_squared_normalized_error": 3.6375103039019856,
+        "ellipsoid_volume_relative_to_formal": 64.29006085332963,
+        "relative_enu_sigma_factors": [
+          1,
+          1.2952388635073333,
+          2.752158312565863
+        ],
+        "common_variance_multiplier": 6.8772324725633265
+      },
+      "directional_minus_scalar_coverage_percentage_points": -0.3126085446335533,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.5447536260877377
+    },
+    {
+      "site": "JFNG00CHN",
+      "held_out_date_gpst": "2024-03-15",
+      "training_scope": "same_station",
+      "training_sets": [
+        {
+          "site": "JFNG00CHN",
+          "date_gpst": "2024-05-11"
+        }
+      ],
+      "scored_epochs": 2880,
+      "formal": {
+        "covered_epochs": 3,
+        "coverage": 0.0010416666666666667,
+        "training_coverage": 0.05455177206393329,
+        "p95_squared_normalized_error": 131.34832156462795,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2863,
+        "coverage": 0.9940972222222222,
+        "training_coverage": 0.9503127171646977,
+        "p95_squared_normalized_error": 6.29867259882533,
+        "ellipsoid_volume_relative_to_formal": 95.22768779194097,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 20.853333699091415
+      },
+      "directional_enu": {
+        "covered_epochs": 2845,
+        "coverage": 0.9878472222222222,
+        "training_coverage": 0.9503127171646977,
+        "p95_squared_normalized_error": 6.753721545250103,
+        "ellipsoid_volume_relative_to_formal": 99.97858711818274,
+        "relative_enu_sigma_factors": [
+          1.0713480912886342,
+          1.153569678112856,
+          1
+        ],
+        "common_variance_multiplier": 18.70488497764253
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2835,
+        "coverage": 0.984375,
+        "training_coverage": 0.9444058373870744,
+        "p95_squared_normalized_error": 6.9765223180325,
+        "ellipsoid_volume_relative_to_formal": 95.22768779194097,
+        "relative_enu_sigma_factors": [
+          1.0713480912886342,
+          1.153569678112856,
+          1
+        ],
+        "common_variance_multiplier": 18.107529642441666
+      },
+      "directional_minus_scalar_coverage_percentage_points": -0.625,
+      "directional_to_scalar_ellipsoid_volume_ratio": 1.0498898948026736
+    },
+    {
+      "site": "JFNG00CHN",
+      "held_out_date_gpst": "2024-03-15",
+      "training_scope": "other_two_stations",
+      "training_sets": [
+        {
+          "site": "BRUX00BEL",
+          "date_gpst": "2024-05-11"
+        },
+        {
+          "site": "DLF100NLD",
+          "date_gpst": "2024-05-11"
+        }
+      ],
+      "scored_epochs": 2880,
+      "formal": {
+        "covered_epochs": 3,
+        "coverage": 0.0010416666666666667,
+        "training_coverage": 0.16394581451893017,
+        "p95_squared_normalized_error": 131.34832156462795,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2104,
+        "coverage": 0.7305555555555555,
+        "training_coverage": 0.9501563042723168,
+        "p95_squared_normalized_error": 12.148124553175304,
+        "ellipsoid_volume_relative_to_formal": 35.55272857245705,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 10.812230397349346
+      },
+      "directional_enu": {
+        "covered_epochs": 2287,
+        "coverage": 0.7940972222222222,
+        "training_coverage": 0.9501563042723168,
+        "p95_squared_normalized_error": 13.951221281488447,
+        "ellipsoid_volume_relative_to_formal": 17.434291168803995,
+        "relative_enu_sigma_factors": [
+          1,
+          1.5061161427095857,
+          2.914202378918686
+        ],
+        "common_variance_multiplier": 2.5081340765563054
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2713,
+        "coverage": 0.9420138888888889,
+        "training_coverage": 0.9907954150746787,
+        "p95_squared_normalized_error": 8.67560556939864,
+        "ellipsoid_volume_relative_to_formal": 35.552728572457056,
+        "relative_enu_sigma_factors": [
+          1,
+          1.5061161427095857,
+          2.914202378918686
+        ],
+        "common_variance_multiplier": 4.033324616451435
+      },
+      "directional_minus_scalar_coverage_percentage_points": 6.354166666666667,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.49037842857187797
+    },
+    {
+      "site": "JFNG00CHN",
+      "held_out_date_gpst": "2024-05-11",
+      "training_scope": "same_station",
+      "training_sets": [
+        {
+          "site": "JFNG00CHN",
+          "date_gpst": "2024-03-15"
+        }
+      ],
+      "scored_epochs": 2878,
+      "formal": {
+        "covered_epochs": 157,
+        "coverage": 0.05455177206393329,
+        "training_coverage": 0.0010416666666666667,
+        "p95_squared_normalized_error": 162.9688028583994,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2479,
+        "coverage": 0.8613620569840167,
+        "training_coverage": 0.95,
+        "p95_squared_normalized_error": 9.696364438975607,
+        "ellipsoid_volume_relative_to_formal": 68.9038228661729,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 16.807206854079073
+      },
+      "directional_enu": {
+        "covered_epochs": 1689,
+        "coverage": 0.5868658790826963,
+        "training_coverage": 0.95,
+        "p95_squared_normalized_error": 19.632374839040445,
+        "ellipsoid_volume_relative_to_formal": 41.894183580547676,
+        "relative_enu_sigma_factors": [
+          1,
+          1.4144585756170132,
+          2.649280870160705
+        ],
+        "common_variance_multiplier": 4.999850244667815
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 2107,
+        "coverage": 0.7321056289089646,
+        "training_coverage": 0.9878472222222222,
+        "p95_squared_normalized_error": 14.090068783457872,
+        "ellipsoid_volume_relative_to_formal": 68.9038228661729,
+        "relative_enu_sigma_factors": [
+          1,
+          1.4144585756170132,
+          2.649280870160705
+        ],
+        "common_variance_multiplier": 6.966533354161331
+      },
+      "directional_minus_scalar_coverage_percentage_points": -27.449617790132034,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.6080095680890715
+    },
+    {
+      "site": "JFNG00CHN",
+      "held_out_date_gpst": "2024-05-11",
+      "training_scope": "other_two_stations",
+      "training_sets": [
+        {
+          "site": "BRUX00BEL",
+          "date_gpst": "2024-03-15"
+        },
+        {
+          "site": "DLF100NLD",
+          "date_gpst": "2024-03-15"
+        }
+      ],
+      "scored_epochs": 2878,
+      "formal": {
+        "covered_epochs": 157,
+        "coverage": 0.05455177206393329,
+        "training_coverage": 0.013551077136900626,
+        "p95_squared_normalized_error": 162.9688028583994,
+        "ellipsoid_volume_relative_to_formal": 1,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 1
+      },
+      "scalar": {
+        "covered_epochs": 2248,
+        "coverage": 0.7810979847116053,
+        "training_coverage": 0.9501389854065323,
+        "p95_squared_normalized_error": 11.217486206747537,
+        "ellipsoid_volume_relative_to_formal": 55.37495632217826,
+        "relative_enu_sigma_factors": [
+          1,
+          1,
+          1
+        ],
+        "common_variance_multiplier": 14.528103699416228
+      },
+      "directional_enu": {
+        "covered_epochs": 947,
+        "coverage": 0.32904794996525366,
+        "training_coverage": 0.9501389854065323,
+        "p95_squared_normalized_error": 31.472768005805307,
+        "ellipsoid_volume_relative_to_formal": 25.577405348113913,
+        "relative_enu_sigma_factors": [
+          1,
+          1.1138164291433035,
+          3.064744821992056
+        ],
+        "common_variance_multiplier": 3.8291204785151236
+      },
+      "directional_equal_volume": {
+        "covered_epochs": 1762,
+        "coverage": 0.6122307157748437,
+        "training_coverage": 0.9906184850590688,
+        "p95_squared_normalized_error": 18.806024611489157,
+        "ellipsoid_volume_relative_to_formal": 55.37495632217826,
+        "relative_enu_sigma_factors": [
+          1,
+          1.1138164291433035,
+          3.064744821992056
+        ],
+        "common_variance_multiplier": 6.408213483511009
+      },
+      "directional_minus_scalar_coverage_percentage_points": -45.20500347463516,
+      "directional_to_scalar_ellipsoid_volume_ratio": 0.46189481756520845
+    }
+  ]
+}

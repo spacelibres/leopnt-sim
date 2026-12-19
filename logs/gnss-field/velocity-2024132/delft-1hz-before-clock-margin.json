@@ -1,0 +1,308 @@
+{
+  "station": "DLF100NLD",
+  "observation_day_gpst": "2024-05-11",
+  "provenance": "derived",
+  "runtime_wasm_sha256": "092663f47ed8213639bf00a2144520b740995382a145750e35a0aaa652d05b62",
+  "source_files": [
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "logs/gnss-field/velocity-2024132/delft-1hz-inputs.json",
+      "sha256": "f1b562db6eb76fb5afa3a99b9efd5dbefbc44736602cb1d783ca31380207fd77"
+    },
+    {
+      "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+      "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+    },
+    {
+      "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+      "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+    }
+  ],
+  "reference": "Nominal motionless surveyed antenna point in ECEF. No independent dynamic velocity or reference covariance.",
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": true,
+    "minimum_elevation_deg": 15,
+    "fallback_elevation_deg": 5,
+    "code_residual_limit_m": 20,
+    "tdcp_residual_limit_m": 0.15,
+    "tdcp_doppler_comparison_limit_m": 0.15,
+    "navigation_received_at": null
+  },
+  "windows": [
+    {
+      "window_name": "0000",
+      "cadence_s": 1,
+      "recorded_epochs": 900,
+      "first_gps": [
+        1399420800,
+        0
+      ],
+      "last_gps": [
+        1399421699,
+        0
+      ],
+      "clock_source_epochs": {
+        "rinex_epoch_receiver_clock_offset": 900
+      },
+      "epochs_with_recorded_doppler": 0,
+      "epochs_with_recorded_phase": 900,
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 1,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 900,
+        "recorded_epochs": 900,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "broadcast_atmosphere_rate": {
+        "epochs_with_applied_rate": 0,
+        "applied_satellite_epochs": 0,
+        "absolute_rate_m_s": null,
+        "changed_geometry_epochs": 0,
+        "common_compared_epochs": 0,
+        "matched_before": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_after": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        }
+      },
+      "instantaneous_doppler": {
+        "before": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "after": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "status_reasons": {
+          "unavailable/缺少配对的同历元多普勒": 900
+        }
+      },
+      "tdcp": {
+        "intervals_s": {
+          "n": 899,
+          "p50": 1,
+          "p95": 1,
+          "rmse": 1,
+          "max": 1.0000000020000002
+        },
+        "intervals_greater_than_one_second": 1,
+        "sub_microsecond_overshoot_intervals": [
+          {
+            "time_gps": [
+              1399421421,
+              0
+            ],
+            "interval_s": 1.0000000020000002,
+            "tdcp_status": [
+              "unavailable",
+              "两历元间隔超出载波相位差分门限"
+            ],
+            "spatial_speed_m_s": null
+          }
+        ],
+        "original": {
+          "available_intervals": 896,
+          "doppler_difference_limit_m": null,
+          "reference_intervals": 896,
+          "reference_velocity_p50_m_s": 0.0025228204015571385,
+          "reference_velocity_p95_m_s": 0.006058726190860873,
+          "reference_velocity_rmse_m_s": 0.003698393495433579,
+          "residual_limit_m": 0.15
+        },
+        "doppler_guard": {
+          "available_intervals": 0,
+          "doppler_difference_limit_m": 0.15,
+          "reference_intervals": 0,
+          "reference_velocity_p50_m_s": null,
+          "reference_velocity_p95_m_s": null,
+          "reference_velocity_rmse_m_s": null,
+          "residual_limit_m": 0.15
+        },
+        "original_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "available/相邻历元载波相位差分平均速度": 896,
+          "unavailable/相位差分残差超限": 2,
+          "unavailable/两历元间隔超出载波相位差分门限": 1
+        },
+        "doppler_guard_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "unavailable/两历元缺少连续的同星同频相位对": 898,
+          "unavailable/两历元间隔超出载波相位差分门限": 1
+        },
+        "common_compared_intervals": 0,
+        "matched_without_guard": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_with_guard": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        }
+      }
+    },
+    {
+      "window_name": "0015",
+      "cadence_s": 1,
+      "recorded_epochs": 900,
+      "first_gps": [
+        1399421700,
+        0
+      ],
+      "last_gps": [
+        1399422599,
+        0
+      ],
+      "clock_source_epochs": {
+        "rinex_epoch_receiver_clock_offset": 900
+      },
+      "epochs_with_recorded_doppler": 0,
+      "epochs_with_recorded_phase": 900,
+      "availability": {
+        "continuity_reason": "连续采样段内无前后均有位置解的断解区间",
+        "declared_interval_s": 1,
+        "longest_closed_no_fix_gap_s": null,
+        "longest_failed_run_epochs": 0,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 1,
+        "position_fixes": 900,
+        "recorded_epochs": 900,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "broadcast_atmosphere_rate": {
+        "epochs_with_applied_rate": 0,
+        "applied_satellite_epochs": 0,
+        "absolute_rate_m_s": null,
+        "changed_geometry_epochs": 0,
+        "common_compared_epochs": 0,
+        "matched_before": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_after": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        }
+      },
+      "instantaneous_doppler": {
+        "before": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "after": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "status_reasons": {
+          "unavailable/缺少配对的同历元多普勒": 900
+        }
+      },
+      "tdcp": {
+        "intervals_s": {
+          "n": 899,
+          "p50": 1,
+          "p95": 1,
+          "rmse": 1,
+          "max": 1.0000000020000002
+        },
+        "intervals_greater_than_one_second": 2,
+        "sub_microsecond_overshoot_intervals": [
+          {
+            "time_gps": [
+              1399421789,
+              0
+            ],
+            "interval_s": 1.0000000020000002,
+            "tdcp_status": [
+              "unavailable",
+              "两历元间隔超出载波相位差分门限"
+            ],
+            "spatial_speed_m_s": null
+          },
+          {
+            "time_gps": [
+              1399422021,
+              0
+            ],
+            "interval_s": 1.0000000020000002,
+            "tdcp_status": [
+              "unavailable",
+              "两历元间隔超出载波相位差分门限"
+            ],
+            "spatial_speed_m_s": null
+          }
+        ],
+        "original": {
+          "available_intervals": 897,
+          "doppler_difference_limit_m": null,
+          "reference_intervals": 897,
+          "reference_velocity_p50_m_s": 0.0031916656535843726,
+          "reference_velocity_p95_m_s": 0.007376247520459871,
+          "reference_velocity_rmse_m_s": 0.004030176851041154,
+          "residual_limit_m": 0.15
+        },
+        "doppler_guard": {
+          "available_intervals": 0,
+          "doppler_difference_limit_m": 0.15,
+          "reference_intervals": 0,
+          "reference_velocity_p50_m_s": null,
+          "reference_velocity_p95_m_s": null,
+          "reference_velocity_rmse_m_s": null,
+          "residual_limit_m": 0.15
+        },
+        "original_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "available/相邻历元载波相位差分平均速度": 897,
+          "unavailable/两历元间隔超出载波相位差分门限": 2
+        },
+        "doppler_guard_status_reasons": {
+          "unavailable/缺少上一观测历元": 1,
+          "unavailable/两历元缺少连续的同星同频相位对": 897,
+          "unavailable/两历元间隔超出载波相位差分门限": 2
+        },
+        "common_compared_intervals": 0,
+        "matched_without_guard": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        },
+        "matched_with_guard": {
+          "horizontal_m_s": null,
+          "vertical_absolute_m_s": null,
+          "spatial_m_s": null
+        }
+      }
+    }
+  ]
+}

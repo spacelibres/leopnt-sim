@@ -25,7 +25,7 @@ if (window.jointView) {
     document.title = source.title;
     document.body.classList.add("flight-deck", "deck-mounting");
     document.body.replaceChildren(...source.body.childNodes);
-    await import("./flight-lab.mjs?v=1.1.0");
+    await import("./flight-lab.mjs?v=1.1.0&atmosphere=1&weights=1&station-evidence=3&dual-code=7&rinex-validation=8&iq-atmosphere=1&ku-reference=1&satellite-replay=5&serial-evidence=3&nav-sol=2&code-separation=1&tdcp-overlap=2&velocity-handoff=1");
   } catch (error) {
     document.body.classList.remove("flight-deck", "deck-mounting");
     const status = document.createElement("section");

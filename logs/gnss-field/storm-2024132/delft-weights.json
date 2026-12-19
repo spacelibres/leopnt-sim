@@ -1,0 +1,471 @@
+{
+  "station": "DLF100NLD",
+  "day_gpst": "2024-05-11",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "provenance": "derived",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+      "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    }
+  ],
+  "settings": {
+    "gps_ionosphere": true,
+    "bds_ionosphere": false,
+    "troposphere": null,
+    "code_residual_limit_m": null,
+    "navigation_received_at": null
+  },
+  "columns": [
+    "horizontal",
+    "absolute_up",
+    "spatial"
+  ],
+  "mask": {
+    "unmasked": {
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 60,
+        "longest_failed_run_epochs": 1,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9996527777777777,
+        "position_fixes": 2879,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "error": {
+        "axis_order": [
+          "horizontal",
+          "absolute_up",
+          "spatial"
+        ],
+        "epochs": 2879,
+        "mean_signed_up_m": 68.72960677848111,
+        "p50_m": [
+          3.878186106229829,
+          34.947908518870356,
+          35.34842697691689
+        ],
+        "p95_m": [
+          9.087706721171553,
+          49.06433740401708,
+          49.47831383984644
+        ],
+        "p99_m": [
+          12.194756646156534,
+          56.83984614679932,
+          57.33869338192917
+        ],
+        "rmse_m": [
+          2446.7914296497647,
+          1424.9759800769468,
+          2831.4916288069426
+        ]
+      }
+    },
+    "masked": {
+      "availability": {
+        "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+        "declared_interval_s": 30,
+        "longest_closed_no_fix_gap_s": 90,
+        "longest_failed_run_epochs": 2,
+        "longest_recorded_gap_s": null,
+        "position_fix_fraction": 0.9989583333333333,
+        "position_fixes": 2877,
+        "recorded_epochs": 2880,
+        "recorded_gap_count": 0,
+        "unclosed_failed_runs": 0
+      },
+      "error": {
+        "axis_order": [
+          "horizontal",
+          "absolute_up",
+          "spatial"
+        ],
+        "epochs": 2877,
+        "mean_signed_up_m": 7.6848374368130825,
+        "p50_m": [
+          0.9650919627103396,
+          7.71805015280482,
+          7.810964083062157
+        ],
+        "p95_m": [
+          2.4042284183207436,
+          10.694069468195911,
+          10.809759900597482
+        ],
+        "p99_m": [
+          2.796383194177981,
+          11.730034240913735,
+          11.92917744070521
+        ],
+        "rmse_m": [
+          1.3217040128751922,
+          7.93787635679529,
+          8.047159906042625
+        ]
+      }
+    },
+    "paired_epochs": 2877,
+    "paired_p95_before_after_m": [
+      [
+        9.066262377973306,
+        48.95099934909774,
+        49.44659178804888
+      ],
+      [
+        2.4042284183207436,
+        10.694069468195911,
+        10.809759900597482
+      ]
+    ]
+  },
+  "weights": {
+    "brux-elevation": {
+      "calibration": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation.json",
+        "sha256": "88604dd62907d9e8dc5c40312fd2986f5c3ce4913a5437e6bf7ab83813b507c9"
+      },
+      "holdout": {
+        "calibrated_fixes": 2879,
+        "calibrated_p95_m": [
+          3.3005251595065506,
+          15.673016254042313,
+          15.808039796411572
+        ],
+        "calibrated_weight_epochs": 2830,
+        "common_epochs": 2830,
+        "equal_weight_fixes": 2879,
+        "equal_weight_p95_m": [
+          8.950506224698906,
+          48.321438127932744,
+          48.663092335800265
+        ],
+        "evaluation_observation_sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "overall": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 60,
+          "longest_failed_run_epochs": 1,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9996527777777777,
+          "position_fixes": 2879,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "error": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2879,
+          "mean_signed_up_m": 28.763276349532784,
+          "p50_m": [
+            1.2930645933402785,
+            10.910260780907972,
+            11.00639269006818
+          ],
+          "p95_m": [
+            3.561201867975822,
+            16.39221389584629,
+            16.598295082425746
+          ],
+          "p99_m": [
+            6.089517696277549,
+            46.56600740349799,
+            46.96248791616461
+          ],
+          "rmse_m": [
+            3411.971746100992,
+            820.6669225248032,
+            3509.2798967762296
+          ]
+        }
+      },
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2830,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 49,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "low_elevation_0_15_deg": {
+        "matched_satellite_epochs": 27567,
+        "p95_before_after_m": [
+          32.95964667169998,
+          54.154094489203175
+        ]
+      }
+    },
+    "brux-elevation-and-strength": {
+      "calibration": {
+        "path": "logs/gnss-field/weight-2024075/training-brux-elevation-and-strength.json",
+        "sha256": "1706d8ff5681e8b6bdfd93db2609a9c6d57e2c8af97bd841e282e260c4316a3b"
+      },
+      "holdout": {
+        "calibrated_fixes": 2879,
+        "calibrated_p95_m": [
+          3.6756261121279166,
+          18.802823368513675,
+          19.132006376534793
+        ],
+        "calibrated_weight_epochs": 455,
+        "common_epochs": 455,
+        "equal_weight_fixes": 2879,
+        "equal_weight_p95_m": [
+          9.498148494675878,
+          50.16116313146924,
+          50.93107532752401
+        ],
+        "evaluation_observation_sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "b45bda9cedebfdc17d72a0526c78bf4a43af0423673a501b297af7fac3835898"
+      },
+      "overall": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 60,
+          "longest_failed_run_epochs": 1,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9996527777777777,
+          "position_fixes": 2879,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "error": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2879,
+          "mean_signed_up_m": 64.94790727291095,
+          "p50_m": [
+            3.4036796269651663,
+            33.18426583807283,
+            33.49946871870995
+          ],
+          "p95_m": [
+            8.719878365052114,
+            47.819290868145245,
+            48.36752155081544
+          ],
+          "p99_m": [
+            11.778119670520418,
+            54.98266452927433,
+            55.36032049962625
+          ],
+          "rmse_m": [
+            2446.7906244262576,
+            1424.9057785885796,
+            2831.4556040374996
+          ]
+        }
+      },
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 455,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 2424,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "low_elevation_0_15_deg": {
+        "matched_satellite_epochs": 4077,
+        "p95_before_after_m": [
+          33.388779673921434,
+          53.684684828946445
+        ]
+      }
+    },
+    "delft-elevation": {
+      "calibration": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation.json",
+        "sha256": "a4bb72aad39c577f1b180df32b56f9b651b076c666f176d98225eb0433eaef53"
+      },
+      "holdout": {
+        "calibrated_fixes": 2879,
+        "calibrated_p95_m": [
+          2.986729676187106,
+          14.085230868257351,
+          14.196991447763038
+        ],
+        "calibrated_weight_epochs": 2830,
+        "common_epochs": 2830,
+        "equal_weight_fixes": 2879,
+        "equal_weight_p95_m": [
+          8.950506224698906,
+          48.321438127932744,
+          48.663092335800265
+        ],
+        "evaluation_observation_sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "overall": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 60,
+          "longest_failed_run_epochs": 1,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9996527777777777,
+          "position_fixes": 2879,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "error": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2879,
+          "mean_signed_up_m": 23.467920255409783,
+          "p50_m": [
+            1.2411402054099387,
+            9.758425627181857,
+            9.896259710555755
+          ],
+          "p95_m": [
+            3.184086828730851,
+            14.573940467268145,
+            14.695578849464155
+          ],
+          "p99_m": [
+            6.089517696215263,
+            46.5660074033416,
+            46.962487916001464
+          ],
+          "rmse_m": [
+            3043.0543747840634,
+            813.6000813261674,
+            3149.940478838668
+          ]
+        }
+      },
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2830,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 49,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "low_elevation_0_15_deg": {
+        "matched_satellite_epochs": 27567,
+        "p95_before_after_m": [
+          32.95964667169998,
+          55.51993175405894
+        ]
+      }
+    },
+    "delft-elevation-and-strength": {
+      "calibration": {
+        "path": "logs/gnss-field/weight-2024075/training-delft-elevation-and-strength.json",
+        "sha256": "84c7af90576a88cf4fccebca4a61166f5d1fa2d589707045a7ed5c4f4fb527df"
+      },
+      "holdout": {
+        "calibrated_fixes": 2879,
+        "calibrated_p95_m": [
+          3.008163866574355,
+          14.54413784313371,
+          14.66606917982563
+        ],
+        "calibrated_weight_epochs": 2724,
+        "common_epochs": 2724,
+        "equal_weight_fixes": 2879,
+        "equal_weight_p95_m": [
+          8.950506224698906,
+          47.531855142714505,
+          48.10446533837399
+        ],
+        "evaluation_observation_sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506",
+        "provenance": "derived",
+        "reason": "已对比有独立参考且实际应用权重的共同历元",
+        "status": "available",
+        "total_epochs": 2880,
+        "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+      },
+      "overall": {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 60,
+          "longest_failed_run_epochs": 1,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9996527777777777,
+          "position_fixes": 2879,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "error": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 2879,
+          "mean_signed_up_m": 48.233799213055256,
+          "p50_m": [
+            1.283646068547261,
+            10.125383175200168,
+            10.209824842426077
+          ],
+          "p95_m": [
+            3.5336711807057286,
+            28.635520530596473,
+            28.69953832907724
+          ],
+          "p99_m": [
+            7.585406872164145,
+            51.95087219515062,
+            52.511026892274145
+          ],
+          "rmse_m": [
+            2442.3598349708395,
+            1414.9837783226724,
+            2822.640723931243
+          ]
+        }
+      },
+      "code_weight_status_epochs": {
+        "使用覆盖全部参与星的标定权重": 2724,
+        "标定表缺少参与星的仰角或载噪比区间，使用等权解": 155,
+        "缺少有效位置以检查权重覆盖": 1
+      },
+      "low_elevation_0_15_deg": {
+        "matched_satellite_epochs": 26586,
+        "p95_before_after_m": [
+          32.77329663400139,
+          55.25162654397748
+        ]
+      }
+    }
+  }
+}

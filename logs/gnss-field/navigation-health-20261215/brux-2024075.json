@@ -1,0 +1,239 @@
+{
+  "station": "BRUX00BEL",
+  "observation_day_gpst": "2024-03-15",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/brux-2024075.json",
+      "sha256": "ac9019da2d6533706cc8c84762b733a5093a5f9413006e8077bc724f016f37b4"
+    },
+    {
+      "path": "target/gnss-field-brux-2024075/observation.rnx",
+      "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    }
+  ],
+  "engine_sha256": {
+    "before": "24d04953fd8d4fa0c8b0251530267dbae6bc9dfcfdca00bcd2c1d9ffcb311d37",
+    "after": "8f5263697ecee6b5c099e4815896a4bbb93ffe921961badbeeb4af2583ef1f96"
+  },
+  "settings": {
+    "minimum_elevation_deg": 15,
+    "code_residual_limit_m": 20,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true
+  },
+  "settings_provenance": "existing same-station, same-day replay configuration",
+  "navigation_receipts_available": null,
+  "navigation_policy": "archived transmitted epochs, no observed receiver-side receipt times",
+  "baseline": {
+    "availability": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 90,
+      "longest_failed_run_epochs": 2,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9993055555555556,
+      "position_fixes": 2878,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "position_errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2878,
+      "mean_signed_up_m": 6.758857510409654,
+      "p50_m": [
+        1.020593673569679,
+        6.8509297889981,
+        6.941560384132537
+      ],
+      "p95_m": [
+        2.032192363756801,
+        8.869430604810152,
+        8.956401048476897
+      ],
+      "p99_m": [
+        2.403580262180442,
+        9.612158921058345,
+        9.68363095263107
+      ],
+      "rmse_m": [
+        1.1824117197514972,
+        6.895774344473992,
+        6.996413458688052
+      ]
+    }
+  },
+  "candidate": {
+    "availability": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 90,
+      "longest_failed_run_epochs": 2,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9993055555555556,
+      "position_fixes": 2878,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "position_errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2878,
+      "mean_signed_up_m": 6.758857510414561,
+      "p50_m": [
+        1.020593673569679,
+        6.8509297889981,
+        6.941560384132537
+      ],
+      "p95_m": [
+        2.032192363756801,
+        8.869430604810152,
+        8.956401048476897
+      ],
+      "p99_m": [
+        2.403580262180442,
+        9.612158921058345,
+        9.68363095263107
+      ],
+      "rmse_m": [
+        1.1824117197489599,
+        6.89577434447768,
+        6.996413458691257
+      ]
+    }
+  },
+  "lost_fixes": 0,
+  "gained_fixes": 0,
+  "max_position_change_m": 9.901634692251112e-9,
+  "baseline_common": {
+    "count": 2878,
+    "p95_m": 8.956401048476897,
+    "rmse_m": 6.996413458688052
+  },
+  "candidate_common": {
+    "count": 2878,
+    "p95_m": 8.956401048476897,
+    "rmse_m": 6.996413458691257
+  },
+  "baseline_affected_common": {
+    "count": 0,
+    "p95_m": null,
+    "rmse_m": null
+  },
+  "candidate_affected_common": {
+    "count": 0,
+    "p95_m": null,
+    "rmse_m": null
+  },
+  "screened_ranges": 1932,
+  "screened_previously_used": 0,
+  "epochs_with_screened_previously_used": 0,
+  "screened_by_satellite": {
+    "C35": 1019,
+    "G01": 907,
+    "C14": 6
+  },
+  "screened_with_previous_orbit": 6,
+  "excluded_ranges_with_previous_orbit": [
+    {
+      "time": "2024-03-15T15:57:30.0000000",
+      "satellite": "C14",
+      "code": "C2I",
+      "used_before": false,
+      "reason_before": "低于设定的最低卫星仰角",
+      "elevation_at_screen_before_deg": 13.589035208832081,
+      "orbit_toe_before_gps_s": 1394550014,
+      "broadcast": {
+        "file_available_gps_s": null,
+        "health_code": 1,
+        "transmission_gps_s": 1394553434
+      }
+    },
+    {
+      "time": "2024-03-15T15:58:00.0000000",
+      "satellite": "C14",
+      "code": "C2I",
+      "used_before": false,
+      "reason_before": "低于设定的最低卫星仰角",
+      "elevation_at_screen_before_deg": 13.77883172500062,
+      "orbit_toe_before_gps_s": 1394550014,
+      "broadcast": {
+        "file_available_gps_s": null,
+        "health_code": 1,
+        "transmission_gps_s": 1394553434
+      }
+    },
+    {
+      "time": "2024-03-15T15:58:30.0000000",
+      "satellite": "C14",
+      "code": "C2I",
+      "used_before": false,
+      "reason_before": "低于设定的最低卫星仰角",
+      "elevation_at_screen_before_deg": 13.968817996172431,
+      "orbit_toe_before_gps_s": 1394550014,
+      "broadcast": {
+        "file_available_gps_s": null,
+        "health_code": 1,
+        "transmission_gps_s": 1394553434
+      }
+    },
+    {
+      "time": "2024-03-15T15:59:00.0000000",
+      "satellite": "C14",
+      "code": "C2I",
+      "used_before": false,
+      "reason_before": "低于设定的最低卫星仰角",
+      "elevation_at_screen_before_deg": 14.15899336283817,
+      "orbit_toe_before_gps_s": 1394550014,
+      "broadcast": {
+        "file_available_gps_s": null,
+        "health_code": 1,
+        "transmission_gps_s": 1394553434
+      }
+    },
+    {
+      "time": "2024-03-15T15:59:30.0000000",
+      "satellite": "C14",
+      "code": "C2I",
+      "used_before": false,
+      "reason_before": "低于设定的最低卫星仰角",
+      "elevation_at_screen_before_deg": 14.349353059312854,
+      "orbit_toe_before_gps_s": 1394550014,
+      "broadcast": {
+        "file_available_gps_s": null,
+        "health_code": 1,
+        "transmission_gps_s": 1394553434
+      }
+    },
+    {
+      "time": "2024-03-15T16:00:00.0000000",
+      "satellite": "C14",
+      "code": "C2I",
+      "used_before": false,
+      "reason_before": "低于设定的最低卫星仰角",
+      "elevation_at_screen_before_deg": 14.539889305190213,
+      "orbit_toe_before_gps_s": 1394550014,
+      "broadcast": {
+        "file_available_gps_s": null,
+        "health_code": 1,
+        "transmission_gps_s": 1394553434
+      }
+    }
+  ]
+}

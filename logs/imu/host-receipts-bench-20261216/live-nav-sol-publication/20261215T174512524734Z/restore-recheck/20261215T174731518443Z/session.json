@@ -1,0 +1,68 @@
+{
+  "clock_scope": "coordinated Windows host receipt clock",
+  "gnss_port": "COM3",
+  "attitude_port": "COM5",
+  "gnss_baud": 9600,
+  "attitude_baud": 115200,
+  "duration_s": 25,
+  "exchanges": [
+    {
+      "reply_file": "000-baseline-messages.bin",
+      "sha256": "c0eb45b43b03ddb9ba682c33a87a164c05c64adff657a1802bb272909d8cb65d",
+      "request_hex": "bace0000060100000601",
+      "bytes": 1984
+    },
+    {
+      "reply_file": "001-baseline-rate.bin",
+      "sha256": "d322b3c3b58b0b74d5f8cf51ea50cffc9f789ab4f00b185b80e0297f861a19cd",
+      "request_hex": "bace0000060400000604",
+      "bytes": 1537
+    }
+  ],
+  "stages": {},
+  "hardware_fusion_publication": null,
+  "baseline": {
+    "period_ms": 1000,
+    "rate_payload_hex": "e8030000",
+    "messages": {
+      "01/00": 0,
+      "01/01": 0,
+      "01/02": 0,
+      "01/03": 0,
+      "01/05": 0,
+      "01/10": 0,
+      "01/11": 0,
+      "01/20": 0,
+      "01/21": 0,
+      "01/22": 0,
+      "02/00": 0,
+      "02/30": 0,
+      "03/10": 0,
+      "03/11": 0,
+      "07/00": 0,
+      "08/00": 0,
+      "08/01": 0,
+      "08/02": 0,
+      "08/05": 0,
+      "08/06": 0,
+      "08/07": 0,
+      "08/08": 0,
+      "0b/01": 0,
+      "4e/00": 1,
+      "4e/01": 1,
+      "4e/02": 1,
+      "4e/03": 1,
+      "4e/04": 1,
+      "4e/05": 1,
+      "4e/06": 0,
+      "4e/07": 0,
+      "4e/08": 1,
+      "4e/11": 1,
+      "4e/12": 0,
+      "4e/13": 0,
+      "4e/15": 0,
+      "4e/16": 0,
+      "4e/17": 0
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "carrier_phase_scope": "unshifted_reference_signals_only",
+  "casic_measx_frames_without_signal_id": 0,
+  "declared_ubx_protocol_majors": [],
+  "duplicate_signal_records": 0,
+  "epochs": 0,
+  "independent_receiver_clock_offset_s": null,
+  "observation_sha256": null,
+  "pseudoranges": 0,
+  "reason": "no_raw_measurement_frames",
+  "receiver_clock_resets": 0,
+  "schema": "leopnt.gnss-rinex-export/v1",
+  "skipped_rawx_frames": 0,
+  "source_bytes": 6851,
+  "source_sha256": "be133a48781a364f984560a51c8bd372290e4ffc578c88e7d462af1ab2ddcc0c",
+  "status": "unavailable",
+  "time_scope": null,
+  "ubx_rawx_frames": 0,
+  "unsupported_signal_records": 0
+}

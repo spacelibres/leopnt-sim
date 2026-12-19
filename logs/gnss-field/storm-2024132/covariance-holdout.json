@@ -1,0 +1,700 @@
+{
+  "provenance": "derived",
+  "runtime_wasm_sha256": "092663f47ed8213639bf00a2144520b740995382a145750e35a0aaa652d05b62",
+  "settings": {
+    "minimum_elevation_deg": 15,
+    "fallback_elevation_deg": 5,
+    "code_residual_limit_m": 20,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true
+  },
+  "covariance_score": {
+    "dimensions": 3,
+    "nominal_probability": 0.95,
+    "threshold": 7.815,
+    "scope": "Fixed surveyed antenna reference point treated as nominal. Reference covariance and joint error correlation are unavailable.",
+    "conditional_report": "Epoch-level ellipsoid coverage and adjacent error correlation, no independent-trial confidence intervals."
+  },
+  "unavailable": [
+    "dynamic reference",
+    "navigation product reception time",
+    "independent reference covariance"
+  ],
+  "fit": {
+    "provenance": "fitted_nuisance",
+    "source_day_gpst": "2024-03-15",
+    "recipe": "Inflate-only scalar from nearest-rank training P95 of squared Mahalanobis error divided by threshold"
+  },
+  "evaluation_day_gpst": "2024-05-11",
+  "delft_troposphere": {
+    "pressure_only": {
+      "station": "DLF100NLD",
+      "observation_day_gpst": "2024-05-11",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132-elevation-fallback-production.json",
+          "sha256": "3152bbfafb2fd32f995ec60021dad1c01edd821de3e1815941b1fc047e572426"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+          "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132-weather.json",
+          "sha256": "68a837229341e8f663ca7072d40d1a52dc9a54cea24685f9dc610556ff922a95"
+        }
+      ],
+      "scored_epoch_set_sha256": "2fb1e20771f18b54d075330f02b45a57226abc808935e2162068ef5be1f20f4c",
+      "position_fixes": 2879,
+      "reasons_unscored": {
+        "no_position": 1,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 659,
+        "coverage": 0.22889892323723515,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 98.83739534072848,
+        "mean_normalized_squared_error": 34.10128545153823
+      },
+      "three_dimensional_p95_m": 6.794644100119357,
+      "troposphere": {
+        "hydrostatic_epochs": 2879,
+        "model": "saastamoinen_black_eisner",
+        "remaining_wet_bounded_epochs": 0,
+        "wet_epochs": 0
+      },
+      "fallback_epochs": {
+        "scored_epochs": 2,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": 0,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 17.146511337606064,
+        "mean_normalized_squared_error": 16.899985435827915
+      },
+      "mean_signed_local_up_error_m": -3.0634596136162213,
+      "mean_reported_local_up_sigma_m": 0.946459973498609,
+      "adjacent_30s_correlation": {
+        "pair_count": 2877,
+        "pearson_local_up": 0.9795029366133706
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 659,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 34.10128545153824,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.22889892323723515,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 98.83739534072848,
+        "position_reference_epochs": 2879,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2879
+      }
+    },
+    "pressure_temperature_humidity": {
+      "station": "DLF100NLD",
+      "observation_day_gpst": "2024-05-11",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132-elevation-fallback-production.json",
+          "sha256": "3152bbfafb2fd32f995ec60021dad1c01edd821de3e1815941b1fc047e572426"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+          "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132-weather.json",
+          "sha256": "68a837229341e8f663ca7072d40d1a52dc9a54cea24685f9dc610556ff922a95"
+        }
+      ],
+      "scored_epoch_set_sha256": "2fb1e20771f18b54d075330f02b45a57226abc808935e2162068ef5be1f20f4c",
+      "position_fixes": 2879,
+      "reasons_unscored": {
+        "no_position": 1,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 582,
+        "coverage": 0.20215352552969781,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 105.0944871104374,
+        "mean_normalized_squared_error": 37.78220403887518
+      },
+      "three_dimensional_p95_m": 7.239779156669951,
+      "troposphere": {
+        "hydrostatic_epochs": 2879,
+        "model": "saastamoinen_black_eisner",
+        "remaining_wet_bounded_epochs": 0,
+        "wet_epochs": 2879
+      },
+      "fallback_epochs": {
+        "scored_epochs": 2,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": 0,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 17.451853867018347,
+        "mean_normalized_squared_error": 17.435798582313563
+      },
+      "mean_signed_local_up_error_m": -3.491035255681549,
+      "mean_reported_local_up_sigma_m": 0.9503439566985832,
+      "adjacent_30s_correlation": {
+        "pair_count": 2877,
+        "pearson_local_up": 0.9778211074524281
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 582,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 37.782204038875236,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.20215352552969781,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 105.09448711043738,
+        "position_reference_epochs": 2879,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2879
+      }
+    },
+    "scored_epochs_match_no_troposphere": true
+  },
+  "march": {
+    "brux": {
+      "station": "BRUX00BEL",
+      "observation_day_gpst": "2024-03-15",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/brux-2024075.json",
+          "sha256": "ac9019da2d6533706cc8c84762b733a5093a5f9413006e8077bc724f016f37b4"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/brux-2024075-elevation-fallback-production.json",
+          "sha256": "b10647a6ba37b847412af9418bfee73b1c6c4e78aaacfc0b5157a497a4c3cffe"
+        },
+        {
+          "path": "target/gnss-field-brux-2024075/observation.rnx",
+          "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+          "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+          "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+        }
+      ],
+      "scored_epoch_set_sha256": "8157d01923dfde7ee7b00b306b8888b96fc235c5d331146f590767420b432e8b",
+      "position_fixes": 2878,
+      "reasons_unscored": {
+        "no_position": 2,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2878,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 76,
+        "coverage": 0.02640722724113968,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 107.75953470866003,
+        "mean_normalized_squared_error": 45.419566061926176
+      },
+      "three_dimensional_p95_m": 8.956401048476897,
+      "troposphere": null,
+      "fallback_epochs": {
+        "scored_epochs": 0,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": null,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": null,
+        "mean_normalized_squared_error": null
+      },
+      "mean_signed_local_up_error_m": 6.758857510409654,
+      "mean_reported_local_up_sigma_m": 1.3574079543948754,
+      "adjacent_30s_correlation": {
+        "pair_count": 2876,
+        "pearson_local_up": 0.8879943348846262
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 76,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 45.41956606192616,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.02640722724113968,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 107.75953470866001,
+        "position_reference_epochs": 2878,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2878
+      }
+    },
+    "delft": {
+      "station": "DLF100NLD",
+      "observation_day_gpst": "2024-03-15",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024075.json",
+          "sha256": "60d403333da09ee92f676a5dc6f7ebfdb32805d96c28cfeae06aa49e305cbf3a"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024075-elevation-fallback-production.json",
+          "sha256": "6de7cccffd822388a583f3ea5302c82a66cc4733e9ced0aa6ccb22253fc348a0"
+        },
+        {
+          "path": "target/gnss-field-delft-2024075/observation.rnx",
+          "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+          "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+          "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+        }
+      ],
+      "scored_epoch_set_sha256": "8157d01923dfde7ee7b00b306b8888b96fc235c5d331146f590767420b432e8b",
+      "position_fixes": 2878,
+      "reasons_unscored": {
+        "no_position": 2,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2878,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 2,
+        "coverage": 0.0006949270326615705,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 118.1589376925884,
+        "mean_normalized_squared_error": 58.32983280346732
+      },
+      "three_dimensional_p95_m": 8.789354205317572,
+      "troposphere": null,
+      "fallback_epochs": {
+        "scored_epochs": 0,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": null,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": null,
+        "mean_normalized_squared_error": null
+      },
+      "mean_signed_local_up_error_m": 6.75189689280972,
+      "mean_reported_local_up_sigma_m": 1.143622640115908,
+      "adjacent_30s_correlation": {
+        "pair_count": 2876,
+        "pearson_local_up": 0.9291193883560142
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 2,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 58.32983280346711,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.0006949270326615705,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 118.1589376925884,
+        "position_reference_epochs": 2878,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2878
+      }
+    },
+    "jfng": {
+      "station": "JFNG00CHN",
+      "observation_day_gpst": "2024-03-15",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/jfng-2024075.json",
+          "sha256": "ab5fbeb94b9f59cc87b48e3a7b72f2260dac6d4f9ca1cbb5d2299d7b161e37c3"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/jfng-2024075-elevation-fallback-production.json",
+          "sha256": "19f3e6f1bc9f60613ade7f24670351c8e97d5282ce09103392435080bf4617e0"
+        },
+        {
+          "path": "target/gnss-field-jfng-2024075/observation.rnx",
+          "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+          "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+        },
+        {
+          "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+          "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+        }
+      ],
+      "scored_epoch_set_sha256": "ed66c842a381992c35ae3842734d7af45842bf91653af8d7cb78ef625710ca93",
+      "position_fixes": 2880,
+      "reasons_unscored": {
+        "no_position": 0,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2880,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 3,
+        "coverage": 0.0010416666666666667,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 131.34832156462792,
+        "mean_normalized_squared_error": 66.12142732364161
+      },
+      "three_dimensional_p95_m": 18.913814863918276,
+      "troposphere": null,
+      "fallback_epochs": {
+        "scored_epochs": 0,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": null,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": null,
+        "mean_normalized_squared_error": null
+      },
+      "mean_signed_local_up_error_m": 9.144476425421262,
+      "mean_reported_local_up_sigma_m": 1.8581788005176227,
+      "adjacent_30s_correlation": {
+        "pair_count": 2879,
+        "pearson_local_up": 0.9759569445092043
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 3,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 66.12142732364168,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.0010416666666666667,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 131.34832156462792,
+        "position_reference_epochs": 2880,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2880
+      }
+    }
+  },
+  "may": {
+    "brux": {
+      "station": "BRUX00BEL",
+      "observation_day_gpst": "2024-05-11",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/brux-2024132.json",
+          "sha256": "b11694492da60b3ba62e368339db378bc46b8bde5685a0fe5a435c57213342f1"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/brux-2024132-elevation-fallback-production.json",
+          "sha256": "49cf213880b02e3525481b3914d35e2110a7c1870dbb45115fb729937947c56e"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/BRUX00BEL.rnx",
+          "sha256": "fbee5f900394f3f9099c43bb5c87a85a82a03029969026e7b15037a595b58459"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "scored_epoch_set_sha256": "2fb1e20771f18b54d075330f02b45a57226abc808935e2162068ef5be1f20f4c",
+      "position_fixes": 2879,
+      "reasons_unscored": {
+        "no_position": 1,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 618,
+        "coverage": 0.21465786731503994,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 80.58517122288295,
+        "mean_normalized_squared_error": 25.067101515708536
+      },
+      "three_dimensional_p95_m": 8.77747519101263,
+      "troposphere": null,
+      "fallback_epochs": {
+        "scored_epochs": 2,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": 0,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 78.97635332713571,
+        "mean_normalized_squared_error": 73.309890959173
+      },
+      "mean_signed_local_up_error_m": 3.7174909115527397,
+      "mean_reported_local_up_sigma_m": 1.3079661352767098,
+      "adjacent_30s_correlation": {
+        "pair_count": 2877,
+        "pearson_local_up": 0.9759153385619372
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 618,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 25.067101515708544,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.21465786731503994,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 80.58517122288293,
+        "position_reference_epochs": 2879,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2879
+      },
+      "same_station_covariance_multiplier": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 13.788808024140758,
+        "inside_nominal_95_percent_ellipsoid": 2825,
+        "coverage": 0.9812434873219869,
+        "ellipse_axis_multiplier": 3.713328429339473,
+        "normalized_squared_error_p95": 5.844244918182808,
+        "mean_normalized_squared_error": 1.8179309967781339
+      },
+      "other_stations_covariance_multiplier": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 16.272050058189258,
+        "inside_nominal_95_percent_ellipsoid": 2865,
+        "coverage": 0.9951372004168114,
+        "ellipse_axis_multiplier": 4.033862920103911,
+        "normalized_squared_error_p95": 4.952367460443421,
+        "mean_normalized_squared_error": 1.540500516288234
+      }
+    },
+    "delft": {
+      "station": "DLF100NLD",
+      "observation_day_gpst": "2024-05-11",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+          "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/delft-2024132-elevation-fallback-production.json",
+          "sha256": "3152bbfafb2fd32f995ec60021dad1c01edd821de3e1815941b1fc047e572426"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+          "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "scored_epoch_set_sha256": "2fb1e20771f18b54d075330f02b45a57226abc808935e2162068ef5be1f20f4c",
+      "position_fixes": 2879,
+      "reasons_unscored": {
+        "no_position": 1,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 326,
+        "coverage": 0.11323376172282042,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 86.12560963575672,
+        "mean_normalized_squared_error": 32.17302540068459
+      },
+      "three_dimensional_p95_m": 8.79634277612451,
+      "troposphere": null,
+      "fallback_epochs": {
+        "scored_epochs": 2,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": 0,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 75.9691987222696,
+        "mean_normalized_squared_error": 71.7485655981294
+      },
+      "mean_signed_local_up_error_m": 4.065569430213781,
+      "mean_reported_local_up_sigma_m": 1.145418238332731,
+      "adjacent_30s_correlation": {
+        "pair_count": 2877,
+        "pearson_local_up": 0.9782478642945251
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 326,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 32.173025400684594,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.11323376172282042,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 86.12560963575673,
+        "position_reference_epochs": 2879,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2879
+      },
+      "same_station_covariance_multiplier": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 15.119505782800818,
+        "inside_nominal_95_percent_ellipsoid": 2831,
+        "coverage": 0.9833275442862105,
+        "ellipse_axis_multiplier": 3.8883808690508723,
+        "normalized_squared_error_p95": 5.6963243953204366,
+        "mean_normalized_squared_error": 2.127915149004605
+      },
+      "other_stations_covariance_multiplier": {
+        "scored_epochs": 2879,
+        "covariance_multiplier": 16.048307031861082,
+        "inside_nominal_95_percent_ellipsoid": 2840,
+        "coverage": 0.986453629732546,
+        "ellipse_axis_multiplier": 4.006033828097447,
+        "normalized_squared_error_p95": 5.366647675967909,
+        "mean_normalized_squared_error": 2.0047613331930103
+      }
+    },
+    "jfng": {
+      "station": "JFNG00CHN",
+      "observation_day_gpst": "2024-05-11",
+      "sources": [
+        {
+          "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+          "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/jfng-2024132-elevation-fallback-production.json",
+          "sha256": "9aaf75b83415d2c0b27842c53361300d717cb3b80a0e90ccfa46899f1960e86e"
+        },
+        {
+          "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+          "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+          "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+        },
+        {
+          "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+          "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+        }
+      ],
+      "scored_epoch_set_sha256": "571c7c187f9bb8315a3f53d39257da7a1f430c7327fe8017a47d866173844fd0",
+      "position_fixes": 2878,
+      "reasons_unscored": {
+        "no_position": 2,
+        "no_reference": 0,
+        "no_formal_covariance": 0,
+        "numerical_failure": 0
+      },
+      "raw_formal_covariance": {
+        "scored_epochs": 2878,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 157,
+        "coverage": 0.05455177206393329,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 162.96880285839944,
+        "mean_normalized_squared_error": 77.45303544774426
+      },
+      "three_dimensional_p95_m": 12.713996110637066,
+      "troposphere": null,
+      "fallback_epochs": {
+        "scored_epochs": 1,
+        "covariance_multiplier": 1,
+        "inside_nominal_95_percent_ellipsoid": 0,
+        "coverage": 0,
+        "ellipse_axis_multiplier": 1,
+        "normalized_squared_error_p95": 78.46318793720596,
+        "mean_normalized_squared_error": 78.46318793720596
+      },
+      "mean_signed_local_up_error_m": 4.37539681600572,
+      "mean_reported_local_up_sigma_m": 1.4069656437269673,
+      "adjacent_30s_correlation": {
+        "pair_count": 2876,
+        "pearson_local_up": 0.9913195334024202
+      },
+      "wasm_audit": {
+        "inside_nominal_95_percent_ellipsoid": 157,
+        "invalid_normalized_error_epochs": 0,
+        "mean_normalized_squared_error": 77.45303544774417,
+        "missing_covariance_epochs": 0,
+        "nominal_95_percent_coverage": 0.05455177206393329,
+        "nominal_95_percent_threshold": 7.815,
+        "normalized_squared_error_p95": 162.96880285839947,
+        "position_reference_epochs": 2878,
+        "provenance": "derived",
+        "reason": "按标称静止参考点统计形式协方差椭球覆盖",
+        "reference_scope": "nominal_surveyed_static_point_reference_covariance_unavailable",
+        "scored_epochs": 2878
+      },
+      "same_station_covariance_multiplier": {
+        "scored_epochs": 2878,
+        "covariance_multiplier": 16.80720685407907,
+        "inside_nominal_95_percent_ellipsoid": 2479,
+        "coverage": 0.8613620569840167,
+        "ellipse_axis_multiplier": 4.099659358297841,
+        "normalized_squared_error_p95": 9.69636443897561,
+        "mean_normalized_squared_error": 4.608322853416098
+      },
+      "other_stations_covariance_multiplier": {
+        "scored_epochs": 2878,
+        "covariance_multiplier": 14.528103699416231,
+        "inside_nominal_95_percent_ellipsoid": 2248,
+        "coverage": 0.7810979847116053,
+        "ellipse_axis_multiplier": 3.8115749631112115,
+        "normalized_squared_error_p95": 11.217486206747537,
+        "mean_normalized_squared_error": 5.331255685548037
+      }
+    }
+  }
+}

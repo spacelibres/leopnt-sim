@@ -1,6 +1,6 @@
 //! Attach separately measured replay delivery times to calibrated range pairs.
 
-use super::{counter, hex, Broadcast};
+use super::{counter, hex, pss_observation_id, Broadcast};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -248,11 +248,12 @@ pub(crate) fn prepare(mut plan: Value, reference: &str, rover: &str) -> Result<V
     let bindings = plan["native_bindings"].take();
     let a = log(reference, &bindings["reference"])?;
     let b = log(rover, &bindings["rover"])?;
-    if bindings["reference"]["dataset_sha512"]
-        .as_str()
-        .zip(bindings["rover"]["dataset_sha512"].as_str())
-        .is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
-    {
+    let digest = |station: &str| {
+        hex(&bindings[station]["dataset_sha512"], 128).ok_or("缺少已校准的 IQ 摘要")
+    };
+    let reference_digest = digest("reference")?;
+    let rover_digest = digest("rover")?;
+    if reference_digest.eq_ignore_ascii_case(rover_digest) {
         return Err("需要两份不同来源的独立 IQ");
     }
     let keys = bindings["tracks"]
@@ -289,18 +290,32 @@ pub(crate) fn prepare(mut plan: Value, reference: &str, rover: &str) -> Result<V
                 if counter(&sample["fleet"]) != Some(key.identity.fleet) {
                     return Err("fleet_mismatch");
                 }
-                Ok([
+                let delays = [
                     attached_delay(&a, &key.identity, &key.reference)?,
                     attached_delay(&b, &key.identity, &key.rover)?,
-                ])
+                ];
+                let identity = |digest, address: &Address| -> Result<String, Error> {
+                    let sample = address
+                        .storage_sample
+                        .parse()
+                        .map_err(|_| "sample_address_mismatch")?;
+                    Ok(pss_observation_id(digest, 0, sample))
+                };
+                let ids = [
+                    identity(reference_digest, &key.reference)?,
+                    identity(rover_digest, &key.rover)?,
+                ];
+                Ok((delays, ids))
             })();
             match result {
-                Ok(delays) => {
+                Ok((delays, ids)) => {
                     if let Some(fields) = sample.as_object_mut() {
                         fields.remove("rate");
                         fields.remove("rate_acquisition_ms");
+                        fields.remove("rate_auxiliary_ready_after_rover_ms");
                     }
                     sample["replay_delay_ms"] = json!(delays);
+                    sample["observation_ids"] = json!(ids);
                     kept.push(sample);
                     bound += 1;
                 }

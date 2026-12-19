@@ -52,8 +52,10 @@ export function bindPacedView(panel, caseName) {
     motionCheck, accelerationLimit, motionAge, rate, rateSigma, rateBias, rateRoverDelay, rateReferenceDelay, rateBurst,
     recordedRate, preserveRanges, rateFault];
   const usesShortCase = () => archive.value === "sample" && duration.value === "15" && Number(sats.value) <= 4 && rate.value === "off";
+  const selectedGroup = () => track.selectedOptions[0]?.dataset.tracks?.split(",").map(Number) ?? null;
   const hasRecordedRates = () => source.value === "recording" && plan?.recorded_rate_source &&
-    plan.tracks[Number(track.value)]?.samples.some(sample => sample.rate && sample.rate_acquisition_ms);
+    (selectedGroup() ?? [Number(track.value)]).some(index =>
+      plan.tracks[index]?.samples.some(sample => sample.rate && sample.rate_acquisition_ms));
   function updateSources() {
     source.options[2].disabled = !plan?.native_bindings || !plan.tracks.length ||
       !referenceLog.files[0] || !roverLog.files[0];
@@ -64,6 +66,9 @@ export function bindPacedView(panel, caseName) {
   }
   function selections() {
     const simulation = source.value === "simulation";
+    const wholeCapture = !simulation && selectedGroup() !== null;
+    if (wholeCapture) mode.value = "deadline";
+    mode.disabled = !!worker || wholeCapture;
     get("ku-paced-track-label").hidden = source.value === "simulation";
     get("ku-paced-sats-label").hidden = !simulation;
     get("ku-paced-duration-label").hidden = !simulation;
@@ -107,9 +112,22 @@ export function bindPacedView(panel, caseName) {
     recordedRate.checked = false;
     track.replaceChildren();
     const list = plan?.tracks ?? [];
+    const groups = new Map();
     for (const [index, segment] of list.entries()) {
       const title = "参考 " + segment.segments[0] + " / 移动端 " + segment.segments[1];
       track.add(new Option(title + " · " + segment.samples.length + " 条候选", index));
+      const group = groups.get(title) ?? [];
+      group.push(index);
+      groups.set(title, group);
+    }
+    for (const [title, group] of groups) {
+      const declared = value?.assessment_schedule?.capture_segments;
+      const sameCapture = declared?.length === 2
+        && list[group[0]].segments.every((segment, axis) => segment === declared[axis]);
+      if (group.length < 2 && !sameCapture) continue;
+      const option = new Option("整段截止评估 · " + title, "whole-" + group[0]);
+      option.dataset.tracks = group.join(",");
+      track.add(option);
     }
     source.options[1].disabled = !list.length;
     if (source.options[1].disabled && source.value === "recording") source.value = "simulation";
@@ -152,7 +170,9 @@ export function bindPacedView(panel, caseName) {
       useRecordedRate ? "录波测距率诊断 · 模拟交付" : "模拟交付";
     const job = { plan: source.value === "simulation" ? null : plan, caseName: caseName(),
       referenceLog: native ? referenceLog.files[0] : null, roverLog: native ? roverLog.files[0] : null,
-      satellites: Number(sats.value), track: source.value === "simulation" ? 0 : Number(track.value),
+      satellites: Number(sats.value),
+      track: source.value === "simulation" ? 0 : (selectedGroup()?.[0] ?? Number(track.value)),
+      trackGroup: source.value === "simulation" ? null : selectedGroup(),
       durationS: Number(duration.value), mode: mode.value,
       archive: archive.value,
       selection: usesShortCase() ? null : selection.value,
@@ -180,7 +200,7 @@ export function bindPacedView(panel, caseName) {
           burst_every_periods:5,
         } } : {}),
       }, maxAgeMs: 280 };
-    worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.9.7", import.meta.url), { type:"module" });
+    worker = new Worker(new URL("./ku-paced-worker.mjs?timing=2", import.meta.url), { type:"module" });
     let total = 0, published = 0;
     worker.onerror = (event) => {
       close();
@@ -216,9 +236,15 @@ export function bindPacedView(panel, caseName) {
         const r = data.report;
         const age = r.p95_publish_age_ms;
         if (r.mode === "deadline_evaluation") {
-          status.textContent = "快速评估完成 · 截止时有解 " + r.fits_at_deadline + "/" + r.periods +
+          status.textContent = (r.track_intervals ? "整段离线截止评估" : "离线截止评估") +
+            " · 截止时有解 " + r.fits_at_deadline + "/" + r.periods +
             " · 缺测 " + (r.status_counts.no_current_observation ?? 0) +
             " · 整窗迟到 " + (r.status_counts.current_pairs_late ?? 0);
+          if (r.track_intervals) {
+            status.textContent += (r.schedule_independently_declared ? " · 独立计划窗" : " · 采集段首末范围")
+              + " · 缺标定观测 " + (r.status_counts.no_calibrated_track ?? 0)
+              + " · 标定段重叠窗 " + (r.status_counts.overlapping_calibration_tracks ?? 0);
+          }
           if (r.simulation_position_p95_m != null) {
             status.textContent += " · 仿真三维误差 P95 " + r.simulation_position_p95_m.toFixed(2) + " m";
           }
@@ -229,12 +255,25 @@ export function bindPacedView(panel, caseName) {
             status.textContent += " · 归档候选 " + r.archive_candidate_provenance.candidate_objects + " 颗";
           }
         } else {
-          status.textContent = "回放完成 · 发布 " + r.published + "/" + r.periods +
+          status.textContent = "浏览器回放完成 · 发布 " + r.published + "/" + r.periods +
             " · 跳过 " + r.scheduler_skipped + " · 超龄 " + r.dropped_late_fits +
             " · 发布年龄 P95 " + (age == null ? "—" : age.toFixed(1) + " ms");
         }
+        if (r.close_wait_ms != null) status.textContent += " · 关窗后等 " + r.close_wait_ms + " ms";
+        const gap = r.longest_gap_without_publication_ms ?? r.longest_gap_without_deadline_fit_ms;
+        if (gap != null) status.textContent += " · 最长连续缺解 " + gap + " ms";
         if (r.delivery_audit) {
-          status.textContent += " · 本段绑定 " + r.timed_samples + " 对报文";
+          status.textContent += " · 绑定 " + r.timed_samples + " 对报文";
+        }
+        const tested = r.rows.filter(row => typeof row.initial_residual_test?.anomaly_detected === "boolean");
+        const detected = tested.filter(row => row.initial_residual_test.anomaly_detected);
+        if (r.rows.some(row => "initial_residual_test" in row)) {
+          status.textContent += " · 残差检验 " + tested.length + "/" + r.periods
+            + " · 超限 " + detected.length;
+          if (r.exclude_one_link) {
+            const unique = detected.filter(row => row.initial_residual_test.isolation_outcome === "unique_exclusion").length;
+            status.textContent += " · 唯一隔离 " + unique;
+          }
         }
         if (r.exclude_one_link) {
           const solved = r.rows.filter(row => row.publication === "published" || row.deadline_outcome === "fit_at_deadline");
@@ -265,12 +304,13 @@ export function bindPacedView(panel, caseName) {
 function bindReferenceComparison(panel) {
   const get = (name) => panel.querySelector("#ku-reference-" + name);
   const replay = get("replay"), reference = get("pos"), run = get("run");
+  const candidate = get("candidate");
   const status = get("status"), save = get("export");
   const fields = [
     [get("skew"), "max_skew_ms"], [get("speed"), "max_speed_m_s"],
     [get("position"), "reference_position_bound_m"], [get("clock"), "relative_clock_bound_ms"],
   ];
-  const controls = [replay, reference, run, ...fields.map(([input]) => input)];
+  const controls = [replay, candidate, reference, run, ...fields.map(([input]) => input)];
   let url;
   function clear() {
     if (url) URL.revokeObjectURL(url);
@@ -287,7 +327,7 @@ function bindReferenceComparison(panel) {
     }
     if (fields.some(([input]) => !input.reportValidity())) return;
     const limits = Object.fromEntries(fields.map(([input, key]) => [key, input.valueAsNumber]));
-    const worker = new Worker(new URL("./ku-paced-worker.mjs?v=0.9.7", import.meta.url), { type:"module" });
+    const worker = new Worker(new URL("./ku-paced-worker.mjs?timing=2", import.meta.url), { type:"module" });
     function finish() {
       worker.terminate();
       for (const input of controls) input.disabled = false;
@@ -300,18 +340,49 @@ function bindReferenceComparison(panel) {
     };
     worker.onmessage = ({ data }) => {
       if (data.kind === "ready") {
-        worker.postMessage({ referenceComparison:{ replay:replay.files[0], reference:reference.files[0], limits } });
+        worker.postMessage({ referenceComparison:{
+          replay:replay.files[0], candidate:candidate.files[0], reference:reference.files[0], limits,
+        } });
       } else if (data.kind === "error") {
         status.textContent = data.error;
         finish();
       } else if (data.kind === "reference_comparison") {
         const r = data.report;
-        const interval = r.p95_position_error_band_3d_m;
+        const bands = r.p95_position_error_bands_m;
+        const formatBand = (values) => values ? values.map((v) => v.toFixed(3)).join("–") + " m" : "—";
         const count = r.mode === "wall_replay" ? "发布" : "截止有解";
-        status.textContent = (r.diagnostic ? "诊断 · " : "") + count + " " + r.admitted_fixes +
+        status.textContent = (r.diagnostic || r.candidate?.diagnostic ? "诊断 · " : "") + count + " " + r.admitted_fixes +
           "/" + r.periods + " · 有参考 " + r.scored_fixes + "/" + r.admitted_fixes +
-          " · 三维 P95 " + (interval ? interval.map((v) => v.toFixed(3)).join("–") + " m（按所填界限）" : "—") +
+          " · 水平 P95 " + formatBand(bands?.[0]) + " · 垂直 P95 " + formatBand(bands?.[1]) +
+          " · 三维 P95 " + formatBand(r.p95_position_error_band_3d_m) +
           " · 最长连续无解 " + r.longest_run_without_admitted_fix_ms.toFixed(0) + " ms";
+        if (r.candidate) {
+          const trial = r.candidate.coverage;
+          const paired = r.candidate.paired_comparison;
+          const reasons = {
+            replay_modes_or_sources_differ: "回放模式或来源不同",
+            replay_schedules_or_range_delivery_differ: "分窗、伪距交付或截止设置不同",
+            dual_recording_bindings_unavailable: "日志缺少双站录波绑定，请重新导出回放日志",
+            dual_recordings_or_capture_segments_differ: "双站录波或采集段不同",
+            native_delivery_logs_missing_or_differ: "两端实测回放计时日志缺失或不同",
+            no_common_qualified_epochs: "没有符合条件的共同历元",
+          };
+          const outcomes = {
+            improvement_exceeds_reference_bounds: "确认改善",
+            degradation_exceeds_reference_bounds: "确认退化",
+            no_improvement: "无改善",
+            inconclusive_within_reference_bounds: "参考界限内无法判定",
+          };
+          status.textContent += " · 候选有解 " + trial.admitted_fixes + "/" + trial.periods +
+            " · 最长连续无解 " + trial.longest_run_without_admitted_fix_ms.toFixed(0) + " ms";
+          if (paired.common_scored_epochs > 0) {
+            status.textContent += " · 共同历元 " + paired.common_scored_epochs +
+              " · 三维 P95 改善量 " + formatBand(paired.p95_gain_bands_m[2]) +
+              " · " + outcomes[paired.p95_gain_outcome[2]];
+          } else {
+            status.textContent += " · " + (reasons[paired.reason] ?? "无法成对评分");
+          }
+        }
         url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], {type:"application/json"}));
         save.href = url;
         save.hidden = false;

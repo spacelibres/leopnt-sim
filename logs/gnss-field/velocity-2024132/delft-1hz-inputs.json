@@ -1,0 +1,143 @@
+{
+  "provenance": "decoded",
+  "origin": "https://igs.bkg.bund.de/root_ftp/IGS/highrate/2024/132/DLF100NLD_R_20241320000_01D_01S_MO.crx.tar.gz",
+  "origin_acquired_prefix": {
+    "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_01D_01S_MO.crx.tar.gz.part",
+    "sha256": "1778dae4c4cf27d47afcd754285e0c9c6b9e8a36a867c78d7e493d37d5a3a511"
+  },
+  "origin_first_byte": 0,
+  "origin_captured_size_bytes": 6291456,
+  "hatanaka_version": "2.8.1",
+  "windows": [
+    {
+      "name": "0000",
+      "cadence_s": 1,
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320000_15M_01S_MO.crx",
+        "sha256": "a9b63289eba6644c9f1db40fcbb751abb76eb2d57fc021499888ef78930116be"
+      },
+      "tar_member_header_offset": 0,
+      "tar_member_size_bytes": 2246819,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320000_15M_01S_MO.rnx",
+        "sha256": "caa4e2ed0a7e3fe34e514e859f977c095eb35b4ee789f65c890f48de2d3ac768"
+      },
+      "header_and_cadence": {
+        "marker_name": "DLF1",
+        "domes": "13502M009",
+        "receiver": "6235R40294          TRIMBLE ALLOY       6.20",
+        "antenna": "10030006            LEIAR25.R3      LEIT",
+        "arp_delta_hen": "0.0000        0.0000        0.0000",
+        "clock_offset_applied_header": null,
+        "declared_interval_s": 1.0,
+        "epoch_observations": 900,
+        "epochs_with_receiver_offset_field": 900,
+        "missing_1s_epochs": 0,
+        "decoded_gps_and_bds_observation_types": {
+          "G": [
+            "C1C",
+            "L1C",
+            "S1C",
+            "C1X",
+            "L1X",
+            "S1X",
+            "C2W",
+            "L2W",
+            "S2W",
+            "C2X",
+            "L2X",
+            "S2X",
+            "C5X",
+            "L5X",
+            "S5X"
+          ],
+          "C": [
+            "C1X",
+            "L1X",
+            "S1X",
+            "C5X",
+            "L5X",
+            "S5X",
+            "C2I",
+            "L2I",
+            "S2I",
+            "C7I",
+            "L7I",
+            "S7I",
+            "C6I",
+            "L6I",
+            "S6I",
+            "C7D",
+            "L7D",
+            "S7D"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0015",
+      "cadence_s": 1,
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/DLF100NLD_R_20241320015_15M_01S_MO.crx",
+        "sha256": "a58a0f01cd4f59397046b0e22f73526b776a10c49b50dc374beb121aac02e29f"
+      },
+      "tar_member_header_offset": 2247680,
+      "tar_member_size_bytes": 2262352,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/DLF100NLD_R_20241320015_15M_01S_MO.rnx",
+        "sha256": "2ace38252259720f6b972684b9bf92282b8851defbf6c9d5c97107b68109c658"
+      },
+      "header_and_cadence": {
+        "marker_name": "DLF1",
+        "domes": "13502M009",
+        "receiver": "6235R40294          TRIMBLE ALLOY       6.20",
+        "antenna": "10030006            LEIAR25.R3      LEIT",
+        "arp_delta_hen": "0.0000        0.0000        0.0000",
+        "clock_offset_applied_header": null,
+        "declared_interval_s": 1.0,
+        "epoch_observations": 900,
+        "epochs_with_receiver_offset_field": 900,
+        "missing_1s_epochs": 0,
+        "decoded_gps_and_bds_observation_types": {
+          "G": [
+            "C1C",
+            "L1C",
+            "S1C",
+            "C1X",
+            "L1X",
+            "S1X",
+            "C2W",
+            "L2W",
+            "S2W",
+            "C2X",
+            "L2X",
+            "S2X",
+            "C5X",
+            "L5X",
+            "S5X"
+          ],
+          "C": [
+            "C1X",
+            "L1X",
+            "S1X",
+            "C5X",
+            "L5X",
+            "S5X",
+            "C2I",
+            "L2I",
+            "S2I",
+            "C7I",
+            "L7I",
+            "S7I",
+            "C6I",
+            "L6I",
+            "S6I",
+            "C7D",
+            "L7D",
+            "S7D"
+          ]
+        }
+      }
+    }
+  ]
+}

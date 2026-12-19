@@ -1,0 +1,1379 @@
+{
+  "schema": "leopnt.imu-live-gap-comparison/v1",
+  "scope": "three_actual_wifi_bench_recordings",
+  "reported_firmware_fields_provenance": "decoded",
+  "host_receipt_timestamps_provenance": "measured",
+  "intervals_and_counts_provenance": "derived",
+  "sampling_and_send_time": null,
+  "sampling_and_send_time_reason": "the_telemetry_omits_sensor_sampling_and_socket_send_timestamps",
+  "recordings": [
+    {
+      "source": "logs/imu/imu-live-bench-20261215T064109247Z.aircraft.bin",
+      "receipt_log": "logs/imu/imu-live-bench-20261215T064109247Z.aircraft.bin.receipts.jsonl",
+      "receipt_sha256": "dae4989bd94af8c9fb72015770c7ed849aae8ceb35ac317732b525478a87acc9",
+      "native_audit": {
+        "byte_coverage_verified": true,
+        "capture_reads": {
+          "incomplete": 1,
+          "snapshots": 0,
+          "stream": 1774
+        },
+        "capture_status": "completed",
+        "data_provenance": "decoded_and_derived",
+        "device_loop_tag_interval_p50_ms": 19.999999998617568,
+        "device_loop_tag_interval_p95_ms": 50.000000001091394,
+        "device_loop_tag_interval_samples": 1761,
+        "dynamic_replay_ready": false,
+        "dynamic_replay_reason": "firmware telemetry omits sensor sample timestamps and independent clock or calibration evidence",
+        "gnss_imu_time_alignment": null,
+        "gyro_internal_consistency_samples": 1773,
+        "imu_sample_acquisition_timestamps": null,
+        "independent_imu_calibration": null,
+        "malformed_lines": 0,
+        "raw_axes": {
+          "accelerometer": [
+            "rax",
+            "ray",
+            "raz"
+          ],
+          "accelerometer_unit": "m/s^2",
+          "frame": "imu_sensor_axes_before_firmware_corrections",
+          "gyroscope": [
+            "rgx",
+            "rgy",
+            "rgz"
+          ],
+          "gyroscope_unit": "rad/s"
+        },
+        "raw_minus_firmware_bias_vs_body_gyro_norm_p95_rad_s": 1.0019551070325873E-05,
+        "reason": null,
+        "repeated_snapshot_rows": 0,
+        "reported_firmware_loop_period_p50_ms": 4.88,
+        "same_loop_tag_changed_rows": 6,
+        "schema": "leopnt.aircraft-imu-capture-audit/v1",
+        "scope": "native_aircraft_telemetry_capture",
+        "six_axis_rows_reporting_armed": 0,
+        "six_axis_rows_reporting_not_landed": 0,
+        "six_axis_rows_with_device_loop_and_counter": 1773,
+        "six_axis_snapshot_rows": 1773,
+        "source_bytes": 1117981,
+        "source_sha256": "64b7b21391c484f83ce8d0ae1cbbf5951cd34c19b2383d88daba6542d38f2616",
+        "status": "available",
+        "stream_receipt_timing": {
+          "across_connection_interval_samples": 5,
+          "across_connection_max_ms": 7222.516,
+          "connections_with_complete_records": 6,
+          "first_record_after_start_ms": 35.87,
+          "last_record_before_deadline_ms": 1412.062,
+          "long_receipt_gaps": {
+            "count": 18,
+            "count_with_comparable_loop_tags": 13,
+            "device_time_scope": "reported_firmware_loop_snapshot_tag_not_sensor_acquisition_or_socket_send_time",
+            "records": [
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 225.68399999956344,
+                "host_receipt_gap_ms": 245.684,
+                "reported_device_loop_tags_s": [
+                  13959.22,
+                  13959.24
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  701,
+                  702
+                ],
+                "source_byte_offsets": [
+                  441604,
+                  442237
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 480.7789999997817,
+                "host_receipt_gap_ms": 490.779,
+                "reported_device_loop_tags_s": [
+                  13973.16,
+                  13973.17
+                ],
+                "reported_loop_tag_gap_ms": 10.000000000218279,
+                "reported_send_counters": [
+                  1454,
+                  1455
+                ],
+                "source_byte_offsets": [
+                  916629,
+                  917263
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1216.1049999995635,
+                "host_receipt_gap_ms": 1236.105,
+                "reported_device_loop_tags_s": [
+                  13973.17,
+                  13973.19
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  1455,
+                  1456
+                ],
+                "source_byte_offsets": [
+                  917263,
+                  917895
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 208.8129999997817,
+                "host_receipt_gap_ms": 218.813,
+                "reported_device_loop_tags_s": [
+                  13976.53,
+                  13976.54
+                ],
+                "reported_loop_tag_gap_ms": 10.000000000218279,
+                "reported_send_counters": [
+                  1527,
+                  1528
+                ],
+                "source_byte_offsets": [
+                  962696,
+                  963327
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 196.45799999956344,
+                "host_receipt_gap_ms": 216.458,
+                "reported_device_loop_tags_s": [
+                  13980.09,
+                  13980.11
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  1645,
+                  1646
+                ],
+                "source_byte_offsets": [
+                  1037185,
+                  1037816
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 160.06799999890862,
+                "host_receipt_gap_ms": 210.068,
+                "reported_device_loop_tags_s": [
+                  13981.3,
+                  13981.35
+                ],
+                "reported_loop_tag_gap_ms": 50.000000001091394,
+                "reported_send_counters": [
+                  1670,
+                  1671
+                ],
+                "source_byte_offsets": [
+                  1052970,
+                  1053602
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 178.7149999989086,
+                "host_receipt_gap_ms": 228.715,
+                "reported_device_loop_tags_s": [
+                  13982.63,
+                  13982.68
+                ],
+                "reported_loop_tag_gap_ms": 50.000000001091394,
+                "reported_send_counters": [
+                  1692,
+                  1693
+                ],
+                "source_byte_offsets": [
+                  1066852,
+                  1067480
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 2328.9699999989084,
+                "host_receipt_gap_ms": 2378.97,
+                "reported_device_loop_tags_s": [
+                  13985.22,
+                  13985.27
+                ],
+                "reported_loop_tag_gap_ms": 50.000000001091394,
+                "reported_send_counters": [
+                  1743,
+                  1744
+                ],
+                "source_byte_offsets": [
+                  1099030,
+                  1099661
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 2933.3630000013823,
+                "host_receipt_gap_ms": 2953.363,
+                "reported_device_loop_tags_s": [
+                  13985.36,
+                  13985.38
+                ],
+                "reported_loop_tag_gap_ms": 19.999999998617568,
+                "reported_send_counters": [
+                  1746,
+                  1747
+                ],
+                "source_byte_offsets": [
+                  1100925,
+                  1101557
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 401.75999999956343,
+                "host_receipt_gap_ms": 421.76,
+                "reported_device_loop_tags_s": [
+                  13985.38,
+                  13985.4
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  1747,
+                  1748
+                ],
+                "source_byte_offsets": [
+                  1101557,
+                  1102188
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4186.302,
+                "reported_device_loop_tags_s": [
+                  13985.52,
+                  13995.47
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1752,
+                  1762
+                ],
+                "source_byte_offsets": [
+                  1104714,
+                  1105353
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  2,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1925.3629999997818,
+                "host_receipt_gap_ms": 1935.363,
+                "reported_device_loop_tags_s": [
+                  13995.51,
+                  13995.52
+                ],
+                "reported_loop_tag_gap_ms": 10.000000000218279,
+                "reported_send_counters": [
+                  1764,
+                  1765
+                ],
+                "source_byte_offsets": [
+                  1106612,
+                  1107242
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  2,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 7222.516,
+                "reported_device_loop_tags_s": [
+                  13995.55,
+                  14002.69
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1767,
+                  1777
+                ],
+                "source_byte_offsets": [
+                  1108501,
+                  1109130
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  3,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4913.135,
+                "reported_device_loop_tags_s": [
+                  14002.69,
+                  14009.69
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1777,
+                  1787
+                ],
+                "source_byte_offsets": [
+                  1109130,
+                  1109762
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  4,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1679.8929999995635,
+                "host_receipt_gap_ms": 1699.893,
+                "reported_device_loop_tags_s": [
+                  14009.72,
+                  14009.74
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  1789,
+                  1790
+                ],
+                "source_byte_offsets": [
+                  1111027,
+                  1111660
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  4,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1186.741000000291,
+                "host_receipt_gap_ms": 1256.741,
+                "reported_device_loop_tags_s": [
+                  14009.78,
+                  14009.85
+                ],
+                "reported_loop_tag_gap_ms": 69.99999999970896,
+                "reported_send_counters": [
+                  1793,
+                  1794
+                ],
+                "source_byte_offsets": [
+                  1113554,
+                  1114185
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  4,
+                  5
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4976.53,
+                "reported_device_loop_tags_s": [
+                  14009.94,
+                  14017.7
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1795,
+                  1805
+                ],
+                "source_byte_offsets": [
+                  1114817,
+                  1115451
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  5,
+                  6
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4237.177,
+                "reported_device_loop_tags_s": [
+                  14017.72,
+                  14022.22
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1806,
+                  1815
+                ],
+                "source_byte_offsets": [
+                  1116083,
+                  1116716
+                ],
+                "unavailable_reason": "different_stream_connection"
+              }
+            ],
+            "strict_threshold_ms": 200
+          },
+          "timing_scope": "host_read_completion_for_complete_stream_records",
+          "within_connection_interval_samples": 1767,
+          "within_connection_max_ms": 2953.363,
+          "within_connection_p50_ms": 14.341,
+          "within_connection_p95_ms": 72.048,
+          "within_connection_send_counter_pairs": 1767,
+          "within_connection_send_counter_pairs_with_step_other_than_one": 0
+        },
+        "telemetry_records_inspected": 1773,
+        "time_or_counter_decreases": 0,
+        "transmitted_frame_counter_step_p50": 1.0,
+        "transmitted_frame_counter_step_p95": 1.0,
+        "with_aircraft_and_dated_gnss_fields": 0,
+        "with_six_axis_and_dated_gnss_fields": 0
+      }
+    },
+    {
+      "source": "logs/imu/imu-live-repeat-20261215T065106082Z.bin",
+      "receipt_log": "logs/imu/imu-live-repeat-20261215T065106082Z.bin.receipts.jsonl",
+      "receipt_sha256": "6824f54989142d9f6ba245553570e856b0307ee0deffd795e88b4f965f586315",
+      "native_audit": {
+        "byte_coverage_verified": true,
+        "capture_reads": {
+          "incomplete": 0,
+          "snapshots": 0,
+          "stream": 76
+        },
+        "capture_status": "completed",
+        "data_provenance": "decoded_and_derived",
+        "device_loop_tag_interval_p50_ms": 19.999999998617568,
+        "device_loop_tag_interval_p95_ms": 350.0000000003638,
+        "device_loop_tag_interval_samples": 73,
+        "dynamic_replay_ready": false,
+        "dynamic_replay_reason": "firmware telemetry omits sensor sample timestamps and independent clock or calibration evidence",
+        "gnss_imu_time_alignment": null,
+        "gyro_internal_consistency_samples": 76,
+        "imu_sample_acquisition_timestamps": null,
+        "independent_imu_calibration": null,
+        "malformed_lines": 0,
+        "raw_axes": {
+          "accelerometer": [
+            "rax",
+            "ray",
+            "raz"
+          ],
+          "accelerometer_unit": "m/s^2",
+          "frame": "imu_sensor_axes_before_firmware_corrections",
+          "gyroscope": [
+            "rgx",
+            "rgy",
+            "rgz"
+          ],
+          "gyroscope_unit": "rad/s"
+        },
+        "raw_minus_firmware_bias_vs_body_gyro_norm_p95_rad_s": 9.742504873639507E-06,
+        "reason": null,
+        "repeated_snapshot_rows": 0,
+        "reported_firmware_loop_period_p50_ms": 3.91,
+        "same_loop_tag_changed_rows": 0,
+        "schema": "leopnt.aircraft-imu-capture-audit/v1",
+        "scope": "native_aircraft_telemetry_capture",
+        "six_axis_rows_reporting_armed": 0,
+        "six_axis_rows_reporting_not_landed": 0,
+        "six_axis_rows_with_device_loop_and_counter": 76,
+        "six_axis_snapshot_rows": 76,
+        "source_bytes": 47943,
+        "source_sha256": "dc05735b487c6243d37c45244bae05f5d71cc6f7dc49a45a970b9492d2726911",
+        "status": "available",
+        "stream_receipt_timing": {
+          "across_connection_interval_samples": 2,
+          "across_connection_max_ms": 4998.838,
+          "connections_with_complete_records": 3,
+          "first_record_after_start_ms": 55.347,
+          "last_record_before_deadline_ms": 44383.61,
+          "long_receipt_gaps": {
+            "count": 8,
+            "count_with_comparable_loop_tags": 6,
+            "device_time_scope": "reported_firmware_loop_snapshot_tag_not_sensor_acquisition_or_socket_send_time",
+            "records": [
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 628.0479999995634,
+                "host_receipt_gap_ms": 648.048,
+                "reported_device_loop_tags_s": [
+                  14545.8,
+                  14545.82
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  1819,
+                  1820
+                ],
+                "source_byte_offsets": [
+                  630,
+                  1261
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1369.8599999997816,
+                "host_receipt_gap_ms": 1379.86,
+                "reported_device_loop_tags_s": [
+                  14545.82,
+                  14545.83
+                ],
+                "reported_loop_tag_gap_ms": 10.000000000218279,
+                "reported_send_counters": [
+                  1820,
+                  1821
+                ],
+                "source_byte_offsets": [
+                  1261,
+                  1892
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4404.934,
+                "reported_device_loop_tags_s": [
+                  14547.95,
+                  14552.47
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1833,
+                  1843
+                ],
+                "source_byte_offsets": [
+                  9466,
+                  10098
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  2,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 709.6369999997817,
+                "host_receipt_gap_ms": 719.637,
+                "reported_device_loop_tags_s": [
+                  14552.49,
+                  14552.5
+                ],
+                "reported_loop_tag_gap_ms": 10.000000000218279,
+                "reported_send_counters": [
+                  1844,
+                  1845
+                ],
+                "source_byte_offsets": [
+                  10731,
+                  11363
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  2,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 590.6999999995635,
+                "host_receipt_gap_ms": 610.7,
+                "reported_device_loop_tags_s": [
+                  14553.34,
+                  14553.36
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  1858,
+                  1859
+                ],
+                "source_byte_offsets": [
+                  19558,
+                  20188
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  2,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4998.838,
+                "reported_device_loop_tags_s": [
+                  14553.39,
+                  14559.28
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1861,
+                  1871
+                ],
+                "source_byte_offsets": [
+                  21451,
+                  22079
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 378.0150000013824,
+                "host_receipt_gap_ms": 398.015,
+                "reported_device_loop_tags_s": [
+                  14559.78,
+                  14559.8
+                ],
+                "reported_loop_tag_gap_ms": 19.999999998617568,
+                "reported_send_counters": [
+                  1901,
+                  1902
+                ],
+                "source_byte_offsets": [
+                  41005,
+                  41638
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1119.2769999997818,
+                "host_receipt_gap_ms": 1129.277,
+                "reported_device_loop_tags_s": [
+                  14560.16,
+                  14560.17
+                ],
+                "reported_loop_tag_gap_ms": 10.000000000218279,
+                "reported_send_counters": [
+                  1904,
+                  1905
+                ],
+                "source_byte_offsets": [
+                  42901,
+                  43532
+                ],
+                "unavailable_reason": null
+              }
+            ],
+            "strict_threshold_ms": 200
+          },
+          "timing_scope": "host_read_completion_for_complete_stream_records",
+          "within_connection_interval_samples": 73,
+          "within_connection_max_ms": 1379.86,
+          "within_connection_p50_ms": 7.639,
+          "within_connection_p95_ms": 648.048,
+          "within_connection_send_counter_pairs": 73,
+          "within_connection_send_counter_pairs_with_step_other_than_one": 0
+        },
+        "telemetry_records_inspected": 76,
+        "time_or_counter_decreases": 0,
+        "transmitted_frame_counter_step_p50": 1.0,
+        "transmitted_frame_counter_step_p95": 1.0,
+        "with_aircraft_and_dated_gnss_fields": 0,
+        "with_six_axis_and_dated_gnss_fields": 0
+      }
+    },
+    {
+      "source": "logs/imu/imu-live-reconnected-20261215T075503591Z.bin",
+      "receipt_log": "logs/imu/imu-live-reconnected-20261215T075503591Z.bin.receipts.jsonl",
+      "receipt_sha256": "5cc5a5711aedfee27c62f038c24d385b584199825c64a64e5f44cf35ef34b4eb",
+      "native_audit": {
+        "byte_coverage_verified": true,
+        "capture_reads": {
+          "incomplete": 2,
+          "snapshots": 0,
+          "stream": 322
+        },
+        "capture_status": "completed",
+        "data_provenance": "decoded_and_derived",
+        "device_loop_tag_interval_p50_ms": 20.000000000436557,
+        "device_loop_tag_interval_p95_ms": 130.00000000101863,
+        "device_loop_tag_interval_samples": 313,
+        "dynamic_replay_ready": false,
+        "dynamic_replay_reason": "firmware telemetry omits sensor sample timestamps and independent clock or calibration evidence",
+        "gnss_imu_time_alignment": null,
+        "gyro_internal_consistency_samples": 320,
+        "imu_sample_acquisition_timestamps": null,
+        "independent_imu_calibration": null,
+        "malformed_lines": 0,
+        "raw_axes": {
+          "accelerometer": [
+            "rax",
+            "ray",
+            "raz"
+          ],
+          "accelerometer_unit": "m/s^2",
+          "frame": "imu_sensor_axes_before_firmware_corrections",
+          "gyroscope": [
+            "rgx",
+            "rgy",
+            "rgz"
+          ],
+          "gyroscope_unit": "rad/s"
+        },
+        "raw_minus_firmware_bias_vs_body_gyro_norm_p95_rad_s": 1.1421365982339227E-05,
+        "reason": null,
+        "repeated_snapshot_rows": 0,
+        "reported_firmware_loop_period_p50_ms": 3.91,
+        "same_loop_tag_changed_rows": 1,
+        "schema": "leopnt.aircraft-imu-capture-audit/v1",
+        "scope": "native_aircraft_telemetry_capture",
+        "six_axis_rows_reporting_armed": 0,
+        "six_axis_rows_reporting_not_landed": 0,
+        "six_axis_rows_with_device_loop_and_counter": 320,
+        "six_axis_snapshot_rows": 320,
+        "source_bytes": 202298,
+        "source_sha256": "022b559b229157b79e81dcc843465733368eabfd8b4eb659f93725f918fe9175",
+        "status": "available",
+        "stream_receipt_timing": {
+          "across_connection_interval_samples": 5,
+          "across_connection_max_ms": 21279.587,
+          "connections_with_complete_records": 6,
+          "first_record_after_start_ms": 85.982,
+          "last_record_before_deadline_ms": 37.123,
+          "long_receipt_gaps": {
+            "count": 25,
+            "count_with_comparable_loop_tags": 20,
+            "device_time_scope": "reported_firmware_loop_snapshot_tag_not_sensor_acquisition_or_socket_send_time",
+            "records": [
+              {
+                "connections": [
+                  1,
+                  1
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 705.3880000007276,
+                "host_receipt_gap_ms": 755.388,
+                "reported_device_loop_tags_s": [
+                  18383.25,
+                  18383.3
+                ],
+                "reported_loop_tag_gap_ms": 49.999999999272404,
+                "reported_send_counters": [
+                  1949,
+                  1950
+                ],
+                "source_byte_offsets": [
+                  8195,
+                  8828
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  1,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 2689.983,
+                "reported_device_loop_tags_s": [
+                  18383.77,
+                  18387.17
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1958,
+                  1959
+                ],
+                "source_byte_offsets": [
+                  13874,
+                  14508
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  2,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1015.6719999986904,
+                "host_receipt_gap_ms": 1075.672,
+                "reported_device_loop_tags_s": [
+                  18387.51,
+                  18387.57
+                ],
+                "reported_loop_tag_gap_ms": 60.00000000130967,
+                "reported_send_counters": [
+                  1973,
+                  1974
+                ],
+                "source_byte_offsets": [
+                  23350,
+                  23982
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  2,
+                  2
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 644.0079999979628,
+                "host_receipt_gap_ms": 654.008,
+                "reported_device_loop_tags_s": [
+                  18389.1,
+                  18389.11
+                ],
+                "reported_loop_tag_gap_ms": 10.000000002037268,
+                "reported_send_counters": [
+                  1989,
+                  1990
+                ],
+                "source_byte_offsets": [
+                  33451,
+                  34082
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  2,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4195.48,
+                "reported_device_loop_tags_s": [
+                  18389.13,
+                  18394.05
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  1991,
+                  2001
+                ],
+                "source_byte_offsets": [
+                  34712,
+                  35503
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 390.22999999956346,
+                "host_receipt_gap_ms": 410.23,
+                "reported_device_loop_tags_s": [
+                  18395.36,
+                  18395.38
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2049,
+                  2050
+                ],
+                "source_byte_offsets": [
+                  65797,
+                  66429
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 383.06499999796273,
+                "host_receipt_gap_ms": 393.065,
+                "reported_device_loop_tags_s": [
+                  18397.19,
+                  18397.2
+                ],
+                "reported_loop_tag_gap_ms": 10.000000002037268,
+                "reported_send_counters": [
+                  2084,
+                  2085
+                ],
+                "source_byte_offsets": [
+                  87870,
+                  88500
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 570.5420000016007,
+                "host_receipt_gap_ms": 580.542,
+                "reported_device_loop_tags_s": [
+                  18397.95,
+                  18397.96
+                ],
+                "reported_loop_tag_gap_ms": 9.99999999839929,
+                "reported_send_counters": [
+                  2106,
+                  2107
+                ],
+                "source_byte_offsets": [
+                  101762,
+                  102395
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 432.4449999991269,
+                "host_receipt_gap_ms": 472.445,
+                "reported_device_loop_tags_s": [
+                  18398.79,
+                  18398.83
+                ],
+                "reported_loop_tag_gap_ms": 40.000000000873115,
+                "reported_send_counters": [
+                  2123,
+                  2124
+                ],
+                "source_byte_offsets": [
+                  112498,
+                  113131
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 325.3929999995634,
+                "host_receipt_gap_ms": 345.393,
+                "reported_device_loop_tags_s": [
+                  18399.52,
+                  18399.54
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2140,
+                  2141
+                ],
+                "source_byte_offsets": [
+                  123223,
+                  123852
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1478.3319999995635,
+                "host_receipt_gap_ms": 1498.332,
+                "reported_device_loop_tags_s": [
+                  18400.18,
+                  18400.2
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2163,
+                  2164
+                ],
+                "source_byte_offsets": [
+                  137730,
+                  138363
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 447.50399999956346,
+                "host_receipt_gap_ms": 467.504,
+                "reported_device_loop_tags_s": [
+                  18400.2,
+                  18400.22
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2164,
+                  2165
+                ],
+                "source_byte_offsets": [
+                  138363,
+                  138993
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 268.1449999995634,
+                "host_receipt_gap_ms": 288.145,
+                "reported_device_loop_tags_s": [
+                  18400.35,
+                  18400.37
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2167,
+                  2168
+                ],
+                "source_byte_offsets": [
+                  140255,
+                  140886
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 126.81799999738067,
+                "host_receipt_gap_ms": 246.818,
+                "reported_device_loop_tags_s": [
+                  18400.46,
+                  18400.58
+                ],
+                "reported_loop_tag_gap_ms": 120.00000000261934,
+                "reported_send_counters": [
+                  2169,
+                  2170
+                ],
+                "source_byte_offsets": [
+                  141516,
+                  142145
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  3
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 201.57899999956345,
+                "host_receipt_gap_ms": 221.579,
+                "reported_device_loop_tags_s": [
+                  18400.85,
+                  18400.87
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2172,
+                  2173
+                ],
+                "source_byte_offsets": [
+                  143406,
+                  144037
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  3,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 4075.885,
+                "reported_device_loop_tags_s": [
+                  18400.87,
+                  18407.5
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  2173,
+                  2183
+                ],
+                "source_byte_offsets": [
+                  144037,
+                  144670
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  4,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 921.5869999979627,
+                "host_receipt_gap_ms": 931.587,
+                "reported_device_loop_tags_s": [
+                  18408.51,
+                  18408.52
+                ],
+                "reported_loop_tag_gap_ms": 10.000000002037268,
+                "reported_send_counters": [
+                  2228,
+                  2229
+                ],
+                "source_byte_offsets": [
+                  173085,
+                  173717
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  4,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 332.1510000016007,
+                "host_receipt_gap_ms": 342.151,
+                "reported_device_loop_tags_s": [
+                  18409.38,
+                  18409.39
+                ],
+                "reported_loop_tag_gap_ms": 9.99999999839929,
+                "reported_send_counters": [
+                  2237,
+                  2238
+                ],
+                "source_byte_offsets": [
+                  178771,
+                  179401
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  4,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 1473.3569999995634,
+                "host_receipt_gap_ms": 1493.357,
+                "reported_device_loop_tags_s": [
+                  18410.26,
+                  18410.28
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2251,
+                  2252
+                ],
+                "source_byte_offsets": [
+                  187620,
+                  188252
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  4,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 460.01999999898135,
+                "host_receipt_gap_ms": 590.02,
+                "reported_device_loop_tags_s": [
+                  18410.28,
+                  18410.41
+                ],
+                "reported_loop_tag_gap_ms": 130.00000000101863,
+                "reported_send_counters": [
+                  2252,
+                  2253
+                ],
+                "source_byte_offsets": [
+                  188252,
+                  188882
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  4,
+                  4
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 233.77299999956344,
+                "host_receipt_gap_ms": 253.773,
+                "reported_device_loop_tags_s": [
+                  18413.1,
+                  18413.12
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2264,
+                  2265
+                ],
+                "source_byte_offsets": [
+                  195824,
+                  196458
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  4,
+                  5
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 5089.826,
+                "reported_device_loop_tags_s": [
+                  18413.13,
+                  18418.54
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  2266,
+                  2276
+                ],
+                "source_byte_offsets": [
+                  197087,
+                  197879
+                ],
+                "unavailable_reason": "different_stream_connection"
+              },
+              {
+                "connections": [
+                  5,
+                  5
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 2779.1579999995633,
+                "host_receipt_gap_ms": 2799.158,
+                "reported_device_loop_tags_s": [
+                  18418.55,
+                  18418.57
+                ],
+                "reported_loop_tag_gap_ms": 20.000000000436557,
+                "reported_send_counters": [
+                  2277,
+                  2278
+                ],
+                "source_byte_offsets": [
+                  198507,
+                  199140
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  5,
+                  5
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": 191.44200000320143,
+                "host_receipt_gap_ms": 211.442,
+                "reported_device_loop_tags_s": [
+                  18418.58,
+                  18418.6
+                ],
+                "reported_loop_tag_gap_ms": 19.99999999679858,
+                "reported_send_counters": [
+                  2279,
+                  2280
+                ],
+                "source_byte_offsets": [
+                  199773,
+                  200404
+                ],
+                "unavailable_reason": null
+              },
+              {
+                "connections": [
+                  5,
+                  10
+                ],
+                "host_gap_minus_reported_loop_tag_gap_ms": null,
+                "host_receipt_gap_ms": 21279.587,
+                "reported_device_loop_tags_s": [
+                  18418.61,
+                  18442.77
+                ],
+                "reported_loop_tag_gap_ms": null,
+                "reported_send_counters": [
+                  2281,
+                  2300
+                ],
+                "source_byte_offsets": [
+                  201036,
+                  201668
+                ],
+                "unavailable_reason": "different_stream_connection"
+              }
+            ],
+            "strict_threshold_ms": 200
+          },
+          "timing_scope": "host_read_completion_for_complete_stream_records",
+          "within_connection_interval_samples": 314,
+          "within_connection_max_ms": 2799.158,
+          "within_connection_p50_ms": 19.0,
+          "within_connection_p95_ms": 288.145,
+          "within_connection_send_counter_pairs": 314,
+          "within_connection_send_counter_pairs_with_step_other_than_one": 0
+        },
+        "telemetry_records_inspected": 320,
+        "time_or_counter_decreases": 0,
+        "transmitted_frame_counter_step_p50": 1.0,
+        "transmitted_frame_counter_step_p95": 1.0,
+        "with_aircraft_and_dated_gnss_fields": 0,
+        "with_six_axis_and_dated_gnss_fields": 0
+      }
+    }
+  ]
+}

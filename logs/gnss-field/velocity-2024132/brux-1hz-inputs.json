@@ -1,0 +1,149 @@
+{
+  "provenance": "decoded",
+  "origin": "https://igs.bkg.bund.de/root_ftp/IGS/highrate/2024/132/BRUX00BEL_S_20241320000_01D_01S_MO.crx.tar.gz",
+  "origin_acquired_prefix": {
+    "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_01D_01S_MO.crx.tar.gz.part",
+    "sha256": "c16ba879bdfa960e799fcd8eb5b2dc4fa26b416ae0075e4e3b4d59938c7a4f08"
+  },
+  "origin_first_byte": 0,
+  "origin_captured_size_bytes": 4980736,
+  "hatanaka_version": "2.8.1",
+  "windows": [
+    {
+      "name": "0000",
+      "cadence_s": 1,
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320000_15M_01S_MO.crx",
+        "sha256": "a31dcf9edc2afa7da7cf1f21a38a396ef421bf9a686ed623a8e5d902290c3ba8"
+      },
+      "tar_member_header_offset": 0,
+      "tar_member_size_bytes": 2390100,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320000_15M_01S_MO.rnx",
+        "sha256": "61e8bf77b42930ec3dce4ba4b19cb5b05b83eb048d2695f0caf6dd1c92216700"
+      },
+      "header_and_cadence": {
+        "marker_name": "BRUX00BEL",
+        "domes": "13101M010",
+        "receiver": "3057609             SEPT POLARX5TR      5.5.0",
+        "antenna": "00464               JAVRINGANT_DM   SCIS",
+        "arp_delta_hen": "0.4689        0.0000        0.0010",
+        "clock_offset_applied_header": null,
+        "declared_interval_s": null,
+        "epoch_observations": 900,
+        "epochs_with_receiver_offset_field": 0,
+        "missing_1s_epochs": 0,
+        "decoded_gps_and_bds_observation_types": {
+          "G": [
+            "C1C",
+            "L1C",
+            "D1C",
+            "S1C",
+            "C1W",
+            "L1W",
+            "D1W",
+            "S1W",
+            "C2W",
+            "L2W",
+            "D2W",
+            "S2W",
+            "C2L",
+            "L2L",
+            "D2L",
+            "S2L",
+            "C5Q",
+            "L5Q",
+            "D5Q",
+            "S5Q",
+            "C1L",
+            "L1L",
+            "D1L",
+            "S1L"
+          ],
+          "C": [
+            "C2I",
+            "L2I",
+            "D2I",
+            "S2I",
+            "C6I",
+            "L6I",
+            "D6I",
+            "S6I",
+            "C7I",
+            "L7I",
+            "D7I",
+            "S7I"
+          ]
+        }
+      }
+    },
+    {
+      "name": "0015",
+      "cadence_s": 1,
+      "source_member": {
+        "path": "logs/gnss-field/velocity-2024132/input/BRUX00BEL_S_20241320015_15M_01S_MO.crx",
+        "sha256": "650ce21af6df2756e4aa9c601e10c7f14e3668033a20ff931fba93402bdd7458"
+      },
+      "tar_member_header_offset": 2391040,
+      "tar_member_size_bytes": 2425774,
+      "observation": {
+        "path": "target/gnss-velocity-1hz-2024132/BRUX00BEL_S_20241320015_15M_01S_MO.rnx",
+        "sha256": "7166d7b59367cddcfbb4652f9efe5292cc9f28c8ca916aa17088c4f6ca9beb8e"
+      },
+      "header_and_cadence": {
+        "marker_name": "BRUX00BEL",
+        "domes": "13101M010",
+        "receiver": "3057609             SEPT POLARX5TR      5.5.0",
+        "antenna": "00464               JAVRINGANT_DM   SCIS",
+        "arp_delta_hen": "0.4689        0.0000        0.0010",
+        "clock_offset_applied_header": null,
+        "declared_interval_s": null,
+        "epoch_observations": 900,
+        "epochs_with_receiver_offset_field": 0,
+        "missing_1s_epochs": 0,
+        "decoded_gps_and_bds_observation_types": {
+          "G": [
+            "C1C",
+            "L1C",
+            "D1C",
+            "S1C",
+            "C1W",
+            "L1W",
+            "D1W",
+            "S1W",
+            "C2W",
+            "L2W",
+            "D2W",
+            "S2W",
+            "C2L",
+            "L2L",
+            "D2L",
+            "S2L",
+            "C5Q",
+            "L5Q",
+            "D5Q",
+            "S5Q",
+            "C1L",
+            "L1L",
+            "D1L",
+            "S1L"
+          ],
+          "C": [
+            "C2I",
+            "L2I",
+            "D2I",
+            "S2I",
+            "C6I",
+            "L6I",
+            "D6I",
+            "S6I",
+            "C7I",
+            "L7I",
+            "D7I",
+            "S7I"
+          ]
+        }
+      }
+    }
+  ]
+}

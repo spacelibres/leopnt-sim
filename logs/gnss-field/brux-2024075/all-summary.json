@@ -1,0 +1,463 @@
+{
+  "mode": "all",
+  "runtime_wasm_sha256": "fb6b269545d43ca5e44efa2cab9c4cc4876f79ae8e4900a01ff84ef524b58b69",
+  "navigation_inputs": [
+    {
+      "path": "target/gnss-field-brux-2024075/navigation-074.rnx",
+      "bytes": 8069751,
+      "sha256": "de342e84e5bbc87730e3ec23411edfa8ac26c6e002fd4c2f7162c898ca24cd01"
+    },
+    {
+      "path": "target/gnss-field-brux-2024075/navigation.rnx",
+      "bytes": 8092998,
+      "sha256": "8678ac3ca77273b0180538bd5f4f13af47b7163a8e68b2499d96ad77c11d5fc2"
+    }
+  ],
+  "observation_file": {
+    "path": "target/gnss-field-brux-2024075/observation.rnx",
+    "bytes": 46930622,
+    "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+  },
+  "reference_arp": {
+    "latitude_deg": 50.798065248006665,
+    "longitude_deg": 4.358567806121301,
+    "ellipsoid_height_m": 158.60574382916093
+  },
+  "available_epochs": 2878,
+  "compared_epochs": 2878,
+  "reference_p95_3d_m": 42.90537685243308,
+  "navigation_availability": "archive_reconstruction",
+  "field_validation": {
+    "availability": {
+      "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+      "declared_interval_s": 30,
+      "longest_closed_no_fix_gap_s": 90,
+      "longest_failed_run_epochs": 2,
+      "longest_recorded_gap_s": null,
+      "position_fix_fraction": 0.9993055555555556,
+      "position_fixes": 2878,
+      "recorded_epochs": 2880,
+      "recorded_gap_count": 0,
+      "unclosed_failed_runs": 0
+    },
+    "doppler_static_reference_epochs": 2878,
+    "doppler_static_reference_speed_p95_m_s": 0.08344263052503516,
+    "matched_reference_epochs": 2880,
+    "matched_reference_fraction": 1,
+    "position_errors": {
+      "axis_order": [
+        "horizontal",
+        "absolute_up",
+        "spatial"
+      ],
+      "epochs": 2878,
+      "mean_signed_up_m": 30.749220455296516,
+      "p50_m": [
+        3.221956269422891,
+        30.39587765644667,
+        30.577003667232166
+      ],
+      "p95_m": [
+        7.35063723233018,
+        42.501307814303914,
+        42.90537685243308
+      ],
+      "p99_m": [
+        10.127416203570359,
+        48.40192594778495,
+        48.948591320975375
+      ],
+      "rmse_m": [
+        4.126909440478683,
+        31.455785155596686,
+        31.72534950611209
+      ]
+    },
+    "postfit_code_residual_bands": [
+      {
+        "contributing_epochs": 2878,
+        "elevation_range_deg": [
+          0,
+          15
+        ],
+        "mean_signed_m": 2.716525742685152,
+        "p50_abs_m": 4.6173599301172175,
+        "p95_abs_m": 24.235717025771734,
+        "satellite_epochs": 25287
+      },
+      {
+        "contributing_epochs": 2878,
+        "elevation_range_deg": [
+          15,
+          30
+        ],
+        "mean_signed_m": -5.4978772622121195,
+        "p50_abs_m": 5.169812082416485,
+        "p95_abs_m": 11.726932405095013,
+        "satellite_epochs": 18994
+      },
+      {
+        "contributing_epochs": 2878,
+        "elevation_range_deg": [
+          30,
+          90
+        ],
+        "mean_signed_m": 1.243541004656057,
+        "p50_abs_m": 3.1827279716730175,
+        "p95_abs_m": 9.123496382497251,
+        "satellite_epochs": 28600
+      }
+    ],
+    "provenance": "derived",
+    "reference_binding": {
+      "coordinates": {
+        "ellipsoid_height_m": 158.60574382916093,
+        "latitude_deg": 50.798065248006665,
+        "longitude_deg": 4.358567806121301
+      },
+      "kind": "surveyed_static"
+    },
+    "reference_reason": "位置误差按已配对的参考计算",
+    "reference_source": "surveyed_static",
+    "scored_reference_fraction": 0.9993055555555556
+  },
+  "gps_ionosphere": {
+    "applied_epochs": 2784,
+    "baseline_rmse_3d_m": 35.01873181444613,
+    "corrected_rmse_3d_m": 31.775820180761865,
+    "paired_reference_epochs": 2784
+  },
+  "bds_ionosphere": {
+    "applied_epochs": 0,
+    "baseline_rmse_3d_m": null,
+    "corrected_rmse_3d_m": null,
+    "paired_reference_epochs": 0
+  },
+  "troposphere": {
+    "hydrostatic_epochs": 0,
+    "model": "saastamoinen_black_eisner",
+    "remaining_wet_bounded_epochs": 0,
+    "wet_epochs": 0
+  },
+  "atmosphere_comparison": {
+    "common_corrected_reference_epochs": 0,
+    "runs": [
+      {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "available_epochs": 2878,
+        "common_3d_p95_m": null,
+        "common_horizontal_p95_m": null,
+        "common_position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 0,
+          "mean_signed_up_m": null,
+          "p50_m": null,
+          "p95_m": null,
+          "p99_m": null,
+          "rmse_m": null
+        },
+        "common_postfit_code_residual_bands": [
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              0,
+              15
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              15,
+              30
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              30,
+              90
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          }
+        ],
+        "common_vertical_p95_m": null,
+        "ionosphere_applied_epochs": 0,
+        "ionosphere_applied_satellite_epochs": 0,
+        "mode": "baseline",
+        "reference_epochs": 2878,
+        "troposphere_applied_epochs": 0,
+        "troposphere_applied_satellite_epochs": 0,
+        "wet_applied_satellite_epochs": 0
+      },
+      {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "available_epochs": 2878,
+        "common_3d_p95_m": null,
+        "common_horizontal_p95_m": null,
+        "common_position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 0,
+          "mean_signed_up_m": null,
+          "p50_m": null,
+          "p95_m": null,
+          "p99_m": null,
+          "rmse_m": null
+        },
+        "common_postfit_code_residual_bands": [
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              0,
+              15
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              15,
+              30
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              30,
+              90
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          }
+        ],
+        "common_vertical_p95_m": null,
+        "ionosphere_applied_epochs": 2784,
+        "ionosphere_applied_satellite_epochs": 31219,
+        "mode": "ionosphere",
+        "reference_epochs": 2878,
+        "troposphere_applied_epochs": 0,
+        "troposphere_applied_satellite_epochs": 0,
+        "wet_applied_satellite_epochs": 0
+      },
+      {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "available_epochs": 2878,
+        "common_3d_p95_m": null,
+        "common_horizontal_p95_m": null,
+        "common_position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 0,
+          "mean_signed_up_m": null,
+          "p50_m": null,
+          "p95_m": null,
+          "p99_m": null,
+          "rmse_m": null
+        },
+        "common_postfit_code_residual_bands": [
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              0,
+              15
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              15,
+              30
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              30,
+              90
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          }
+        ],
+        "common_vertical_p95_m": null,
+        "ionosphere_applied_epochs": 0,
+        "ionosphere_applied_satellite_epochs": 0,
+        "mode": "troposphere",
+        "reference_epochs": 2878,
+        "troposphere_applied_epochs": 0,
+        "troposphere_applied_satellite_epochs": 0,
+        "wet_applied_satellite_epochs": 0
+      },
+      {
+        "availability": {
+          "continuity_reason": "断解时长由连续采样段内前后有效解的时间差计算",
+          "declared_interval_s": 30,
+          "longest_closed_no_fix_gap_s": 90,
+          "longest_failed_run_epochs": 2,
+          "longest_recorded_gap_s": null,
+          "position_fix_fraction": 0.9993055555555556,
+          "position_fixes": 2878,
+          "recorded_epochs": 2880,
+          "recorded_gap_count": 0,
+          "unclosed_failed_runs": 0
+        },
+        "available_epochs": 2878,
+        "common_3d_p95_m": null,
+        "common_horizontal_p95_m": null,
+        "common_position_errors": {
+          "axis_order": [
+            "horizontal",
+            "absolute_up",
+            "spatial"
+          ],
+          "epochs": 0,
+          "mean_signed_up_m": null,
+          "p50_m": null,
+          "p95_m": null,
+          "p99_m": null,
+          "rmse_m": null
+        },
+        "common_postfit_code_residual_bands": [
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              0,
+              15
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              15,
+              30
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          },
+          {
+            "contributing_epochs": 0,
+            "elevation_range_deg": [
+              30,
+              90
+            ],
+            "mean_signed_m": null,
+            "p50_abs_m": null,
+            "p95_abs_m": null,
+            "satellite_epochs": 0
+          }
+        ],
+        "common_vertical_p95_m": null,
+        "ionosphere_applied_epochs": 2784,
+        "ionosphere_applied_satellite_epochs": 31219,
+        "mode": "both",
+        "reference_epochs": 2878,
+        "troposphere_applied_epochs": 0,
+        "troposphere_applied_satellite_epochs": 0,
+        "wet_applied_satellite_epochs": 0
+      }
+    ],
+    "total_epochs": 2880
+  },
+  "dual_frequency_comparison": {
+    "common_reference_epochs": 0,
+    "ionosphere_free_available_epochs": 2878,
+    "ionosphere_free_reference_p95_m": null,
+    "mono_available_epochs": 2878,
+    "mono_reference_p95_m": null,
+    "paired_code_epochs": 2880,
+    "provenance": "derived",
+    "reason": "缺少匹配的独立参考或已应用的大气改正",
+    "reference_p95_order": [
+      "horizontal",
+      "vertical",
+      "spatial"
+    ],
+    "same_geometry_epochs": 2878,
+    "status": "unavailable",
+    "total_epochs": 2880
+  },
+  "epoch_trace": {
+    "path": "target/gnss-field-brux-2024075/all-epochs.json",
+    "bytes": 6192955,
+    "sha256": "a269f42a47cc5aad1f0f2abdca521868c5accecb08d14db26bfe7fb4893a5b94"
+  }
+}

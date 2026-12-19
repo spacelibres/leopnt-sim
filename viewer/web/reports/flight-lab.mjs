@@ -26,7 +26,7 @@ import { scenario, mission, sample } from "./flight-model.mjs";
 import { encodeGate } from "./gate-recording.mjs";
 import { flightPortReceiver } from "./flight-port.mjs";
 import { scenePose } from "./flight-evidence.mjs";
-import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.9.7";
+import { receiverView, fourSatelliteSummary } from "./iq-view.mjs?v=0.9.7&station-evidence=3&ku-reference=1";
 import {
   branchSummary,
   portOverlapDetail,
@@ -54,10 +54,10 @@ import { calculateSimulationCore } from "./navigation-core.mjs";
 // The page and its nested workers load the same modeled-orbit selection API.
 import { passiveAircraft } from "./passive-flight.mjs?v=0.9.7";
 import { passiveFlightView } from "./passive-view.mjs?v=0.9.7";
-import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.6";
+import { usbNavigation } from "./usb-nav-view.mjs?v=1.0.6&imu-receipts=2&snapshot-reconnect=1&nav-sol=2";
 import { remoteControl } from "./remote-control.mjs?v=1.1.0";
-import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?v=1.0.7";
-import { bindGnssKuTrial } from "./gnss-ku-view.mjs?ku-position=7";
+import { gnssBroadcastView } from "./gnss-broadcast-view.mjs?atmosphere=1&weights=1&dual-code=7&rinex-validation=8&iq-atmosphere=1&serial-evidence=4&code-separation=1&tdcp-overlap=2&velocity-handoff=1";
+import { bindGnssKuTrial, bindSatellitePositionReplay } from "./gnss-ku-view.mjs?ku-position=7&atmosphere=1&weights=1&dual-code=7&rinex-validation=5&iq-atmosphere=1&satellite-replay=6";
 
 const el = (id) => document.getElementById(id);
 function measuredFlightOn() { return el("usb-live").value === "gnss"; }
@@ -91,9 +91,10 @@ const skySelector = el("usb-sky-system").closest("label");
 const skyLayout = document.querySelector(".usb-sky-layout");
 deck.create("satellite", "卫星与天空图", [skySelector, el("usb-sky-note"), skyLayout, el("orbit-inspector")],
   { width: 440, maxWidth: 660 });
-deck.create("position", "定位与历元", [el("gnss-ku-position"), el("usb-module-position"), flightPosition, el("passive-flight-result"),
+deck.create("position", "定位与历元", [el("gnss-ku-position"), el("satellite-position-replay"), el("usb-module-position"), flightPosition, el("passive-flight-result"),
   el("usb-hybrid-report"), document.querySelector(".nav-result"), el("receiver-timing"), el("inspect-last-window")],
   { width: 485, maxWidth: 790 });
+bindSatellitePositionReplay(el("satellite-position-replay"));
 deck.create("view", "镜头与图层", [document.querySelector(".views"), el("geoid-toggle"),
   el("passive-trail-toggle"), el("inspect-height"), document.querySelector(".key"), document.querySelector(".deck-legacy-nav a")],
   { left: true, width: 305 });
@@ -890,6 +891,10 @@ function syncReceiverMotion() {
 }
 el("usb-live").addEventListener("change", () => {
   lastUsbFollowFrame = null;
+  if (!measuredFlightOn()) {
+    el("usb-measured-status").hidden = true;
+    el("usb-measured-flight-status").hidden = true;
+  }
   if (inputMode !== "live") {
     usbNav.clearLive();
     return;
@@ -3515,12 +3520,14 @@ function paintUsbAircraft(state, historical = null) {
     ? usbNav.measuredTrack(tangentFrame) : null;
   if (measuredTrack && displayPose?.position) measuredTrack.head = displayPose.position;
   const trackSummary = usbNav.measuredSummary();
+  el("usb-measured-status").hidden = !measuredTrack;
   el("usb-measured-status").textContent = trackSummary.count
     ? "已累积 " + trackSummary.count + " 个定位点 · " + fmt(trackSummary.span_s, 1) + " s"
     : "等待 GPS／北斗定位点";
   const realRoute = usbNav.usingGnss || (hybrid.active && hybrid.measured);
+  const realPositionDriving = measured && hybrid.livePosition || !hybrid.active && usbNav.usingGnss && pose;
   el("usb-measured-flight-status").hidden = !(measuredFlightOn() || realRoute);
-  el("usb-measured-flight-status").textContent = measured && hybrid.livePosition
+  el("usb-measured-flight-status").textContent = realPositionDriving
     ? "实测飞行进行中 · 真实位置驱动 · 姿态来源 " + el("usb-attitude-source").selectedOptions[0].textContent
     : realRoute && !measuredFlightOn()
       ? "真实航线 · 飞行器按实测 GPS／北斗定位 · 航迹随定位点累积"

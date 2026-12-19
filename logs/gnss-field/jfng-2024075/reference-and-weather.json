@@ -1,0 +1,67 @@
+{
+  "station": "JFNG00CHN",
+  "coordinate_frame": "IGS20",
+  "solution": 1,
+  "provenance": "derived",
+  "input_coordinate_epoch": "2015-01-01",
+  "nominal_evaluation_epoch_gpst": "2024-03-15T12:00:00",
+  "reference_xyz_at_2015_m": [
+    -2279828.92232769,
+    5004706.50909575,
+    3219777.43653003
+  ],
+  "station_velocity_m_per_julian_year": [
+    -0.0325066264136367,
+    -0.00834940804132049,
+    -0.00962798168405065
+  ],
+  "arp_xyz_at_evaluation_epoch_m": [
+    -2279829.221495451,
+    5004706.432253765,
+    3219777.3479209663
+  ],
+  "reference_arp": {
+    "latitude_deg": 30.51556421377444,
+    "longitude_deg": 114.49102312075935,
+    "ellipsoid_height_m": 71.31198328640312
+  },
+  "recorded_epochs": 2880,
+  "recorded_epochs_with_receiver_clock_offset": 0,
+  "marker_to_arp_offset_m": [
+    0,
+    0,
+    0
+  ],
+  "files": [
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/IGS20.ssc",
+      "bytes": 1190657,
+      "sha256": "1c69db9bf9ce3b26c97dd9df1cbfa04618970a527521a4b6355c425b91dd18ee"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+      "bytes": 124214,
+      "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/psd_IGS20.snx",
+      "bytes": 34320,
+      "sha256": "c9d240ec09b8a66e80fabdda10615add0a89e65fac51fb5ac25f4d75b39a833f"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN.log",
+      "bytes": 19583,
+      "sha256": "f3465982098583a32dac7b64e8cd008a1114c5615d157c192fd4deef73160829"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN_R_20240750000_01D_30S_MO.crx.gz",
+      "bytes": 5485087,
+      "sha256": "23d2f8d2207608686008cade7a77e5e8c20f29d816e52f3c669949f92dc58175"
+    },
+    {
+      "path": "target/gnss-field-jfng-2024075/observation.rnx",
+      "bytes": 50581206,
+      "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    }
+  ]
+}

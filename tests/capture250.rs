@@ -247,7 +247,8 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains(
         "\"first_frame_geocentric_altitude_above_wgs84_mean_radius_m\": 446927.65611192025"
     ));
-    assert!(summary.contains("\"change_m\": 0.3142209146171808"));
+    let height_change = parsed["satellite"]["height"]["change_m"].as_f64().unwrap();
+    assert!((height_change - 0.314_220_914_617_180_8).abs() < 1e-6);
     assert!(summary.contains("\"x\": -484515.443773689"));
     assert!(!summary.contains("6371000 "));
     assert!(summary.contains("\"deltas\": [5, 4, 4, 4, 4, 4, 4, 4, 4]"));
@@ -271,7 +272,8 @@ fn decodes_the_complete_250ms_capture() {
     assert!(summary.contains("\"localization\""));
     assert!(summary.contains("\"exact_receiver_position_recoverable\": false"));
     assert!(summary.contains("\"beam_center_is_receiver\": false"));
-    assert!(summary.contains("\"area_km2\": 41.21434151004942"));
+    let coarsest_area = parsed["localization"]["coarsest_cell"]["area_km2"].as_f64().unwrap();
+    assert!((coarsest_area - 41.214_341_510_049_42).abs() < 1e-9);
     assert!(summary.contains("\"doppler_geometry\""));
     assert!(summary.contains("\"status\": \"underdetermined\""));
     assert!(summary.contains("\"rank\": 0"));

@@ -1,0 +1,140 @@
+{
+  "station": "JFNG00CHN",
+  "day": "2024-03-15",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024075.json",
+      "sha256": "ab5fbeb94b9f59cc87b48e3a7b72f2260dac6d4f9ca1cbb5d2299d7b161e37c3"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/JFNG00CHN_R_20240750000_01D_30S_MO.crx.gz",
+      "sha256": "23d2f8d2207608686008cade7a77e5e8c20f29d816e52f3c669949f92dc58175"
+    },
+    {
+      "path": "target/gnss-field-jfng-2024075/observation.rnx",
+      "sha256": "7fe27d6beef88ea8a7e70454e16e79220858a9dff9f5c29b969eff178d872057"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+      "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+      "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+    }
+  ],
+  "settings": {
+    "code_residual_limit_m": null
+  },
+  "fixes_before_after": [
+    4,
+    4
+  ],
+  "primary_3d_error_before_after": [
+    {
+      "scored": 4,
+      "p95_m": 125328.2995179298,
+      "max_abs_m": 125328.2995179298,
+      "rmse_m": 88613.99772192193
+    },
+    {
+      "scored": 4,
+      "p95_m": 11.548054743800687,
+      "max_abs_m": 11.548054743800687,
+      "rmse_m": 11.396455475855724
+    }
+  ],
+  "flagged_primary_ranges": [
+    {
+      "observation_time": "2024-03-15T16:59:30.0000000",
+      "satellite": "C05",
+      "earlier_file_available_gps_s": null,
+      "earlier_transmission_gps_s": 1394553614,
+      "emission_gps_s": 1394557169.8685374,
+      "limit_m": 1000,
+      "provenance": "derived",
+      "selected_file_available_gps_s": null,
+      "selected_transmission_gps_s": 1394557154,
+      "separation_m": 11014578.04724062,
+      "toe_gps_s": 1394553614,
+      "used_in_baseline": true,
+      "position_error_3d_m_before_after": [
+        125309.93358132325,
+        11.548054743800687
+      ]
+    },
+    {
+      "observation_time": "2024-03-15T17:00:00.0000000",
+      "satellite": "C05",
+      "earlier_file_available_gps_s": null,
+      "earlier_transmission_gps_s": 1394553614,
+      "emission_gps_s": 1394557199.8685377,
+      "limit_m": 1000,
+      "provenance": "derived",
+      "selected_file_available_gps_s": null,
+      "selected_transmission_gps_s": 1394557154,
+      "separation_m": 11014541.186107438,
+      "toe_gps_s": 1394553614,
+      "used_in_baseline": true,
+      "position_error_3d_m_before_after": [
+        125328.2995179298,
+        11.459827427482503
+      ]
+    }
+  ],
+  "dual_fixes_before_after": [
+    4,
+    4
+  ],
+  "dual_3d_error_before_after": [
+    {
+      "scored": 4,
+      "p95_m": 151943.4332557812,
+      "max_abs_m": 151943.4332557812,
+      "rmse_m": 107371.93175245938
+    },
+    {
+      "scored": 4,
+      "p95_m": 5.805271154014257,
+      "max_abs_m": 5.805271154014257,
+      "rmse_m": 5.51138030712733
+    }
+  ],
+  "flagged_dual_ranges": [
+    {
+      "gps_seconds": 1394557170,
+      "gps_picoseconds": 0,
+      "satellite": "C05",
+      "used_in_baseline": true,
+      "position_error_3d_m_before_after": [
+        151943.4332557812,
+        5.754113678932087
+      ]
+    },
+    {
+      "gps_seconds": 1394557200,
+      "gps_picoseconds": 0,
+      "satellite": "C05",
+      "used_in_baseline": true,
+      "position_error_3d_m_before_after": [
+        151750.18926335775,
+        5.137234710547409
+      ]
+    }
+  ],
+  "observation_subset_sha256": "ed5949e93afc827824c12c6627140a6e37579b0b7c1f685abdcf0e786c6ef166",
+  "subset_epochs": [
+    "> 2024 03 15 16 59  0.0000000  0 59",
+    "> 2024 03 15 16 59 30.0000000  0 59",
+    "> 2024 03 15 17 00  0.0000000  0 60",
+    "> 2024 03 15 17 00 30.0000000  0 60"
+  ]
+}

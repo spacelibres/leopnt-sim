@@ -1,0 +1,487 @@
+{
+  "station": "DLF100NLD",
+  "reference_source": "EPN C2295 hybrid IGS20 solution 2, observed through 2024-01-06",
+  "coordinate_reference_epoch": "2015-01-01",
+  "prediction_epoch_gpst": "2024-03-15T12:00:00",
+  "reference_arp": {
+    "latitude_deg": 51.9860217283512,
+    "longitude_deg": 4.387465383576659,
+    "ellipsoid_height_m": 75.81807592418045
+  },
+  "reference_xyz_at_2015_m": [
+    3924697.70317,
+    301125.18784,
+    5001905.2946
+  ],
+  "station_velocity_m_per_julian_year": [
+    -0.01419,
+    0.01692,
+    0.00899
+  ],
+  "arp_xyz_at_prediction_epoch_m": [
+    3924697.57257538,
+    301125.34355958935,
+    5001905.377337536
+  ],
+  "marker_to_arp_enu_m": [
+    0,
+    0,
+    0
+  ],
+  "arp_egm2008_height_m_approximate": 32.08078366705159,
+  "weather_station": {
+    "name": "KNMI Rotterdam Airport",
+    "wmo": "06344",
+    "isd": "063440-99999",
+    "latitude_deg": 51.96066736,
+    "longitude_deg": 4.44690051,
+    "published_elevation_m": -4.3
+  },
+  "weather_horizontal_separation_m_approximate": 4951.177060657809,
+  "arp_above_weather_station_m_approximate": 36.38078366705159,
+  "weather_scope": "station-level SYNOP pressure, dry bulb and dew point pass ISD QC 1; past-value hourly hold for archive comparison; approximate atmospheric transfer across the measured baseline",
+  "weather": [
+    {
+      "decoded": {
+        "utc": "2024-03-14T23:00:00Z",
+        "station_pressure_hpa": 1006.9,
+        "dry_bulb_c": 13.4,
+        "dew_point_c": 9.6
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-14T23:00:00Z",
+        "available_gps_s": 1394492418,
+        "valid_from_gps_s": 1394492418,
+        "valid_until_gps_s": 1394496018,
+        "pressure_hpa": 1002.5615797850415,
+        "temperature_k": 286.54999999999995,
+        "vapor_pressure_hpa": 11.895418879264946
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T00:00:00Z",
+        "station_pressure_hpa": 1006.6,
+        "dry_bulb_c": 13.3,
+        "dew_point_c": 9.7
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T00:00:00Z",
+        "available_gps_s": 1394496018,
+        "valid_from_gps_s": 1394496018,
+        "valid_until_gps_s": 1394499618,
+        "pressure_hpa": 1002.2614988072119,
+        "temperature_k": 286.45,
+        "vapor_pressure_hpa": 11.975536711117122
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T01:00:00Z",
+        "station_pressure_hpa": 1006.6,
+        "dry_bulb_c": 13.7,
+        "dew_point_c": 9.5
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T01:00:00Z",
+        "available_gps_s": 1394499618,
+        "valid_from_gps_s": 1394499618,
+        "valid_until_gps_s": 1394503218,
+        "pressure_hpa": 1002.2672739023344,
+        "temperature_k": 286.84999999999997,
+        "vapor_pressure_hpa": 11.815810029854434
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T02:00:00Z",
+        "station_pressure_hpa": 1006.3,
+        "dry_bulb_c": 12.4,
+        "dew_point_c": 10.4
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T02:00:00Z",
+        "available_gps_s": 1394503218,
+        "valid_from_gps_s": 1394503218,
+        "valid_until_gps_s": 1394506818,
+        "pressure_hpa": 1001.9501022732514,
+        "temperature_k": 285.54999999999995,
+        "vapor_pressure_hpa": 12.549778717459128
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T03:00:00Z",
+        "station_pressure_hpa": 1006.2,
+        "dry_bulb_c": 12.6,
+        "dew_point_c": 10.4
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T03:00:00Z",
+        "available_gps_s": 1394506818,
+        "valid_from_gps_s": 1394506818,
+        "valid_until_gps_s": 1394510418,
+        "pressure_hpa": 1001.8535742509716,
+        "temperature_k": 285.75,
+        "vapor_pressure_hpa": 12.549816794699137
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T04:00:00Z",
+        "station_pressure_hpa": 1006.3,
+        "dry_bulb_c": 12.6,
+        "dew_point_c": 10.3
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T04:00:00Z",
+        "available_gps_s": 1394510418,
+        "valid_from_gps_s": 1394510418,
+        "valid_until_gps_s": 1394514018,
+        "pressure_hpa": 1001.9530029233749,
+        "temperature_k": 285.75,
+        "vapor_pressure_hpa": 12.46629909690458
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T05:00:00Z",
+        "station_pressure_hpa": 1006.4,
+        "dry_bulb_c": 11.8,
+        "dew_point_c": 10.9
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T05:00:00Z",
+        "available_gps_s": 1394514018,
+        "valid_from_gps_s": 1394514018,
+        "valid_until_gps_s": 1394517618,
+        "pressure_hpa": 1002.0412283816144,
+        "temperature_k": 284.95,
+        "vapor_pressure_hpa": 12.97469415566953
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T06:00:00Z",
+        "station_pressure_hpa": 1006.6,
+        "dry_bulb_c": 11.9,
+        "dew_point_c": 10.4
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T06:00:00Z",
+        "available_gps_s": 1394517618,
+        "valid_from_gps_s": 1394517618,
+        "valid_until_gps_s": 1394521218,
+        "pressure_hpa": 1002.2411835205284,
+        "temperature_k": 285.04999999999995,
+        "vapor_pressure_hpa": 12.54968327825675
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T07:00:00Z",
+        "station_pressure_hpa": 1006.7,
+        "dry_bulb_c": 12.2,
+        "dew_point_c": 9.8
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T07:00:00Z",
+        "available_gps_s": 1394521218,
+        "valid_from_gps_s": 1394521218,
+        "valid_until_gps_s": 1394524818,
+        "pressure_hpa": 1002.3445085827731,
+        "temperature_k": 285.34999999999997,
+        "vapor_pressure_hpa": 12.055947591751417
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T08:00:00Z",
+        "station_pressure_hpa": 1006.9,
+        "dry_bulb_c": 12.4,
+        "dew_point_c": 9.9
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T08:00:00Z",
+        "available_gps_s": 1394524818,
+        "valid_from_gps_s": 1394524818,
+        "valid_until_gps_s": 1394528418,
+        "pressure_hpa": 1002.546817352821,
+        "temperature_k": 285.54999999999995,
+        "vapor_pressure_hpa": 12.137073067538754
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T09:00:00Z",
+        "station_pressure_hpa": 1007.2,
+        "dry_bulb_c": 12.9,
+        "dew_point_c": 9.9
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T09:00:00Z",
+        "available_gps_s": 1394528418,
+        "valid_from_gps_s": 1394528418,
+        "valid_until_gps_s": 1394532018,
+        "pressure_hpa": 1002.8531093556669,
+        "temperature_k": 286.04999999999995,
+        "vapor_pressure_hpa": 12.137164914534535
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T10:00:00Z",
+        "station_pressure_hpa": 1007.2,
+        "dry_bulb_c": 13.2,
+        "dew_point_c": 10.1
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T10:00:00Z",
+        "available_gps_s": 1394532018,
+        "valid_from_gps_s": 1394532018,
+        "valid_until_gps_s": 1394535618,
+        "pressure_hpa": 1002.8579220806824,
+        "temperature_k": 286.34999999999997,
+        "vapor_pressure_hpa": 12.300844532881671
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T11:00:00Z",
+        "station_pressure_hpa": 1007.3,
+        "dry_bulb_c": 13.7,
+        "dew_point_c": 10
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T11:00:00Z",
+        "available_gps_s": 1394535618,
+        "valid_from_gps_s": 1394535618,
+        "valid_until_gps_s": 1394539218,
+        "pressure_hpa": 1002.9649075787887,
+        "temperature_k": 286.84999999999997,
+        "vapor_pressure_hpa": 12.218882595409179
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T12:00:00Z",
+        "station_pressure_hpa": 1007.3,
+        "dry_bulb_c": 13.8,
+        "dew_point_c": 9.6
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T12:00:00Z",
+        "available_gps_s": 1394539218,
+        "valid_from_gps_s": 1394539218,
+        "valid_until_gps_s": 1394542818,
+        "pressure_hpa": 1002.9658855721797,
+        "temperature_k": 286.95,
+        "vapor_pressure_hpa": 11.895490388220475
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T13:00:00Z",
+        "station_pressure_hpa": 1007.2,
+        "dry_bulb_c": 14.9,
+        "dew_point_c": 10.2
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T13:00:00Z",
+        "available_gps_s": 1394542818,
+        "valid_from_gps_s": 1394542818,
+        "valid_until_gps_s": 1394546418,
+        "pressure_hpa": 1002.883627586629,
+        "temperature_k": 288.04999999999995,
+        "vapor_pressure_hpa": 12.383699904130934
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T14:00:00Z",
+        "station_pressure_hpa": 1007.1,
+        "dry_bulb_c": 14.4,
+        "dew_point_c": 9.9
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T14:00:00Z",
+        "available_gps_s": 1394546418,
+        "valid_from_gps_s": 1394546418,
+        "valid_until_gps_s": 1394550018,
+        "pressure_hpa": 1002.7761673987217,
+        "temperature_k": 287.54999999999995,
+        "vapor_pressure_hpa": 12.137438781523752
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T15:00:00Z",
+        "station_pressure_hpa": 1007,
+        "dry_bulb_c": 14.2,
+        "dew_point_c": 9.7
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T15:00:00Z",
+        "available_gps_s": 1394550018,
+        "valid_from_gps_s": 1394550018,
+        "valid_until_gps_s": 1394553618,
+        "pressure_hpa": 1002.6733316433814,
+        "temperature_k": 287.34999999999997,
+        "vapor_pressure_hpa": 11.975698631098327
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T16:00:00Z",
+        "station_pressure_hpa": 1007,
+        "dry_bulb_c": 13.7,
+        "dew_point_c": 9.2
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T16:00:00Z",
+        "available_gps_s": 1394553618,
+        "valid_from_gps_s": 1394553618,
+        "valid_until_gps_s": 1394557218,
+        "pressure_hpa": 1002.6651576821351,
+        "temperature_k": 286.84999999999997,
+        "vapor_pressure_hpa": 11.57963927827417
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T17:00:00Z",
+        "station_pressure_hpa": 1007.3,
+        "dry_bulb_c": 12.5,
+        "dew_point_c": 8.7
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T17:00:00Z",
+        "available_gps_s": 1394557218,
+        "valid_from_gps_s": 1394557218,
+        "valid_until_gps_s": 1394560818,
+        "pressure_hpa": 1002.9450520056187,
+        "temperature_k": 285.65,
+        "vapor_pressure_hpa": 11.195066997631008
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T18:00:00Z",
+        "station_pressure_hpa": 1008,
+        "dry_bulb_c": 11.9,
+        "dew_point_c": 8.8
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T18:00:00Z",
+        "available_gps_s": 1394560818,
+        "valid_from_gps_s": 1394560818,
+        "valid_until_gps_s": 1394564418,
+        "pressure_hpa": 1003.6329848287662,
+        "temperature_k": 285.04999999999995,
+        "vapor_pressure_hpa": 11.270922686209317
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T19:00:00Z",
+        "station_pressure_hpa": 1008.2,
+        "dry_bulb_c": 11.7,
+        "dew_point_c": 8.7
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T19:00:00Z",
+        "available_gps_s": 1394564418,
+        "valid_from_gps_s": 1394564418,
+        "valid_until_gps_s": 1394568018,
+        "pressure_hpa": 1003.8289292544781,
+        "temperature_k": 284.84999999999997,
+        "vapor_pressure_hpa": 11.194930586876572
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T20:00:00Z",
+        "station_pressure_hpa": 1008.4,
+        "dry_bulb_c": 11.3,
+        "dew_point_c": 8.6
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T20:00:00Z",
+        "available_gps_s": 1394568018,
+        "valid_from_gps_s": 1394568018,
+        "valid_until_gps_s": 1394571618,
+        "pressure_hpa": 1004.0217992239819,
+        "temperature_k": 284.45,
+        "vapor_pressure_hpa": 11.119357164715062
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T21:00:00Z",
+        "station_pressure_hpa": 1008.7,
+        "dry_bulb_c": 10.9,
+        "dew_point_c": 8.5
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T21:00:00Z",
+        "available_gps_s": 1394571618,
+        "valid_from_gps_s": 1394571618,
+        "valid_until_gps_s": 1394575218,
+        "pressure_hpa": 1004.3142132942331,
+        "temperature_k": 284.04999999999995,
+        "vapor_pressure_hpa": 11.044234391898158
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T22:00:00Z",
+        "station_pressure_hpa": 1009.1,
+        "dry_bulb_c": 11.3,
+        "dew_point_c": 8.4
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T22:00:00Z",
+        "available_gps_s": 1394575218,
+        "valid_from_gps_s": 1394575218,
+        "valid_until_gps_s": 1394578818,
+        "pressure_hpa": 1004.7185000769214,
+        "temperature_k": 284.45,
+        "vapor_pressure_hpa": 10.969694587211947
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-15T23:00:00Z",
+        "station_pressure_hpa": 1009.4,
+        "dry_bulb_c": 10.9,
+        "dew_point_c": 8.7
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-15T23:00:00Z",
+        "available_gps_s": 1394578818,
+        "valid_from_gps_s": 1394578818,
+        "valid_until_gps_s": 1394582418,
+        "pressure_hpa": 1005.0114060642632,
+        "temperature_k": 284.04999999999995,
+        "vapor_pressure_hpa": 11.194793348434512
+      }
+    },
+    {
+      "decoded": {
+        "utc": "2024-03-16T00:00:00Z",
+        "station_pressure_hpa": 1009.9,
+        "dry_bulb_c": 10.8,
+        "dew_point_c": 8.7
+      },
+      "model_input": {
+        "source": "KNMI Rotterdam Airport 06344 SYNOP FM-12 via NOAA ISD 2024-03-16T00:00:00Z",
+        "available_gps_s": 1394582418,
+        "valid_from_gps_s": 1394582418,
+        "valid_until_gps_s": 1394586018,
+        "pressure_hpa": 1005.5076800768892,
+        "temperature_k": 283.95,
+        "vapor_pressure_hpa": 11.194776067921435
+      }
+    }
+  ]
+}

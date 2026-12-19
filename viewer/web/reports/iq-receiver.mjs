@@ -557,8 +557,19 @@ async function inspectTiming(module, dataset, payloads, operation, resultEvent, 
     operation, resultEvent, resultKey);
 }
 
-export function inspectStationPair(module, first, second, marginNs, compareRate) {
-  return timingRequest(module, { additional_margin_ns: marginNs, assume_common_emission_rate: compareRate }, [first, second],
+export function inspectStationPair(module, first, second, marginNs, compareRate,
+  emissionFiles = [], closureChangeSettings = null, orbitAgeEvidence = null) {
+  let orbitAgeText = null;
+  if (orbitAgeEvidence) {
+    try {
+      orbitAgeText = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(orbitAgeEvidence);
+    } catch {
+      orbitAgeText = "";
+    }
+  }
+  return timingRequest(module, { additional_margin_ns: marginNs, assume_common_emission_rate: compareRate,
+    closure_change_settings: closureChangeSettings, orbit_state_age_manifest: orbitAgeText },
+    [first, second, ...emissionFiles],
     "inspect_station_pair", "ku_station_pair", "report");
 }
 
@@ -570,8 +581,10 @@ export function inspectKuSite(module, dataset, siteBytes) {
   return inspectTiming(module, dataset, [siteBytes], "inspect_ku_site", "ku_fixed_site", "report");
 }
 
-export function inspectKuRover(module, dataset, referenceBytes, roverBytes) {
-  return inspectTiming(module, dataset, [referenceBytes, roverBytes], "inspect_ku_rover", "ku_rover", "report");
+export function inspectKuRover(module, dataset, referenceBytes, roverBytes, emissionArtifact) {
+  const payloads = [referenceBytes, roverBytes];
+  if (emissionArtifact != null) payloads.push(emissionArtifact);
+  return inspectTiming(module, dataset, payloads, "inspect_ku_rover", "ku_rover", "report");
 }
 
 export async function assessFlightFiles(module, files, gateUtc = null) {

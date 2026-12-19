@@ -1,0 +1,142 @@
+{
+  "schema": "leopnt.imu-replay-timing/v1",
+  "diagnostic": true,
+  "capture_sha256": "71bf7c05c719e8cb0a1c7977471abd4104f67e4ad3abf35bf64c270af490a172",
+  "calibration_sha256": "9b2d50219094e0a96563a2388f14053cba43d5af9abbbe2652f7002061eb5ed4",
+  "device_id": "synthetic firmware-encoder fixture",
+  "mounting_id": "synthetic fixed FRD mount",
+  "reference_point": "synthetic IMU centre",
+  "acquisition_scope": "independent_hardware_sensor_sample",
+  "availability_scope": "navigation_input_available",
+  "time_sync_source": "synthetic sensor acquisition and consumer availability events",
+  "relative_clock_bound_ms": 0.02,
+  "max_sample_gap_ms": 30,
+  "clock_transfer": {
+    "clock_id": "synthetic device counter",
+    "latch_scope": "hardware_common_edge",
+    "pps_evidence_source": "synthetic encoder and external edge fixture",
+    "interpolation_bound_source": "synthetic interpolation budget",
+    "nominal_tick_rate_hz": 1000000,
+    "rate_limit_ppm": 10,
+    "holdout_limit_ns": 20,
+    "edge_uncertainty_ns": 100,
+    "interpolation_error_bound_ns": 500,
+    "diagnostic": true,
+    "edges": [
+      {
+        "tick": "1000",
+        "gps_ns": "1391040100000000000"
+      },
+      {
+        "tick": "1001000",
+        "gps_ns": "1391040101000000000"
+      },
+      {
+        "tick": "2001000",
+        "gps_ns": "1391040102000000000"
+      }
+    ]
+  },
+  "timestamps": [
+    {
+      "acquisition_tick": "1000",
+      "source_byte_offset": 36,
+      "available_tick": "2000"
+    },
+    {
+      "acquisition_tick": "11000",
+      "source_byte_offset": 50,
+      "available_tick": "12000"
+    },
+    {
+      "acquisition_tick": "21000",
+      "source_byte_offset": 102,
+      "available_tick": "22000"
+    },
+    {
+      "acquisition_tick": "31000",
+      "source_byte_offset": 116,
+      "available_tick": "32000"
+    }
+  ],
+  "reference_manifest": {
+    "query_utc": "2024-02-04T00:01:22.005Z",
+    "inertial_replay": {
+      "initialization_source": "synthetic seed",
+      "reference_point": "synthetic IMU centre",
+      "max_arc_ms": 1000,
+      "max_output_latency_ms": 25,
+      "initial": {
+        "body_to_ecef_wxyz": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "utc": "2024-02-04T00:01:22Z",
+        "available_utc": "2024-02-04T00:01:22Z",
+        "velocity_ecef_m_s": [
+          0,
+          0,
+          0
+        ],
+        "position_ecef_m": [
+          6378137,
+          0,
+          0
+        ]
+      }
+    },
+    "satellite_replay": {
+      "schedule": {
+        "period_ns": 200000000,
+        "first_epoch_gps": {
+          "fraction_ns": 0,
+          "gps_ns": "1391040100000000000"
+        },
+        "deadline_after_window_ms": 25,
+        "period_count": 1,
+        "source": "synthetic window"
+      },
+      "reference_point": "synthetic IMU centre",
+      "max_difference_squared": 16,
+      "coordinate_alignment_source": "synthetic comparison frame",
+      "gnss": {
+        "reference_point": "synthetic IMU centre",
+        "relative_clock_bound_ms": 0,
+        "solutions": [
+          {
+            "available_utc": "2024-02-04T00:01:22.011Z",
+            "position_ecef_m": [
+              6378137,
+              0,
+              0
+            ],
+            "spatial_rank": 3,
+            "utc": "2024-02-04T00:01:22.010Z",
+            "covariance_ecef_m2": [
+              [
+                4,
+                0,
+                0
+              ],
+              [
+                0,
+                4,
+                0
+              ],
+              [
+                0,
+                0,
+                4
+              ]
+            ]
+          }
+        ],
+        "uncertainty_source": "synthetic covariance",
+        "source": "synthetic GNSS branch",
+        "time_sync_source": "synthetic GPST"
+      }
+    }
+  }
+}

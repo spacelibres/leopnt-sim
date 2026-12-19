@@ -1,0 +1,74 @@
+{
+  "station": "BRUX00BEL",
+  "day": "2024-03-15",
+  "code_residual_limit_m": null,
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/brux-2024075.json",
+      "sha256": "ac9019da2d6533706cc8c84762b733a5093a5f9413006e8077bc724f016f37b4"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRUX00BEL_R_20240750000_01D_30S_MO.crx.gz",
+      "sha256": "1295c89eab89ccddeb3f63f272b48b5cc1e7dca8323697b04d7787814d2724fb"
+    },
+    {
+      "path": "target/gnss-field-brux-2024075/observation.rnx",
+      "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/reference-and-weather.json",
+      "sha256": "0286aba57e4904f02bf6b9c5c69476d8a668c7c3d26c3bb57df2a3d0aa7b7562"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+      "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+    }
+  ],
+  "same_toe_orbit_limit_m": 1000,
+  "pre_toe_orbit_limit_m": 1000,
+  "baseline_version": "999a1baef8f9248a32dc19a6a563b4576578899ba07bf3f2d851bcbece20aeb0",
+  "candidate_version": "786b1914262781ded9bade1aeb20657df3827ab942895f0db84ca1ed6b4f6cce",
+  "prior": {
+    "fixes": 2880,
+    "primary": {
+      "scored": 2880,
+      "p95_m": 18.829640786066218,
+      "max_abs_m": 22.439143846114117,
+      "rmse_m": 13.846077160355172
+    },
+    "dual_fixes": 2880,
+    "dual": {
+      "scored": 2880,
+      "p95_m": 11.723370107198834,
+      "max_abs_m": 15.432146032569088,
+      "rmse_m": 8.755753769220204
+    },
+    "same_toe_exclusions": 2
+  },
+  "screened": {
+    "fixes": 2880,
+    "primary": {
+      "scored": 2880,
+      "p95_m": 18.829640786066218,
+      "max_abs_m": 22.439143846114117,
+      "rmse_m": 13.846077160355172
+    },
+    "primary_exclusions": [],
+    "dual_fixes": 2880,
+    "dual": {
+      "scored": 2880,
+      "p95_m": 11.723370107198834,
+      "max_abs_m": 15.432146032569088,
+      "rmse_m": 8.755753769220204
+    },
+    "dual_exclusions": []
+  }
+}

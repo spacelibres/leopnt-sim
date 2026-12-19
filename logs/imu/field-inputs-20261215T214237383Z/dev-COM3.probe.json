@@ -1,0 +1,133 @@
+{
+  "casic": {
+    "bad_checksum_candidates": 0,
+    "command_acknowledgments": {},
+    "distinct_receiver_epochs_with_valid_pseudorange": 0,
+    "first_receiver_epoch": null,
+    "gap_reason": "fewer_than_two_timed_code_epochs",
+    "invalid_length_candidates": 0,
+    "last_receiver_epoch": null,
+    "malformed_raw_frames": 0,
+    "max_gap_between_code_epochs_s": null,
+    "measurements": {
+      "finite_dopplers_with_valid_tracking": 0,
+      "signal_records": 0,
+      "valid_carrier_phases": 0,
+      "valid_pseudoranges": 0
+    },
+    "raw_frames_with_clock_reset": 0,
+    "raw_frames_with_invalid_receiver_time": 0,
+    "raw_measurement_frames": 0,
+    "truncated_candidates": 0,
+    "unsupported_raw_frames": 0,
+    "valid_frames": {}
+  },
+  "casic_navigation_solutions": {
+    "hardware_solution_completed_epoch": null,
+    "hardware_time_alignment_verified": null,
+    "malformed_payloads": 0,
+    "reason": "no_checksum_valid_navigation_solution_payload",
+    "records": [],
+    "source": "CASIC NAV-SOL",
+    "standalone_3d_with_gps_epoch": 0
+  },
+  "casic_reported_navigation_periods": [],
+  "casic_reported_raw_output_rates": [],
+  "casic_timing": {
+    "adjacent_gps_pulse_predictions": {
+      "intervals": [],
+      "provenance": "derived",
+      "reason": "no_contiguous_gps_pulse_predictions",
+      "repeated_prediction_count": 0,
+      "reversed_prediction_count": 0
+    },
+    "hardware_pps_edge": null,
+    "hardware_pps_edge_reason": "serial_messages_do_not_capture_the_pps_pin_edge",
+    "malformed_timing_payloads": 0,
+    "nav_timeutc": [],
+    "provenance": "decoded",
+    "same_receiver_uptime_comparison": {
+      "pairs": [],
+      "provenance": "derived",
+      "reason": "no_unique_supported_gps_pulse_and_utc_pair"
+    },
+    "supported_next_pulse_packet_count": 0,
+    "tim_tp": [],
+    "valid_satellite_utc_packet_count": 0
+  },
+  "hardware_time_alignment_reason": "serial_inspection_does_not_measure_a_hardware_clock_transform",
+  "hardware_time_alignment_verified": null,
+  "nmea": {
+    "reported_firmware": [],
+    "valid_sentences": {
+      "BDGSV": 135,
+      "GNGGA": 45,
+      "GNGLL": 45,
+      "GNGSA": 90,
+      "GNRMC": 45,
+      "GNVTG": 45,
+      "GNZDA": 45,
+      "GPGSV": 134,
+      "GPTXT": 45
+    }
+  },
+  "reason": "no_raw_measurement_frames",
+  "receiver_position_quality": {
+    "fusion_covariance_ecef_m2": null,
+    "fusion_covariance_reason": "receiver_marginal_variances_do_not_establish_calibrated_covariance",
+    "gst": [],
+    "independent_accuracy": null,
+    "independent_accuracy_reason": "independent_reference_not_part_of_serial_capture",
+    "invalid_gst": 0,
+    "invalid_nav_pv": 0,
+    "matching_and_comparison_provenance": "derived",
+    "nav_pv": [],
+    "nav_sol_gst_pairs": 0,
+    "nav_sol_nav_pv_pairs": 0,
+    "p95_abs_reported_variance_difference_m2": {
+      "nav_pv_horizontal_minus_gst": null,
+      "nav_pv_vertical_minus_gst": null,
+      "nav_sol_total_minus_gst": null,
+      "nav_sol_total_minus_nav_pv_total": null
+    },
+    "pairs": [],
+    "receiver_reports_provenance": "decoded",
+    "schema": "leopnt.gnss-receiver-position-quality/v1",
+    "unpaired_gst": 0,
+    "unpaired_nav_pv": 0
+  },
+  "rinex_input_preflight": {
+    "observation_coverage": null,
+    "reason": "no_raw_measurement_frames",
+    "status": "unavailable"
+  },
+  "schema": "leopnt.gnss-serial-evidence/v1",
+  "scope": "raw_receiver_observation_preflight",
+  "source_bytes": 37523,
+  "source_sha256": "5d2a7c4a837281881692e9352f2021e5fd75b8ad6ff7d22c79fc23c35a803fd3",
+  "status": "unavailable",
+  "time_scope": "receiver_local_time_near_gpst",
+  "ubx": {
+    "bad_checksum_candidates": 0,
+    "command_acknowledgments": {},
+    "distinct_receiver_epochs_with_valid_pseudorange": 0,
+    "first_receiver_epoch": null,
+    "gap_reason": "fewer_than_two_timed_code_epochs",
+    "invalid_length_candidates": 0,
+    "last_receiver_epoch": null,
+    "malformed_raw_frames": 0,
+    "max_gap_between_code_epochs_s": null,
+    "measurements": {
+      "finite_dopplers_with_valid_tracking": 0,
+      "signal_records": 0,
+      "valid_carrier_phases": 0,
+      "valid_pseudoranges": 0
+    },
+    "raw_frames_with_clock_reset": 0,
+    "raw_frames_with_invalid_receiver_time": 0,
+    "raw_measurement_frames": 0,
+    "truncated_candidates": 0,
+    "unsupported_raw_frames": 0,
+    "valid_frames": {}
+  }
+}

@@ -34,7 +34,7 @@ pub(super) struct Attitude {
     mount: Option<antenna::Pose>,
 }
 
-fn normalize(q: Quaternion) -> Result<Quaternion, &'static str> {
+pub(super) fn normalize(q: Quaternion) -> Result<Quaternion, &'static str> {
     let length = q[0].hypot(q[1]).hypot(q[2]).hypot(q[3]);
     if !(0.98..=1.02).contains(&length) {
         return Err("USB 四元数模长无效");
@@ -46,14 +46,14 @@ fn conjugate([w, x, y, z]: Quaternion) -> Quaternion {
     [w, -x, -y, -z]
 }
 
-fn product([w, x, y, z]: Quaternion, [s, u, v, r]: Quaternion) -> Quaternion {
+pub(super) fn product([w, x, y, z]: Quaternion, [s, u, v, r]: Quaternion) -> Quaternion {
     let a = [x, y, z];
     let b = [u, v, r];
     let [x, y, z] = add(add(scale(b, w), scale(a, s)), cross(a, b));
     [w * s - dot(a, b), x, y, z]
 }
 
-fn rotate([w, x, y, z]: Quaternion, v: Vector) -> Vector {
+pub(super) fn rotate([w, x, y, z]: Quaternion, v: Vector) -> Vector {
     let axis = [x, y, z];
     let t = scale(cross(axis, v), 2.0);
     add(add(v, scale(t, w)), cross(axis, t))

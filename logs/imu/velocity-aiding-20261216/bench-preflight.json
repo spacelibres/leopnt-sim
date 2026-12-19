@@ -1,0 +1,31 @@
+{
+  "diagnostic": false,
+  "scope": "passive serial read, field input availability only",
+  "start_local": "2026-12-16T07:40:31.302+08:00",
+  "wlan": "disconnected",
+  "captures": {
+    "COM3": {
+      "local_path": "target/velocity-aiding-20261216/passive-bench/COM3.bin",
+      "sha256": "873b869a83e384d16c55ab73118623eb323ff4f03481c7237cb2ec465f38b78d",
+      "valid_gga": 15,
+      "casic_raw_measurement_frames": 0,
+      "ubx_raw_measurement_frames": 0,
+      "rinex_input_status": "unavailable",
+      "rinex_input_reason": "no_raw_measurement_frames"
+    },
+    "COM5": {
+      "local_path": "target/velocity-aiding-20261216/passive-bench/COM5.bin",
+      "sha256": "6cbac3b5a13455e2c104b8701020f3125cd9a89d395c3cb8ef7922c548cb3815",
+      "valid_quaternions": 606,
+      "valid_raw_six_axis_frames": 0,
+      "sensor_acquisition_time": null,
+      "dynamic_replay_ready": false
+    }
+  },
+  "shared_sensor_time_alignment": null,
+  "reason": "missing raw observations and common sensor timing",
+  "count_provenance": "decoded",
+  "timestamp_provenance": "measured",
+  "capture_hash_provenance": "derived",
+  "fitted_parameters": []
+}

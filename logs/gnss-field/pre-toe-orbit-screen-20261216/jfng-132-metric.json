@@ -1,0 +1,156 @@
+{
+  "station": "JFNG00CHN",
+  "day": "2024-05-11",
+  "code_residual_limit_m": 20,
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/jfng-2024132.json",
+      "sha256": "23f084b90ac9a08506f6bcefdfb09f0105e71bf950dad5d54f3f461b35187162"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/JFNG00CHN_R_20241320000_01D_30S_MO.crx.gz",
+      "sha256": "d35ee2d7dc173efc0d29ddfd87c10226a36c310d330ed79faf6ef481e37f760d"
+    },
+    {
+      "path": "target/gnss-field-storm-2024132/JFNG00CHN.rnx",
+      "sha256": "66c2c8594e8e62c66dabc5695ffd9b5177dd7cea4a1e1da262bb1c81a6c57521"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/reference-and-weather.json",
+      "sha256": "d9b77340c5ad3b886f16fc348edfaeac34b59f8819cad189c44d54b30becc868"
+    },
+    {
+      "path": "logs/gnss-field/jfng-2024075/input/soln_IGS20.snx",
+      "sha256": "e1e5acd5668b307a3a297f7a1e9dd2707d877c57051d937276149b8b8d55ae38"
+    }
+  ],
+  "same_toe_orbit_limit_m": 1000,
+  "pre_toe_orbit_limit_m": 1000,
+  "baseline_version": "999a1baef8f9248a32dc19a6a563b4576578899ba07bf3f2d851bcbece20aeb0",
+  "candidate_version": "786b1914262781ded9bade1aeb20657df3827ab942895f0db84ca1ed6b4f6cce",
+  "prior": {
+    "fixes": 2878,
+    "primary": {
+      "scored": 2878,
+      "p95_m": 28.322078167919898,
+      "max_abs_m": 36.09082544217601,
+      "rmse_m": 19.041808930821688
+    },
+    "dual_fixes": 2878,
+    "dual": {
+      "scored": 2878,
+      "p95_m": 11.022829282813637,
+      "max_abs_m": 24.22095330544641,
+      "rmse_m": 8.267816783460647
+    },
+    "same_toe_exclusions": 360
+  },
+  "screened": {
+    "fixes": 2880,
+    "primary": {
+      "scored": 2880,
+      "p95_m": 28.310382595992056,
+      "max_abs_m": 36.09082544217601,
+      "rmse_m": 19.042669469415806
+    },
+    "primary_exclusions": [
+      {
+        "time": "2024-05-11T01:59:30.0000000",
+        "satellite": "C05",
+        "earlier_file_available_gps_s": null,
+        "earlier_toe_gps_s": 1399424414,
+        "earlier_transmission_gps_s": 1399424414,
+        "emission_gps_s": 1399427969.8680565,
+        "limit_m": 1000,
+        "provenance": "derived",
+        "selected_file_available_gps_s": null,
+        "selected_transmission_gps_s": 1399427954,
+        "separation_m": 10981162.647993611,
+        "toe_gps_s": 1399428014
+      },
+      {
+        "time": "2024-05-11T02:00:00.0000000",
+        "satellite": "C05",
+        "earlier_file_available_gps_s": null,
+        "earlier_toe_gps_s": 1399424414,
+        "earlier_transmission_gps_s": 1399424414,
+        "emission_gps_s": 1399427999.8680565,
+        "limit_m": 1000,
+        "provenance": "derived",
+        "selected_file_available_gps_s": null,
+        "selected_transmission_gps_s": 1399427954,
+        "separation_m": 10981089.276174933,
+        "toe_gps_s": 1399428014
+      },
+      {
+        "time": "2024-05-11T07:00:00.0000000",
+        "satellite": "C05",
+        "earlier_file_available_gps_s": null,
+        "earlier_toe_gps_s": 1399442414,
+        "earlier_transmission_gps_s": 1399442414,
+        "emission_gps_s": 1399445999.8681834,
+        "limit_m": 1000,
+        "provenance": "derived",
+        "selected_file_available_gps_s": null,
+        "selected_transmission_gps_s": 1399445984,
+        "separation_m": 70325.05639924973,
+        "toe_gps_s": 1399446014
+      },
+      {
+        "time": "2024-05-11T23:00:00.0000000",
+        "satellite": "C05",
+        "earlier_file_available_gps_s": null,
+        "earlier_toe_gps_s": 1399500014,
+        "earlier_transmission_gps_s": 1399500014,
+        "emission_gps_s": 1399503599.8682013,
+        "limit_m": 1000,
+        "provenance": "derived",
+        "selected_file_available_gps_s": null,
+        "selected_transmission_gps_s": 1399503584,
+        "separation_m": 563133.8604297198,
+        "toe_gps_s": 1399503614
+      }
+    ],
+    "dual_fixes": 2880,
+    "dual": {
+      "scored": 2880,
+      "p95_m": 11.021415874367923,
+      "max_abs_m": 24.22095330544641,
+      "rmse_m": 8.26713773605797
+    },
+    "dual_exclusions": [
+      {
+        "gps_seconds": 1399427970,
+        "gps_picoseconds": 0,
+        "satellite": "C05",
+        "position_error_3d_m": 6.9558430844710575
+      },
+      {
+        "gps_seconds": 1399428000,
+        "gps_picoseconds": 0,
+        "satellite": "C05",
+        "position_error_3d_m": 7.482849849007756
+      },
+      {
+        "gps_seconds": 1399446000,
+        "gps_picoseconds": 0,
+        "satellite": "C05",
+        "position_error_3d_m": 6.240902467833541
+      },
+      {
+        "gps_seconds": 1399503600,
+        "gps_picoseconds": 0,
+        "satellite": "C05",
+        "position_error_3d_m": 9.245489092170768
+      }
+    ]
+  }
+}

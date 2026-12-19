@@ -1,0 +1,206 @@
+{
+  "plan_sha256": "3125d460fb931076a8f6d53105751a6589b122e7ed1f4230cd677cbf92ebbdbd",
+  "runtime_wasm_sha256": "878e9e3120637634c3241364a131777107c171f8b39065c2d7d7c8f5de65c0b5",
+  "broadcast_inputs": [
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "966f41516283d557702996ad5b596da7cb59e0940ab187b37a6736f81a5f69d9"
+    },
+    {
+      "path": "logs/gnss-field/brux-2024075/input/BRDM00DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "5c369d93faee6e64ea459d1070317ce7f3d68fba171c8d8fbb9fd859c609eff7"
+    }
+  ],
+  "training": {
+    "station": "delft",
+    "parent_obs_sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365",
+    "subset_obs_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe",
+    "reference_file_sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448",
+    "recorded_epochs": 1440,
+    "gps_seconds_inclusive": [
+      1394496000,
+      1394539170
+    ]
+  },
+  "profile": "elevation",
+  "report": {
+    "bins": [
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          0,
+          15
+        ],
+        "epochs": 1347,
+        "reason": null,
+        "samples": 5337,
+        "sigma_m": 27.20732492339071,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "epochs": 1309,
+        "reason": null,
+        "samples": 3649,
+        "sigma_m": 2.550774626012939,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "epochs": 1347,
+        "reason": null,
+        "samples": 6902,
+        "sigma_m": 4.49197935585273,
+        "system": "GPS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          0,
+          15
+        ],
+        "epochs": 1440,
+        "reason": null,
+        "samples": 8188,
+        "sigma_m": 28.27732890202945,
+        "system": "BDS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          15,
+          30
+        ],
+        "epochs": 1404,
+        "reason": null,
+        "samples": 4153,
+        "sigma_m": 4.9522629220533485,
+        "system": "BDS"
+      },
+      {
+        "cn0_db_hz": [
+          0,
+          80
+        ],
+        "elevation_deg": [
+          30,
+          90
+        ],
+        "epochs": 1440,
+        "reason": null,
+        "samples": 5743,
+        "sigma_m": 9.321339761421806,
+        "system": "BDS"
+      }
+    ],
+    "calibration": {
+      "bins": [
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            0,
+            15
+          ],
+          "sigma_m": 27.20732492339071,
+          "system": "GPS"
+        },
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            15,
+            30
+          ],
+          "sigma_m": 2.550774626012939,
+          "system": "GPS"
+        },
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            30,
+            90
+          ],
+          "sigma_m": 4.49197935585273,
+          "system": "GPS"
+        },
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            0,
+            15
+          ],
+          "sigma_m": 28.27732890202945,
+          "system": "BDS"
+        },
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            15,
+            30
+          ],
+          "sigma_m": 4.9522629220533485,
+          "system": "BDS"
+        },
+        {
+          "cn0_db_hz": [
+            0,
+            80
+          ],
+          "elevation_deg": [
+            30,
+            90
+          ],
+          "sigma_m": 9.321339761421806,
+          "system": "BDS"
+        }
+      ],
+      "source": "delft 2024-03-15 AM elevation",
+      "training_gps_seconds": [
+        1394496000,
+        1394539170
+      ],
+      "training_observation_sha256": "be0586ee1bafe511153c4946a6eeb4dd67adce4315ce0c9a1b7b2137eb8c8cfe"
+    },
+    "method": "reference_range_rms_with_leave_one_out_constellation_clock",
+    "provenance": "fitted_nuisance",
+    "reason": "已生成有足量参考样本的区间权重，待独立留出对照",
+    "status": "available"
+  }
+}

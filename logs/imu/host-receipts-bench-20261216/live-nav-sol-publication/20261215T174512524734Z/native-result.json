@@ -1,0 +1,61 @@
+{
+  "summary": {
+    "bridge_sessions": 1,
+    "event": "end",
+    "fraction_with_new_fix": 1.0,
+    "fraction_with_new_gga": null,
+    "gga_transport_samples": 0,
+    "hardware_publication": null,
+    "host_monotonic_tick": "853132961337",
+    "longest_gap_without_new_fix_ms": 0,
+    "longest_gap_without_new_gga_ms": null,
+    "nav_sol_transport_samples": 150,
+    "new_nav_sol_epochs": 150,
+    "outcome_counts": {
+      "bridge_fix_already_ready_before_measurement": 1,
+      "new_source_epoch": 150
+    },
+    "p95_consumer_new_epoch_interval_ms": 203.371,
+    "p95_dated_inputs_read_to_consumer_bounds_ms": [
+      0.136,
+      1.983
+    ],
+    "p95_gga_read_to_consumer_bounds_ms": null,
+    "p95_nav_sol_read_to_consumer_bounds_ms": [
+      0.136,
+      1.983
+    ],
+    "p95_source_epoch_interval_ms": 200.00018699999998,
+    "p95_source_epoch_to_consumer_ms": null,
+    "period_ms": 200,
+    "periods_with_exactly_one_new_fix": 150,
+    "periods_with_exactly_one_new_gga": null,
+    "periods_with_multiple_new_fix": 0,
+    "periods_with_multiple_new_gga": null,
+    "periods_with_new_fix": 150,
+    "periods_with_new_gga": null,
+    "planned_consumer_periods": 150,
+    "provenance": "derived",
+    "receiver_reported_fixes_with_ellipsoid_height": 150,
+    "receiver_solution_completed_us": null,
+    "rolling_consumer_cadence": {
+      "complete_window_start_count": 29800000001,
+      "every_complete_window_has_exactly_one_receipt": false,
+      "every_complete_window_has_receipt": false,
+      "guaranteed_covered_fraction": 0.9965146979866941,
+      "guaranteed_exactly_one_fraction": 0.9927221476512509,
+      "longest_certain_empty_start_span_ns": 7624000,
+      "observation_interval_ns": [
+        0,
+        30000000000
+      ],
+      "possible_covered_fraction": 0.996524362416224,
+      "rolling_window_ns": 200000000
+    },
+    "rolling_consumer_cadence_reason": null,
+    "source_interval_samples": 149,
+    "timing_scope": "gnss_serial_read_to_sse_consumer",
+    "unavailable_reason": "no receiver solve timestamp or calibrated receiver-to-host clock alignment"
+  },
+  "trace": "logs\\imu\\host-receipts-bench-20261216\\live-nav-sol-publication\\20261215T174512524734Z\\native-consumer.jsonl"
+}

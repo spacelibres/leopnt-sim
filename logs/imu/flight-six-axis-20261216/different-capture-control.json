@@ -1,0 +1,355 @@
+{
+  "absolute_one_way_latency_ms": null,
+  "absolute_timing_unavailable_reason": "The two transports do not carry a shared sample ID and acquisition clock.",
+  "bracketed_long_gap_count": 0,
+  "candidate_order_conflicts": 0,
+  "candidate_pairs": 0,
+  "complete_http_records": 1773,
+  "diagnostic": true,
+  "distinct_brackets": 0,
+  "http": {
+    "capture": "logs/imu/imu-live-bench-20261215T064109247Z.aircraft.bin",
+    "capture_bytes": 1117981,
+    "capture_sha256": "64b7b21391c484f83ce8d0ae1cbbf5951cd34c19b2383d88daba6542d38f2616",
+    "clock_scope": "http_recorder_elapsed_us",
+    "end_tick": "77596097",
+    "port": null,
+    "receipt_scope": "host_firmware_http_body_read_completion",
+    "receipts_sha256": "dae4989bd94af8c9fb72015770c7ed849aae8ceb35ac317732b525478a87acc9",
+    "source": "http://192.168.4.1:12354",
+    "start_tick": "7",
+    "ticks_per_second": "1000000"
+  },
+  "http_records_with_quaternion_fields": 1773,
+  "long_http_receipt_gaps": [
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 245.684,
+      "http_reported_send_counters": [
+        701,
+        702
+      ],
+      "http_source_byte_starts": [
+        441604,
+        442237
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 490.779,
+      "http_reported_send_counters": [
+        1454,
+        1455
+      ],
+      "http_source_byte_starts": [
+        916629,
+        917263
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 1236.105,
+      "http_reported_send_counters": [
+        1455,
+        1456
+      ],
+      "http_source_byte_starts": [
+        917263,
+        917895
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 218.813,
+      "http_reported_send_counters": [
+        1527,
+        1528
+      ],
+      "http_source_byte_starts": [
+        962696,
+        963327
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 216.458,
+      "http_reported_send_counters": [
+        1645,
+        1646
+      ],
+      "http_source_byte_starts": [
+        1037185,
+        1037816
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 210.068,
+      "http_reported_send_counters": [
+        1670,
+        1671
+      ],
+      "http_source_byte_starts": [
+        1052970,
+        1053602
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 228.715,
+      "http_reported_send_counters": [
+        1692,
+        1693
+      ],
+      "http_source_byte_starts": [
+        1066852,
+        1067480
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 2378.97,
+      "http_reported_send_counters": [
+        1743,
+        1744
+      ],
+      "http_source_byte_starts": [
+        1099030,
+        1099661
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 2953.363,
+      "http_reported_send_counters": [
+        1746,
+        1747
+      ],
+      "http_source_byte_starts": [
+        1100925,
+        1101557
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        1
+      ],
+      "http_receipt_gap_ms": 421.76,
+      "http_reported_send_counters": [
+        1747,
+        1748
+      ],
+      "http_source_byte_starts": [
+        1101557,
+        1102188
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        1,
+        2
+      ],
+      "http_receipt_gap_ms": 4186.302,
+      "http_reported_send_counters": [
+        1752,
+        1762
+      ],
+      "http_source_byte_starts": [
+        1104714,
+        1105353
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        2,
+        2
+      ],
+      "http_receipt_gap_ms": 1935.363,
+      "http_reported_send_counters": [
+        1764,
+        1765
+      ],
+      "http_source_byte_starts": [
+        1106612,
+        1107242
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        2,
+        3
+      ],
+      "http_receipt_gap_ms": 7222.516,
+      "http_reported_send_counters": [
+        1767,
+        1777
+      ],
+      "http_source_byte_starts": [
+        1108501,
+        1109130
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        3,
+        4
+      ],
+      "http_receipt_gap_ms": 4913.135,
+      "http_reported_send_counters": [
+        1777,
+        1787
+      ],
+      "http_source_byte_starts": [
+        1109130,
+        1109762
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        4,
+        4
+      ],
+      "http_receipt_gap_ms": 1699.893,
+      "http_reported_send_counters": [
+        1789,
+        1790
+      ],
+      "http_source_byte_starts": [
+        1111027,
+        1111660
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        4,
+        4
+      ],
+      "http_receipt_gap_ms": 1256.741,
+      "http_reported_send_counters": [
+        1793,
+        1794
+      ],
+      "http_source_byte_starts": [
+        1113554,
+        1114185
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        4,
+        5
+      ],
+      "http_receipt_gap_ms": 4976.53,
+      "http_reported_send_counters": [
+        1795,
+        1805
+      ],
+      "http_source_byte_starts": [
+        1114817,
+        1115451
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    },
+    {
+      "candidate_bracket": null,
+      "http_connections": [
+        5,
+        6
+      ],
+      "http_receipt_gap_ms": 4237.177,
+      "http_reported_send_counters": [
+        1806,
+        1815
+      ],
+      "http_source_byte_starts": [
+        1116083,
+        1116716
+      ],
+      "unavailable_reason": "missing_candidate_before_gap"
+    }
+  ],
+  "matches": [],
+  "matching_scope": "unique_six_decimal_quaternion_payloads_in_both_captures",
+  "provenance": "decoded_and_derived",
+  "schema": "leopnt.attitude_transport_audit/v1",
+  "sensor_clock_alignment": null,
+  "status": "unavailable",
+  "strict_gap_threshold_ms": 200.0,
+  "timing_scope": "durations_from_each_recorders_monotonic_clock",
+  "uart": {
+    "capture": "logs/imu/flight-six-axis-20261216/20261215T194057218Z-COM5.bin",
+    "capture_bytes": 10705,
+    "capture_sha256": "ea12f8f0427dd707106f30ef05196af2b2b52f57c6b476d50f75aa8ef6ee52f9",
+    "clock_scope": "serial_recorder_elapsed_ns",
+    "end_tick": "12025277400",
+    "port": "COM5",
+    "receipt_scope": "host_read_completion",
+    "receipts_sha256": "62e179b4179c4bf3cd33f8644967b5e0f38c0731372e995ac5c070a301965f31",
+    "source": null,
+    "start_tick": "0",
+    "ticks_per_second": "1000000000"
+  },
+  "uart_attitude_frames": 494,
+  "unavailable_reason": "no_long_http_gap_with_an_ordered_same_connection_candidate_bracket"
+}

@@ -104,9 +104,14 @@ self.onmessage = async ({ data }) => {
     const rover = roverFiles[0], reference = references[0];
     if (Boolean(rover) !== Boolean(reference))
       throw Error("移动端差分需要同时选择 .ku-rover.json 配置与 .ku-site-report.json 参考站报告");
+    const emissionArtifacts = files.filter((f) => f.name.endsWith(".ku-emission-evidence"));
+    if (emissionArtifacts.length > 1 || (emissionArtifacts.length && !rover))
+      throw Error("移动端同发核验需要一份随 .ku-rover.json 导入的原始佐证文件");
+    const emissionArtifact = emissionArtifacts[0];
     if ((pps || site || rover) && (!iq || data.replayArchive))
       throw Error("硬件 PPS 或固定测站文件须随对应的实机 SigMF 录波导入");
-    files = files.filter((f) => f !== pps && f !== site && f !== rover && f !== reference);
+    files = files.filter((f) => f !== pps && f !== site && f !== rover &&
+      f !== reference && f !== emissionArtifact);
     let flight = null;
     if (files.length && !data.replayArchive) {
       postMessage({ kind: "reading_flight" });
@@ -211,7 +216,12 @@ self.onmessage = async ({ data }) => {
     const validationStarted = performance.now();
     if (pps) result.adc_pps_timing = await inspectAdcPps(module, result, await pps.arrayBuffer());
     if (site) result.ku_fixed_site = await inspectKuSite(module, result, await site.arrayBuffer());
-    if (rover) result.ku_rover = await inspectKuRover(module, result, await reference.arrayBuffer(), await rover.arrayBuffer());
+    if (rover) {
+      const [referenceBytes, roverBytes, evidenceBytes] = await Promise.all([
+        reference.arrayBuffer(), rover.arrayBuffer(), emissionArtifact?.arrayBuffer(),
+      ]);
+      result.ku_rover = await inspectKuRover(module, result, referenceBytes, roverBytes, evidenceBytes);
+    }
     const clockCheck = await checkRecordingClock(module, flight, result);
     if (clockCheck) result.iq_clock_check = clockCheck;
     if (!result.end.diagnostic && result.windows.some(w => w.verified_code5_records.length)) {

@@ -1,0 +1,133 @@
+{
+  "station": "delft",
+  "date_gpst": "2024-05-11",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "profile": "300s-2m",
+  "provenance": "derived",
+  "files": [
+    {
+      "path": "target/gnss-field-storm-2024132/DLF100NLD.rnx",
+      "sha256": "9c5481d98d291cb4ed9a1bdc7248122bfe52b637824f59e04e13a09a871ff506"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024132.json",
+      "sha256": "ed46915c302b9d86e586d37afc8af2e786ce81b667393c44141ec0f8f029c798"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241310000_01D_MN.rnx.gz",
+      "sha256": "55521f73c7f768920ef88cd327e81b124e3e484ea70f8f9313f7c978c21e3a5c"
+    },
+    {
+      "path": "logs/gnss-field/storm-2024132/input/BRD400DLR_S_20241320000_01D_MN.rnx.gz",
+      "sha256": "55e7dcfbf12ecdf86358c8288d80e69961c2effca110fb8c6425b22e6fdf24e5"
+    }
+  ],
+  "minimum_elevation_deg": 15,
+  "metric_code_sigma_limit_m": null,
+  "raw_dual_comparison": {
+    "common_reference_epochs": 2877,
+    "ionosphere_free_available_epochs": 2877,
+    "ionosphere_free_reference_p95_m": [
+      2.9341478100777914,
+      11.834597651290949,
+      11.920845218112165
+    ],
+    "mono_available_epochs": 2877,
+    "mono_reference_p95_m": [
+      3.1813944670700107,
+      14.784244100097109,
+      14.897801451660406
+    ],
+    "paired_code_epochs": 2880,
+    "provenance": "derived",
+    "reason": "已用相同卫星及星历和同历元独立参考评分",
+    "reference_p95_order": [
+      "horizontal",
+      "vertical",
+      "spatial"
+    ],
+    "same_geometry_epochs": 2877,
+    "status": "available",
+    "total_epochs": 2880
+  },
+  "carrier_smoothing": {
+    "available_epochs": 0,
+    "common_reference_epochs": 0,
+    "provenance": "derived",
+    "raw_3d_rmse_m": null,
+    "raw_p95_m": null,
+    "reason": "缺少经双频载波平滑的有效位置",
+    "same_geometry_epochs": 0,
+    "smoothed_3d_rmse_m": null,
+    "smoothed_p95_m": null,
+    "status": "unavailable",
+    "total_epochs": 2880,
+    "window_s": 300
+  },
+  "regular_fixes": 2877,
+  "regular_position_errors": {
+    "axis_order": [
+      "horizontal",
+      "absolute_up",
+      "spatial"
+    ],
+    "epochs": 2877,
+    "mean_signed_up_m": 11.528272216244774,
+    "p50_m": [
+      1.0617783725943708,
+      11.573436517078425,
+      11.65294106981825
+    ],
+    "p95_m": [
+      2.4636426898835357,
+      13.886707744972865,
+      14.020631663011574
+    ],
+    "p99_m": [
+      2.926156232213401,
+      14.94043440869186,
+      15.064430790625716
+    ],
+    "rmse_m": [
+      1.4139539215372927,
+      11.615265311573403,
+      11.701010808920357
+    ]
+  },
+  "maximum_3d_error_m": {
+    "regular": 15.856486674975635,
+    "dual": 28.156746465871397,
+    "smoothed": null
+  },
+  "integrity": {
+    "regular": {},
+    "dual": {},
+    "smoothed": {}
+  },
+  "outlier_or_rejected_fixes": {
+    "regular": [],
+    "dual": [],
+    "smoothed": []
+  },
+  "multipath": {
+    "continuous_changes": 0,
+    "doppler_screening": {
+      "limit_m": 2,
+      "missing_doppler": 41940,
+      "over_limit": 0,
+      "passed": 0
+    },
+    "paired_code_samples": 42377,
+    "provenance": "derived",
+    "reason": "没有双频组合变化通过多普勒复核",
+    "status": "unavailable"
+  },
+  "code_pairs": {
+    "C2I/C6I": {
+      "decoded": 42377,
+      "raw_position_used": 22768,
+      "smoothed_history_present": 0
+    }
+  },
+  "possible_history_sample_counts": {}
+}

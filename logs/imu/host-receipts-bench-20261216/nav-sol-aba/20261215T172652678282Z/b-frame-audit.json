@@ -1,0 +1,3661 @@
+{
+  "complete_aircraft_six_axis_records": null,
+  "complete_attitude_frames": 1015,
+  "decoded_receiver_position_frames": 124,
+  "eligible_fixes_with_preceding_aircraft_receipt": null,
+  "eligible_fixes_with_preceding_attitude_receipt": 124,
+  "fixes": [
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842158377079",
+        "source_byte_end": 82
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842158377079",
+      "position_frame": {
+        "host_receipt_tick": "842158377079",
+        "source_byte_end": 82
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842158302407",
+          "source_byte_end": 189
+        },
+        "receipt_age_ms_bounds": [
+          7.4671,
+          7.4673
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:46.599999873Z",
+      "rmc_date_anchor": null,
+      "sequence": 1
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842160406786",
+        "source_byte_end": 164
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842160406786",
+      "position_frame": {
+        "host_receipt_tick": "842160406786",
+        "source_byte_end": 164
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842160176852",
+          "source_byte_end": 357
+        },
+        "receipt_age_ms_bounds": [
+          22.9933,
+          22.9935
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:46.799999830Z",
+      "rmc_date_anchor": null,
+      "sequence": 2
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842162402653",
+        "source_byte_end": 246
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842162402653",
+      "position_frame": {
+        "host_receipt_tick": "842162402653",
+        "source_byte_end": 246
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842162247158",
+          "source_byte_end": 546
+        },
+        "receipt_age_ms_bounds": [
+          15.5494,
+          15.5496
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:47.000000017Z",
+      "rmc_date_anchor": null,
+      "sequence": 3
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842164402615",
+        "source_byte_end": 328
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842164402615",
+      "position_frame": {
+        "host_receipt_tick": "842164402615",
+        "source_byte_end": 328
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842164388763",
+          "source_byte_end": 735
+        },
+        "receipt_age_ms_bounds": [
+          1.3851,
+          1.3853
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:47.199999974Z",
+      "rmc_date_anchor": null,
+      "sequence": 4
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842166392583",
+        "source_byte_end": 410
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842166392583",
+      "position_frame": {
+        "host_receipt_tick": "842166392583",
+        "source_byte_end": 410
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842166257010",
+          "source_byte_end": 903
+        },
+        "receipt_age_ms_bounds": [
+          13.5572,
+          13.5574
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:47.399999932Z",
+      "rmc_date_anchor": null,
+      "sequence": 5
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842168426970",
+        "source_byte_end": 492
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842168426970",
+      "position_frame": {
+        "host_receipt_tick": "842168426970",
+        "source_byte_end": 492
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842168368848",
+          "source_byte_end": 1093
+        },
+        "receipt_age_ms_bounds": [
+          5.8121,
+          5.8123
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:47.599999889Z",
+      "rmc_date_anchor": null,
+      "sequence": 6
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842170457116",
+        "source_byte_end": 574
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842170457116",
+      "position_frame": {
+        "host_receipt_tick": "842170457116",
+        "source_byte_end": 574
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842170258726",
+          "source_byte_end": 1261
+        },
+        "receipt_age_ms_bounds": [
+          19.8389,
+          19.8391
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:47.799999847Z",
+      "rmc_date_anchor": null,
+      "sequence": 7
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842172442971",
+        "source_byte_end": 656
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842172442971",
+      "position_frame": {
+        "host_receipt_tick": "842172442971",
+        "source_byte_end": 656
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842172378895",
+          "source_byte_end": 1450
+        },
+        "receipt_age_ms_bounds": [
+          6.4075,
+          6.4077
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:47.999999995Z",
+      "rmc_date_anchor": null,
+      "sequence": 8
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842174467403",
+        "source_byte_end": 738
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842174467403",
+      "position_frame": {
+        "host_receipt_tick": "842174467403",
+        "source_byte_end": 738
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842174348837",
+          "source_byte_end": 1618
+        },
+        "receipt_age_ms_bounds": [
+          11.8565,
+          11.8567
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:48.199999952Z",
+      "rmc_date_anchor": null,
+      "sequence": 9
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842176437339",
+        "source_byte_end": 820
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842176437339",
+      "position_frame": {
+        "host_receipt_tick": "842176437339",
+        "source_byte_end": 820
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842176258881",
+          "source_byte_end": 1786
+        },
+        "receipt_age_ms_bounds": [
+          17.8457,
+          17.8459
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:48.399999910Z",
+      "rmc_date_anchor": null,
+      "sequence": 10
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842178427334",
+        "source_byte_end": 902
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842178427334",
+      "position_frame": {
+        "host_receipt_tick": "842178427334",
+        "source_byte_end": 902
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842178399043",
+          "source_byte_end": 1975
+        },
+        "receipt_age_ms_bounds": [
+          2.829,
+          2.8292
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:48.599999867Z",
+      "rmc_date_anchor": null,
+      "sequence": 11
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842180418733",
+        "source_byte_end": 984
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842180418733",
+      "position_frame": {
+        "host_receipt_tick": "842180418733",
+        "source_byte_end": 984
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842180338972",
+          "source_byte_end": 2143
+        },
+        "receipt_age_ms_bounds": [
+          7.976,
+          7.9762
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:48.799999825Z",
+      "rmc_date_anchor": null,
+      "sequence": 12
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842182419137",
+        "source_byte_end": 1066
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842182419137",
+      "position_frame": {
+        "host_receipt_tick": "842182419137",
+        "source_byte_end": 1066
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842182297465",
+          "source_byte_end": 2311
+        },
+        "receipt_age_ms_bounds": [
+          12.1671,
+          12.1673
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:49.000000011Z",
+      "rmc_date_anchor": null,
+      "sequence": 13
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842184427511",
+        "source_byte_end": 1148
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842184427511",
+      "position_frame": {
+        "host_receipt_tick": "842184427511",
+        "source_byte_end": 1148
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842184387506",
+          "source_byte_end": 2502
+        },
+        "receipt_age_ms_bounds": [
+          4.0004,
+          4.0006
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:49.199999969Z",
+      "rmc_date_anchor": null,
+      "sequence": 14
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842186443397",
+        "source_byte_end": 1230
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842186443397",
+      "position_frame": {
+        "host_receipt_tick": "842186443397",
+        "source_byte_end": 1230
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842186277643",
+          "source_byte_end": 2670
+        },
+        "receipt_age_ms_bounds": [
+          16.5753,
+          16.5755
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:49.399999926Z",
+      "rmc_date_anchor": null,
+      "sequence": 15
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842188387504",
+        "source_byte_end": 1312
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842188387504",
+      "position_frame": {
+        "host_receipt_tick": "842188387504",
+        "source_byte_end": 1312
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842188377584",
+          "source_byte_end": 2859
+        },
+        "receipt_age_ms_bounds": [
+          0.9919,
+          0.9921
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:49.599999883Z",
+      "rmc_date_anchor": null,
+      "sequence": 16
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842190419262",
+        "source_byte_end": 1394
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842190419262",
+      "position_frame": {
+        "host_receipt_tick": "842190419262",
+        "source_byte_end": 1394
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842190239251",
+          "source_byte_end": 3027
+        },
+        "receipt_age_ms_bounds": [
+          18.001,
+          18.0012
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:49.799999841Z",
+      "rmc_date_anchor": null,
+      "sequence": 17
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842192423361",
+        "source_byte_end": 1476
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842192423361",
+      "position_frame": {
+        "host_receipt_tick": "842192423361",
+        "source_byte_end": 1476
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842192357849",
+          "source_byte_end": 3216
+        },
+        "receipt_age_ms_bounds": [
+          6.5511,
+          6.5513
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:49.999999989Z",
+      "rmc_date_anchor": null,
+      "sequence": 18
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842194428122",
+        "source_byte_end": 1558
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842194428122",
+      "position_frame": {
+        "host_receipt_tick": "842194428122",
+        "source_byte_end": 1558
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842194237834",
+          "source_byte_end": 3384
+        },
+        "receipt_age_ms_bounds": [
+          19.0287,
+          19.0289
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:50.199999947Z",
+      "rmc_date_anchor": null,
+      "sequence": 19
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842196417678",
+        "source_byte_end": 1640
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842196417678",
+      "position_frame": {
+        "host_receipt_tick": "842196417678",
+        "source_byte_end": 1640
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842196348040",
+          "source_byte_end": 3573
+        },
+        "receipt_age_ms_bounds": [
+          6.9637,
+          6.9639
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:50.399999904Z",
+      "rmc_date_anchor": null,
+      "sequence": 20
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842198393634",
+        "source_byte_end": 1722
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842198393634",
+      "position_frame": {
+        "host_receipt_tick": "842198393634",
+        "source_byte_end": 1722
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842198259574",
+          "source_byte_end": 3741
+        },
+        "receipt_age_ms_bounds": [
+          13.4059,
+          13.4061
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:50.599999861Z",
+      "rmc_date_anchor": null,
+      "sequence": 21
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842200403554",
+        "source_byte_end": 1804
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842200403554",
+      "position_frame": {
+        "host_receipt_tick": "842200403554",
+        "source_byte_end": 1804
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842200337939",
+          "source_byte_end": 3932
+        },
+        "receipt_age_ms_bounds": [
+          6.5614,
+          6.5616
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:50.799999819Z",
+      "rmc_date_anchor": null,
+      "sequence": 22
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842202409595",
+        "source_byte_end": 1886
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842202409595",
+      "position_frame": {
+        "host_receipt_tick": "842202409595",
+        "source_byte_end": 1886
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842202248121",
+          "source_byte_end": 4100
+        },
+        "receipt_age_ms_bounds": [
+          16.1473,
+          16.1475
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:51.000000005Z",
+      "rmc_date_anchor": null,
+      "sequence": 23
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842204409499",
+        "source_byte_end": 1968
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842204409499",
+      "position_frame": {
+        "host_receipt_tick": "842204409499",
+        "source_byte_end": 1968
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842204378280",
+          "source_byte_end": 4289
+        },
+        "receipt_age_ms_bounds": [
+          3.1218,
+          3.122
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:51.199999963Z",
+      "rmc_date_anchor": null,
+      "sequence": 24
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842206388197",
+        "source_byte_end": 2050
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842206388197",
+      "position_frame": {
+        "host_receipt_tick": "842206388197",
+        "source_byte_end": 2050
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842206218289",
+          "source_byte_end": 4457
+        },
+        "receipt_age_ms_bounds": [
+          16.9907,
+          16.9909
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:51.399999920Z",
+      "rmc_date_anchor": null,
+      "sequence": 25
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842208398366",
+        "source_byte_end": 2132
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842208398366",
+      "position_frame": {
+        "host_receipt_tick": "842208398366",
+        "source_byte_end": 2132
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842208368505",
+          "source_byte_end": 4646
+        },
+        "receipt_age_ms_bounds": [
+          2.986,
+          2.9862
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:51.599999878Z",
+      "rmc_date_anchor": null,
+      "sequence": 26
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842210419366",
+        "source_byte_end": 2214
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842210419366",
+      "position_frame": {
+        "host_receipt_tick": "842210419366",
+        "source_byte_end": 2214
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842210248332",
+          "source_byte_end": 4815
+        },
+        "receipt_age_ms_bounds": [
+          17.1033,
+          17.1035
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:51.799999835Z",
+      "rmc_date_anchor": null,
+      "sequence": 27
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842212404182",
+        "source_byte_end": 2296
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842212404182",
+      "position_frame": {
+        "host_receipt_tick": "842212404182",
+        "source_byte_end": 2296
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842212358531",
+          "source_byte_end": 5004
+        },
+        "receipt_age_ms_bounds": [
+          4.565,
+          4.5652
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:51.999999983Z",
+      "rmc_date_anchor": null,
+      "sequence": 28
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842214364140",
+        "source_byte_end": 2378
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842214364140",
+      "position_frame": {
+        "host_receipt_tick": "842214364140",
+        "source_byte_end": 2378
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842214250105",
+          "source_byte_end": 5173
+        },
+        "receipt_age_ms_bounds": [
+          11.4034,
+          11.4036
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:52.199999940Z",
+      "rmc_date_anchor": null,
+      "sequence": 29
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842216389567",
+        "source_byte_end": 2460
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842216389567",
+      "position_frame": {
+        "host_receipt_tick": "842216389567",
+        "source_byte_end": 2460
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842216330076",
+          "source_byte_end": 5362
+        },
+        "receipt_age_ms_bounds": [
+          5.949,
+          5.9492
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:52.399999898Z",
+      "rmc_date_anchor": null,
+      "sequence": 30
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842218394405",
+        "source_byte_end": 2542
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842218394405",
+      "position_frame": {
+        "host_receipt_tick": "842218394405",
+        "source_byte_end": 2542
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842218204219",
+          "source_byte_end": 5530
+        },
+        "receipt_age_ms_bounds": [
+          19.0185,
+          19.0187
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:52.599999855Z",
+      "rmc_date_anchor": null,
+      "sequence": 31
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842220384009",
+        "source_byte_end": 2624
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842220384009",
+      "position_frame": {
+        "host_receipt_tick": "842220384009",
+        "source_byte_end": 2624
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842220360366",
+          "source_byte_end": 5719
+        },
+        "receipt_age_ms_bounds": [
+          2.3642,
+          2.3644
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:52.799999812Z",
+      "rmc_date_anchor": null,
+      "sequence": 32
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842222374490",
+        "source_byte_end": 2706
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842222374490",
+      "position_frame": {
+        "host_receipt_tick": "842222374490",
+        "source_byte_end": 2706
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842222208895",
+          "source_byte_end": 5887
+        },
+        "receipt_age_ms_bounds": [
+          16.5594,
+          16.5596
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:52.999999999Z",
+      "rmc_date_anchor": null,
+      "sequence": 33
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842224378872",
+        "source_byte_end": 2788
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842224378872",
+      "position_frame": {
+        "host_receipt_tick": "842224378872",
+        "source_byte_end": 2788
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842224354479",
+          "source_byte_end": 6076
+        },
+        "receipt_age_ms_bounds": [
+          2.4392,
+          2.4394
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:53.199999957Z",
+      "rmc_date_anchor": null,
+      "sequence": 34
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842226384659",
+        "source_byte_end": 2870
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842226384659",
+      "position_frame": {
+        "host_receipt_tick": "842226384659",
+        "source_byte_end": 2870
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842226248746",
+          "source_byte_end": 6244
+        },
+        "receipt_age_ms_bounds": [
+          13.5912,
+          13.5914
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:53.399999914Z",
+      "rmc_date_anchor": null,
+      "sequence": 35
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842228369245",
+        "source_byte_end": 2952
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842228369245",
+      "position_frame": {
+        "host_receipt_tick": "842228369245",
+        "source_byte_end": 2952
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842228129012",
+          "source_byte_end": 6412
+        },
+        "receipt_age_ms_bounds": [
+          24.0232,
+          24.0234
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:53.599999872Z",
+      "rmc_date_anchor": null,
+      "sequence": 36
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842230384823",
+        "source_byte_end": 3034
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842230384823",
+      "position_frame": {
+        "host_receipt_tick": "842230384823",
+        "source_byte_end": 3034
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842230249103",
+          "source_byte_end": 6601
+        },
+        "receipt_age_ms_bounds": [
+          13.5719,
+          13.5721
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:53.799999829Z",
+      "rmc_date_anchor": null,
+      "sequence": 37
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842232398914",
+        "source_byte_end": 3116
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842232398914",
+      "position_frame": {
+        "host_receipt_tick": "842232398914",
+        "source_byte_end": 3116
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842232368962",
+          "source_byte_end": 6790
+        },
+        "receipt_age_ms_bounds": [
+          2.9951,
+          2.9953
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:54.000000016Z",
+      "rmc_date_anchor": null,
+      "sequence": 38
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842234399163",
+        "source_byte_end": 3198
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842234399163",
+      "position_frame": {
+        "host_receipt_tick": "842234399163",
+        "source_byte_end": 3198
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842234349078",
+          "source_byte_end": 6959
+        },
+        "receipt_age_ms_bounds": [
+          5.0084,
+          5.0086
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:54.199999973Z",
+      "rmc_date_anchor": null,
+      "sequence": 39
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842236394903",
+        "source_byte_end": 3280
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842236394903",
+      "position_frame": {
+        "host_receipt_tick": "842236394903",
+        "source_byte_end": 3280
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842235979108",
+          "source_byte_end": 7106
+        },
+        "receipt_age_ms_bounds": [
+          41.5794,
+          41.5796
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:54.399999930Z",
+      "rmc_date_anchor": null,
+      "sequence": 40
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842238394714",
+        "source_byte_end": 3362
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842238394714",
+      "position_frame": {
+        "host_receipt_tick": "842238394714",
+        "source_byte_end": 3362
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842238180608",
+          "source_byte_end": 7296
+        },
+        "receipt_age_ms_bounds": [
+          21.4105,
+          21.4107
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:54.599999888Z",
+      "rmc_date_anchor": null,
+      "sequence": 41
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842240375023",
+        "source_byte_end": 3444
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842240375023",
+      "position_frame": {
+        "host_receipt_tick": "842240375023",
+        "source_byte_end": 3444
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842240319436",
+          "source_byte_end": 7485
+        },
+        "receipt_age_ms_bounds": [
+          5.5586,
+          5.5588
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:54.799999845Z",
+      "rmc_date_anchor": null,
+      "sequence": 42
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842242319307",
+        "source_byte_end": 3526
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842242319307",
+      "position_frame": {
+        "host_receipt_tick": "842242319307",
+        "source_byte_end": 3526
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842242219342",
+          "source_byte_end": 7654
+        },
+        "receipt_age_ms_bounds": [
+          9.9964,
+          9.9966
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:54.999999994Z",
+      "rmc_date_anchor": null,
+      "sequence": 43
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842244334968",
+        "source_byte_end": 3608
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842244334968",
+      "position_frame": {
+        "host_receipt_tick": "842244334968",
+        "source_byte_end": 3608
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842244299170",
+          "source_byte_end": 7844
+        },
+        "receipt_age_ms_bounds": [
+          3.5797,
+          3.5799
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:55.199999951Z",
+      "rmc_date_anchor": null,
+      "sequence": 44
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842246331494",
+        "source_byte_end": 3690
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842246331494",
+      "position_frame": {
+        "host_receipt_tick": "842246331494",
+        "source_byte_end": 3690
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842246229335",
+          "source_byte_end": 8012
+        },
+        "receipt_age_ms_bounds": [
+          10.2158,
+          10.216
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:55.399999909Z",
+      "rmc_date_anchor": null,
+      "sequence": 45
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842248325490",
+        "source_byte_end": 3772
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842248325490",
+      "position_frame": {
+        "host_receipt_tick": "842248325490",
+        "source_byte_end": 3772
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842248139206",
+          "source_byte_end": 8180
+        },
+        "receipt_age_ms_bounds": [
+          18.6283,
+          18.6285
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:55.599999866Z",
+      "rmc_date_anchor": null,
+      "sequence": 46
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842250325273",
+        "source_byte_end": 3854
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842250325273",
+      "position_frame": {
+        "host_receipt_tick": "842250325273",
+        "source_byte_end": 3854
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842250189434",
+          "source_byte_end": 8369
+        },
+        "receipt_age_ms_bounds": [
+          13.5838,
+          13.584
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:55.799999824Z",
+      "rmc_date_anchor": null,
+      "sequence": 47
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842252389939",
+        "source_byte_end": 3936
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842252389939",
+      "position_frame": {
+        "host_receipt_tick": "842252389939",
+        "source_byte_end": 3936
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842252171387",
+          "source_byte_end": 8538
+        },
+        "receipt_age_ms_bounds": [
+          21.8551,
+          21.8553
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:56.000000010Z",
+      "rmc_date_anchor": null,
+      "sequence": 48
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842254385496",
+        "source_byte_end": 4018
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842254385496",
+      "position_frame": {
+        "host_receipt_tick": "842254385496",
+        "source_byte_end": 4018
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842254309734",
+          "source_byte_end": 8728
+        },
+        "receipt_age_ms_bounds": [
+          7.5761,
+          7.5763
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:56.199999968Z",
+      "rmc_date_anchor": null,
+      "sequence": 49
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842256399868",
+        "source_byte_end": 4100
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842256399868",
+      "position_frame": {
+        "host_receipt_tick": "842256399868",
+        "source_byte_end": 4100
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842256241354",
+          "source_byte_end": 8896
+        },
+        "receipt_age_ms_bounds": [
+          15.8513,
+          15.8515
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:56.399999925Z",
+      "rmc_date_anchor": null,
+      "sequence": 50
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842258389577",
+        "source_byte_end": 4182
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842258389577",
+      "position_frame": {
+        "host_receipt_tick": "842258389577",
+        "source_byte_end": 4182
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842258159979",
+          "source_byte_end": 9064
+        },
+        "receipt_age_ms_bounds": [
+          22.9597,
+          22.9599
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:56.599999882Z",
+      "rmc_date_anchor": null,
+      "sequence": 51
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842260395503",
+        "source_byte_end": 4264
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842260395503",
+      "position_frame": {
+        "host_receipt_tick": "842260395503",
+        "source_byte_end": 4264
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842260319937",
+          "source_byte_end": 9253
+        },
+        "receipt_age_ms_bounds": [
+          7.5565,
+          7.5567
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:56.799999840Z",
+      "rmc_date_anchor": null,
+      "sequence": 52
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842262339899",
+        "source_byte_end": 4346
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842262339899",
+      "position_frame": {
+        "host_receipt_tick": "842262339899",
+        "source_byte_end": 4346
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842262190033",
+          "source_byte_end": 9421
+        },
+        "receipt_age_ms_bounds": [
+          14.9865,
+          14.9867
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:56.999999988Z",
+      "rmc_date_anchor": null,
+      "sequence": 53
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842264309863",
+        "source_byte_end": 4428
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842264309863",
+      "position_frame": {
+        "host_receipt_tick": "842264309863",
+        "source_byte_end": 4428
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842264301568",
+          "source_byte_end": 9611
+        },
+        "receipt_age_ms_bounds": [
+          0.8294,
+          0.8296
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:57.199999946Z",
+      "rmc_date_anchor": null,
+      "sequence": 54
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842266326070",
+        "source_byte_end": 4510
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842266326070",
+      "position_frame": {
+        "host_receipt_tick": "842266326070",
+        "source_byte_end": 4510
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842266169984",
+          "source_byte_end": 9779
+        },
+        "receipt_age_ms_bounds": [
+          15.6085,
+          15.6087
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:57.399999903Z",
+      "rmc_date_anchor": null,
+      "sequence": 55
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842268335765",
+        "source_byte_end": 4592
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842268335765",
+      "position_frame": {
+        "host_receipt_tick": "842268335765",
+        "source_byte_end": 4592
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842268300100",
+          "source_byte_end": 9969
+        },
+        "receipt_age_ms_bounds": [
+          3.5664,
+          3.5666
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:57.599999860Z",
+      "rmc_date_anchor": null,
+      "sequence": 56
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842270341414",
+        "source_byte_end": 4674
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842270341414",
+      "position_frame": {
+        "host_receipt_tick": "842270341414",
+        "source_byte_end": 4674
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842270190093",
+          "source_byte_end": 10137
+        },
+        "receipt_age_ms_bounds": [
+          15.132,
+          15.1322
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:57.799999818Z",
+      "rmc_date_anchor": null,
+      "sequence": 57
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842272390380",
+        "source_byte_end": 4756
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842272390380",
+      "position_frame": {
+        "host_receipt_tick": "842272390380",
+        "source_byte_end": 4756
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842272320297",
+          "source_byte_end": 10326
+        },
+        "receipt_age_ms_bounds": [
+          7.0082,
+          7.0084
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:58.000000004Z",
+      "rmc_date_anchor": null,
+      "sequence": 58
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842274396194",
+        "source_byte_end": 4838
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842274396194",
+      "position_frame": {
+        "host_receipt_tick": "842274396194",
+        "source_byte_end": 4838
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842274210245",
+          "source_byte_end": 10494
+        },
+        "receipt_age_ms_bounds": [
+          18.5948,
+          18.595
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:58.199999962Z",
+      "rmc_date_anchor": null,
+      "sequence": 59
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842276396128",
+        "source_byte_end": 4920
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842276396128",
+      "position_frame": {
+        "host_receipt_tick": "842276396128",
+        "source_byte_end": 4920
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842276300429",
+          "source_byte_end": 10684
+        },
+        "receipt_age_ms_bounds": [
+          9.5698,
+          9.57
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:58.399999919Z",
+      "rmc_date_anchor": null,
+      "sequence": 60
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842278390636",
+        "source_byte_end": 5002
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842278390636",
+      "position_frame": {
+        "host_receipt_tick": "842278390636",
+        "source_byte_end": 5002
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842278191857",
+          "source_byte_end": 10852
+        },
+        "receipt_age_ms_bounds": [
+          19.8778,
+          19.878
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:58.599999877Z",
+      "rmc_date_anchor": null,
+      "sequence": 61
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842280396215",
+        "source_byte_end": 5084
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842280396215",
+      "position_frame": {
+        "host_receipt_tick": "842280396215",
+        "source_byte_end": 5084
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842280310376",
+          "source_byte_end": 11042
+        },
+        "receipt_age_ms_bounds": [
+          8.5838,
+          8.584
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:58.799999834Z",
+      "rmc_date_anchor": null,
+      "sequence": 62
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842282335801",
+        "source_byte_end": 5166
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842282335801",
+      "position_frame": {
+        "host_receipt_tick": "842282335801",
+        "source_byte_end": 5166
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842282150275",
+          "source_byte_end": 11211
+        },
+        "receipt_age_ms_bounds": [
+          18.5525,
+          18.5527
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:58.999999982Z",
+      "rmc_date_anchor": null,
+      "sequence": 63
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842284366156",
+        "source_byte_end": 5248
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842284366156",
+      "position_frame": {
+        "host_receipt_tick": "842284366156",
+        "source_byte_end": 5248
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842284310540",
+          "source_byte_end": 11400
+        },
+        "receipt_age_ms_bounds": [
+          5.5615,
+          5.5617
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:59.199999940Z",
+      "rmc_date_anchor": null,
+      "sequence": 64
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842286356468",
+        "source_byte_end": 5330
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842286356468",
+      "position_frame": {
+        "host_receipt_tick": "842286356468",
+        "source_byte_end": 5330
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842286190510",
+          "source_byte_end": 11568
+        },
+        "receipt_age_ms_bounds": [
+          16.5957,
+          16.5959
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:59.399999897Z",
+      "rmc_date_anchor": null,
+      "sequence": 65
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842288360689",
+        "source_byte_end": 5412
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842288360689",
+      "position_frame": {
+        "host_receipt_tick": "842288360689",
+        "source_byte_end": 5412
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842288280713",
+          "source_byte_end": 11757
+        },
+        "receipt_age_ms_bounds": [
+          7.9975,
+          7.9977
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:59.599999855Z",
+      "rmc_date_anchor": null,
+      "sequence": 66
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842290356527",
+        "source_byte_end": 5494
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842290356527",
+      "position_frame": {
+        "host_receipt_tick": "842290356527",
+        "source_byte_end": 5494
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842290190730",
+          "source_byte_end": 11925
+        },
+        "receipt_age_ms_bounds": [
+          16.5796,
+          16.5798
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:59.799999812Z",
+      "rmc_date_anchor": null,
+      "sequence": 67
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842292376546",
+        "source_byte_end": 5576
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842292376546",
+      "position_frame": {
+        "host_receipt_tick": "842292376546",
+        "source_byte_end": 5576
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842292280830",
+          "source_byte_end": 12115
+        },
+        "receipt_age_ms_bounds": [
+          9.5715,
+          9.5717
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:27:59.999999999Z",
+      "rmc_date_anchor": null,
+      "sequence": 68
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842294376643",
+        "source_byte_end": 5658
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842294376643",
+      "position_frame": {
+        "host_receipt_tick": "842294376643",
+        "source_byte_end": 5658
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842294170864",
+          "source_byte_end": 12283
+        },
+        "receipt_age_ms_bounds": [
+          20.5778,
+          20.578
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:00.199999956Z",
+      "rmc_date_anchor": null,
+      "sequence": 69
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842296390736",
+        "source_byte_end": 5740
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842296390736",
+      "position_frame": {
+        "host_receipt_tick": "842296390736",
+        "source_byte_end": 5740
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842296331125",
+          "source_byte_end": 12472
+        },
+        "receipt_age_ms_bounds": [
+          5.961,
+          5.9612
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:00.399999913Z",
+      "rmc_date_anchor": null,
+      "sequence": 70
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842298372670",
+        "source_byte_end": 5822
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842298372670",
+      "position_frame": {
+        "host_receipt_tick": "842298372670",
+        "source_byte_end": 5822
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842298161063",
+          "source_byte_end": 12641
+        },
+        "receipt_age_ms_bounds": [
+          21.1606,
+          21.1608
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:00.599999871Z",
+      "rmc_date_anchor": null,
+      "sequence": 71
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842300360651",
+        "source_byte_end": 5904
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842300360651",
+      "position_frame": {
+        "host_receipt_tick": "842300360651",
+        "source_byte_end": 5904
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842300291162",
+          "source_byte_end": 12830
+        },
+        "receipt_age_ms_bounds": [
+          6.9488,
+          6.949
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:00.799999828Z",
+      "rmc_date_anchor": null,
+      "sequence": 72
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842302372390",
+        "source_byte_end": 5986
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842302372390",
+      "position_frame": {
+        "host_receipt_tick": "842302372390",
+        "source_byte_end": 5986
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842302190765",
+          "source_byte_end": 12998
+        },
+        "receipt_age_ms_bounds": [
+          18.1624,
+          18.1626
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:01.000000014Z",
+      "rmc_date_anchor": null,
+      "sequence": 73
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842304381281",
+        "source_byte_end": 6068
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842304381281",
+      "position_frame": {
+        "host_receipt_tick": "842304381281",
+        "source_byte_end": 6068
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842304261170",
+          "source_byte_end": 13187
+        },
+        "receipt_age_ms_bounds": [
+          12.011,
+          12.0112
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:01.199999972Z",
+      "rmc_date_anchor": null,
+      "sequence": 74
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842306341148",
+        "source_byte_end": 6150
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842306341148",
+      "position_frame": {
+        "host_receipt_tick": "842306341148",
+        "source_byte_end": 6150
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842306141068",
+          "source_byte_end": 13355
+        },
+        "receipt_age_ms_bounds": [
+          20.0079,
+          20.0081
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:01.399999929Z",
+      "rmc_date_anchor": null,
+      "sequence": 75
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842308331371",
+        "source_byte_end": 6232
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842308331371",
+      "position_frame": {
+        "host_receipt_tick": "842308331371",
+        "source_byte_end": 6232
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842308261288",
+          "source_byte_end": 13544
+        },
+        "receipt_age_ms_bounds": [
+          7.0082,
+          7.0084
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:01.599999886Z",
+      "rmc_date_anchor": null,
+      "sequence": 76
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842310347121",
+        "source_byte_end": 6314
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842310347121",
+      "position_frame": {
+        "host_receipt_tick": "842310347121",
+        "source_byte_end": 6314
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842310181426",
+          "source_byte_end": 13712
+        },
+        "receipt_age_ms_bounds": [
+          16.5694,
+          16.5696
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:01.799999844Z",
+      "rmc_date_anchor": null,
+      "sequence": 77
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842312367253",
+        "source_byte_end": 6396
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842312367253",
+      "position_frame": {
+        "host_receipt_tick": "842312367253",
+        "source_byte_end": 6396
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842312291646",
+          "source_byte_end": 13903
+        },
+        "receipt_age_ms_bounds": [
+          7.5606,
+          7.5608
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:01.999999992Z",
+      "rmc_date_anchor": null,
+      "sequence": 78
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842314361644",
+        "source_byte_end": 6478
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842314361644",
+      "position_frame": {
+        "host_receipt_tick": "842314361644",
+        "source_byte_end": 6478
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842314151609",
+          "source_byte_end": 14071
+        },
+        "receipt_age_ms_bounds": [
+          21.0034,
+          21.0036
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:02.199999950Z",
+      "rmc_date_anchor": null,
+      "sequence": 79
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842316342851",
+        "source_byte_end": 6560
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842316342851",
+      "position_frame": {
+        "host_receipt_tick": "842316342851",
+        "source_byte_end": 6560
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842316271658",
+          "source_byte_end": 14260
+        },
+        "receipt_age_ms_bounds": [
+          7.1192,
+          7.1194
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:02.399999907Z",
+      "rmc_date_anchor": null,
+      "sequence": 80
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842318347356",
+        "source_byte_end": 6642
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842318347356",
+      "position_frame": {
+        "host_receipt_tick": "842318347356",
+        "source_byte_end": 6642
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842318187564",
+          "source_byte_end": 14428
+        },
+        "receipt_age_ms_bounds": [
+          15.9791,
+          15.9793
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:02.599999865Z",
+      "rmc_date_anchor": null,
+      "sequence": 81
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842320381603",
+        "source_byte_end": 6724
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842320381603",
+      "position_frame": {
+        "host_receipt_tick": "842320381603",
+        "source_byte_end": 6724
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842320297187",
+          "source_byte_end": 14617
+        },
+        "receipt_age_ms_bounds": [
+          8.4415,
+          8.4417
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:02.799999822Z",
+      "rmc_date_anchor": null,
+      "sequence": 82
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842322377397",
+        "source_byte_end": 6806
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842322377397",
+      "position_frame": {
+        "host_receipt_tick": "842322377397",
+        "source_byte_end": 6806
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842322171525",
+          "source_byte_end": 14785
+        },
+        "receipt_age_ms_bounds": [
+          20.5871,
+          20.5873
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:03.000000009Z",
+      "rmc_date_anchor": null,
+      "sequence": 83
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842324381788",
+        "source_byte_end": 6888
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842324381788",
+      "position_frame": {
+        "host_receipt_tick": "842324381788",
+        "source_byte_end": 6888
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842323811879",
+          "source_byte_end": 14932
+        },
+        "receipt_age_ms_bounds": [
+          56.9908,
+          56.991
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:03.199999966Z",
+      "rmc_date_anchor": null,
+      "sequence": 84
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842326462040",
+        "source_byte_end": 6970
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842326462040",
+      "position_frame": {
+        "host_receipt_tick": "842326462040",
+        "source_byte_end": 6970
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842326381880",
+          "source_byte_end": 15165
+        },
+        "receipt_age_ms_bounds": [
+          8.0159,
+          8.0161
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:03.399999924Z",
+      "rmc_date_anchor": null,
+      "sequence": 85
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842328457845",
+        "source_byte_end": 7052
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842328457845",
+      "position_frame": {
+        "host_receipt_tick": "842328457845",
+        "source_byte_end": 7052
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842328261887",
+          "source_byte_end": 15333
+        },
+        "receipt_age_ms_bounds": [
+          19.5957,
+          19.5959
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:03.599999881Z",
+      "rmc_date_anchor": null,
+      "sequence": 86
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842330447719",
+        "source_byte_end": 7134
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842330447719",
+      "position_frame": {
+        "host_receipt_tick": "842330447719",
+        "source_byte_end": 7134
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842330132003",
+          "source_byte_end": 15501
+        },
+        "receipt_age_ms_bounds": [
+          31.5715,
+          31.5717
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:03.799999838Z",
+      "rmc_date_anchor": null,
+      "sequence": 87
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842332452103",
+        "source_byte_end": 7216
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842332452103",
+      "position_frame": {
+        "host_receipt_tick": "842332452103",
+        "source_byte_end": 7216
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842332252821",
+          "source_byte_end": 15691
+        },
+        "receipt_age_ms_bounds": [
+          19.9281,
+          19.9283
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:03.999999986Z",
+      "rmc_date_anchor": null,
+      "sequence": 88
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842334462253",
+        "source_byte_end": 7298
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842334462253",
+      "position_frame": {
+        "host_receipt_tick": "842334462253",
+        "source_byte_end": 7298
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842334372161",
+          "source_byte_end": 15880
+        },
+        "receipt_age_ms_bounds": [
+          9.0091,
+          9.0093
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:04.199999944Z",
+      "rmc_date_anchor": null,
+      "sequence": 89
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842336462212",
+        "source_byte_end": 7380
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842336462212",
+      "position_frame": {
+        "host_receipt_tick": "842336462212",
+        "source_byte_end": 7380
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842336021970",
+          "source_byte_end": 16027
+        },
+        "receipt_age_ms_bounds": [
+          44.0241,
+          44.0243
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:04.399999901Z",
+      "rmc_date_anchor": null,
+      "sequence": 90
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842338502160",
+        "source_byte_end": 7462
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842338502160",
+      "position_frame": {
+        "host_receipt_tick": "842338502160",
+        "source_byte_end": 7462
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842338402200",
+          "source_byte_end": 16239
+        },
+        "receipt_age_ms_bounds": [
+          9.9959,
+          9.9961
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:04.599999858Z",
+      "rmc_date_anchor": null,
+      "sequence": 91
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842340561844",
+        "source_byte_end": 7544
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842340561844",
+      "position_frame": {
+        "host_receipt_tick": "842340561844",
+        "source_byte_end": 7544
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842340472032",
+          "source_byte_end": 16429
+        },
+        "receipt_age_ms_bounds": [
+          8.9811,
+          8.9813
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:04.799999815Z",
+      "rmc_date_anchor": null,
+      "sequence": 92
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842342544077",
+        "source_byte_end": 7626
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842342544077",
+      "position_frame": {
+        "host_receipt_tick": "842342544077",
+        "source_byte_end": 7626
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842342107759",
+          "source_byte_end": 16576
+        },
+        "receipt_age_ms_bounds": [
+          43.6317,
+          43.6319
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:05.000000002Z",
+      "rmc_date_anchor": null,
+      "sequence": 93
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842344482631",
+        "source_byte_end": 7708
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842344482631",
+      "position_frame": {
+        "host_receipt_tick": "842344482631",
+        "source_byte_end": 7708
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842344292194",
+          "source_byte_end": 16766
+        },
+        "receipt_age_ms_bounds": [
+          19.0436,
+          19.0438
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:05.199999959Z",
+      "rmc_date_anchor": null,
+      "sequence": 94
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842346552571",
+        "source_byte_end": 7790
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842346552571",
+      "position_frame": {
+        "host_receipt_tick": "842346552571",
+        "source_byte_end": 7790
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842346382388",
+          "source_byte_end": 16956
+        },
+        "receipt_age_ms_bounds": [
+          17.0182,
+          17.0184
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:05.399999916Z",
+      "rmc_date_anchor": null,
+      "sequence": 95
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842348522427",
+        "source_byte_end": 7872
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842348522427",
+      "position_frame": {
+        "host_receipt_tick": "842348522427",
+        "source_byte_end": 7872
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842348512532",
+          "source_byte_end": 17145
+        },
+        "receipt_age_ms_bounds": [
+          0.9894,
+          0.9896
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:05.599999873Z",
+      "rmc_date_anchor": null,
+      "sequence": 96
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842350498281",
+        "source_byte_end": 7954
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842350498281",
+      "position_frame": {
+        "host_receipt_tick": "842350498281",
+        "source_byte_end": 7954
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842350342578",
+          "source_byte_end": 17313
+        },
+        "receipt_age_ms_bounds": [
+          15.5702,
+          15.5704
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:05.799999831Z",
+      "rmc_date_anchor": null,
+      "sequence": 97
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842352498306",
+        "source_byte_end": 8036
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842352498306",
+      "position_frame": {
+        "host_receipt_tick": "842352498306",
+        "source_byte_end": 8036
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842352484284",
+          "source_byte_end": 17502
+        },
+        "receipt_age_ms_bounds": [
+          1.4021,
+          1.4023
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:06.000000017Z",
+      "rmc_date_anchor": null,
+      "sequence": 98
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842354488642",
+        "source_byte_end": 8118
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842354488642",
+      "position_frame": {
+        "host_receipt_tick": "842354488642",
+        "source_byte_end": 8118
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842354368422",
+          "source_byte_end": 17670
+        },
+        "receipt_age_ms_bounds": [
+          12.0219,
+          12.0221
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:06.199999975Z",
+      "rmc_date_anchor": null,
+      "sequence": 99
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842356482947",
+        "source_byte_end": 8200
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842356482947",
+      "position_frame": {
+        "host_receipt_tick": "842356482947",
+        "source_byte_end": 8200
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842356482926",
+          "source_byte_end": 17859
+        },
+        "receipt_age_ms_bounds": [
+          0.002,
+          0.0022
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:06.399999932Z",
+      "rmc_date_anchor": null,
+      "sequence": 100
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842358442748",
+        "source_byte_end": 8282
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842358442748",
+      "position_frame": {
+        "host_receipt_tick": "842358442748",
+        "source_byte_end": 8282
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842358412889",
+          "source_byte_end": 18028
+        },
+        "receipt_age_ms_bounds": [
+          2.9858,
+          2.986
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:06.599999889Z",
+      "rmc_date_anchor": null,
+      "sequence": 101
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842360452767",
+        "source_byte_end": 8364
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842360452767",
+      "position_frame": {
+        "host_receipt_tick": "842360452767",
+        "source_byte_end": 8364
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842360352837",
+          "source_byte_end": 18196
+        },
+        "receipt_age_ms_bounds": [
+          9.9929,
+          9.9931
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:06.799999847Z",
+      "rmc_date_anchor": null,
+      "sequence": 102
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842362462890",
+        "source_byte_end": 8446
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842362462890",
+      "position_frame": {
+        "host_receipt_tick": "842362462890",
+        "source_byte_end": 8446
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842362242784",
+          "source_byte_end": 18364
+        },
+        "receipt_age_ms_bounds": [
+          22.0105,
+          22.0107
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:06.999999995Z",
+      "rmc_date_anchor": null,
+      "sequence": 103
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842364418403",
+        "source_byte_end": 8528
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842364418403",
+      "position_frame": {
+        "host_receipt_tick": "842364418403",
+        "source_byte_end": 8528
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842364402849",
+          "source_byte_end": 18554
+        },
+        "receipt_age_ms_bounds": [
+          1.5553,
+          1.5555
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:07.199999953Z",
+      "rmc_date_anchor": null,
+      "sequence": 104
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842366424508",
+        "source_byte_end": 8610
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842366424508",
+      "position_frame": {
+        "host_receipt_tick": "842366424508",
+        "source_byte_end": 8610
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842366333030",
+          "source_byte_end": 18722
+        },
+        "receipt_age_ms_bounds": [
+          9.1477,
+          9.1479
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:07.399999910Z",
+      "rmc_date_anchor": null,
+      "sequence": 105
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842368473273",
+        "source_byte_end": 8692
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842368473273",
+      "position_frame": {
+        "host_receipt_tick": "842368473273",
+        "source_byte_end": 8692
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842368263455",
+          "source_byte_end": 18890
+        },
+        "receipt_age_ms_bounds": [
+          20.9817,
+          20.9819
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:07.599999867Z",
+      "rmc_date_anchor": null,
+      "sequence": 106
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842370433261",
+        "source_byte_end": 8774
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842370433261",
+      "position_frame": {
+        "host_receipt_tick": "842370433261",
+        "source_byte_end": 8774
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842370383154",
+          "source_byte_end": 19081
+        },
+        "receipt_age_ms_bounds": [
+          5.0106,
+          5.0108
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:07.799999825Z",
+      "rmc_date_anchor": null,
+      "sequence": 107
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842372424734",
+        "source_byte_end": 8856
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842372424734",
+      "position_frame": {
+        "host_receipt_tick": "842372424734",
+        "source_byte_end": 8856
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842372219357",
+          "source_byte_end": 19251
+        },
+        "receipt_age_ms_bounds": [
+          20.5376,
+          20.5378
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:08.000000011Z",
+      "rmc_date_anchor": null,
+      "sequence": 108
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842374433384",
+        "source_byte_end": 8938
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842374433384",
+      "position_frame": {
+        "host_receipt_tick": "842374433384",
+        "source_byte_end": 8938
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842374353348",
+          "source_byte_end": 19440
+        },
+        "receipt_age_ms_bounds": [
+          8.0035,
+          8.0037
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:08.199999969Z",
+      "rmc_date_anchor": null,
+      "sequence": 109
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842376473098",
+        "source_byte_end": 9020
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842376473098",
+      "position_frame": {
+        "host_receipt_tick": "842376473098",
+        "source_byte_end": 9020
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842376443331",
+          "source_byte_end": 19629
+        },
+        "receipt_age_ms_bounds": [
+          2.9766,
+          2.9768
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:08.399999926Z",
+      "rmc_date_anchor": null,
+      "sequence": 110
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842378453216",
+        "source_byte_end": 9102
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842378453216",
+      "position_frame": {
+        "host_receipt_tick": "842378453216",
+        "source_byte_end": 9102
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842378313155",
+          "source_byte_end": 19797
+        },
+        "receipt_age_ms_bounds": [
+          14.006,
+          14.0062
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:08.599999883Z",
+      "rmc_date_anchor": null,
+      "sequence": 111
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842380439206",
+        "source_byte_end": 9184
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842380439206",
+      "position_frame": {
+        "host_receipt_tick": "842380439206",
+        "source_byte_end": 9184
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842380223549",
+          "source_byte_end": 19965
+        },
+        "receipt_age_ms_bounds": [
+          21.5656,
+          21.5658
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:08.799999841Z",
+      "rmc_date_anchor": null,
+      "sequence": 112
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842382399200",
+        "source_byte_end": 9266
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842382399200",
+      "position_frame": {
+        "host_receipt_tick": "842382399200",
+        "source_byte_end": 9266
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842382343520",
+          "source_byte_end": 20156
+        },
+        "receipt_age_ms_bounds": [
+          5.5679,
+          5.5681
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:08.999999989Z",
+      "rmc_date_anchor": null,
+      "sequence": 113
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842384419274",
+        "source_byte_end": 9348
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842384419274",
+      "position_frame": {
+        "host_receipt_tick": "842384419274",
+        "source_byte_end": 9348
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842384233659",
+          "source_byte_end": 20325
+        },
+        "receipt_age_ms_bounds": [
+          18.5614,
+          18.5616
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:09.199999946Z",
+      "rmc_date_anchor": null,
+      "sequence": 114
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842386445177",
+        "source_byte_end": 9430
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842386445177",
+      "position_frame": {
+        "host_receipt_tick": "842386445177",
+        "source_byte_end": 9430
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842386113546",
+          "source_byte_end": 20494
+        },
+        "receipt_age_ms_bounds": [
+          33.163,
+          33.1632
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:09.399999904Z",
+      "rmc_date_anchor": null,
+      "sequence": 115
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842388413879",
+        "source_byte_end": 9512
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842388413879",
+      "position_frame": {
+        "host_receipt_tick": "842388413879",
+        "source_byte_end": 9512
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842388223509",
+          "source_byte_end": 20684
+        },
+        "receipt_age_ms_bounds": [
+          19.0369,
+          19.0371
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:09.599999861Z",
+      "rmc_date_anchor": null,
+      "sequence": 116
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842390413633",
+        "source_byte_end": 9594
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842390413633",
+      "position_frame": {
+        "host_receipt_tick": "842390413633",
+        "source_byte_end": 9594
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842390323656",
+          "source_byte_end": 20873
+        },
+        "receipt_age_ms_bounds": [
+          8.9976,
+          8.9978
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:09.799999818Z",
+      "rmc_date_anchor": null,
+      "sequence": 117
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842392453396",
+        "source_byte_end": 9676
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842392453396",
+      "position_frame": {
+        "host_receipt_tick": "842392453396",
+        "source_byte_end": 9676
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842392443717",
+          "source_byte_end": 21063
+        },
+        "receipt_age_ms_bounds": [
+          0.9678,
+          0.968
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:10.000000005Z",
+      "rmc_date_anchor": null,
+      "sequence": 118
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842394474175",
+        "source_byte_end": 9758
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842394474175",
+      "position_frame": {
+        "host_receipt_tick": "842394474175",
+        "source_byte_end": 9758
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842394353883",
+          "source_byte_end": 21231
+        },
+        "receipt_age_ms_bounds": [
+          12.0291,
+          12.0293
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:10.199999962Z",
+      "rmc_date_anchor": null,
+      "sequence": 119
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842396479566",
+        "source_byte_end": 9840
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842396479566",
+      "position_frame": {
+        "host_receipt_tick": "842396479566",
+        "source_byte_end": 9840
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842396463958",
+          "source_byte_end": 21421
+        },
+        "receipt_age_ms_bounds": [
+          1.5607,
+          1.5609
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:10.399999920Z",
+      "rmc_date_anchor": null,
+      "sequence": 120
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842398459402",
+        "source_byte_end": 9922
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842398459402",
+      "position_frame": {
+        "host_receipt_tick": "842398459402",
+        "source_byte_end": 9922
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842398364030",
+          "source_byte_end": 21589
+        },
+        "receipt_age_ms_bounds": [
+          9.5371,
+          9.5373
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:10.599999877Z",
+      "rmc_date_anchor": null,
+      "sequence": 121
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842400459493",
+        "source_byte_end": 10004
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842400459493",
+      "position_frame": {
+        "host_receipt_tick": "842400459493",
+        "source_byte_end": 10004
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842400189606",
+          "source_byte_end": 21757
+        },
+        "receipt_age_ms_bounds": [
+          26.9886,
+          26.9888
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:10.799999835Z",
+      "rmc_date_anchor": null,
+      "sequence": 122
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842402555605",
+        "source_byte_end": 10086
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842402555605",
+      "position_frame": {
+        "host_receipt_tick": "842402555605",
+        "source_byte_end": 10086
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842402313994",
+          "source_byte_end": 21946
+        },
+        "receipt_age_ms_bounds": [
+          24.161,
+          24.1612
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:10.999999983Z",
+      "rmc_date_anchor": null,
+      "sequence": 123
+    },
+    {
+      "date_evidence_source": "casic_nav_sol_gps_time",
+      "date_frame": null,
+      "eligibility_trigger": {
+        "host_receipt_tick": "842404545367",
+        "source_byte_end": 10168
+      },
+      "eligibility_trigger_message": "NAV-SOL",
+      "evidence_ready_host_tick": "842404545367",
+      "position_frame": {
+        "host_receipt_tick": "842404545367",
+        "source_byte_end": 10168
+      },
+      "position_to_evidence_wait_ms": 0.0,
+      "preceding_aircraft_six_axis_receipt": null,
+      "preceding_attitude_receipt": {
+        "frame": {
+          "host_receipt_tick": "842404403878",
+          "source_byte_end": 22135
+        },
+        "receipt_age_ms_bounds": [
+          14.1488,
+          14.149
+        ]
+      },
+      "receiver_epoch_utc": "2026-12-15T17:28:11.199999940Z",
+      "rmc_date_anchor": null,
+      "sequence": 124
+    }
+  ],
+  "gnss_aircraft_receipt_clock": null,
+  "gnss_attitude_receipt_clock": {
+    "capture_session": "cf330f43-3716-4b30-8b78-d77504f2f04d",
+    "clock_source": "windows_query_performance_counter",
+    "cross_thread_ordering_ambiguity_ticks": 1,
+    "inputs": [
+      {
+        "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\b-COM3.bin",
+        "capture_bytes": 10233,
+        "capture_sha256": "4f3279c3684afa87d4f2289ee600d42eba95a6b96429955f8ac60c3ec783df87",
+        "end_tick": "842406549857",
+        "port": "COM3",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "c6a075a980edd6c64fa3e69bbebebeb4d69286c41ffe4cd458ce5104756f386f",
+        "source": null,
+        "start_tick": "842156377787"
+      },
+      {
+        "capture": "logs\\imu\\host-receipts-bench-20261216\\nav-sol-aba\\20261215T172652678282Z\\b-COM5.bin",
+        "capture_bytes": 22284,
+        "capture_sha256": "05cc24e8b690663af4fe9f01fa3abafcf808f7a6c8d0019fa4842753cf271d3b",
+        "end_tick": "842406293962",
+        "port": "COM5",
+        "receipt_scope": "host_read_completion",
+        "receipts_sha256": "59dff24b46dab7b5ce55751f95ec322361d5fdf2e51ed6975bb87fa837d67fa0",
+        "source": null,
+        "start_tick": "842156200065"
+      }
+    ],
+    "provenance": "derived",
+    "schema": "leopnt.same_host_receipt_comparison/v1",
+    "sensor_clock_alignment": null,
+    "sensor_clock_alignment_reason": "Same-host receipt ticks contain no independent device acquisition clock evidence.",
+    "shared_receipt_interval": {
+      "duration_ms": 24991.6173,
+      "end_tick": "842406293961",
+      "read_batches_strictly_inside": [
+        763,
+        2117
+      ],
+      "start_tick": "842156377788"
+    },
+    "ticks_per_second": "10000000",
+    "unavailable_reason": null
+  },
+  "hardware_publication": null,
+  "position_to_evidence_wait_p50_ms": 0.0,
+  "position_to_evidence_wait_p95_ms": 0.0,
+  "provenance": "derived",
+  "qualified_receiver_fixes": 124,
+  "receiver_format": "casic-nav-sol",
+  "schema": "leopnt.host_frame_receipt_audit/v1",
+  "sensor_clock_alignment": null,
+  "solver_completion": null,
+  "timing_scope": "offline_receiver_eligibility_from_actual_host_receipts",
+  "unavailable_reason": "Receipt ticks and offline fix eligibility supply neither device sample times nor recorded solution delivery."
+}

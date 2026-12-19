@@ -1,17 +1,26 @@
 //! Receiver-coordinate-free pairing and causal 5 Hz replay from calibrated IQ.
 
-use super::{finite_magnitude, hex, phase_time, time_guard, vector, Broadcast, Station, Time, C};
+use super::emission::{Address, Evidence, PairMatch, VerificationError};
+use super::ionosphere_budget::{self, Budget};
+use super::neutral_delay_rate;
+use super::{
+    finite_magnitude, hex, phase_time, pss_observation_id, time_guard, vector, Broadcast, Station,
+    Time, C,
+};
 use crate::{
     iq::{
         carrier::{calibration, PilotCarrier},
-        phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey},
+    phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey, TimingCalibration},
         pps::{counter, digest_matches, peak_fraction},
     },
     navigation::{
         endpoint::{self, ClockPrior, Options, Range, Rate},
         paced,
     },
-    simulation::propagation::stationary_range,
+    simulation::{
+        atmosphere::{NeutralAtmosphere, Weather},
+        propagation::stationary_range,
+    },
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -31,6 +40,8 @@ struct Setup {
     search_radius_m: f64,
     window_seconds: f64,
     differential_sigma_ns: f64,
+    #[serde(default)]
+    same_satellite_bias_sigma_ns: Option<f64>,
     uncertainty_source: String,
     #[serde(default)]
     association_margin_ns: f64,
@@ -43,6 +54,21 @@ struct Setup {
     rf_frequency_paths: Vec<calibration::Input>,
     #[serde(default)]
     conditional_range_rate: Option<RateSetup>,
+    #[serde(default)]
+    common_emission: Option<Evidence>,
+    #[serde(default)]
+    troposphere: Option<StationWeather>,
+    #[serde(default)]
+    ionosphere_budget: Option<Value>,
+    assessment_schedule: Option<paced::segmented::Schedule>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StationWeather {
+    reference: Vec<Weather>,
+    rover: Vec<Weather>,
+    range_rate_evidence: Option<Value>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -106,11 +132,22 @@ struct Match {
     time: Time,
     sat: [f64; 3],
     range_m: f64,
-    segments: [u64; 2],
+    rover_atmosphere: Option<NeutralAtmosphere>,
+    ionosphere_bound: Option<ionosphere_budget::Bound>,
+    track: TrackKey,
     fleet: u64,
+    observation_ids: Option<[String; 2]>,
     delivery_binding: Option<super::delivery::Binding>,
     rate: Option<QualifiedRate>,
 }
+
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+struct TrackKey {
+    capture_segments: [u64; 2],
+    pps_span_starts: [Option<u64>; 2],
+}
+
+type Tracks = BTreeMap<TrackKey, Vec<Match>>;
 
 #[derive(Serialize)]
 struct QualifiedRate {
@@ -119,6 +156,7 @@ struct QualifiedRate {
     frequency_rate: super::doppler::FrequencyRate,
     received_rf: [calibration::Received; 2],
     adc_support_after_arrival_ms: [f64; 2],
+    neutral_delay_rate: Option<neutral_delay_rate::Correction>,
 }
 
 fn pair(
@@ -144,6 +182,12 @@ fn pair(
         counter(&reference["capture_segment_start"]).ok_or("reference_segment_missing")?;
     let (anchor_time, base_bound) = phase_time(reference)?;
     let (time, path) = arrivals.antenna_time(rover.address, paths)?;
+    let reference_span = TimingCalibration::from_station_packet(reference).span_start_tick();
+    if !reference["absolute"]["receiver_timing_calibration"]["pps_span_start_tick"].is_null()
+        && reference_span.is_none()
+    {
+        return Err("reference_pps_span_binding_invalid");
+    }
     let delta = time.difference_ns(&anchor_time);
     let guard = time_guard(
         satellite,
@@ -155,13 +199,48 @@ fn pair(
     }
     let (reference_range, _) =
         stationary_range(satellite, base.site_ecef, true).ok_or("invalid_station_geometry")?;
+    let (reference_delay_m, rover_atmosphere) = if let Some(weather) = &config.troposphere {
+        let reference_weather =
+            Weather::at_epoch(&weather.reference, anchor_time.since_epoch_ns(0) * 1e-9)
+                .map_err(|_| "reference_troposphere_time_unavailable")?;
+        let rover_weather = Weather::at_epoch(&weather.rover, time.since_epoch_ns(0) * 1e-9)
+            .map_err(|_| "rover_troposphere_time_unavailable")?;
+        let mut reference_model = reference_weather.neutral();
+        let mut rover_model = rover_weather.neutral();
+        if reference_model.wet_zenith_m.is_none() || rover_model.wet_zenith_m.is_none() {
+            reference_model.wet_zenith_m = None;
+            rover_model.wet_zenith_m = None;
+        }
+        let delay =
+            endpoint::neutral_path(reference_model, satellite, base.site_ecef, reference_range)
+                .ok_or("reference_troposphere_elevation_outside_support")?;
+        (delay, Some(rover_model))
+    } else {
+        (0.0, None)
+    };
+    // Bind each pick independently so a reused reference pick is visible even
+    // if the rover input or the position solver changes.
+    let observation_ids = counter(&reference["channel_index"])
+        .zip(counter(&reference["storage_index"]))
+        .map(|(channel, sample)| {
+            [
+                pss_observation_id(base.digest, channel, sample),
+                pss_observation_id(&config.dataset_sha512, rover.address.1, rover.address.2),
+            ]
+        });
     Ok(Match {
         reference_time: anchor_time,
         time,
         sat: satellite,
-        range_m: reference_range + delta * C * 1e-9,
-        segments: [base_segment, rover.address.0],
+        range_m: reference_range + reference_delay_m + delta * C * 1e-9,
+        rover_atmosphere,
+        ionosphere_bound: None,
+        track: TrackKey {
+            capture_segments: [base_segment, rover.address.0],
+            pps_span_starts: [reference_span, arrivals.pps_span_start_tick(rover.address)],
+        },
         fleet: counter(&reference["fleet_number"]).ok_or("shared_satellite_state_missing")?,
+        observation_ids,
         delivery_binding: super::delivery::Binding::from_pair(
             rover.broadcast,
             reference,
@@ -179,8 +258,9 @@ fn qualify_rate(
     path: &InputPath,
     fits: &calibration::PathFits,
     config: &RateSetup,
+    neutral: Option<&neutral_delay_rate::Evidence>,
 ) -> Result<QualifiedRate, &'static str> {
-    PilotCarrier::compare(reference, rover.record)?;
+    let pilot_comparison = PilotCarrier::compare(reference, rover.record)?;
     let velocity = vector(&reference["satellite_velocity_ecef_m_s"])
         .ok_or("shared_satellite_velocity_unavailable")?;
     if vector(&rover.record["satellite_velocity_ecef_m_s"]) != Some(velocity) {
@@ -215,16 +295,29 @@ fn qualify_rate(
     let reference_geometry_m_s =
         super::doppler::fixed_geometry_rate(matched.sat, velocity, base.site_ecef)
             .ok_or("invalid_rate_geometry")?;
-    let frequency_rate =
-        super::doppler::from_frequencies([a.reading(), b.reading()], reference_geometry_m_s)?;
+    let frequencies = [a.reading(), b.reading()];
+    let frequency_rate = super::doppler::from_frequencies(frequencies, reference_geometry_m_s)?;
     let [lower, upper] = frequency_rate.calibration_interval_m_s;
     let differential = frequency_rate.differential_m_s;
+    let neutral_delay_rate = neutral.map(|evidence| {
+        evidence.match_frame(rover.broadcast, [&matched.reference_time, &matched.time], pilot_comparison.slots())?
+            .correct(reference_geometry_m_s, frequencies)
+    }).transpose()?;
+    let (value_m_s, sigma_m_s) = neutral_delay_rate.as_ref().map_or_else(
+        || (reference_geometry_m_s + differential,
+            config.additional_sigma_m_s + frequency_rate.formal_sigma_sum_m_s
+                + (differential - lower).max(upper - differential)),
+        |correction| {
+            let value = correction.rover_geometry_rate_m_s;
+            let [lower, upper] = correction.rover_geometry_rate_interval_m_s;
+            (value, config.additional_sigma_m_s + correction.formal_sigma_sum_m_s
+                + (value - lower).max(upper - value))
+        },
+    );
     let rate = Rate {
         satellite_velocity_ecef_m_s: velocity,
-        value_m_s: reference_geometry_m_s + differential,
-        sigma_m_s: config.additional_sigma_m_s
-            + frequency_rate.formal_sigma_sum_m_s
-            + (differential - lower).max(upper - differential),
+        value_m_s,
+        sigma_m_s,
     };
     if !rate.valid() {
         return Err("rf_frequency_result_invalid");
@@ -235,6 +328,7 @@ fn qualify_rate(
         frequency_rate,
         received_rf: [a, b],
         adc_support_after_arrival_ms: [reference_support, rover_support],
+        neutral_delay_rate,
     })
 }
 
@@ -283,13 +377,14 @@ fn match_records<'a>(windows: &'a [Value]) -> BTreeMap<Broadcast<'a>, Option<Rov
 }
 
 fn solve_windows(
-    groups: &mut BTreeMap<[u64; 2], Vec<Match>>,
+    groups: &mut Tracks,
     config: &Setup,
+    report_ionosphere: bool,
 ) -> (Vec<Value>, usize) {
     let mut output = Vec::new();
     let mut retained = 0;
     let sigma_m = config.differential_sigma_ns * 1e-9 * C;
-    for (segments, samples) in groups {
+    for (track, samples) in groups {
         samples.sort_by(|a, b| a.time.difference_ns(&b.time).total_cmp(&0.0));
         // One observation per fleet per receiver period keeps bursts of related
         // correlation peaks from dominating the declared measurement weighting.
@@ -320,14 +415,25 @@ fn solve_windows(
                     satellite_ecef_m: p.sat,
                     range_m: p.range_m,
                     sigma_m,
+                    rover_atmosphere: p.rover_atmosphere,
                 })
                 .collect();
             let clock = config
                 .clock_transfer
                 .as_ref()
                 .and_then(|c| c.at(&last.time));
-            let fit = endpoint::fit(
+            let correlated: Vec<_> =
+                config
+                    .same_satellite_bias_sigma_ns
+                    .map_or_else(Vec::new, |sigma| {
+                        samples[first..=i]
+                            .iter()
+                            .map(|sample| Some((sample.fleet, sigma * C * 1e-9)))
+                            .collect()
+                    });
+            let fit = endpoint::fit_joint(
                 &ranges,
+                &[],
                 config.coarse_ecef_m,
                 Options {
                     acceleration: config.estimate_acceleration,
@@ -336,21 +442,40 @@ fn solve_windows(
                     max_residual_sigma: 4.0,
                     clock,
                 },
+                &correlated,
             );
             let geographic = fit.position_ecef_m.map(|ecef| {
                 let position = crate::geodesy::ecef_to_geodetic(ecef);
                 json!({"longitude_deg":position.longitude_deg,"latitude_deg":position.latitude_deg,
                     "ellipsoid_height_m":position.height_m})
             });
+            let observation_ids = fit.position_ecef_m.and_then(|_| {
+                let mut ids = BTreeSet::new();
+                for sample in &samples[first..=i] {
+                    ids.extend(sample.observation_ids.as_ref()?.iter().map(String::as_str));
+                }
+                Some(ids)
+            });
+            let observation_ids_reason = if fit.position_ecef_m.is_none() {
+                Some("position_unavailable")
+            } else {
+                observation_ids.is_none().then_some("recorded_pss_sample_identity_missing")
+            };
             output.push(json!({
-                "capture_segments":segments.map(|s| s.to_string()),
+                "capture_segments":track.capture_segments.map(|s| s.to_string()),
+                "pps_span_start_ticks":track.pps_span_starts.map(|start| start.map(|tick| tick.to_string())),
                 "bin_gps_ns":(bin * PERIOD_NS).to_string(),
                 "endpoint":last.time.as_json(),
                 "used_samples":ranges.len(),
+                "troposphere_samples":ranges.iter().filter(|range| range.rover_atmosphere.is_some()).count(),
+                "ionosphere_budget":report_ionosphere.then(|| ionosphere_budget::coverage(
+                    samples[first..=i].iter().map(|sample| sample.ionosphere_bound))),
                 "observed_span_s":-ranges[0].time_from_endpoint_s,
                 "status":fit.status,
                 "state_rank":fit.rank, "state_dimension":if config.estimate_acceleration { 11 } else { 8 },
                 "condition":fit.condition, "longest_position_axis_m":fit.longest_axis_m,
+                "formal_position_covariance_ecef_m2":fit.position_ecef_m.and(fit.position_covariance_m2),
+                "observation_ids":observation_ids,"observation_ids_reason":observation_ids_reason,
                 "actual_receiver_position_ecef_m":null, "estimated_ecef_m":fit.position_ecef_m, "estimated_wgs84":geographic,
                 "fitted_relative_clock_bias_m":fit.clock_at_end_m,
                 "clock_transfer_used":clock.is_some(),
@@ -369,19 +494,19 @@ fn solve_windows(
 }
 
 fn replay_plan(
-    groups: &BTreeMap<[u64; 2], Vec<Match>>,
+    groups: &Tracks,
     config: &Setup,
     base: &Station<'_>,
     diagnostic: bool,
 ) -> Value {
     let tracks = groups
         .iter()
-        .filter_map(|(segments, matches)| {
+        .filter_map(|(track, matches)| {
             let first = matches.iter().map(|m| m.time.whole_gps_ns()).min()?;
             let origin = first / PERIOD_NS * PERIOD_NS;
             Some(paced::Track {
                 origin_gps_ns: Some(origin.to_string()),
-                segments: Some(segments.map(|s| s.to_string())),
+                segments: Some(track.capture_segments.map(|s| s.to_string())),
                 clock: config.clock_transfer.as_ref().and_then(|c| {
                     let (start, end) = c.interval()?;
                     Some(paced::PaceClock {
@@ -402,13 +527,19 @@ fn replay_plan(
                         satellite_ecef_m: m.sat,
                         range_m: m.range_m,
                         sigma_m: None,
-                        link_bias_sigma_m: None,
+                        rover_atmosphere: m.rover_atmosphere,
+                        link_bias_sigma_m: config
+                            .same_satellite_bias_sigma_ns
+                            .map(|sigma| sigma * C * 1e-9),
                         replay_delay_ms: None,
                         rate: m.rate.as_ref().map(|r| r.rate),
                         rate_acquisition_ms: m
                             .rate
                             .as_ref()
                             .map(|r| r.adc_support_after_arrival_ms),
+                        rate_auxiliary_ready_after_rover_ms: m.rate.as_ref()
+                            .and_then(|r| r.neutral_delay_rate.as_ref().map(|correction| correction.ready_after_rover_ms)),
+                        observation_ids: m.observation_ids.clone(),
                     })
                     .collect(),
             })
@@ -432,6 +563,9 @@ fn replay_plan(
         },
         tracks,
     });
+    if let Some(schedule) = &config.assessment_schedule {
+        plan["assessment_schedule"] = json!(schedule);
+    }
     plan["native_bindings"] = json!({
         "reference": {"dataset_sha512":base.digest,"metadata_sha256":base.metadata_digest},
         "rover": {"dataset_sha512":config.dataset_sha512,"metadata_sha256":config.metadata_sha256},
@@ -452,10 +586,22 @@ pub fn inspect(
     windows: &[Value],
     pps: &Value,
 ) -> Value {
+    inspect_with_emission_artifact(reference, settings, dataset, windows, pps, None)
+}
+
+pub fn inspect_with_emission_artifact(
+    reference: &[u8],
+    settings: &[u8],
+    dataset: &Value,
+    windows: &[Value],
+    pps: &Value,
+    emission_artifact: Option<&[u8]>,
+) -> Value {
     let unavailable = |reason: &str| {
         json!({
             "status":"unavailable", "reason":reason, "solutions":[], "matched":0,
             "fits":0, "receiver_position":null, "actual_receiver_position_ecef_m":null,
+            "ionosphere_budget":{"status":"unavailable","reason":"requires_qualified_rover_context"},
         })
     };
     if dataset["event"] != "dataset_end" || dataset["diagnostic"] == true {
@@ -474,6 +620,9 @@ pub fn inspect(
         .into_iter()
         .all(|v| v.is_finite() && v > 0.0)
         || config.uncertainty_source.trim().is_empty()
+        || config
+            .same_satellite_bias_sigma_ns
+            .is_some_and(|sigma| !sigma.is_finite() || sigma <= 0.0)
         || !config.association_margin_ns.is_finite()
         || config.association_margin_ns < 0.0
         || config
@@ -484,6 +633,15 @@ pub fn inspect(
             !r.additional_sigma_m_s.is_finite()
                 || r.additional_sigma_m_s <= 0.0
                 || r.uncertainty_source.trim().is_empty()
+        })
+        || config.troposphere.as_ref().is_some_and(|weather| {
+            weather.reference.is_empty()
+                || weather.rover.is_empty()
+                || weather
+                    .reference
+                    .iter()
+                    .chain(&weather.rover)
+                    .any(|row| !row.valid())
         })
     {
         return unavailable("invalid_rover_settings");
@@ -514,33 +672,100 @@ pub fn inspect(
         return unavailable("rover_pps_recording_unavailable");
     }
 
-    let diagnostic = config.diagnostic
-        || base.diagnostic
-        || pps["diagnostic"] == true
-        || config.conditional_range_rate.is_some();
+    let diagnostic_input = config.diagnostic || base.diagnostic || pps["diagnostic"] == true;
+    let diagnostic = diagnostic_input || config.conditional_range_rate.is_some();
+    let emission_evidence = match &config.common_emission {
+        Some(evidence) => evidence.verify(
+            emission_artifact,
+            [
+                (base.digest, base.metadata_digest),
+                (&config.dataset_sha512, &config.metadata_sha256),
+            ],
+        ),
+        None => Err(VerificationError {
+            reason: "common_emission_manifest_unavailable",
+            digest_verified: false,
+        }),
+    };
+    if emission_evidence.as_ref().err()
+        .is_some_and(|error| error.reason == "invalid_common_emission_evidence")
+    {
+        return unavailable("invalid_common_emission_evidence");
+    }
     let Some(paths) = phase_centre::corrections(std::mem::take(&mut config.antenna_paths)) else {
         return unavailable("invalid_rover_antenna_paths");
     };
-    let mut groups: BTreeMap<[u64; 2], Vec<Match>> = BTreeMap::new();
+    let ionosphere_budget = Budget::prepare(
+        config.ionosphere_budget.take(),
+        &base,
+        (&config.dataset_sha512, &config.metadata_sha256),
+    );
+    let neutral_evidence = neutral_delay_rate::Evidence::read(
+        config.troposphere.as_mut().and_then(|weather| weather.range_rate_evidence.take()),
+        &base,
+        (&config.dataset_sha512, &config.metadata_sha256),
+    );
+    let mut groups = Tracks::new();
     let mut rejections = BTreeMap::new();
     let frequency_paths = calibration::read(std::mem::take(&mut config.rf_frequency_paths));
     let mut rate_rejections = BTreeMap::new();
     let mut rate_pairs = Vec::new();
+    let mut neutral_rate_pairs = 0;
+    let mut ionosphere_pairs = Vec::new();
     let mut matched = 0;
+    let mut candidate_pairs = 0;
+    let mut corroborated_pairs = 0;
+    let mut sample_address_mismatch_pairs = 0;
     let candidates = match_records(windows);
     let broadcast_keys = candidates.len();
     for (key, packet) in candidates {
         let result = match (base.packets.get(&key), packet) {
             (Some(Some(reference_packet)), Some(packet)) => pair(
                 &base, reference_packet, &packet, &config, distance_bound, &arrivals, &paths,
-            ).map(|mut joined| {
+            ).and_then(|mut joined| {
+                candidate_pairs += 1;
+                let witness_match = emission_evidence.as_ref().ok().map(|frames| {
+                    let (segment, channel, sample, _) = packet.address;
+                    frames.compare_pair(key, [
+                        Address::from_packet(reference_packet),
+                        Some(Address::new(segment, channel, sample)),
+                    ])
+                });
+                let mismatch = witness_match == Some(PairMatch::SampleAddressMismatch);
+                sample_address_mismatch_pairs += usize::from(mismatch);
+                let corroborated = witness_match.is_some_and(|result| result.agrees(diagnostic_input));
+                if !diagnostic_input && !corroborated {
+                    if mismatch {
+                        return Err("common_emission_sample_address_mismatch");
+                    }
+                    return Err("common_physical_emission_unconfirmed");
+                }
+                corroborated_pairs += usize::from(corroborated);
+                if let Ok(budget) = &ionosphere_budget {
+                    let assessment = budget.for_pair(key, packet.center_hz);
+                    ionosphere_pairs.push(json!({
+                        "broadcast":{"allocation_sha256":key.allocation, "fleet_number":key.fleet,
+                            "frame_counter":key.counter,"message_gps_ns":key.message_gps_ns.to_string()},
+                        "reference_arrival":joined.reference_time.as_json(),
+                        "rover_arrival":joined.time.as_json(),
+                        "bounds":assessment.as_ref().ok(),"reason":assessment.as_ref().err(),
+                    }));
+                    joined.ionosphere_bound = assessment.ok();
+                }
                 if let Some(rate_setup) = &config.conditional_range_rate {
                     let path = &paths[&(packet.address.0, packet.address.1)];
-                    let rate = frequency_paths.as_ref().map_err(|&reason| reason).and_then(|fits| {
-                        qualify_rate((&base, reference_packet), &packet, &joined, &arrivals, path, fits, rate_setup)
+                    let neutral = if joined.rover_atmosphere.is_some() {
+                        neutral_evidence.as_ref().map(Some).map_err(|&reason| reason)
+                    } else {
+                        Ok(None)
+                    };
+                    let rate = neutral.and_then(|neutral| {
+                        let fits = frequency_paths.as_ref().map_err(|&reason| reason)?;
+                        qualify_rate((&base, reference_packet), &packet, &joined, &arrivals, path, fits, rate_setup, neutral)
                     });
                     match rate {
                         Ok(rate) => {
+                            neutral_rate_pairs += usize::from(rate.neutral_delay_rate.is_some());
                             rate_pairs.push(json!({
                                 "broadcast":{ "allocation_sha256":key.allocation, "fleet":key.fleet,
                                     "frame_counter":key.counter, "message_gps_ns":key.message_gps_ns.to_string() },
@@ -553,22 +778,36 @@ pub fn inspect(
                         Err(reason) => *rate_rejections.entry(reason).or_insert(0) += 1,
                     }
                 }
-                joined
+                Ok(joined)
             }),
             (Some(None), _) | (_, None) => Err("ambiguous_broadcast_occurrence"),
             (None, _) => Err("broadcast_missing_at_reference"),
         };
         match result {
             Ok(joined) => {
-                groups.entry(joined.segments).or_default().push(joined);
+                groups.entry(joined.track).or_default().push(joined);
                 matched += 1;
             }
             Err(reason) => *rejections.entry(reason).or_insert(0) += 1,
         }
     }
 
+    let budget_coverage = |groups: &Tracks| {
+        ionosphere_budget::coverage(groups.values().flatten().map(|sample| sample.ionosphere_bound))
+    };
+    let paired_ionosphere = budget_coverage(&groups);
     let paced_replay = replay_plan(&groups, &config, &base, diagnostic);
-    let (solutions, retained) = solve_windows(&mut groups, &config);
+    let (solutions, retained) = solve_windows(&mut groups, &config, ionosphere_budget.is_ok());
+    let ionosphere_report = match ionosphere_budget {
+        Ok(budget) => json!({
+            "status":paired_ionosphere.status, "reason":paired_ionosphere.reason,
+            "model":"first_order_ionospheric_group_delay", "budget_scope":"differential_pseudorange",
+            "source":budget.source, "provenance":"derived",
+            "matched":paired_ionosphere, "retained_at_5hz":budget_coverage(&groups),
+            "pairs":ionosphere_pairs,
+        }),
+        Err(reason) => json!({"status":"unavailable","reason":reason,"matched":null,"retained_at_5hz":null,"pairs":null}),
+    };
     let fits = solutions.iter().filter(|r| r["status"] == "fit").count();
     let status = if fits > 0 {
         "position_estimates_available"
@@ -580,21 +819,58 @@ pub fn inspect(
     } else {
         "no_qualified_endpoint"
     });
+    let evidence_reason = match &emission_evidence {
+        Err(error) => Some(error.reason),
+        Ok(frames) if !frames.sample_bound() && !diagnostic_input => {
+            Some("common_emission_sample_binding_required")
+        }
+        Ok(_) if corroborated_pairs == 0 && sample_address_mismatch_pairs > 0 => {
+            Some("common_emission_sample_address_mismatch")
+        }
+        Ok(_) if corroborated_pairs == 0 => Some("no_corroborated_timing_pair"),
+        Ok(_) => None,
+    };
     json!({
         "schema":"leopnt.ku-rover-solution/v1", "status":status, "reason":reason, "diagnostic":diagnostic,
         "configuration_sha256":crate::bits::sha256_hex(settings), "reference_report_sha256":crate::bits::sha256_hex(reference),
         "reference_dataset_sha512":base.digest, "rover_dataset_sha512":dataset["dataset_sha512"],
         "window_seconds":config.window_seconds, "differential_sigma_ns":config.differential_sigma_ns,
+        "same_satellite_bias_sigma_ns":config.same_satellite_bias_sigma_ns,
         "uncertainty_source":config.uncertainty_source,
+        "common_emission": {
+            "candidate_pairs":candidate_pairs, "corroborated_pairs":corroborated_pairs,
+            "diagnostic_assumption_allowed":diagnostic_input,
+            "artifact_digest_verified":emission_evidence.as_ref().map_or_else(|error| error.digest_verified, |_| true),
+            "artifact_scope":emission_evidence.as_ref().ok().map(|frames| frames.scope()),
+            "sample_address_mismatch_pairs":emission_evidence.as_ref().ok().filter(|frames| frames.sample_bound())
+                .map(|_| sample_address_mismatch_pairs),
+            "reason":evidence_reason,
+            "source":config.common_emission.as_ref().map(|evidence| &evidence.source),
+            "evidence_sha256":config.common_emission.as_ref().map(|evidence| &evidence.evidence_sha256),
+        },
+        "troposphere":config.troposphere.as_ref().map(|weather| json!({
+            "model":"saastamoinen_black_eisner", "reference_sources":weather.reference.iter().map(|row| &row.source).collect::<BTreeSet<_>>(),
+            "rover_sources":weather.rover.iter().map(|row| &row.source).collect::<BTreeSet<_>>(),
+            "retained_hydrostatic_pairs":groups.values().flatten().filter(|row| row.rover_atmosphere.is_some()).count(),
+            "retained_wet_pairs":groups.values().flatten().filter(|row| row.rover_atmosphere.is_some_and(|model| model.wet_zenith_m.is_some())).count(),
+        })),
+        "ionosphere_budget":ionosphere_report,
         "paced_replay":paced_replay,
         "conditional_range_rate":config.conditional_range_rate.as_ref().map(|settings| json!({
             "assumption":"common_emission", "settings":settings, "qualified_pairs":rate_pairs.len(),
             "pairs":rate_pairs, "rejection_counts":rate_rejections,
+            "neutral_delay_rate":config.troposphere.as_ref().map(|_| json!({
+                "status":if neutral_rate_pairs > 0 {"available"} else {"unavailable"},
+                "source":neutral_evidence.as_ref().ok().map(|evidence| &evidence.source),
+                "reason":if neutral_rate_pairs > 0 {None} else {Some(neutral_evidence.as_ref().err()
+                    .copied().unwrap_or("no_pilot_pair_with_supported_neutral_delay_rates"))},
+                "corrected_pairs":neutral_rate_pairs,
+            })),
             "rover_rf_frequency_calibrations":frequency_paths.as_ref().ok().map(calibration::audit),
             "provenance":{
                 "decoded":"matched broadcast identity and satellite ECEF velocity",
                 "measured":"two calibrated pilot RF estimates over the same symbol interval",
-                "derived":"frequency-ratio differential range rate and earliest ADC availability",
+                "derived":"frequency-ratio differential range rate, optional neutral delay-rate correction, and causal ADC and correction availability",
                 "fitted_nuisance":"common RF range-rate bias in joint replay",
                 "unavailable":"independent common-emission confirmation, live range-rate delivery and dynamic accuracy"
             },
@@ -606,7 +882,7 @@ pub fn inspect(
         "provenance":{
             "decoded":"satellite state and broadcast identity",
             "measured":"phase-centre arrival inputs supplied by each calibrated recording and independent clock transfer when present",
-            "derived":"qualified common-broadcast range differences, causal endpoint estimates and uncertainty",
+            "derived":"qualified common-broadcast range differences, recorded sample identifiers, causal endpoint estimates and uncertainty",
             "fitted_nuisance":"relative receiver clock bias and drift, with velocity and optional acceleration",
             "unavailable":"actual receiver position, absolute transmit time and independent field accuracy",
         }
@@ -627,6 +903,119 @@ mod tests {
 
     fn trajectory(t: f64) -> [f64; 3] {
         [6_378_250.0 + 1.5 * t, 550.0 + 27.0 * t, 80.0 - 0.4 * t]
+    }
+
+    #[test]
+    fn field_pairing_requires_corroboration_bound_to_both_recordings() {
+        let (mut reference, mut setup, dataset, windows, mut pps, _) = fixture();
+        reference["ku_fixed_site"]["diagnostic"] = json!(false);
+        setup["diagnostic"] = json!(false);
+        pps["diagnostic"] = json!(false);
+        let run = |setup: &Value, artifact: Option<&[u8]>| {
+            inspect_with_emission_artifact(
+                &serde_json::to_vec(&reference).unwrap(),
+                &serde_json::to_vec(setup).unwrap(),
+                &dataset,
+                &windows,
+                &pps,
+                artifact,
+            )
+        };
+        let pending = run(&setup, None);
+        assert!(
+            pending["common_emission"]["candidate_pairs"]
+                .as_u64()
+                .unwrap()
+                > 0
+        );
+        assert_eq!(pending["matched"], 0);
+        assert_eq!(pending["fits"], 0);
+        assert!(pending["paced_replay"]["tracks"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+
+        let frame = &reference["ku_fixed_site"]["packets"][0];
+        let artifact = b"synthetic independent\0emission trace\0";
+        setup["common_emission"] = json!({
+            "source":"synthetic independent frame binding fixture",
+            "evidence_sha256":crate::bits::sha256_hex(artifact).unwrap(),
+            "reference_dataset_sha512":"a".repeat(128),
+            "rover_dataset_sha512":dataset["dataset_sha512"],
+            "frames":[{"allocation_sha256":frame["allocation_sha256"], "fleet_number":frame["fleet_number"],
+                "frame_counter":frame["frame_counter"], "message_gps_ns":frame["message_gps_ns"]}],
+        });
+        for (file, expected_reason) in [
+            (None, "common_emission_artifact_unavailable"),
+            (Some(&b"different trace"[..]), "common_emission_artifact_digest_mismatch"),
+        ] {
+            let rejected = run(&setup, file);
+            assert_eq!(rejected["common_emission"]["reason"], expected_reason);
+            assert_eq!(rejected["common_emission"]["artifact_digest_verified"], false);
+            assert_eq!(rejected["common_emission"]["candidate_pairs"], 56);
+            assert_eq!(rejected["common_emission"]["corroborated_pairs"], 0);
+            assert_eq!(rejected["matched"], 0);
+        }
+        let legacy = run(&setup, Some(artifact));
+        assert_eq!(legacy["common_emission"]["artifact_digest_verified"], true);
+        assert_eq!(legacy["common_emission"]["artifact_scope"], "diagnostic_identity_only");
+        assert_eq!(legacy["common_emission"]["reason"], "common_emission_sample_binding_required");
+        assert_eq!(legacy["common_emission"]["sample_address_mismatch_pairs"], Value::Null);
+        assert_eq!(legacy["matched"], 0);
+        let mut diagnostic = setup.clone();
+        diagnostic["diagnostic"] = json!(true);
+        let assumed = run(&diagnostic, None);
+        assert_eq!(assumed["matched"], 56);
+        assert_eq!(assumed["common_emission"]["corroborated_pairs"], 0);
+        assert_eq!(run(&diagnostic, Some(artifact))["common_emission"]["corroborated_pairs"], 1);
+
+        let format = "leopnt.ku-emission-sample-binding/v1";
+        setup["common_emission"]["artifact_format"] = json!(format);
+        let sample = windows[0]["verified_code5_records"][0]["pss_sample"]["storage_index"].as_u64().unwrap();
+        let witness = json!({
+            "schema":format,
+            "reference":{"dataset_sha512":reference["dataset_sha512"],"metadata_sha256":reference["metadata_sha256"]},
+            "rover":{"dataset_sha512":dataset["dataset_sha512"],"metadata_sha256":dataset["metadata_sha256"]},
+            "frames":[{
+                "broadcast":setup["common_emission"]["frames"][0],
+                "reference":{"segment_start":frame["capture_segment_start"],"channel_index":frame["channel_index"],
+                    "storage_index":frame["storage_index"]},
+                "rover":{"segment_start":"0","channel_index":0,"storage_index":sample.to_string()},
+            }],
+        });
+        let structured = |settings: &Value, witness: &Value| {
+            let mut settings = settings.clone();
+            let artifact = serde_json::to_vec(witness).unwrap();
+            settings["common_emission"]["evidence_sha256"] = json!(crate::bits::sha256_hex(&artifact));
+            run(&settings, Some(&artifact))
+        };
+        let admitted = structured(&setup, &witness);
+        assert_eq!(admitted["common_emission"]["artifact_digest_verified"], true);
+        assert_eq!(admitted["common_emission"]["artifact_scope"], "sample_binding");
+        assert_eq!(admitted["matched"], 1);
+        assert_eq!(admitted["common_emission"]["corroborated_pairs"], 1);
+        assert_eq!(admitted["fits"], 0);
+        let mut different_sample = witness.clone();
+        different_sample["frames"][0]["rover"]["storage_index"] = json!((sample + 1).to_string());
+        let rejected = structured(&setup, &different_sample);
+        assert_eq!(rejected["common_emission"]["reason"], "common_emission_sample_address_mismatch");
+        assert_eq!(rejected["common_emission"]["sample_address_mismatch_pairs"], 1);
+        assert_eq!(rejected["common_emission"]["candidate_pairs"], 56);
+        assert_eq!(rejected["matched"], 0);
+        let mut different_metadata = witness.clone();
+        different_metadata["rover"]["metadata_sha256"] = json!("9".repeat(64));
+        let rejected = structured(&setup, &different_metadata);
+        assert_eq!(rejected["common_emission"]["reason"], "common_emission_sample_binding_capture_mismatch");
+        assert_eq!(rejected["common_emission"]["artifact_digest_verified"], true);
+        assert_eq!(rejected["matched"], 0);
+        let rejected = run(&setup, Some(artifact));
+        assert_eq!(rejected["common_emission"]["reason"], "invalid_common_emission_sample_binding");
+        assert_eq!(rejected["matched"], 0);
+        setup["common_emission"]["reference_dataset_sha512"] = json!("0".repeat(128));
+        assert_eq!(
+            run(&setup, Some(artifact))["reason"],
+            "invalid_common_emission_evidence"
+        );
     }
 
     fn fixture() -> (Value, Value, Value, Vec<Value>, Value, f64) {
@@ -727,13 +1116,51 @@ mod tests {
     }
 
     #[test]
+    fn starts_separate_paced_tracks_at_a_rover_pps_calibration_boundary() {
+        let (base, setup, dataset, windows, mut pps, _) = fixture();
+        let joined = run(&base, &setup, &dataset, &windows, &pps);
+        assert_eq!(joined["matched"], 56);
+        assert_eq!(joined["paced_replay"]["tracks"].as_array().unwrap().len(), 1);
+
+        pps["spans"] = json!([
+            {"segment_start":"0", "pps_span_start_tick":"0",
+             "first_tick":"0", "last_tick":"345000000", "clock_rate_hz":250_000_000.0},
+            {"segment_start":"0", "pps_span_start_tick":"350000000",
+             "first_tick":"350000000", "last_tick":"700000000", "clock_rate_hz":250_000_000.0},
+        ]);
+        let radio = pps["rf_paths"][0].clone();
+        let mut first_path = radio.clone();
+        first_path["pps_span_start_tick"] = json!("0");
+        let mut second_path = radio;
+        second_path["pps_span_start_tick"] = json!("350000000");
+        pps["rf_paths"] = json!([first_path, second_path]);
+        for (index, packet) in pps["packets"].as_array_mut().unwrap().iter_mut().enumerate() {
+            packet["pps_span_start_tick"] = json!(if index < 28 { "0" } else { "350000000" });
+        }
+
+        let report = run(&base, &setup, &dataset, &windows, &pps);
+        let tracks = report["paced_replay"]["tracks"].as_array().unwrap();
+        assert_eq!(report["matched"], 56);
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0]["samples"].as_array().unwrap().len(), 28);
+        assert_eq!(tracks[1]["samples"].as_array().unwrap().len(), 28);
+        let first_second_span = report["solutions"].as_array().unwrap().iter()
+            .find(|window| window["pps_span_start_ticks"][1] == "350000000")
+            .unwrap();
+        assert_eq!(first_second_span["used_samples"], 4);
+    }
+
+    #[test]
     fn fits_separate_receiver_without_rover_truth_using_matched_broadcasts() {
         let (base, setup, dataset, windows, pps, t) = fixture();
         let out = run(&base, &setup, &dataset, &windows, &pps);
         assert_eq!(out["status"], "position_estimates_available");
         assert_eq!(out["matched"], 56);
-        let last = out["solutions"].as_array().unwrap().last().unwrap();
+        let solutions = out["solutions"].as_array().unwrap();
+        let last = solutions.last().unwrap();
         assert_eq!(last["state_rank"], 8);
+        let covariance = serde_json::from_value(last["formal_position_covariance_ecef_m2"].clone()).unwrap();
+        assert!(crate::navigation::inertial::position_covariance(covariance).is_some());
         let received = vector(&last["estimated_ecef_m"]).unwrap();
         let expected = trajectory(t);
         assert!(
@@ -746,10 +1173,100 @@ mod tests {
                 < 1e-4
         );
         assert!(!last["clock_transfer_used"].as_bool().unwrap());
+
+        let ids = last["observation_ids"].as_array().unwrap();
+        let previous = solutions[solutions.len() - 2]["observation_ids"].as_array().unwrap();
+        assert_eq!(ids.len() as u64, 2 * last["used_samples"].as_u64().unwrap());
+        assert!(ids.iter().any(|id| previous.contains(id)));
+        assert!(ids.iter().any(|id| !previous.contains(id)));
+        for capture in [&base, &dataset] {
+            let prefix = format!("ku-iq-pss:{}:0:", capture["dataset_sha512"].as_str().unwrap());
+            assert_eq!(ids.iter().filter(|id| id.as_str().unwrap().starts_with(&prefix)).count() as u64,
+                last["used_samples"].as_u64().unwrap());
+        }
     }
 
     #[test]
-    fn calibrated_pilot_pairs_feed_moving_endpoint_only_with_both_clock_supports() {
+    fn ionosphere_budget_covers_only_bound_pairs_without_changing_the_solution() {
+        let (base, mut settings, dataset, windows, pps, _) = fixture();
+        let baseline = run(&base, &settings, &dataset, &windows, &pps);
+        assert_eq!(baseline["ionosphere_budget"]["reason"], "no_ku_ionosphere_budget");
+        assert!(baseline["ionosphere_budget"]["matched"].is_null());
+
+        let frames: Vec<_> = base["ku_fixed_site"]["packets"]
+            .as_array().unwrap().iter().map(|packet| json!({
+                "broadcast":{"allocation_sha256":packet["allocation_sha256"],
+                    "fleet_number":packet["fleet_number"],"frame_counter":packet["frame_counter"],
+                    "message_gps_ns":packet["message_gps_ns"]},
+                "received_band_hz":[11_600_000_000.0, 11_800_000_000.0],
+                "reference_slant_tec_tecu":[10.0,12.0],"rover_slant_tec_tecu":[25.0,28.0],
+            })).collect();
+        settings["ionosphere_budget"] = json!({
+            "source":"analytical slant TEC bounds fixture",
+            "reference":{"dataset_sha512":base["dataset_sha512"],"metadata_sha256":base["metadata_sha256"]},
+            "rover":{"dataset_sha512":dataset["dataset_sha512"],"metadata_sha256":dataset["metadata_sha256"]},
+            "frames":frames,
+        });
+        settings["ionosphere_budget"]["frames"][0]["rover_slant_tec_tecu"] = json!([4.0, 7.0]);
+        let complete = run(&base, &settings, &dataset, &windows, &pps);
+        let budget = &complete["ionosphere_budget"];
+        assert_eq!(budget["status"], "available");
+        assert_eq!(budget["matched"]["bounded_pairs"], 56);
+        assert_eq!(budget["retained_at_5hz"]["bounded_pairs"], 56);
+        let scale = |hertz: f64| 40.3e16 / hertz.powi(2);
+        let low = scale(11_800_000_000.0);
+        let high = scale(11_600_000_000.0);
+        let verify = |output: &Value, expected: [f64; 2]| {
+            for (i, expected) in expected.into_iter().enumerate() {
+                assert!((output[i].as_f64().unwrap() - expected).abs() < 1e-12);
+            }
+        };
+        verify(&budget["pairs"][0]["bounds"]["rover_minus_reference_group_delay_m"],
+            [4.0 * low - 12.0 * high, 7.0 * high - 10.0 * low]);
+        verify(&budget["pairs"][1]["bounds"]["rover_minus_reference_group_delay_m"],
+            [25.0 * low - 12.0 * high, 28.0 * high - 10.0 * low]);
+        let maximum = budget["matched"]["max_absolute_differential_group_delay_m"].as_f64().unwrap();
+        assert!((maximum - (28.0 * high - 10.0 * low)).abs() < 1e-12);
+        assert_eq!(complete["solutions"][0]["ionosphere_budget"]["bounded_pairs"], 4);
+        assert_eq!(complete["paced_replay"], baseline["paced_replay"]);
+        for (before, after) in baseline["solutions"].as_array().unwrap().iter()
+            .zip(complete["solutions"].as_array().unwrap())
+        {
+            assert_eq!(before["estimated_ecef_m"], after["estimated_ecef_m"]);
+            assert_eq!(before["formal_position_covariance_ecef_m2"], after["formal_position_covariance_ecef_m2"]);
+        }
+
+        let mut partial = settings.clone();
+        let frames = partial["ionosphere_budget"]["frames"].as_array_mut().unwrap();
+        frames.truncate(3);
+        frames[1]["received_band_hz"] = json!([12_000_000_000.0, 12_200_000_000.0]);
+        let second_epoch = counter(&frames[2]["broadcast"]["message_gps_ns"]).unwrap();
+        frames[2]["broadcast"]["message_gps_ns"] = json!((second_epoch + 1).to_string());
+        let incomplete = run(&base, &partial, &dataset, &windows, &pps);
+        let budget = &incomplete["ionosphere_budget"];
+        assert_eq!(budget["status"], "partial");
+        assert_eq!(budget["matched"]["bounded_pairs"], 1);
+        assert_eq!(budget["matched"]["qualified_pairs"], 56);
+        assert!(budget["matched"]["max_absolute_differential_group_delay_m"].is_null());
+        assert_eq!(budget["pairs"][1]["reason"], "ku_ionosphere_budget_rf_band_mismatch");
+        assert_eq!(budget["pairs"][2]["reason"], "no_ku_ionosphere_budget_for_broadcast");
+        assert_eq!(incomplete["solutions"][0]["ionosphere_budget"]["bounded_pairs"], 1);
+        assert!(incomplete["solutions"][0]["ionosphere_budget"]["max_absolute_differential_group_delay_m"].is_null());
+        assert_eq!(incomplete["paced_replay"], baseline["paced_replay"]);
+
+        let mut wrong_capture = settings.clone();
+        wrong_capture["ionosphere_budget"]["reference"]["metadata_sha256"] = json!("0".repeat(64));
+        let rejected = run(&base, &wrong_capture, &dataset, &windows, &pps);
+        assert_eq!(rejected["ionosphere_budget"]["reason"], "ku_ionosphere_budget_recording_binding_mismatch");
+        assert_eq!(rejected["solutions"], baseline["solutions"]);
+        let frames = settings["ionosphere_budget"]["frames"].as_array_mut().unwrap();
+        frames.push(frames[0].clone());
+        let duplicate = run(&base, &settings, &dataset, &windows, &pps);
+        assert_eq!(duplicate["ionosphere_budget"]["reason"], "duplicate_ku_ionosphere_budget_frame");
+        assert_eq!(duplicate["solutions"], baseline["solutions"]);
+    }
+
+    fn calibrated_pilot_fixture() -> (Value, Value, Value, Vec<Value>, Value, f64) {
         let (mut base, mut setup, dataset, mut windows, mut pps, t_end) = fixture();
         let fixed = vector(&base["ku_fixed_site"]["survey_ecef_m"]).unwrap();
         let center = CENTER as f64;
@@ -823,6 +1340,12 @@ mod tests {
         base["ku_fixed_site"]["packets"][0]["rate_adc_support_after_arrival_ms"] = Value::Null;
         windows[0]["verified_code5_records"][1]["pss_sample"]["original_stream_index"] =
             Value::Null;
+        (base, setup, dataset, windows, pps, t_end)
+    }
+
+    #[test]
+    fn calibrated_pilot_pairs_feed_moving_endpoint_only_with_both_clock_supports() {
+        let (base, setup, dataset, windows, pps, t_end) = calibrated_pilot_fixture();
         let report = run(&base, &setup, &dataset, &windows, &pps);
         assert_eq!(report["matched"], 56);
         let conditional = &report["conditional_range_rate"];
@@ -885,6 +1408,144 @@ mod tests {
             .unwrap()
             .iter()
             .all(|sample| sample["rate"].is_null()));
+    }
+
+    #[test]
+    fn ku_neutral_delay_rates_correct_replay_only_with_matching_causal_evidence() {
+        let (mut base, mut setup, dataset, mut windows, mut pps, _) = calibrated_pilot_fixture();
+        let vacuum = run(&base, &setup, &dataset, &windows, &pps);
+        let fixed = vector(&base["ku_fixed_site"]["survey_ecef_m"]).unwrap();
+        let start = BASE as f64 * 1e-9;
+        let weather = Weather {
+            source: "synthetic weather".to_owned(),
+            available_gps_s: start - 70.0,
+            valid_from_gps_s: start - 60.0,
+            valid_until_gps_s: start + 60.0,
+            pressure_hpa: 1000.0,
+            temperature_k: Some(290.0),
+            vapor_pressure_hpa: Some(12.0),
+            wet_zenith_delay_budget: None,
+        };
+        setup["troposphere"] = json!({"reference":[weather], "rover":[weather]});
+        let mut frames = Vec::new();
+        for (i, rover) in windows.iter_mut()
+            .flat_map(|w| w["verified_code5_records"].as_array_mut().unwrap())
+            .enumerate()
+        {
+            let receive_s = counter(&rover["pss_sample"]["storage_index"]).unwrap() as f64 / 250e6;
+            let satellite = vector(&rover["satellite_position_ecef_m"]).unwrap();
+            let delay_at = |receiver| endpoint::neutral_path(weather.neutral(), satellite, receiver,
+                stationary_range(satellite, receiver, true).unwrap().0).unwrap();
+            let delta_ns = (delay_at(trajectory(receive_s)) - delay_at(fixed)) / C * 1e9;
+            let timed = &mut pps["packets"][i]["rf_reference_arrival"];
+            let rf_arrival = Time::from_json(timed).unwrap().apply(delta_ns).unwrap();
+            *timed = rf_arrival.as_json();
+            let antenna_arrival = rf_arrival.apply(-15.0).unwrap();
+
+            // Inject independent signed phase-path slopes during each pilot arc.
+            // The common emission frequency is the synthetic fixture's hidden carrier.
+            let [reference_rate, rover_rate] = [[0.35, -0.9], [-0.31, 0.55],
+                [0.13, 1.1], [0.5, -0.2]][i % 4];
+            let reference = &mut base["ku_fixed_site"]["packets"][i];
+            let shift = |hz: &mut Value, rate| {
+                *hz = json!(hz.as_f64().unwrap() - (CENTER as f64 + 17_000.0) * rate / C);
+            };
+            shift(&mut reference["calibrated_rf_carrier"]["received_rf_hz"], reference_rate);
+            for (row, rate) in [(reference, reference_rate), (rover, rover_rate)] {
+                let carrier = &mut row["pilot_carrier"];
+                shift(&mut carrier["baseband_offset_hz_nominal"], rate);
+                shift(&mut carrier["adc_fit"]["offset_hz_nominal"], rate);
+            }
+            let reference = &base["ku_fixed_site"]["packets"][i];
+            let wait_ns = if i == 55 { 300e6 } else { 10e6 };
+            frames.push(json!({
+                "broadcast":{"allocation_sha256":reference["allocation_sha256"],
+                    "fleet_number":reference["fleet_number"],"frame_counter":reference["frame_counter"],
+                    "message_gps_ns":reference["message_gps_ns"]},
+                "reference_arrival":reference["absolute"]["phase_centre_arrival"],
+                "rover_arrival":antenna_arrival.as_json(), "pilot_slots":[2, 301],
+                "available_to_solver_by_gps":antenna_arrival.apply(wait_ns).unwrap().as_json(),
+                "reference_neutral_delay_rate_m_s":reference_rate,
+                "rover_neutral_delay_rate_m_s":rover_rate,
+                "reference_absolute_rate_error_bound_m_s":0.02,
+                "rover_absolute_rate_error_bound_m_s":0.02,
+            }));
+        }
+        let unavailable = run(&base, &setup, &dataset, &windows, &pps);
+        let conditional = &unavailable["conditional_range_rate"];
+        assert_eq!(unavailable["matched"], 56);
+        assert_eq!(conditional["qualified_pairs"], 0);
+        assert_eq!(conditional["rejection_counts"]["differential_neutral_delay_rate_unavailable"], 56);
+        setup["troposphere"]["range_rate_evidence"] = json!({
+            "source":"synthetic independent pilot-arc slopes",
+            "reference":{"dataset_sha512":base["dataset_sha512"], "metadata_sha256":base["metadata_sha256"]},
+            "rover":{"dataset_sha512":dataset["dataset_sha512"], "metadata_sha256":dataset["metadata_sha256"]},
+            "frames":frames,
+        });
+        let corrected = run(&base, &setup, &dataset, &windows, &pps);
+        assert_eq!(corrected["solutions"], unavailable["solutions"]);
+        let conditional = &corrected["conditional_range_rate"];
+        assert_eq!(conditional["qualified_pairs"], 54);
+        assert_eq!(conditional["neutral_delay_rate"]["corrected_pairs"], 54);
+        let plan = &corrected["paced_replay"];
+        let mut model: paced::Model = serde_json::from_value(plan["model"].clone()).unwrap();
+        assert!(!model.use_range_rate);
+        model.use_range_rate = true;
+        let samples: Vec<paced::Observation> =
+            serde_json::from_value(plan["tracks"][0]["samples"].clone()).unwrap();
+        let mut control = samples.clone();
+        let rate_pairs = conditional["pairs"].as_array().unwrap();
+        let vacuum_pairs = vacuum["conditional_range_rate"]["pairs"].as_array().unwrap();
+        for ((row, pair), expected) in control.iter_mut().filter_map(|s| s.rate.as_mut())
+            .zip(rate_pairs).zip(vacuum_pairs)
+        {
+            assert_eq!(pair["broadcast"], expected["broadcast"]);
+            let true_rate = expected["evidence"]["rate"]["value_m_s"].as_f64().unwrap();
+            assert!((row.value_m_s - true_rate).abs() < 1e-6);
+            let evidence = &pair["evidence"];
+            let neutral = &evidence["neutral_delay_rate"];
+            let interval = &neutral["rover_geometry_rate_interval_m_s"];
+            assert!(interval[0].as_f64().unwrap() < true_rate - 0.04);
+            assert!(interval[1].as_f64().unwrap() > true_rate + 0.04);
+            row.value_m_s = evidence["reference_geometry_m_s"].as_f64().unwrap()
+                + evidence["frequency_rate"]["differential_m_s"].as_f64().unwrap();
+        }
+        let replay = |rows| paced::tick(13, model, paced::Delivery {
+            rover_delay_ms: 0.0, reference_delay_ms: 0.0, reference_burst_delay_ms: 0.0,
+            burst_every_periods: 0, wait_ms: 0.0, rate: None,
+        }, rows, None).unwrap();
+        let result = replay(&samples);
+        let control = replay(&control);
+        for output in [&result, &control] {
+            assert_eq!(output["status"], "fit", "{output}");
+            assert_eq!(output["late_current_rate_candidates"], 1);
+        }
+        assert_eq!(result["used_range_rates"], control["used_range_rates"]);
+        let velocity_error = |output: &Value| {
+            let velocity = vector(&output["estimated_velocity_ecef_m_s"]).unwrap();
+            let truth = [1.5, 27.0, -0.4];
+            finite_magnitude(std::array::from_fn(|j| velocity[j] - truth[j])).unwrap()
+        };
+        let before = velocity_error(&control);
+        let after = velocity_error(&result);
+        eprintln!("synthetic Ku neutral delay-rate 3D velocity errors: {before:.6} -> {after:.6} m/s");
+        assert!(after < 1e-3 && before > 0.1);
+
+        let evidence = &mut setup["troposphere"]["range_rate_evidence"];
+        evidence["frames"][2]["pilot_slots"] = json!([3, 301]);
+        let shifted = Time::from_json(&evidence["frames"][3]["rover_arrival"]).unwrap().apply(0.01).unwrap();
+        evidence["frames"][3]["rover_arrival"] = shifted.as_json();
+        let mismatched = run(&base, &setup, &dataset, &windows, &pps);
+        assert_eq!(mismatched["solutions"], unavailable["solutions"]);
+        let conditional = &mismatched["conditional_range_rate"];
+        assert_eq!(conditional["qualified_pairs"], 52);
+        assert_eq!(conditional["rejection_counts"]["neutral_delay_rate_pilot_interval_mismatch"], 1);
+        assert_eq!(conditional["rejection_counts"]["neutral_delay_rate_reception_epoch_mismatch"], 1);
+        setup["troposphere"]["range_rate_evidence"]["rover"]["metadata_sha256"] = json!("0".repeat(64));
+        let wrong_capture = run(&base, &setup, &dataset, &windows, &pps);
+        assert_eq!(wrong_capture["solutions"], unavailable["solutions"]);
+        assert_eq!(wrong_capture["conditional_range_rate"]["neutral_delay_rate"]["reason"],
+            "neutral_delay_rate_recording_binding_mismatch");
     }
 
     fn timing_fixture(plan: &Value, side: &str, stalled: bool) -> String {
@@ -976,6 +1637,7 @@ mod tests {
         assert_eq!(late["status"], "current_pairs_late");
         assert_eq!(late["late_current_candidates"], 4);
         assert!(late["estimated_ecef_m"].is_null());
+        assert!(late["observation_ids"].is_null());
         let next = evaluate(8);
         assert!(next["used"].as_array().unwrap().iter().any(|p| {
             p["replay_delay_ms"][0] == 500.0 && p["delivery_ms"].as_f64().unwrap() <= 1800.0
@@ -984,6 +1646,13 @@ mod tests {
         let point = vector(&last["estimated_ecef_m"]).unwrap();
         let truth = trajectory(t);
         assert!(finite_magnitude(std::array::from_fn(|i| point[i] - truth[i])).unwrap() < 1e-4);
+        let paced_ids = last["observation_ids"].as_array().unwrap();
+        assert_eq!(paced_ids.len(), 2 * last["used"].as_array().unwrap().len());
+        let raw_ids = report["solutions"].as_array().unwrap().last().unwrap()["observation_ids"]
+            .as_array().unwrap();
+        assert!(paced_ids.iter().any(|id| raw_ids.contains(id)));
+        let covariance = serde_json::from_value(last["formal_position_covariance_ecef_m2"].clone()).unwrap();
+        assert!(crate::navigation::inertial::position_covariance(covariance).is_some());
         assert!(super::super::delivery::prepare(plan.clone(), &reference, &reference).is_err());
         assert!(super::super::delivery::prepare(
             plan.clone(),
@@ -999,6 +1668,11 @@ mod tests {
             timed["delivery_audit"]["rejection_counts"]["sample_address_mismatch"],
             1
         );
+
+        let mut old_plan = plan.clone();
+        old_plan["tracks"][0]["samples"][0]["observation_ids"] = json!(["stale ID", "wrong ID"]);
+        let repaired = super::super::delivery::prepare(old_plan, &reference, &rover).unwrap();
+        assert_eq!(repaired["tracks"][0]["samples"][0]["observation_ids"], track["samples"][0]["observation_ids"]);
     }
 
     #[test]
@@ -1035,7 +1709,10 @@ mod tests {
             .as_array()
             .unwrap()
             .iter()
-            .all(|r| r["estimated_ecef_m"].is_null()));
+            .all(|r| r["estimated_ecef_m"].is_null()
+                && r["formal_position_covariance_ecef_m2"].is_null()
+                && r["observation_ids"].is_null()
+                && r["observation_ids_reason"] == "position_unavailable"));
         assert_eq!(
             run(&base, &setup, &dataset, &windows, &Value::Null)["reason"],
             "rover_pps_recording_unavailable"

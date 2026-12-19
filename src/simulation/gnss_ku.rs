@@ -433,10 +433,68 @@ impl Capture {
 }
 
 /// Run the agreed offline calibration and mixed-IQ trials from explicit files.
+pub(super) fn satellite_position_replay(manifest_json: &str) -> Result<Value> {
+    reference::satellite_report(manifest_json)
+}
+
+/// Check an assembled IMU input with the same time rules used by positioning replay.
+pub fn inspect_imu_replay_input(input: Value) -> Result<Value> {
+    reference::inspect_imu_replay_input(input)
+}
+
 pub fn run(args: &[String]) -> Result<()> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if args == ["fusion-consumer"] {
+        return reference::receive_fusion_pipe();
+    }
     if let [command, input] = args {
+        if command == "fusion-audit" {
+            let manifest = fs::read_to_string(input)?;
+            let mut satellite = reference::satellite_report(&manifest)?;
+            let comparison = &mut satellite["inertial_comparison"];
+            let delivery = comparison["delivery_trace"].take();
+            let reason = delivery.is_null().then(|| comparison["delivery_trace_reason"]
+                .as_str().unwrap_or("fusion_delivery_trace_or_inertial_comparison_missing"));
+            let report = json!({
+                "status": if delivery.is_null() { "unavailable" } else { "available" },
+                "reason": reason,
+                "hardware_publication": null,
+                "hardware_publication_reason": "this audit verifies a trace bound to replay endpoints",
+                "delivery_trace": delivery,
+            });
+            println!("{}", serde_json::to_string_pretty(&report).map_err(|e| invalid(e.to_string()))?);
+            return Ok(());
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let [command, input, options @ ..] = args {
+        if command == "fusion-timing" {
+            let process = match options {
+                [] => false,
+                [flag] if flag == "--consumer-process" => true,
+                _ => return Err(invalid("gnss-ku fusion-timing INPUTS.json [--consumer-process]")),
+            };
+            let manifest = fs::read(input)?;
+            let digest = format!("{:x}", sha2::Sha256::digest(&manifest));
+            let manifest = std::str::from_utf8(&manifest).map_err(|error| invalid(error.to_string()))?;
+            let report = reference::paced_fusion(manifest, digest, process)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report)
+                    .map_err(|error| invalid(error.to_string()))?
+            );
+            return Ok(());
+        }
+    }
+    if let [command, input, capture @ ..] = args {
         if command == "reference" {
-            let report = reference::assess(read_json(Path::new(input))?)?;
+            let capture = match capture {
+                [] => None,
+                [path] => Some(Path::new(path)),
+                _ => return Err(invalid("gnss-ku reference INPUTS.json [ORIGINAL_IQ_OR_SIGMF_META]")),
+            };
+            let (manifest, _) = reference::read_manifest(&fs::read_to_string(input)?)?;
+            let report = reference::assess(manifest, capture)?;
             println!(
                 "{}",
                 serde_json::to_string_pretty(&report).map_err(|e| invalid(e.to_string()))?

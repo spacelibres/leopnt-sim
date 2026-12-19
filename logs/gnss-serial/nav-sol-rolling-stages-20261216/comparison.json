@@ -1,0 +1,143 @@
+{
+  "scope": "archived_same_host_serial_read_and_verified_native_consumer_receipts",
+  "normal": [
+    {
+      "capture": "logs/imu/host-receipts-bench-20261216/live-nav-sol-publication/20261215T174512524734Z/live-COM3.bin",
+      "trace": "logs/imu/host-receipts-bench-20261216/live-nav-sol-publication/20261215T174512524734Z/native-consumer.jsonl",
+      "capture_sha256": "36cab21775c21582e194f5b6529b0559bb914a25723d1520c626aa38b8e1e825",
+      "serial_receipts_sha256": "5bdd108d67981f6a34b47ed560e4822cdc5b9cc9c44640b8defa431319f95fbe",
+      "consumer_trace_sha256": "7a0a163017eaca4c00dc0fde1102b9fd7a0016c9d2a1679dd2ec132c6ec793c0",
+      "matched_fixes": 150,
+      "rolling": {
+        "both_covered_start_count": 29474939200,
+        "both_empty_start_count": 91209300,
+        "complete_window_start_count": 29590853501,
+        "downstream_only_start_count": 12162700,
+        "indeterminate_start_count": 59401,
+        "observation_interval_ns": [
+          1512235900,
+          31303089400
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 12482900
+      },
+      "both_empty_share_of_certain_consumer_empty": 0.8796158245268207
+    },
+    {
+      "capture": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/live-COM3.bin",
+      "trace": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/native-1.jsonl",
+      "capture_sha256": "f872324818a59370c944122df0a447844d6c840488116f733e6a76c1bb2f8758",
+      "serial_receipts_sha256": "7f983f78cfb842db6953915bac6481916cf65b338b6a77c0d8dc1f471361f959",
+      "consumer_trace_sha256": "680ff5200dd283367c776367207c007ad03acfd004101f59616cb017ec80af20",
+      "matched_fixes": 125,
+      "rolling": {
+        "both_covered_start_count": 24522974100,
+        "both_empty_start_count": 62316600,
+        "complete_window_start_count": 24603806301,
+        "downstream_only_start_count": 9185500,
+        "indeterminate_start_count": 49501,
+        "observation_interval_ns": [
+          207166000,
+          25010972300
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 9280600
+      },
+      "both_empty_share_of_certain_consumer_empty": 0.8703776125323337
+    },
+    {
+      "capture": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/live-COM3.bin",
+      "trace": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/native-2.jsonl",
+      "capture_sha256": "f872324818a59370c944122df0a447844d6c840488116f733e6a76c1bb2f8758",
+      "serial_receipts_sha256": "7f983f78cfb842db6953915bac6481916cf65b338b6a77c0d8dc1f471361f959",
+      "consumer_trace_sha256": "4325e6ed2f624f4a1023efc801e060a8422642d16f9eddb2dec469505783609c",
+      "matched_fixes": 125,
+      "rolling": {
+        "both_covered_start_count": 24522935600,
+        "both_empty_start_count": 62387400,
+        "complete_window_start_count": 24603877501,
+        "downstream_only_start_count": 9114900,
+        "indeterminate_start_count": 50601,
+        "observation_interval_ns": [
+          207120800,
+          25010998300
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 9389000
+      },
+      "both_empty_share_of_certain_consumer_empty": 0.869190987566944
+    },
+    {
+      "capture": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/live-COM3.bin",
+      "trace": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/native-3.jsonl",
+      "capture_sha256": "f872324818a59370c944122df0a447844d6c840488116f733e6a76c1bb2f8758",
+      "serial_receipts_sha256": "7f983f78cfb842db6953915bac6481916cf65b338b6a77c0d8dc1f471361f959",
+      "consumer_trace_sha256": "b26e6daa97891e8ae6651efff48ee9a95b87e2a3a23dc8ad079098490d750e4b",
+      "matched_fixes": 125,
+      "rolling": {
+        "both_covered_start_count": 24522862900,
+        "both_empty_start_count": 62390800,
+        "complete_window_start_count": 24603766201,
+        "downstream_only_start_count": 9111500,
+        "indeterminate_start_count": 50601,
+        "observation_interval_ns": [
+          207207500,
+          25010973700
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 9350400
+      },
+      "both_empty_share_of_certain_consumer_empty": 0.8696648508806655
+    },
+    {
+      "capture": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/live-COM3.bin",
+      "trace": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/native-4.jsonl",
+      "capture_sha256": "f872324818a59370c944122df0a447844d6c840488116f733e6a76c1bb2f8758",
+      "serial_receipts_sha256": "7f983f78cfb842db6953915bac6481916cf65b338b6a77c0d8dc1f471361f959",
+      "consumer_trace_sha256": "d5f83d75633421971a59a999f52a9452941f3bbc245fb1b98008b856a034bad5",
+      "matched_fixes": 125,
+      "rolling": {
+        "both_covered_start_count": 24522927000,
+        "both_empty_start_count": 62359600,
+        "complete_window_start_count": 24603856301,
+        "downstream_only_start_count": 9142700,
+        "indeterminate_start_count": 49001,
+        "observation_interval_ns": [
+          207136300,
+          25010992600
+        ],
+        "rolling_window_ns": 200000000,
+        "upstream_only_start_count": 9378000
+      },
+      "both_empty_share_of_certain_consumer_empty": 0.8692735748059595
+    }
+  ],
+  "paused_and_reconnected_consumer": {
+    "capture": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/live-COM3.bin",
+    "trace": "logs/gnss-serial/live-5hz-fanout-20261216/20261215T193332360670Z/perturbed.jsonl",
+    "capture_sha256": "f872324818a59370c944122df0a447844d6c840488116f733e6a76c1bb2f8758",
+    "serial_receipts_sha256": "7f983f78cfb842db6953915bac6481916cf65b338b6a77c0d8dc1f471361f959",
+    "consumer_trace_sha256": "191a0c9a84244e44abd778ec2c808ae862d4f8a47d502e348f1caaf9bed4bbcc",
+    "matched_fixes": 100,
+    "rolling": {
+      "both_covered_start_count": 15138195100,
+      "both_empty_start_count": 47562100,
+      "complete_window_start_count": 19603703401,
+      "downstream_only_start_count": 11017800,
+      "indeterminate_start_count": 36001,
+      "observation_interval_ns": [
+        207178300,
+        20010881700
+      ],
+      "rolling_window_ns": 200000000,
+      "upstream_only_start_count": 4406892400
+    },
+    "both_empty_share_of_certain_consumer_empty": 0.010677424138017349
+  },
+  "synthetic_negative_controls": {
+    "single_receipt": "no_complete_window_within_both_verified_receipt_spans",
+    "mismatched_position": "consumer_fix_binding_failed"
+  },
+  "receiver_internal_completion": null,
+  "fused_hardware_publication": null
+}

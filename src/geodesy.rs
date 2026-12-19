@@ -144,21 +144,8 @@ impl Enu {
 
 /// Compute the local ENU vector and geometry between two Earth-fixed points.
 pub fn local_enu(reference: [f64; 3], target: [f64; 3]) -> Enu {
-    let geodetic = ecef_to_geodetic(reference);
-    let latitude = geodetic.latitude_deg.to_radians();
-    let longitude = geodetic.longitude_deg.to_radians();
-    let (sin_latitude, cos_latitude) = (latitude.sin(), latitude.cos());
-    let (sin_longitude, cos_longitude) = (longitude.sin(), longitude.cos());
-    let [dx, dy, dz] = [
-        target[0] - reference[0],
-        target[1] - reference[1],
-        target[2] - reference[2],
-    ];
-    let east = -sin_longitude * dx + cos_longitude * dy;
-    let north =
-        -sin_latitude * cos_longitude * dx - sin_latitude * sin_longitude * dy + cos_latitude * dz;
-    let up =
-        cos_latitude * cos_longitude * dx + cos_latitude * sin_longitude * dy + sin_latitude * dz;
+    let delta = std::array::from_fn(|i| target[i] - reference[i]);
+    let [east, north, up] = ecef_vector_to_enu(reference, delta);
     let range = (east * east + north * north + up * up).sqrt();
     let horizontal = (east * east + north * north).sqrt();
     let elevation = if range == 0.0 {
@@ -174,6 +161,21 @@ pub fn local_enu(reference: [f64; 3], target: [f64; 3]) -> Enu {
         horizontal_m: horizontal,
         elevation_deg: elevation,
     }
+}
+
+/// Rotate an ECEF vector into the local ENU frame without translating it.
+pub(crate) fn ecef_vector_to_enu(reference: [f64; 3], [dx, dy, dz]: [f64; 3]) -> [f64; 3] {
+    let geodetic = ecef_to_geodetic(reference);
+    let latitude = geodetic.latitude_deg.to_radians();
+    let longitude = geodetic.longitude_deg.to_radians();
+    let (sin_latitude, cos_latitude) = (latitude.sin(), latitude.cos());
+    let (sin_longitude, cos_longitude) = (longitude.sin(), longitude.cos());
+    let east = -sin_longitude * dx + cos_longitude * dy;
+    let north =
+        -sin_latitude * cos_longitude * dx - sin_latitude * sin_longitude * dy + cos_latitude * dz;
+    let up =
+        cos_latitude * cos_longitude * dx + cos_latitude * sin_longitude * dy + sin_latitude * dz;
+    [east, north, up]
 }
 
 /// Two-body quantities derived from a decoded ECEF state.

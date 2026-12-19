@@ -527,6 +527,52 @@ pub struct Recording {
     index_intervals: Vec<SampleIndexInterval>,
 }
 
+/// Verified bytes and the nominal time axis described by their SigMF metadata.
+pub(crate) struct VerifiedSampleTimeline {
+    pub(crate) dataset_sha512: String,
+    pub(crate) metadata_sha256: String,
+    pub(crate) diagnostic: bool,
+    pub(crate) channel_count: u64,
+    pub(crate) sample_start: u64,
+    pub(crate) sample_end: u64,
+    // Each storage boundary identifies the number of ADC ticks since recording start,
+    // where the original stream indices make that offset known.
+    segments: Vec<(u64, Option<u64>)>,
+}
+
+impl VerifiedSampleTimeline {
+    pub(crate) fn sample_rate_hz(&self) -> u32 {
+        SAMPLE_RATE_HZ
+    }
+
+    pub(crate) fn nominal_sample_ms(&self, storage_index: u64) -> Option<f64> {
+        if !(self.sample_start..self.sample_end).contains(&storage_index) {
+            return None;
+        }
+        let segment = self.segments.partition_point(|&(start, _)| start <= storage_index) - 1;
+        let (start, ticks) = self.segments[segment];
+        let ticks = ticks?.checked_add(storage_index - start)?;
+        Some(ticks as f64 * 1000.0 / f64::from(SAMPLE_RATE_HZ))
+    }
+
+    pub(crate) fn nominal_extent_ms(&self) -> f64 {
+        let ends = self
+            .segments
+            .iter()
+            .skip(1)
+            .map(|&(start, _)| start)
+            .chain(std::iter::once(self.sample_end));
+        let ticks = self
+            .segments
+            .iter()
+            .zip(ends)
+            .filter_map(|(&(start, offset), end)| offset?.checked_add(end - start))
+            .max()
+            .expect("the first verified segment starts at zero");
+        ticks as f64 * 1000.0 / f64::from(SAMPLE_RATE_HZ)
+    }
+}
+
 impl Recording {
     pub fn open(path: &Path) -> Result<Self> {
         Self::from_metadata(path, &fs::read(path)?)
@@ -743,6 +789,49 @@ impl Recording {
             file.rewind()?;
         }
         Ok((file, len))
+    }
+
+    pub(crate) fn verified_sample_timeline(&self) -> Result<VerifiedSampleTimeline> {
+        let (file, bytes) = self.open_dataset()?;
+        let mut input = HashReader::new(file);
+        if io::copy(&mut input, &mut io::sink())? != bytes {
+            return Err(invalid("dataset length changed during sample timeline verification"));
+        }
+        let dataset_sha512 = input.digest();
+        self.verify_digest(&dataset_sha512)?;
+
+        let sample_start = self.metadata.global.offset;
+        let sample_end = sample_start + bytes / self.bytes_per_tick as u64;
+        let hardware_origin = self
+            .metadata
+            .captures
+            .first()
+            .filter(|segment| segment.start == sample_start)
+            .and_then(|segment| segment.hardware_index);
+        let segments = std::iter::once((sample_start, Some(0)))
+            .chain(self.metadata.captures.iter().filter_map(|segment| {
+                (segment.start > sample_start).then_some((
+                    segment.start,
+                    segment
+                        .hardware_index
+                        .zip(hardware_origin)
+                        .and_then(|(index, origin)| index.checked_sub(origin)),
+                ))
+            }))
+            .collect();
+        Ok(VerifiedSampleTimeline {
+            dataset_sha512,
+            metadata_sha256: self
+                .metadata_sha256
+                .clone()
+                .ok_or_else(|| invalid("missing SigMF metadata digest"))?,
+            diagnostic: self.metadata.global.port_history.is_some()
+                || self.metadata.global.bursts.is_some(),
+            channel_count: (self.bytes_per_tick / 4) as u64,
+            sample_start,
+            sample_end,
+            segments,
+        })
     }
 
     /// Verify a declared hash before replay, then hash the bytes actually sent.

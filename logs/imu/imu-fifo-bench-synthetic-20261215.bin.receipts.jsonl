@@ -1,0 +1,8 @@
+{"event":"start","schema":"leopnt.serial-receipts/v1","port":"synthetic_fifo_wire","baud":115200,"requested_duration_s":1,"timing_scope":"host_read_completion","host_start_unix_ns":null}
+{"event":"read","byte_offset":"0","length":18,"host_elapsed_ns":"120000000"}
+{"event":"read","byte_offset":"18","length":25,"host_elapsed_ns":"240000000"}
+{"event":"read","byte_offset":"43","length":66,"host_elapsed_ns":"360000000"}
+{"event":"read","byte_offset":"109","length":147,"host_elapsed_ns":"480000000"}
+{"event":"read","byte_offset":"256","length":182,"host_elapsed_ns":"600000000"}
+{"event":"read","byte_offset":"438","length":183,"host_elapsed_ns":"720000000"}
+{"event":"end","status":"completed","bytes":621,"read_batches":6,"host_elapsed_ns":"1000000000","source_sha256":"59d3a55db30c29801777fb723d12837ef8efc13ef4060bab442560924749f1af"}

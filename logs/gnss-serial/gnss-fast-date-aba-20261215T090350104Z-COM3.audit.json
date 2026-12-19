@@ -1,0 +1,250 @@
+{
+  "schema": "leopnt.gnss-fast-date-aba/v1",
+  "scope": "actual_com3_nmea_gga_host_read_to_same_arm_browser_consumers",
+  "provenance": {
+    "configuration_and_source_epochs": "decoded",
+    "host_and_browser_receipt_timestamps": "measured",
+    "counts_intervals_percentiles_and_coverage": "derived",
+    "declared_callback_timestamp_bound_ms": "assumption_used_for_rolling_audit"
+  },
+  "baud_bits_per_second": 115200,
+  "navigation_period_ms": 200,
+  "seconds_per_arm": 60,
+  "declared_callback_timestamp_bound_ms": 0.1,
+  "configuration": {
+    "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.json",
+    "sha256": "b70ccd0891e9cab5641d6ce9d0f762d8d944ca513ccc24b3caa2f8c313320633"
+  },
+  "configuration_capture": {
+    "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.config-serial.bin",
+    "sha256": "be93cd6a347bb9ca5948edc8fe042d428242df8050bc31bda0649bdd394055bc"
+  },
+  "restored": {
+    "uart0_baud_bits_per_second": 9600,
+    "period_ms": 1000,
+    "matched_message_rates": 38,
+    "passive_recording": {
+      "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.restored.bin",
+      "sha256": "b0da5648300bd6dea257402bb9189d1e87466ed60b0eac9111f7ef66ccad76d1"
+    },
+    "passive_recording_receipts": {
+      "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.restored.bin.receipts.jsonl",
+      "sha256": "81698173eb4736684fc3aa05f4905db37cf940bb43912975bd9015f81bd63da1"
+    },
+    "passive_recording_audit": {
+      "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.restored.audit.json",
+      "sha256": "e8e4a0de73153a5725048591b2b225dd1a4220574822865aafb36b783766f309"
+    },
+    "passive_recording_valid_gga": 8
+  },
+  "arms": [
+    {
+      "arm": "a1",
+      "rmc_per_navigation_cycles": 1,
+      "zda_per_navigation_cycles": 5,
+      "artifacts": {
+        "browser": {
+          "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.a1.browser-consumer.json",
+          "sha256": "47866a032a993ba3df726135bd25ae5741cc9c0ff30e4c9777bc8e54e4686668"
+        },
+        "bridge_timing": {
+          "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.a1.bridge-timing.json",
+          "sha256": "9d205f1cd82cade6c96710c5d016f23bb8608ec24e75c10540d8edaf208b6c0a"
+        }
+      },
+      "bridge_timing_entries": 762,
+      "timed_sentence_counts_between_first_and_last_pushed_gga_reads": {
+        "GGA": 300,
+        "RMC": 299,
+        "GSA": 76,
+        "ZDA": 60
+      },
+      "unique_push_gga_epochs": 300,
+      "raw_gga_matched_push_epochs": 300,
+      "non_200_ms_source_intervals": 0,
+      "stream_sequence_gaps": 0,
+      "stream_reported_gaps": 0,
+      "fixed_windows_with_new_push": 299,
+      "planned_windows": 300,
+      "push_callback_interval_p95_ms": 213.89999999850988,
+      "date_ready_samples": 300,
+      "gga_to_date_ready_p95_ms": 5.58,
+      "gga_to_push_p95_bounds_ms": [
+        18.734999994039754,
+        21.230999994040758
+      ],
+      "push_observed_through_planned_end": true,
+      "snapshot_observed_through_planned_end": true,
+      "rolling_push": {
+        "complete_window_start_count": 59800000001,
+        "every_complete_window_has_exactly_one_receipt": false,
+        "every_complete_window_has_receipt": false,
+        "guaranteed_covered_fraction": 0.9835434760705093,
+        "guaranteed_exactly_one_fraction": 0.9668394609871765,
+        "longest_certain_empty_start_span_ns": 93799999,
+        "observation_interval_ns": [
+          0,
+          60000000000
+        ],
+        "possible_covered_fraction": 0.9845869588129668,
+        "rolling_window_ns": 200000000
+      },
+      "rolling_snapshot": {
+        "complete_window_start_count": 59800000001,
+        "every_complete_window_has_exactly_one_receipt": false,
+        "every_complete_window_has_receipt": false,
+        "guaranteed_covered_fraction": 0.8869665527610875,
+        "guaranteed_exactly_one_fraction": 0.7740317686994309,
+        "longest_certain_empty_start_span_ns": 190099999,
+        "observation_interval_ns": [
+          0,
+          60000000000
+        ],
+        "possible_covered_fraction": 0.8882240828446786,
+        "rolling_window_ns": 200000000
+      }
+    },
+    {
+      "arm": "b",
+      "rmc_per_navigation_cycles": 5,
+      "zda_per_navigation_cycles": 1,
+      "artifacts": {
+        "browser": {
+          "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.b.browser-consumer.json",
+          "sha256": "856ca95583fc53a16f50eabdf1afb6df4a6a8a722183ab09a59a2e4c1c90a841"
+        },
+        "bridge_timing": {
+          "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.b.bridge-timing.json",
+          "sha256": "9517c07d00b01c5971aa39a8080c87686c26601aefb1838bb24de0326eb8c5cd"
+        }
+      },
+      "bridge_timing_entries": 758,
+      "timed_sentence_counts_between_first_and_last_pushed_gga_reads": {
+        "GGA": 300,
+        "ZDA": 299,
+        "GSA": 76,
+        "RMC": 59
+      },
+      "unique_push_gga_epochs": 300,
+      "raw_gga_matched_push_epochs": 300,
+      "non_200_ms_source_intervals": 0,
+      "stream_sequence_gaps": 0,
+      "stream_reported_gaps": 0,
+      "fixed_windows_with_new_push": 300,
+      "planned_windows": 300,
+      "push_callback_interval_p95_ms": 218.60000000149012,
+      "date_ready_samples": 300,
+      "gga_to_date_ready_p95_ms": 5.859,
+      "gga_to_push_p95_bounds_ms": [
+        21.011000000000422,
+        23.511000000000422
+      ],
+      "push_observed_through_planned_end": true,
+      "snapshot_observed_through_planned_end": true,
+      "rolling_push": {
+        "complete_window_start_count": 59800000001,
+        "every_complete_window_has_exactly_one_receipt": false,
+        "every_complete_window_has_receipt": false,
+        "guaranteed_covered_fraction": 0.9804297638297587,
+        "guaranteed_exactly_one_fraction": 0.9605618691143719,
+        "longest_certain_empty_start_span_ns": 71100000,
+        "observation_interval_ns": [
+          0,
+          60000000000
+        ],
+        "possible_covered_fraction": 0.981454851471882,
+        "rolling_window_ns": 200000000
+      },
+      "rolling_snapshot": {
+        "complete_window_start_count": 59800000001,
+        "every_complete_window_has_exactly_one_receipt": false,
+        "every_complete_window_has_receipt": false,
+        "guaranteed_covered_fraction": 0.8844581914066144,
+        "guaranteed_exactly_one_fraction": 0.7786989925120619,
+        "longest_certain_empty_start_span_ns": 267799999,
+        "observation_interval_ns": [
+          0,
+          60000000000
+        ],
+        "possible_covered_fraction": 0.8857090325938844,
+        "rolling_window_ns": 200000000
+      }
+    },
+    {
+      "arm": "a2",
+      "rmc_per_navigation_cycles": 1,
+      "zda_per_navigation_cycles": 5,
+      "artifacts": {
+        "browser": {
+          "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.a2.browser-consumer.json",
+          "sha256": "131fba5b73bd2c3dcac2ffbe62c1240337353f0021a517de0612dfcd70396a41"
+        },
+        "bridge_timing": {
+          "path": "logs/gnss-serial/gnss-fast-date-aba-20261215T090350104Z-COM3.a2.bridge-timing.json",
+          "sha256": "9da45178ea20a6fd489d119c25302e38c3ee3cbce77d7daddf01a64b6fda6e1d"
+        }
+      },
+      "bridge_timing_entries": 760,
+      "timed_sentence_counts_between_first_and_last_pushed_gga_reads": {
+        "GGA": 300,
+        "RMC": 299,
+        "GSA": 76,
+        "ZDA": 59
+      },
+      "unique_push_gga_epochs": 300,
+      "raw_gga_matched_push_epochs": 300,
+      "non_200_ms_source_intervals": 0,
+      "stream_sequence_gaps": 0,
+      "stream_reported_gaps": 0,
+      "fixed_windows_with_new_push": 300,
+      "planned_windows": 300,
+      "push_callback_interval_p95_ms": 212.60000000149012,
+      "date_ready_samples": 300,
+      "gga_to_date_ready_p95_ms": 5.59,
+      "gga_to_push_p95_bounds_ms": [
+        5.699,
+        7.649999999999636
+      ],
+      "push_observed_through_planned_end": true,
+      "snapshot_observed_through_planned_end": true,
+      "rolling_push": {
+        "complete_window_start_count": 59800000001,
+        "every_complete_window_has_exactly_one_receipt": false,
+        "every_complete_window_has_receipt": false,
+        "guaranteed_covered_fraction": 0.9848177236457388,
+        "guaranteed_exactly_one_fraction": 0.9697424710205729,
+        "longest_certain_empty_start_span_ns": 48499999,
+        "observation_interval_ns": [
+          0,
+          60000000000
+        ],
+        "possible_covered_fraction": 0.9858277609868591,
+        "rolling_window_ns": 200000000
+      },
+      "rolling_snapshot": {
+        "complete_window_start_count": 59800000001,
+        "every_complete_window_has_exactly_one_receipt": false,
+        "every_complete_window_has_receipt": false,
+        "guaranteed_covered_fraction": 0.9230200636467722,
+        "guaranteed_exactly_one_fraction": 0.8446254141832003,
+        "longest_certain_empty_start_span_ns": 50799999,
+        "observation_interval_ns": [
+          0,
+          60000000000
+        ],
+        "possible_covered_fraction": 0.9246789330447378,
+        "rolling_window_ns": 200000000
+      }
+    }
+  ],
+  "candidate_guaranteed_push_coverage_delta_fraction": [
+    -0.0031137122407506324,
+    -0.004387959815980169
+  ],
+  "candidate_improves_guaranteed_push_coverage_over_both_controls": false,
+  "candidate_gga_to_push_p95_entire_interval_below_both_controls": false,
+  "receiver_solution_completed_us": null,
+  "receiver_solution_completed_reason": "NMEA supplies the fix epoch, and this bench did not measure the receiver solver completion",
+  "fused_hardware_publication": null,
+  "fused_hardware_publication_reason": "no real fused position had an independently timed corresponding consumer receipt"
+}

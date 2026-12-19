@@ -1,0 +1,55 @@
+{
+  "byte_coverage_verified": true,
+  "capture_reads": {
+    "incomplete": 1,
+    "snapshots": 1,
+    "stream": 124
+  },
+  "capture_status": "completed",
+  "data_provenance": "decoded_and_derived",
+  "device_loop_tag_interval_p50_ms": 200.00000001164153,
+  "device_loop_tag_interval_p95_ms": 250,
+  "device_loop_tag_interval_samples": 114,
+  "dynamic_replay_ready": false,
+  "dynamic_replay_reason": "firmware telemetry omits sensor sample timestamps and independent clock or calibration evidence",
+  "gnss_imu_time_alignment": null,
+  "gyro_internal_consistency_samples": 119,
+  "imu_sample_acquisition_timestamps": null,
+  "independent_imu_calibration": null,
+  "malformed_lines": 0,
+  "raw_axes": {
+    "accelerometer": [
+      "rax",
+      "ray",
+      "raz"
+    ],
+    "accelerometer_unit": "m/s^2",
+    "frame": "imu_sensor_axes_before_firmware_corrections",
+    "gyroscope": [
+      "rgx",
+      "rgy",
+      "rgz"
+    ],
+    "gyroscope_unit": "rad/s"
+  },
+  "raw_minus_firmware_bias_vs_body_gyro_norm_p95_rad_s": 0.000012631097417576537,
+  "reason": null,
+  "repeated_snapshot_rows": 5,
+  "reported_firmware_loop_period_p50_ms": 7.8100000000000005,
+  "same_loop_tag_changed_rows": 0,
+  "schema": "leopnt.aircraft-imu-capture-audit/v1",
+  "scope": "native_aircraft_telemetry_capture",
+  "six_axis_rows_reporting_armed": 0,
+  "six_axis_rows_reporting_not_landed": 0,
+  "six_axis_rows_with_device_loop_and_counter": 124,
+  "six_axis_snapshot_rows": 124,
+  "source_bytes": 73416,
+  "source_sha256": "fa11f9a24af2fe92211a3e75c11c5726c452cc4c29deaca07aa853c9320be8fe",
+  "status": "available",
+  "telemetry_records_inspected": 124,
+  "time_or_counter_decreases": 2,
+  "transmitted_frame_counter_step_p50": 14,
+  "transmitted_frame_counter_step_p95": 17,
+  "with_aircraft_and_dated_gnss_fields": 0,
+  "with_six_axis_and_dated_gnss_fields": 0
+}

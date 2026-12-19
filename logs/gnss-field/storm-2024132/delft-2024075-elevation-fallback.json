@@ -1,0 +1,78 @@
+{
+  "diagnostic": true,
+  "provenance": "derived",
+  "station": "DLF100NLD",
+  "observation_day_gpst": "2024-03-15",
+  "runtime_wasm_sha256": "843f45d3194f8d2459d1e64782295abb9ec7e9fb2ea5c9217a3bac7fee806e2f",
+  "inputs": [
+    {
+      "path": "logs/gnss-field/storm-2024132/delft-2024075.json",
+      "sha256": "60d403333da09ee92f676a5dc6f7ebfdb32805d96c28cfeae06aa49e305cbf3a"
+    },
+    {
+      "path": "target/gnss-field-delft-2024075/observation.rnx",
+      "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+      "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+    },
+    {
+      "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+      "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+    }
+  ],
+  "limitation": "Retrospective same-epoch branch selection from independent full-day solves. Branches may have distinct previous seeds. The replay does not establish real-time decision latency.",
+  "settings": {
+    "primary_minimum_elevation_deg": 15,
+    "code_residual_limit_m": 20,
+    "gps_ionosphere": true,
+    "bds_ionosphere": true
+  },
+  "primary": {
+    "fixes": 2878,
+    "longest_closed_no_fix_gap_s": 90,
+    "p95_m": 8.789354205317572,
+    "rmse_m": 6.963181408954424,
+    "max_m": 10.752773384018807
+  },
+  "eligible_geometry_failures": [],
+  "alternatives": {
+    "5": {
+      "minimum_elevation_deg": 5,
+      "metrics": {
+        "fixes": 2878,
+        "longest_closed_no_fix_gap_s": 90,
+        "p95_m": 8.789354205317572,
+        "rmse_m": 6.963181408954424,
+        "max_m": 10.752773384018807
+      },
+      "recovered_epochs": 0,
+      "examined_epochs": []
+    },
+    "10": {
+      "minimum_elevation_deg": 10,
+      "metrics": {
+        "fixes": 2878,
+        "longest_closed_no_fix_gap_s": 90,
+        "p95_m": 8.789354205317572,
+        "rmse_m": 6.963181408954424,
+        "max_m": 10.752773384018807
+      },
+      "recovered_epochs": 0,
+      "examined_epochs": []
+    },
+    "unmasked": {
+      "minimum_elevation_deg": null,
+      "metrics": {
+        "fixes": 2878,
+        "longest_closed_no_fix_gap_s": 90,
+        "p95_m": 8.789354205317572,
+        "rmse_m": 6.963181408954424,
+        "max_m": 10.752773384018807
+      },
+      "recovered_epochs": 0,
+      "examined_epochs": []
+    }
+  }
+}

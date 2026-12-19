@@ -1,5 +1,9 @@
-//! GPS L1 broadcast Klobuchar model with explicit product availability.
-use super::super::{propagation, rinex::GpsIonosphere, Vector, C};
+//! Broadcast Klobuchar models for GPS L1 and BeiDou B1I.
+use super::super::{
+    code, propagation,
+    rinex::{BroadcastIonosphere, System},
+    Vector, C,
+};
 use crate::{
     geodesy::{ecef_to_geodetic, local_enu},
     navigation::RangeObservation,
@@ -8,29 +12,49 @@ use std::f64::consts::{PI, TAU};
 
 const MAX_PRODUCT_AGE_S: f64 = 86_400.0;
 
-pub(super) fn at_epoch(
-    models: &[GpsIonosphere],
+pub(in crate::simulation::gnss_broadcast) fn at_epoch(
+    models: &[(BroadcastIonosphere, Option<f64>)],
+    system: System,
     gps_s: f64,
-) -> Result<GpsIonosphere, &'static str> {
-    let is_available = |model: &&GpsIonosphere| {
-        (0.0..MAX_PRODUCT_AGE_S).contains(&(gps_s - model.product_epoch_gps_s))
+) -> Result<BroadcastIonosphere, &'static str> {
+    let available = |(model, received): &(BroadcastIonosphere, Option<f64>)| {
+        let bdt_hour = ((gps_s - System::Bds.epoch_in_gps()).rem_euclid(86_400.0) / 3600.0) as u8;
+        model.system == system
+            && model.source_hour_bdt.map_or(true, |hour| hour == bdt_hour)
+            && received.map_or(true, |time| time <= gps_s)
+            && model
+                .dated_gps_s()
+                .is_some_and(|time| (0.0..MAX_PRODUCT_AGE_S).contains(&(gps_s - time)))
+    };
+    let priority = |model: &BroadcastIonosphere| {
+        let geo = model.system == System::Bds && model.source_prn.is_some_and(code::bds_geo);
+        (
+            geo,
+            model.transmitted_gps_s.is_some(),
+            model.dated_gps_s().map(f64::to_bits),
+        )
     };
     let model = models
         .iter()
-        .filter(is_available)
-        .max_by(|a, b| a.product_epoch_gps_s.total_cmp(&b.product_epoch_gps_s))
-        .ok_or("缺少在观测历元前已生成且 24 小时内的 GPS 电离层系数")?;
+        .filter(|entry| available(entry))
+        .max_by_key(|(model, _)| priority(model))
+        .map(|(model, _)| model)
+        .ok_or("缺少在观测时可用且满足 24 小时龄期门限的广播电离层系数")?;
     if models
         .iter()
-        .any(|other| other.product_epoch_gps_s == model.product_epoch_gps_s && other != model)
+        .filter(|entry| available(entry))
+        .any(|(other, _)| {
+            priority(other) == priority(model)
+                && (other.alpha != model.alpha || other.beta != model.beta)
+        })
     {
-        return Err("同一生成时刻的 GPS 电离层系数冲突");
+        return Err("有多组同优先级广播电离层系数，无法确定唯一模型");
     }
     Ok(*model)
 }
 
-fn klobuchar(
-    model: GpsIonosphere,
+pub(in crate::simulation::gnss_broadcast) fn klobuchar(
+    model: BroadcastIonosphere,
     gps_s: f64,
     latitude_deg: f64,
     longitude_deg: f64,
@@ -39,6 +63,16 @@ fn klobuchar(
 ) -> Option<f64> {
     if !(0.0..=90.0).contains(&elevation_deg) {
         return None;
+    }
+    if model.system == System::Bds {
+        return bds_klobuchar(
+            model,
+            gps_s,
+            latitude_deg,
+            longitude_deg,
+            azimuth_deg,
+            elevation_deg,
+        );
     }
     let elevation = elevation_deg / 180.0;
     let (sin_azimuth, cos_azimuth) = azimuth_deg.to_radians().sin_cos();
@@ -67,8 +101,56 @@ fn klobuchar(
     (delay_m.is_finite() && delay_m > 0.0).then_some(delay_m)
 }
 
-pub(super) fn gps_delays(
-    model: GpsIonosphere,
+fn bds_klobuchar(
+    model: BroadcastIonosphere,
+    gps_s: f64,
+    latitude_deg: f64,
+    longitude_deg: f64,
+    azimuth_deg: f64,
+    elevation_deg: f64,
+) -> Option<f64> {
+    // B1I ICD v3.0 §5.2.4.7. The BDS geometry and daytime cosine differ from GPS.
+    const SHELL_RATIO: f64 = 6378.0 / (6378.0 + 375.0);
+    let elevation = elevation_deg.to_radians();
+    let latitude = latitude_deg.to_radians();
+    let (sin_azimuth, cos_azimuth) = azimuth_deg.to_radians().sin_cos();
+    let projection = SHELL_RATIO * elevation.cos();
+    let psi = PI / 2.0 - elevation - projection.asin();
+    let pierce_latitude = (latitude.sin() * psi.cos() + latitude.cos() * psi.sin() * cos_azimuth)
+        .clamp(-1.0, 1.0)
+        .asin();
+    let cos_latitude = pierce_latitude.cos();
+    if cos_latitude.abs() <= f64::EPSILON {
+        return None;
+    }
+    let pierce_longitude = longitude_deg.to_radians()
+        + (psi.sin() * sin_azimuth / cos_latitude)
+            .clamp(-1.0, 1.0)
+            .asin();
+    let local_time = (gps_s - System::Bds.epoch_in_gps() + (43_200.0 / PI) * pierce_longitude)
+        .rem_euclid(86_400.0);
+    let abs_latitude_semicircles = (pierce_latitude / PI).abs();
+    let polynomial = |coefficient: [f64; 4]| {
+        coefficient
+            .into_iter()
+            .rev()
+            .fold(0.0, |acc, value| acc * abs_latitude_semicircles + value)
+    };
+    let amplitude = polynomial(model.alpha).max(0.0);
+    let period = polynomial(model.beta).clamp(72_000.0, 172_800.0);
+    let since_peak = local_time - 50_400.0;
+    let delay_s = 5.0e-9
+        + if since_peak.abs() < period / 4.0 {
+            amplitude * (TAU * since_peak / period).cos()
+        } else {
+            0.0
+        };
+    let delay_m = C * delay_s / (1.0 - projection.powi(2)).sqrt();
+    (delay_m.is_finite() && delay_m > 0.0).then_some(delay_m)
+}
+
+pub(super) fn delays(
+    model: BroadcastIonosphere,
     gps_s: f64,
     receiver: Vector,
     ranges: &[RangeObservation],
@@ -96,11 +178,15 @@ pub(super) fn gps_delays(
 mod tests {
     use super::*;
 
-    fn model() -> GpsIonosphere {
-        GpsIonosphere {
+    fn model() -> BroadcastIonosphere {
+        BroadcastIonosphere {
+            system: System::Gps,
             alpha: [2.0e-8, 0.0, 0.0, 0.0],
             beta: [90_000.0, 0.0, 0.0, 0.0],
-            product_epoch_gps_s: 2000.0,
+            transmitted_gps_s: Some(2000.0),
+            file_generated_gps_s: Some(3000.0),
+            source_prn: None,
+            source_hour_bdt: None,
         }
     }
 
@@ -117,11 +203,55 @@ mod tests {
     #[test]
     fn withholds_future_expired_and_conflicting_products() {
         let current = model();
-        assert!(at_epoch(&[current], 1999.0).is_err());
-        assert!(at_epoch(&[current], 88_400.0).is_err());
-        assert_eq!(at_epoch(&[current], 2010.0), Ok(current));
+        assert!(at_epoch(&[(current, None)], System::Gps, 1999.0).is_err());
+        assert!(at_epoch(&[(current, None)], System::Gps, 88_400.0).is_err());
+        assert_eq!(
+            at_epoch(&[(current, None)], System::Gps, 2010.0),
+            Ok(current)
+        );
+        assert!(at_epoch(&[(current, Some(3000.0))], System::Gps, 2010.0).is_err());
         let mut conflict = current;
         conflict.alpha[0] *= 2.0;
-        assert!(at_epoch(&[current, conflict], 2010.0).is_err());
+        assert!(at_epoch(&[(current, None), (conflict, None)], System::Gps, 2010.0).is_err());
+    }
+
+    #[test]
+    fn bds_uses_bdt_for_local_time_and_applies_the_b1i_mapping() {
+        let bds = BroadcastIonosphere {
+            system: System::Bds,
+            ..model()
+        };
+        let gpst = System::Bds.epoch_in_gps() + 50_400.0;
+        assert!((klobuchar(bds, gpst, 0.0, 0.0, 0.0, 90.0).unwrap() / C - 25e-9).abs() < 1e-15);
+        let low = klobuchar(bds, gpst, 0.0, 0.0, 0.0, 15.0).unwrap();
+        assert!(low > 2.0 * C * 25e-9);
+        assert!(at_epoch(&[(bds, None)], System::Gps, 2010.0).is_err());
+    }
+
+    #[test]
+    fn legacy_bds_hour_is_a_selector_without_inventing_a_transmit_epoch() {
+        let midnight = System::Bds.epoch_in_gps();
+        let legacy = BroadcastIonosphere {
+            system: System::Bds,
+            transmitted_gps_s: None,
+            file_generated_gps_s: Some(midnight + 10.0),
+            source_hour_bdt: Some(1),
+            source_prn: Some(3),
+            ..model()
+        };
+        let other_hour = BroadcastIonosphere {
+            source_hour_bdt: Some(2),
+            alpha: [7e-8; 4],
+            ..legacy
+        };
+        let selected = at_epoch(
+            &[(legacy, None), (other_hour, None)],
+            System::Bds,
+            midnight + 4000.0,
+        )
+        .unwrap();
+        assert_eq!(selected, legacy);
+        assert_eq!(selected.transmitted_gps_s, None);
+        assert!(at_epoch(&[(legacy, None)], System::Bds, midnight + 3000.0).is_err());
     }
 }

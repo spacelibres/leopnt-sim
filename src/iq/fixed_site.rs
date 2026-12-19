@@ -3,7 +3,7 @@
 
 use super::{
     carrier::{calibration, PilotCarrier},
-    phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey},
+    phase_centre::{self, Arrivals, Corrections, InputPath, PacketKey, TimingCalibration},
     pps::{counter, digest_matches, peak_fraction},
 };
 use crate::{
@@ -46,6 +46,7 @@ struct Absolute<'a> {
     phase_centre_to_rf_delay_ns: f64,
     declared_phase_centre_delay_bound_ns: f64,
     correction_source: &'a str,
+    receiver_timing_calibration: TimingCalibration,
 }
 
 #[derive(Serialize)]
@@ -156,6 +157,8 @@ fn absolute<'a>(
     observation: &Observed<'_>,
     paths: &'a Corrections,
     arrivals: &Arrivals<'_>,
+    center_hz: Option<f64>,
+    original_stream_index: Option<u64>,
 ) -> Result<Absolute<'a>, &'static str> {
     let (phase_centre, correction) = arrivals.antenna_time(observation.key(), paths)?;
     let interval = phase_centre.since_epoch_ns(observation.message);
@@ -172,6 +175,10 @@ fn absolute<'a>(
         phase_centre_to_rf_delay_ns: correction.phase_centre_to_rf_delay_ns,
         declared_phase_centre_delay_bound_ns: correction.delay_bound_ns,
         correction_source: &correction.source,
+        receiver_timing_calibration: arrivals.timing_calibration(
+            observation.key(), &correction.rf_reference_plane, center_hz,
+            original_stream_index.map(|tick| (tick, observation.fractional)),
+        ),
     })
 }
 
@@ -247,7 +254,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
     let frequency_paths = calibration::read(site.rf_frequency_paths);
     let arrivals = Arrivals::from_pps(dataset, pps);
     let bound_pps = arrivals.bound;
-    let mut anchors: BTreeMap<(u64, u64, u64), Observed<'_>> = BTreeMap::new();
+    let mut anchors = BTreeMap::<_, Observed<'_>>::new();
     let mut table = Vec::new();
     let (mut relatives, mut absolutes) = (Vec::new(), Vec::new());
     let mut calibrated_rf_count = 0;
@@ -281,7 +288,7 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                         record["satellite_velocity_ecef_m_s"].clone();
                     row["nominal_center_frequency_hz"] =
                         window["metadata_center_frequency_hz"].clone();
-                    let key = (obs.segment, obs.channel, obs.fleet);
+                    let key = (obs.segment, obs.channel, obs.fleet, arrivals.pps_span_start_tick(obs.key()));
                     let receiver_path = (obs.segment, obs.channel);
                     let received_frequency = (|| {
                         let paths = frequency_paths.as_ref().map_err(|&e| e)?;
@@ -318,12 +325,8 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     row["rate_adc_support_reason"] = json!(support_after_arrival.as_ref().err());
 
                     if let Some(reference) = anchors.get(&key) {
-                        let clock_bound = [obs.key(), reference.key()]
-                            .into_iter()
-                            .all(|key| arrivals.adc_epoch_available(key));
-                        let calibrated_rate = clock_bound
-                            .then(|| arrivals.rates.get(&obs.segment).copied())
-                            .flatten();
+                        let calibrated_rate =
+                            arrivals.calibrated_rate_between(reference.key(), obs.key());
                         let result = obs.relative(
                             reference,
                             calibrated_rate.unwrap_or(nominal_rate),
@@ -339,7 +342,8 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
                     } else {
                         row["relative_reason"] = json!("fixed_site_relative_reference");
                     }
-                    let result = absolute(&obs, &corrections, &arrivals);
+                    let result = absolute(&obs, &corrections, &arrivals, window["metadata_center_frequency_hz"].as_f64(),
+                        counter(&record["pss_sample"]["original_stream_index"]));
                     if let Ok(row) = &result {
                         absolutes.push(row.closure_ns);
                     }
@@ -372,8 +376,8 @@ pub fn inspect(bytes: &[u8], dataset: &Value, windows: &[Value], pps: &Value) ->
         "provenance":{
             "decoded":"Code 5 fleet, position, velocity and message epoch",
             "measured":"IQ PSS sample, pilot frequency, formal fit metrics and supplied survey or calibration observations",
-            "derived":"rotating-Earth vacuum geometry, timing differences, calibrated received RF frequency and ADC support timing",
-            "fitted_nuisance":["RF mapping slope and RF value at lower calibration tone"],
+            "derived":"rotating-Earth vacuum geometry, timing differences, calibration holdout residuals, calibrated received RF frequency and ADC support timing",
+            "fitted_nuisance":["PPS-derived ADC clock rate", "RF mapping slope and RF value at lower calibration tone"],
             "unavailable":"measured pseudorange, true emission time, emitted RF frequency, and independently solved station position",
         },
     })
@@ -455,6 +459,39 @@ mod tests {
         assert!((value(1, "relative", "residual_ns") + 8.0).abs() < 1e-7);
         assert!(report["true_transmission_epoch"].is_null());
         assert!(report["measured_pseudoranges"].is_null());
+        assert!(report["packets"][0]["absolute"]["receiver_timing_calibration"]["pps"].is_null());
+    }
+
+    #[test]
+    fn exports_capture_bound_pps_and_rf_holdouts_for_the_packet_path() {
+        let (site, dataset, mut windows, mut pps) = fixture();
+        windows[0]["metadata_center_frequency_hz"] = json!(11_700_000_000.0);
+        for record in windows[0]["verified_code5_records"].as_array_mut().unwrap() {
+            record["pss_sample"]["original_stream_index"] = record["pss_sample"]["storage_index"].clone();
+        }
+        pps["evidence_sha256"] = json!("d".repeat(64));
+        pps["clock_id"] = json!("synthetic ADC clock");
+        pps["pps_source"] = json!("synthetic latch records");
+        pps["stated_latch_bound_ns"] = json!(4.0);
+        pps["holdout_limit_ns"] = json!(10.0);
+        pps["spans"][0] = json!({"segment_start":"0", "first_tick":"0", "last_tick":"25000000",
+            "holdout_count":2,"max_holdout_residual_ns":3.0,"clock_rate_hz":250000000});
+        pps["rf_paths"][0]["fit"] = json!({"reference_plane":"test input", "source":"synthetic loopback pulses",
+            "center_frequency_hz":11_700_000_000.0, "first_tick":"0","last_tick":"25000000",
+            "first_subsample":0.0,"last_subsample":0.0,"holdout_count":3,"max_holdout_residual_ns":5.0,
+            "fixture_bound_ns":2.0,"holdout_limit_ns":8.0});
+        let report = run(&site, &dataset, &windows, &pps);
+        let audit = &report["packets"][0]["absolute"]["receiver_timing_calibration"];
+        assert_eq!(audit["adc_pick"]["original_stream_index"], windows[0]["verified_code5_records"][0]["pss_sample"]["storage_index"]);
+        assert_eq!(audit["pps"]["holdout"]["maximum_absolute_residual_ns"], 3.0);
+        assert_eq!(audit["rf"]["holdout"]["maximum_absolute_residual_ns"], 5.0);
+        assert_eq!(audit["rf"]["declared_fixture_bound_ns"], 2.0);
+
+        pps["rf_paths"][0]["fit"]["center_frequency_hz"] = json!(11_710_000_000.0);
+        let mismatch = run(&site, &dataset, &windows, &pps);
+        let audit = &mismatch["packets"][0]["absolute"]["receiver_timing_calibration"];
+        assert!(audit["pps"].is_object());
+        assert!(audit["rf"].is_null());
     }
 
     #[test]

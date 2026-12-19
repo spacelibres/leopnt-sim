@@ -51,10 +51,10 @@ const COEFFICIENTS: [&[(f64, f64)]; 5] = [
     ],
 ];
 
-struct Gravity([[(f64, f64); DEGREE + 1]; DEGREE + 1]);
+pub(super) struct Gravity([[(f64, f64); DEGREE + 1]; DEGREE + 1]);
 
 impl Gravity {
-    fn egm96() -> Self {
+    pub(super) fn egm96() -> Self {
         let mut coefficients = [[(0.0, 0.0); DEGREE + 1]; DEGREE + 1];
         for (degree, terms) in COEFFICIENTS.into_iter().enumerate() {
             let n = degree + 2;
@@ -126,16 +126,22 @@ impl Gravity {
         std::array::from_fn(|i| scale * (angular[i] - radial * q[i]))
     }
 
-    fn derivative(&self, [x, y, z, vx, vy, vz]: State) -> State {
+    pub(super) fn earth_fixed_acceleration(
+        &self,
+        [x, y, z]: Vector,
+        [vx, vy, _]: Vector,
+    ) -> Vector {
         let [ax, ay, az] = self.acceleration([x, y, z]);
         [
-            vx,
-            vy,
-            vz,
             ax + 2.0 * OMEGA * vy + OMEGA * OMEGA * x,
             ay - 2.0 * OMEGA * vx + OMEGA * OMEGA * y,
             az,
         ]
+    }
+
+    fn derivative(&self, [x, y, z, vx, vy, vz]: State) -> State {
+        let [ax, ay, az] = self.earth_fixed_acceleration([x, y, z], [vx, vy, vz]);
+        [vx, vy, vz, ax, ay, az]
     }
 
     fn step(&self, state: State, h: f64) -> State {

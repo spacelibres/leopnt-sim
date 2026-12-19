@@ -1,0 +1,113 @@
+{
+  "schema": "leopnt.navigation_receipt_replay/v1",
+  "diagnostic": true,
+  "runtime_wasm_sha256": "4aa74ef1512b0dd7ba0cfed0f9f3a3ee3e225048831c5e09b918d6413d65fe49",
+  "previous_wasm_sha256": "fb2bb082ba193cb796c655186ede5b684438addfe1c3733da6bf7bbf875324cb",
+  "observation_day_gpst": "2024-03-15",
+  "actual_receipt_times": null,
+  "dynamic_accuracy": null,
+  "delft": {
+    "source_archives": [
+      {
+        "path": "logs/gnss-field/storm-2024132/delft-2024075.json",
+        "sha256": "60d403333da09ee92f676a5dc6f7ebfdb32805d96c28cfeae06aa49e305cbf3a"
+      },
+      {
+        "path": "logs/gnss-field/delft-2024075/input/DLF100NLD_R_20240750000_01D_30S_MO.crx.gz",
+        "sha256": "aca3709e453c6310555c8ec8482c1ff25769a5894af835d181a3e54469c76ad2"
+      },
+      {
+        "path": "target/gnss-field-delft-2024075/observation.rnx",
+        "sha256": "79fefc5ccedded3b87888bf7419879d054e896fc7a99b54e38dc3d154fab6365"
+      },
+      {
+        "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+        "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+      },
+      {
+        "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+        "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+      },
+      {
+        "path": "logs/gnss-field/delft-2024075/reference-and-weather.json",
+        "sha256": "9eee0b14b2e5cca27d317693eed5ebe95d97e70dee61e670ad2f9795fb9ea448"
+      },
+      {
+        "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+        "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+      }
+    ],
+    "default_matches_previous": true,
+    "receipt_manifest": {
+      "schema": "leopnt.rinex-navigation-receipts/v1",
+      "diagnostic": true,
+      "time_source": "controlled input availability schedule; GNSS archives do not contain receiver arrival records",
+      "files": [
+        {
+          "sha256": "35d78df038d637bd4f58348450bbbf46a3eede1ed121e96cc7f4e32e0035f511",
+          "available_gps_s": 1394495999
+        },
+        {
+          "sha256": "a2a360480923c191d7231bb2f36ddeeb98b7e674a723fd6b1fb0d989d36c0183",
+          "available_gps_s": 1394499600
+        }
+      ]
+    },
+    "unknown_file_exclusion_matches_physically_omitting_file": true,
+    "digest_mismatch_rejected": true,
+    "recorded_epochs": 2880,
+    "original_archive_fixes": 2880,
+    "original_archive_spatial_p95_m": 8.78500190879766,
+    "unknown_file_excluded_fixes": 121,
+    "delayed_file_spatial_p95_m": 8.79254566118369,
+    "before_later_file_receipt_epochs": 121,
+    "before_later_file_receipt_fixes": 121,
+    "after_later_file_receipt_fixes": 2759,
+    "fixes_using_current_file": 2759,
+    "boundary_epoch": {
+      "nominal_gps_seconds": 1394499600,
+      "reference_epoch": {
+        "gps_picoseconds": 999999998000,
+        "gps_seconds": 1394499599,
+        "source": "rinex_epoch_receiver_clock_offset"
+      },
+      "picoseconds_before_input_availability": 2000
+    }
+  },
+  "brux": {
+    "source_archives": [
+      {
+        "path": "logs/gnss-field/storm-2024132/brux-2024075.json",
+        "sha256": "ac9019da2d6533706cc8c84762b733a5093a5f9413006e8077bc724f016f37b4"
+      },
+      {
+        "path": "logs/gnss-field/brux-2024075/input/BRUX00BEL_R_20240750000_01D_30S_MO.crx.gz",
+        "sha256": "1295c89eab89ccddeb3f63f272b48b5cc1e7dca8323697b04d7787814d2724fb"
+      },
+      {
+        "path": "target/gnss-field-brux-2024075/observation.rnx",
+        "sha256": "6cb95f4da3930f9324b61df46fc006bf8c423239f9661783cff3807667182050"
+      },
+      {
+        "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240740000_01D_MN.rnx.gz",
+        "sha256": "4629d9d6f6e188bd37c2c4d092779e0df81abd3e76816e3dbec6453bfdd0011a"
+      },
+      {
+        "path": "logs/gnss-field/bds-2024075/input/BRD400DLR_S_20240750000_01D_MN.rnx.gz",
+        "sha256": "0dd4635afc49c9b171708f0a505f9c1caa4f3bfe714b390f8a43009c8f205a3e"
+      },
+      {
+        "path": "logs/gnss-field/brux-2024075/reference-and-weather.json",
+        "sha256": "0286aba57e4904f02bf6b9c5c69476d8a668c7c3d26c3bb57df2a3d0aa7b7562"
+      },
+      {
+        "path": "logs/gnss-field/brux-2024075/input/EPN_discontinuities.snx",
+        "sha256": "32d0c7569d9e1b68d4e19e1ce4aefeb83c5917c9027926c7728d8f95fb8f09a7"
+      }
+    ],
+    "recorded_epochs": 2880,
+    "original_archive_fixes": 2880,
+    "receipt_bound_fixes": 0,
+    "epochs_without_reception_time": 2880
+  }
+}
